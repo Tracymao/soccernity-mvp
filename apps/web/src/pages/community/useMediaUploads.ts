@@ -6,12 +6,16 @@
 //   checking   confirmed: stored, metadata stripped, waiting for the automatic check or a moderator.
 //              Only the uploader can see it. Polled (GET /media/uploads/:id) until it is decided.
 //   approved   other people can see it once the post is out
+//   underReview  still undecided after UNDER_REVIEW_AFTER_MS (20 s): the automatic check was not sure, so a
+//              moderator decides. Polled more slowly. It is never attached to a post unless approved, and it does
+//              not block Post: the person can Remove it or "Post without it" (the file stays under review, the
+//              draft forgets it). A later decision (approved or rejected) is picked up by the same polling.
 //   rejected   a reason is shown; the file must be removed before the post can go out
 //   error      the upload itself failed (network, too large, wrong type, too long); Try again
 //
-// A post can be published when there is at least one item, every item is `checking` or `approved`, and
-// none is still `uploading` (a file that is merely under review still attaches: the post is then visible to
-// its author only until the file is approved, services/api post-media-visibility.util.ts).
+// A post can be published when no item is `uploading`, `rejected` or `error`. A `checking` or `approved` file
+// attaches (a file still in its first 20 seconds of checking: the post is then visible to its author only until
+// the file is approved, services/api post-media-visibility.util.ts). An `underReview` file is left off the post.
 //
 // "Uploads aren't available right now" (Figma state 11) is the server saying uploads are off, in either of its two
 // forms: 503 `uploads_unavailable` (no object store) or 403 `media_uploads_disabled` (the MEDIA_UPLOADS_ENABLED
@@ -24,13 +28,16 @@ import {
   createUpload,
   deleteUpload,
   getUpload,
+  isSupportedUploadType,
   isUploadsOffError,
   putFile,
+  POST_MEDIA_CODES,
+  UNSUPPORTED_FILE_MESSAGE,
   type PostMediaKind,
   type PostMediaView,
 } from "../../api/postMedia";
 
-export type UploadPhase = "uploading" | "checking" | "approved" | "rejected" | "error";
+export type UploadPhase = "uploading" | "checking" | "underReview" | "approved" | "rejected" | "error";
 
 export interface UploadItem {
   key: string;
@@ -39,6 +46,8 @@ export interface UploadItem {
   /** An object URL for a picture's thumbnail, or null (videos, and environments without object URLs). */
   previewUrl: string | null;
   phase: UploadPhase;
+  /** When the item entered "checking" (ms since epoch); drives the switch to "underReview". */
+  checkingSince: number | null;
   /** 0..1 while uploading. */
   progress: number;
   /** True between the end of the PUT and the end of the server's processing. */
@@ -48,6 +57,16 @@ export interface UploadItem {
   rejectionReason: string | null;
   errorCode: string | null;
   errorMessage: string | null;
+  /**
+   * Which attach button the file came from (the picture button or the video button), or null when the caller
+   * did not say. "Choose another file" uses it when the file's own type says nothing (Decision Log #927).
+   */
+  source?: PostMediaKind | null;
+  /**
+   * False when the file's own type is neither a picture nor a video (a PDF, a file with no type), so `kind` is
+   * only a guess. Missing or true: `kind` is real. "Choose another file" opens the chooser of `kind` then.
+   */
+  kindKnown?: boolean;
 }
 
 interface Options {
@@ -59,6 +78,11 @@ interface Options {
 }
 
 export const POLL_INTERVAL_MS = 3000;
+/** How long a file may stay in "checking" with no decision before it is shown as under review. */
+export const UNDER_REVIEW_AFTER_MS = 20_000;
+/** How often an under-review file is polled (a moderator decides, so there is no point asking every 3 s). */
+export const UNDER_REVIEW_POLL_INTERVAL_MS = 10_000;
+const TICK_MS = 1000;
 
 let counter = 0;
 function nextKey(): string {
@@ -68,6 +92,12 @@ function nextKey(): string {
 
 function kindOf(file: File): PostMediaKind {
   return file.type.startsWith("video/") ? "video" : "image";
+}
+
+/** True when the file's own type says it is a picture or a video (image/*, video/*), even an unsupported one. */
+function hasMediaType(file: File): boolean {
+  const type = file.type.trim().toLowerCase();
+  return type.startsWith("image/") || type.startsWith("video/");
 }
 
 function makePreview(file: File, kind: PostMediaKind): string | null {
@@ -83,10 +113,10 @@ function revoke(url: string | null) {
   if (url && typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") URL.revokeObjectURL(url);
 }
 
-function fromView(view: PostMediaView): Pick<UploadItem, "phase" | "rejectionReason"> {
-  if (view.status === "approved") return { phase: "approved", rejectionReason: null };
-  if (view.status === "rejected") return { phase: "rejected", rejectionReason: view.rejectionReason };
-  return { phase: "checking", rejectionReason: null };
+function fromView(view: PostMediaView): Pick<UploadItem, "phase" | "rejectionReason" | "checkingSince"> {
+  if (view.status === "approved") return { phase: "approved", rejectionReason: null, checkingSince: null };
+  if (view.status === "rejected") return { phase: "rejected", rejectionReason: view.rejectionReason, checkingSince: null };
+  return { phase: "checking", rejectionReason: null, checkingSince: Date.now() };
 }
 
 export function useMediaUploads({ accessToken, only, maxImages = 10 }: Options) {
@@ -99,6 +129,10 @@ export function useMediaUploads({ accessToken, only, maxImages = 10 }: Options) 
   const files = useRef(new Map<string, File>());
   const controllers = useRef(new Map<string, AbortController>());
   const mounted = useRef(true);
+  // The file inputs of the attach buttons register an opener here, one per kind, so "Choose another file" in
+  // the tray can open the right picker (a video item opens the video input, a picture item the picture input).
+  const pickers = useRef<Partial<Record<PostMediaKind, () => void>>>({});
+  const lastPolled = useRef(new Map<string, number>());
 
   const patch = useCallback((key: string, change: Partial<UploadItem>) => {
     if (!mounted.current) return;
@@ -153,12 +187,35 @@ export function useMediaUploads({ accessToken, only, maxImages = 10 }: Options) 
   );
 
   const addFiles = useCallback(
-    (picked: File[]) => {
+    (picked: File[], source?: PostMediaKind) => {
       setNotice(null);
       const next: UploadItem[] = [];
       let imageCount = itemsRef.current.filter((i) => i.kind === "image").length;
       let videoCount = itemsRef.current.filter((i) => i.kind === "video").length;
       for (const file of picked) {
+        // Decision Log #925: a file the server would refuse as `unsupported_file` (a PDF, a file with no type) is
+        // stopped here and never sent. It shows the same state the server's refusal does, with "Choose another file".
+        // It takes no place in the picture or video count. Decision Log #927: it also remembers which attach button
+        // it came from, so "Choose another file" opens that button's chooser when the file's type says nothing.
+        if (!isSupportedUploadType(file.type)) {
+          next.push({
+            key: nextKey(),
+            name: file.name,
+            kind: only ?? kindOf(file),
+            previewUrl: null,
+            phase: "error",
+            checkingSince: null,
+            progress: 0,
+            processing: false,
+            id: null,
+            rejectionReason: null,
+            errorCode: POST_MEDIA_CODES.unsupportedFile,
+            errorMessage: UNSUPPORTED_FILE_MESSAGE,
+            source: source ?? null,
+            kindKnown: hasMediaType(file),
+          });
+          continue;
+        }
         const kind = kindOf(file);
         if (only && kind !== only) {
           setNotice(only === "video" ? "Choose a video." : "Choose a picture.");
@@ -185,17 +242,20 @@ export function useMediaUploads({ accessToken, only, maxImages = 10 }: Options) 
           kind,
           previewUrl: makePreview(file, kind),
           phase: "uploading",
+          checkingSince: null,
           progress: 0,
           processing: false,
           id: null,
           rejectionReason: null,
           errorCode: null,
           errorMessage: null,
+          source: source ?? null,
+          kindKnown: true,
         });
       }
       if (next.length === 0) return;
       setItems((current) => [...current, ...next]);
-      for (const item of next) void run(item.key);
+      for (const item of next) if (item.phase === "uploading") void run(item.key);
     },
     [only, maxImages, run],
   );
@@ -230,6 +290,43 @@ export function useMediaUploads({ accessToken, only, maxImages = 10 }: Options) 
     [accessToken, patch, removeLocal],
   );
 
+  /** The attach controls tell the hook how to open their file input; pass null on unmount. */
+  const registerPicker = useCallback((kind: PostMediaKind, open: (() => void) | null) => {
+    if (open) pickers.current[kind] = open;
+    else delete pickers.current[kind];
+  }, []);
+
+  /**
+   * "Choose another file" on a failed item. The picker is opened FIRST and synchronously, inside the person's
+   * click (a browser blocks input.click() once the click handler has awaited anything), then the failed item
+   * is removed. Opens the input of the item's own kind where that is known (a real picture or video, including
+   * one that is too big or too long); for a file with no usable type (a PDF) it opens the chooser of the attach
+   * button the file came from (Decision Log #927).
+   */
+  const chooseAnother = useCallback(
+    (key: string) => {
+      const item = itemsRef.current.find((i) => i.key === key);
+      if (item) {
+        const which = item.kindKnown === false ? (item.source ?? item.kind) : item.kind;
+        pickers.current[which]?.();
+      }
+      void remove(key);
+    },
+    [remove],
+  );
+
+  /**
+   * "Post without it" on a file under review: the draft forgets the file and the rest of the post goes out.
+   * Nothing is deleted on the server: the file stays in its moderator's queue and its record (and hash) stays.
+   */
+  const postWithout = useCallback(
+    (key: string) => {
+      lastPolled.current.delete(key);
+      removeLocal(key);
+    },
+    [removeLocal],
+  );
+
   const retry = useCallback(
     (key: string) => {
       const item = itemsRef.current.find((i) => i.key === key);
@@ -258,20 +355,34 @@ export function useMediaUploads({ accessToken, only, maxImages = 10 }: Options) 
     }
   }, []);
 
-  // Poll the files that are waiting for a decision.
-  const anyChecking = items.some((i) => i.phase === "checking" && i.id);
+  // Poll the files that are waiting for a decision: every 3 s while "checking"; after 20 s with no decision the
+  // item becomes "underReview" and is polled every 10 s. A decision at any point replaces the phase.
+  const anyWaiting = items.some((i) => (i.phase === "checking" || i.phase === "underReview") && i.id);
   useEffect(() => {
-    if (!anyChecking) return undefined;
+    if (!anyWaiting) return undefined;
     const timer = setInterval(() => {
+      const now = Date.now();
       for (const item of itemsRef.current) {
-        if (item.phase !== "checking" || !item.id) continue;
+        if (!item.id || (item.phase !== "checking" && item.phase !== "underReview")) continue;
+        const since = item.checkingSince ?? now;
+        let phase: UploadPhase = item.phase;
+        if (phase === "checking" && now - since >= UNDER_REVIEW_AFTER_MS) {
+          phase = "underReview";
+          patch(item.key, { phase });
+        }
+        const every = phase === "underReview" ? UNDER_REVIEW_POLL_INTERVAL_MS : POLL_INTERVAL_MS;
+        if (now - (lastPolled.current.get(item.key) ?? since) < every) continue;
+        lastPolled.current.set(item.key, now);
         getUpload(accessToken, item.id)
-          .then((view) => patch(item.key, fromView(view)))
-          .catch(() => undefined); // a failed poll just tries again on the next tick
+          .then((view) => {
+            // Still pending: leave the phase alone (an under-review item must not slide back to "checking").
+            if (view.status !== "pending") patch(item.key, fromView(view));
+          })
+          .catch(() => undefined); // a failed poll just tries again later
       }
-    }, POLL_INTERVAL_MS);
+    }, TICK_MS);
     return () => clearInterval(timer);
-  }, [anyChecking, accessToken, patch]);
+  }, [anyWaiting, accessToken, patch]);
 
   useEffect(() => {
     mounted.current = true;
@@ -288,8 +399,9 @@ export function useMediaUploads({ accessToken, only, maxImages = 10 }: Options) 
     [items],
   );
   const busy = items.some((i) => i.phase === "uploading");
+  // An under-review file does not block Post: it is simply not attached (mediaIds above leaves it out).
   const blocked = items.some((i) => i.phase === "rejected" || i.phase === "error");
   const canPublish = !busy && !blocked;
 
-  return { items, mediaIds, busy, blocked, canPublish, uploadsUnavailable, notice, addFiles, cancel, remove, retry, clear, discard };
+  return { items, mediaIds, busy, blocked, canPublish, uploadsUnavailable, notice, addFiles, cancel, remove, retry, chooseAnother, postWithout, registerPicker, clear, discard };
 }

@@ -241,7 +241,7 @@ export default function DashboardPage() {
           <p className="admin-dashboard__error" role="alert">
             {error}{" "}
             <button type="button" className="admin-dashboard__error-retry" onClick={reload}>
-              Retry
+              Try again
             </button>
           </p>
         ) : null}

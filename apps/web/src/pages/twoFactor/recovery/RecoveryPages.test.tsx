@@ -1,9 +1,9 @@
 // B-278: the pages the recovery emails link to. The guarantee under test everywhere: LOADING a page
-// never changes anything (only GET link/:token may be called); every state change is a button press.
+// never changes anything (only the read-only POST link may be called); every state change is a button press.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactElement } from "react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
 import RecoveryConfirmPage from "./RecoveryConfirmPage";
 import RecoveryCancelPage from "./RecoveryCancelPage";
 import RecoveryGuardianPage from "./RecoveryGuardianPage";
@@ -34,6 +34,11 @@ function problem(p: "invalid" | "expired" | "used") {
   return new RecoveryApiError("x", { status: 400, code: `two_factor_recovery_link_${p}`, linkProblem: p });
 }
 
+function LocationProbe() {
+  const l = useLocation();
+  return <span data-testid="probe">{`${l.pathname}|${l.search}|${l.hash}`}</span>;
+}
+
 function renderPage(element: ReactElement, url: string) {
   render(<MemoryRouter initialEntries={[url]}>{element}</MemoryRouter>);
 }
@@ -52,7 +57,7 @@ afterEach(cleanup);
 
 // -------------------------------------------------------------------------------------------------
 describe("adult confirm page (/two-factor-recovery/confirm)", () => {
-  const url = "/two-factor-recovery/confirm?token=tok-1";
+  const url = "/two-factor-recovery/confirm#token=tok-1";
 
   it("on load it only READS the link and changes nothing (a scanner opening it is harmless)", async () => {
     vi.mocked(getRecoveryLink).mockResolvedValue({ state: "valid", kind: "adult" });
@@ -166,6 +171,26 @@ describe("adult confirm page (/two-factor-recovery/confirm)", () => {
     expect(screen.getByRole("link", { name: "Back to log in" }).getAttribute("href")).toBe("/login");
   });
 
+  it("still accepts a link from an email sent before the fragment links (?token=) and then removes it from the address", async () => {
+    vi.mocked(getRecoveryLink).mockResolvedValue({ state: "valid", kind: "adult" });
+    renderPage(<RecoveryConfirmPage />, "/two-factor-recovery/confirm?token=old-tok");
+    await screen.findByRole("button", { name: "Confirm" });
+    expect(getRecoveryLink).toHaveBeenCalledWith("old-tok");
+  });
+
+  it("reads the token from the URL fragment and empties the address once it has it", async () => {
+    vi.mocked(getRecoveryLink).mockResolvedValue({ state: "valid", kind: "adult" });
+    render(
+      <MemoryRouter initialEntries={["/two-factor-recovery/confirm#token=frag-tok"]}>
+        <RecoveryConfirmPage />
+        <LocationProbe />
+      </MemoryRouter>,
+    );
+    await screen.findByRole("button", { name: "Confirm" });
+    expect(getRecoveryLink).toHaveBeenCalledWith("frag-tok");
+    await waitFor(() => expect(screen.getByTestId("probe").textContent).toBe("/two-factor-recovery/confirm||"));
+  });
+
   it("a missing token is 'not valid' and makes no call at all", () => {
     renderPage(<RecoveryConfirmPage />, "/two-factor-recovery/confirm");
     expect(screen.getByRole("heading", { name: "This link isn’t valid" })).not.toBeNull();
@@ -211,7 +236,7 @@ describe("adult confirm page (/two-factor-recovery/confirm)", () => {
 
 // -------------------------------------------------------------------------------------------------
 describe("adult cancel page (/two-factor-recovery/cancel)", () => {
-  const url = "/two-factor-recovery/cancel?token=cancel-9";
+  const url = "/two-factor-recovery/cancel#token=cancel-9";
 
   it("on load it makes NO call at all (a cancel token has no read route; a scanner must not cancel)", () => {
     renderPage(<RecoveryCancelPage />, url);
@@ -256,7 +281,7 @@ describe("adult cancel page (/two-factor-recovery/cancel)", () => {
 
 // -------------------------------------------------------------------------------------------------
 describe("guardian page (/two-factor-recovery/guardian)", () => {
-  const url = "/two-factor-recovery/guardian?token=g-1";
+  const url = "/two-factor-recovery/guardian#token=g-1";
   const VALID = {
     state: "valid" as const,
     kind: "guardian" as const,

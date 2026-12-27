@@ -1,4 +1,5 @@
 import { Competition, Prisma } from '@prisma/client';
+import { visibleAuthorWhere } from '../users/visible-author';
 import { usersInContinent } from '../../continents/continent-filter';
 import { Continent } from '../../continents/continents';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -66,7 +67,7 @@ export async function readRankedRows(
     ...COMPETITION_LIVE_ENTRY,
     user: {
       is: {
-        accountStatus: 'active',
+        AND: [visibleAuthorWhere()],
         ...(options.clubId ? { representedClubId: options.clubId } : {}),
         ...(options.region ? usersInContinent(options.region) : {}),
       },

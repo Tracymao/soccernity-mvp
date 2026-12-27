@@ -139,7 +139,7 @@ describe("Back button", () => {
     act(() => window.history.back());
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(marked()).toBe(false);
-    expect(document.activeElement).toBe(trigger());
+    await waitFor(() => expect(document.activeElement).toBe(trigger()));
     expect(document.body.style.position).toBe("");
     expect(push).toHaveBeenCalledTimes(1); // no second entry
     push.mockRestore();

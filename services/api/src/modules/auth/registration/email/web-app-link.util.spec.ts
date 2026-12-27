@@ -33,4 +33,12 @@ describe('buildWebAppLink', () => {
   it('ignores a query or fragment on the base', () => {
     expect(buildWebAppLink('https://x.com/?a=1#frag', '/p', { token: 't' })).toBe('https://x.com/p?token=t');
   });
+
+  it('can put the token in the fragment instead of the query string (W1-B)', () => {
+    expect(buildWebAppLink('https://x.com', '/p', {}, { token: 't' })).toBe('https://x.com/p#token=t');
+  });
+
+  it('percent-encodes a fragment value and keeps the query separate from it', () => {
+    expect(buildWebAppLink('https://x.com', '/p', { a: '1' }, { token: 'a b+c/d' })).toBe('https://x.com/p?a=1#token=a+b%2Bc%2Fd');
+  });
 });

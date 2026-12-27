@@ -5,6 +5,8 @@ import { AppModule } from '../src/app.module';
 import { RegistrationEmailService } from '../src/modules/auth/registration/email/registration-email.service';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { settle, waitFor } from './support/wait-for';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // B-112 / B-225 (Decision Log #414 item 1, #403 item 15, #395 B3).
 //
@@ -68,7 +70,7 @@ async function seedUser(opts: { minor: boolean; guardianStatus?: 'pending' | 'co
         email: `e2e-wd-guardian-${suffix}@example.com`,
         relationship: 'Parent',
         consentStatus: opts.guardianStatus,
-        consentToken: `wd-consent-${suffix}`,
+        consentTokenHash: hashGuardianToken(`wd-consent-${suffix}`),
         consentTokenExpiresAt: new Date(Date.now() + 48 * 3600 * 1000),
         consentTimestamp: opts.guardianStatus === 'confirmed' ? new Date() : null,
       },
@@ -131,10 +133,13 @@ describe('Guardian withdrawal e2e: identical responses and emailed links (real P
 
     // The only observable difference is the email to the real guardian: the
     // response itself carries no trace of which case this was.
+    // (the send happens after the response, so wait for it)
+    await waitFor(() => withdrawalEmailSpy.mock.calls.length > 0);
+    await settle();
     expect(withdrawalEmailSpy).toHaveBeenCalledTimes(1);
     const prisma = getTestPrismaClient();
-    expect((await prisma.guardian.findUnique({ where: { id: confirmed.guardianId } }))?.withdrawalToken).toEqual(expect.any(String));
-    expect((await prisma.guardian.findUnique({ where: { id: pending.guardianId } }))?.withdrawalToken).toBeNull();
+    expect((await prisma.guardian.findUnique({ where: { id: confirmed.guardianId } }))?.withdrawalTokenHash).toEqual(expect.any(String));
+    expect((await prisma.guardian.findUnique({ where: { id: pending.guardianId } }))?.withdrawalTokenHash).toBeNull();
   });
 
   it('rejects any malformed email with the same 400, before any account lookup', async () => {
@@ -150,11 +155,12 @@ describe('Guardian withdrawal e2e: identical responses and emailed links (real P
     await request(app.getHttpServer()).post('/auth/guardian-consent/withdraw/request').send({ email: confirmed.email }).expect(200);
 
     const prisma = getTestPrismaClient();
-    const token = (await prisma.guardian.findUnique({ where: { id: confirmed.guardianId } }))!.withdrawalToken!;
-    const sent = dispatchSpy.mock.calls.map((c) => c[0]).find((e) => e.template === 'guardian-consent-withdrawal-request');
+    const sent = await waitFor(() => dispatchSpy.mock.calls.map((c) => c[0]).find((e) => e.template === 'guardian-consent-withdrawal-request'));
     expect(sent).toBeDefined();
-    expect(sent.data.link).toBe(`http://localhost:5173/guardian-consent/withdraw?token=${token}`);
-    expect(sent.data.withdrawalToken).toBe(token);
+    const token: string = sent.data.withdrawalToken;
+    // Only the hash is stored; the raw token exists in the email alone, and the link carries it in the fragment.
+    expect((await prisma.guardian.findUnique({ where: { id: confirmed.guardianId } }))?.withdrawalTokenHash).toBe(hashGuardianToken(token));
+    expect(sent.data.link).toBe(`http://localhost:5173/guardian-consent/withdraw#token=${token}`);
 
     // And that token really is the credential the second route accepts.
     await request(app.getHttpServer()).post('/auth/guardian-consent/withdraw').send({ withdrawalToken: token }).expect(200);
@@ -164,12 +170,13 @@ describe('Guardian withdrawal e2e: identical responses and emailed links (real P
   it('the guardian consent email links the withdrawal request page without a token', async () => {
     const pending = await seedUser({ minor: true, guardianStatus: 'pending' });
 
-    // The real resend path sends the real consent email.
+    // The real resend path sends the real consent email (W1-C: once the previous link has expired).
+    await getTestPrismaClient().guardian.updateMany({ where: { id: pending.guardianId }, data: { consentTokenExpiresAt: new Date(Date.now() - 1000) } });
     await request(app.getHttpServer()).post('/auth/guardian-consent/resend').send({ email: pending.email }).expect(200);
 
-    const sent = dispatchSpy.mock.calls.map((c) => c[0]).find((e) => e.template === 'guardian-consent');
+    const sent = await waitFor(() => dispatchSpy.mock.calls.map((c) => c[0]).find((e) => e.template === 'guardian-consent'));
     expect(sent).toBeDefined();
-    expect(sent.data.link).toMatch(/^http:\/\/localhost:5173\/guardian-consent\/confirm\?token=/);
+    expect(sent.data.link).toMatch(/^http:\/\/localhost:5173\/guardian-consent\/confirm#token=/);
     expect(sent.data.withdrawalPageLink).toBe('http://localhost:5173/guardian-consent/withdraw');
   });
 });

@@ -1,4 +1,5 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
+import { ArticleSearchLimit, ArticleSearchLimitGuard } from './article-search-limit.guard';
 import { BlogService } from './blog.service';
 import { ListPublicArticlesQueryDto } from './dto/list-articles-query.dto';
 
@@ -13,6 +14,8 @@ export class ArticlesController {
   constructor(private readonly blogService: BlogService) {}
 
   @Get()
+  @UseGuards(ArticleSearchLimitGuard)
+  @ArticleSearchLimit()
   async list(@Query() query: ListPublicArticlesQueryDto) {
     return this.blogService.listArticles(query);
   }

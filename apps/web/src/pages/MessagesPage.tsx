@@ -29,20 +29,13 @@ import { UNDER_16_MESSAGE, isUnder16Restricted } from "../lib/under16";
 import "../styles/socialControls.css";
 import "./messages/MessagesPage.css";
 import LoadingState from "../components/loading/LoadingState";
+import DefaultAvatar from "../components/DefaultAvatar/DefaultAvatar";
 
 type LoadState = "loading" | "loaded" | "error" | "no-session";
 
 // The first rows fade and rise on the first load of the inbox in this page load only: not on Load more, a
 // refresh, or coming back to the page. Presentation only (messages-list--enter in MessagesPage.css).
 let inboxEntrancePlayed = false;
-
-function initialsFor(name: string | null): string {
-  if (!name) return "?";
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0][0]?.toUpperCase() ?? "?";
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
-}
 
 // A hard-deleted participant (Decision Log #44's account-deletion
 // cascade removes their User row, but Conversation.participantIds keeps
@@ -190,7 +183,7 @@ export default function MessagesPage() {
                 state={{ otherParticipant: c.otherParticipant }}
               >
                 <span className="messages-row__avatar" aria-hidden="true">
-                  {initialsFor(c.otherParticipant?.publicName ?? null)}
+                  <DefaultAvatar />
                 </span>
                 <span className="messages-row__text">
                   <span className="messages-row__name">{nameFor(c)}</span>

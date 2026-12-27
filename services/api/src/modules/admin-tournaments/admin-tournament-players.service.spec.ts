@@ -76,4 +76,42 @@ describe('AdminTournamentPlayersService.setPlayerNames', () => {
     expect(await refusal(s.service.setPlayerNames('admin-1', 'nope', true))).toBe(404);
     expect(s.world.logs).toEqual([]);
   });
+
+  // W3-G: a cancelled tournament is not shown to the public, so names are not switched on for it. Off is always allowed.
+  describe.each(['draft', 'open', 'running', 'finished'] as const)('on a %s tournament', (status) => {
+    it('switches names on and off as before', async () => {
+      const s = setup();
+      s.world.tournaments.find((t) => t.id === 't17')!.status = status;
+      expect(await s.service.setPlayerNames('admin-1', 't17', true)).toEqual({ showPlayerNames: true });
+      expect(await s.service.setPlayerNames('admin-1', 't17', false)).toEqual({ showPlayerNames: false });
+      expect(s.world.logs).toHaveLength(2);
+    });
+  });
+
+  describe('on a cancelled tournament', () => {
+    it('refuses to switch names on with a coded 409, changes nothing and writes no audit row', async () => {
+      const s = setup();
+      s.world.tournaments.find((t) => t.id === 't17')!.status = 'cancelled';
+      let err: any;
+      try {
+        await s.service.setPlayerNames('admin-1', 't17', true);
+      } catch (e) {
+        err = e;
+      }
+      expect(err.getStatus()).toBe(409);
+      expect(err.getResponse()).toMatchObject({ statusCode: 409, code: 'tournament_cancelled' });
+      expect(s.world.tournaments.find((t) => t.id === 't17')!.showPlayerNames).toBe(false);
+      expect(s.world.logs).toEqual([]);
+    });
+
+    it('still lets names be switched off, and logs it', async () => {
+      const s = setup();
+      const t = s.world.tournaments.find((x) => x.id === 't17')!;
+      t.showPlayerNames = true;
+      t.status = 'cancelled';
+      expect(await s.service.setPlayerNames('admin-1', 't17', false)).toEqual({ showPlayerNames: false });
+      expect(t.showPlayerNames).toBe(false);
+      expect(s.world.logs.map((l) => l.notes)).toEqual(['enabled=false']);
+    });
+  });
 });

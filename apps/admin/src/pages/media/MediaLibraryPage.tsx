@@ -100,7 +100,7 @@ export default function MediaLibraryPage() {
           <p className="med-error" role="alert">
             {error}{" "}
             <button type="button" className="med-link" onClick={reload}>
-              Retry
+              Try again
             </button>
           </p>
         ) : null}

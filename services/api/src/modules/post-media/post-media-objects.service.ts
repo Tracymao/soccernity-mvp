@@ -4,6 +4,7 @@ import { APP_CLOCK, Clock, systemClock } from '../../clock/clock';
 import { PrismaService } from '../../prisma/prisma.service';
 import { DirectUploadStorageService } from '../../storage/direct-upload-storage.service';
 import { PUBLIC_POST_MEDIA_PREFIX } from '../../storage/storage-prefixes';
+import { CLEANUP_SELECT, deleteStoredObjects, HASH_RECORD_CLEARED, keysToDeleteNow } from './post-media-cleanup.util';
 
 // backend/media-privacy-vetting-followups (B-257; Decision Log #430 item 2). WHERE a processed media file
 // lives, and the moves between the two prefixes. The rule:
@@ -218,7 +219,7 @@ export class PostMediaObjectsService {
    * It never deletes the private object of a rejected, pending or held item (those follow the lifecycle
    * deletion paths, B-283).
    */
-  async reconcile(): Promise<{ withdrawn: number; published: number; cleaned: number }> {
+  async reconcile(): Promise<{ withdrawn: number; published: number; cleaned: number; removedFinalised: number }> {
     let withdrawn = 0;
     let published = 0;
     let cleaned = 0;
@@ -244,6 +245,7 @@ export class PostMediaObjectsService {
         privateKey: { not: null },
         uploadState: 'ready',
         deletedByModerationAt: null,
+        removedByUserAt: null,
         ...POST_NOT_REMOVED_BY_MODERATION,
       },
       select: OBJECT_SELECT,
@@ -264,7 +266,74 @@ export class PostMediaObjectsService {
       await this.finishPublish(id);
       cleaned += 1;
     }
-    return { withdrawn, published, cleaned };
+    // sprint-6/remove-keeps-hash (#916): the safety net for a decision whose immediate finalisation failed.
+    const finalised = await this.finalizeRemovedBatch();
+    return { withdrawn, published, cleaned, ...finalised };
+  }
+
+  // ---- UPLOADER-REMOVED FILES (sprint-6/remove-keeps-hash, Decision Log #916) ---------------------------------
+
+  /**
+   * A file its uploader pressed Remove on (removedByUserAt set) has now been DECIDED (by the automatic check or a
+   * moderator). Called right after every decision and by reconcile():
+   *   - approved: deleted as an unattached removed upload (objects and row), as Remove does for an approved file;
+   *   - rejected: its stored objects are deleted and the row stays as the hash record (HASH_RECORD_CLEARED);
+   *   - still pending (or not removed, or not ready): nothing.
+   * Objects go through keysToDeleteNow, so the hold / open-report / suspected-illegal set-aside protection is the
+   * same one every other delete path uses: a protected object is NOT deleted, a deferral record is written in the
+   * same transaction, and the daily sweep finishes it later. Never throws: a failure is retried by reconcile().
+   */
+  async finalizeRemoved(id: string): Promise<'deleted' | 'kept_record' | 'noop' | 'failed'> {
+    try {
+      let outcome: 'deleted' | 'kept_record' | 'noop' = 'noop';
+      let keys: string[] = [];
+      await this.prisma.$transaction(async (tx) => {
+        const row = await tx.postMedia.findFirst({
+          where: { id, uploadState: 'ready', removedByUserAt: { not: null } },
+          select: CLEANUP_SELECT,
+        });
+        if (!row || row.status === 'pending') return;
+        keys = await keysToDeleteNow(tx, [row], this.clock.now());
+        if (row.status === 'rejected') {
+          await tx.postMedia.update({ where: { id }, data: HASH_RECORD_CLEARED });
+          outcome = 'kept_record';
+        } else {
+          await tx.postMedia.delete({ where: { id } });
+          outcome = 'deleted';
+        }
+      });
+      await deleteStoredObjects(this.storage, this.logger, keys, `Finalise of removed upload ${id}`);
+      return outcome;
+    } catch (err) {
+      this.logger.warn(`Removed upload ${id} not finalised yet (${msg(err)}); reconcile will retry.`);
+      return 'failed';
+    }
+  }
+
+  /** Decided, uploader-removed files that still hold objects or a row that should be gone: finalise them. */
+  private async finalizeRemovedBatch(): Promise<{ removedFinalised: number }> {
+    const rows = await this.prisma.postMedia.findMany({
+      where: {
+        uploadState: 'ready',
+        removedByUserAt: { not: null },
+        OR: [
+          { status: 'approved' },
+          {
+            status: 'rejected',
+            OR: [{ privateKey: { not: null } }, { quarantineKey: { not: null } }, { publicKey: { not: null } }, { publishedAt: { not: null } }],
+          },
+        ],
+      },
+      select: { id: true },
+      take: 100,
+      orderBy: { sequence: 'asc' },
+    });
+    let removedFinalised = 0;
+    for (const { id } of rows) {
+      const r = await this.finalizeRemoved(id);
+      if (r === 'deleted' || r === 'kept_record') removedFinalised += 1;
+    }
+    return { removedFinalised };
   }
 
   // ---- MODERATION REMOVAL (B-290) -----------------------------------------------------------------------
@@ -314,6 +383,7 @@ export class PostMediaObjectsService {
           privateKey: { not: null },
           uploadState: 'ready',
           deletedByModerationAt: null,
+          removedByUserAt: null,
         },
         select: OBJECT_SELECT,
         orderBy: { sequence: 'asc' },

@@ -293,11 +293,15 @@ describe('deleting your own upload deletes a rejected file\'s private object too
     expect(prisma.postMediaDeferredDeletion.createMany.mock.invocationCallOrder[0]).toBeGreaterThan(tx);
   });
 
-  it('a pending file: its private object is deleted', async () => {
+  // sprint-6/remove-keeps-hash (#916): Remove of a HELD (pending, ready) file no longer deletes it. It is hidden from
+  // the person; the file, the row and the review item stay until a decision (post-media-remove-keeps-hash.spec.ts).
+  it('a pending, ready file: nothing is deleted; it is hidden and waits for a moderator', async () => {
     const { service, prisma, storage } = build();
     prisma.postMedia.findFirst.mockResolvedValue(row());
+    prisma.postMedia.updateMany.mockResolvedValue({ count: 1 });
     await service.deleteOwnUpload('u1', 'abc');
-    expect(storage.delete.mock.calls.map((c) => c[0])).toEqual(['private-media/u1/abc.jpg']);
+    expect(storage.delete).not.toHaveBeenCalled();
+    expect(prisma.postMedia.delete).not.toHaveBeenCalled();
   });
 
   it('an approved, published file: the public object is deleted', async () => {
@@ -328,7 +332,11 @@ describe('purgeUnattached (B-259, B-283): confirmed uploads never attached to a 
     expect(prisma.postMedia.findMany.mock.calls[0][0].where).toEqual({
       uploadState: 'ready',
       postId: null,
-      confirmedAt: { lt: new Date(NOW.getTime() - 7 * 24 * 3600 * 1000) },
+      // #916: an ordinary file by confirmedAt (unchanged); a file the uploader removed by the Remove date, never while held.
+      OR: [
+        { removedByUserAt: null, confirmedAt: { lt: new Date(NOW.getTime() - 7 * 24 * 3600 * 1000) } },
+        { removedByUserAt: { lt: new Date(NOW.getTime() - 7 * 24 * 3600 * 1000) }, status: { not: 'pending' } },
+      ],
       id: { notIn: [] },
     });
   });
@@ -336,11 +344,11 @@ describe('purgeUnattached (B-259, B-283): confirmed uploads never attached to a 
   it('the age is configurable (POST_MEDIA_UNATTACHED_MAX_AGE_DAYS) and falls back to 7 for an unusable value', async () => {
     const three = build({ POST_MEDIA_UNATTACHED_MAX_AGE_DAYS: '3' });
     await three.service.purgeUnattached(NOW);
-    expect(three.prisma.postMedia.findMany.mock.calls[0][0].where.confirmedAt).toEqual({ lt: new Date(NOW.getTime() - 3 * 24 * 3600 * 1000) });
+    expect(three.prisma.postMedia.findMany.mock.calls[0][0].where.OR[0].confirmedAt).toEqual({ lt: new Date(NOW.getTime() - 3 * 24 * 3600 * 1000) });
 
     const bad = build({ POST_MEDIA_UNATTACHED_MAX_AGE_DAYS: 'soon' });
     await bad.service.purgeUnattached(NOW);
-    expect(bad.prisma.postMedia.findMany.mock.calls[0][0].where.confirmedAt).toEqual({ lt: new Date(NOW.getTime() - 7 * 24 * 3600 * 1000) });
+    expect(bad.prisma.postMedia.findMany.mock.calls[0][0].where.OR[0].confirmedAt).toEqual({ lt: new Date(NOW.getTime() - 7 * 24 * 3600 * 1000) });
   });
 
   it('removes the objects first, then the row, and counts it', async () => {

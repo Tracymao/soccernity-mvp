@@ -15,9 +15,14 @@ function buildPrismaMock() {
     report: {
       create: jest.fn(),
       findUnique: jest.fn(),
+      // One open report per person per target, the daily limit, and the "an admin looked at it" mark.
+      findFirst: jest.fn().mockResolvedValue(null),
+      count: jest.fn().mockResolvedValue(0),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       findMany: jest.fn().mockResolvedValue([]),
       update: jest.fn(),
     },
+    $executeRaw: jest.fn().mockResolvedValue(0),
     // B-300: a removed post asks whether it is a contest entry (null = it is not).
     contestEntry: { findUnique: jest.fn().mockResolvedValue(null) },
     competitionEntry: { findUnique: jest.fn().mockResolvedValue(null) },
@@ -431,19 +436,10 @@ describe('ModerationService', () => {
       );
     });
 
-    it("403s when the report is still 'open' (never actioned)", async () => {
+    it("403s when the report is still 'open' (never actioned) and the caller is the reported person", async () => {
       const prisma = buildPrismaMock();
       (prisma.report.findUnique as jest.Mock).mockResolvedValue(report({ status: 'open' }));
-      const service = buildService(prisma);
-
-      await expect(service.appealReport('report-1', 'reporter-1', { reason: 'unfair' })).rejects.toThrow(
-        ForbiddenException,
-      );
-    });
-
-    it("403s when the report was dismissed ('reviewed', not 'actioned')", async () => {
-      const prisma = buildPrismaMock();
-      (prisma.report.findUnique as jest.Mock).mockResolvedValue(report({ status: 'reviewed' }));
+      (prisma.post.findUnique as jest.Mock).mockResolvedValue({ authorId: 'post-author' });
       const service = buildService(prisma);
 
       await expect(service.appealReport('report-1', 'post-author', { reason: 'unfair' })).rejects.toThrow(
@@ -451,30 +447,52 @@ describe('ModerationService', () => {
       );
     });
 
-    it('403s when the caller is the REPORTER, not the reported user', async () => {
+    it("403s when the report was dismissed ('reviewed', not 'actioned') and the caller is the reported person", async () => {
       const prisma = buildPrismaMock();
-      (prisma.report.findUnique as jest.Mock).mockResolvedValue(
-        report({ status: 'actioned', targetType: 'post', targetId: 'post-1' }),
-      );
+      (prisma.report.findUnique as jest.Mock).mockResolvedValue(report({ status: 'reviewed' }));
       (prisma.post.findUnique as jest.Mock).mockResolvedValue({ authorId: 'post-author' });
       const service = buildService(prisma);
 
-      // reporter-1 is the reporter (see report() default), not post-author
-      await expect(service.appealReport('report-1', 'reporter-1', { reason: 'unfair' })).rejects.toThrow(
+      await expect(service.appealReport('report-1', 'post-author', { reason: 'unfair' })).rejects.toThrow(
         ForbiddenException,
       );
-      expect(prisma.report.update).not.toHaveBeenCalled();
     });
 
-    it('403s when the reported target no longer resolves to anyone (e.g. the post was deleted)', async () => {
-      const prisma = buildPrismaMock();
-      (prisma.report.findUnique as jest.Mock).mockResolvedValue(report({ status: 'actioned' }));
-      (prisma.post.findUnique as jest.Mock).mockResolvedValue(null);
-      const service = buildService(prisma);
+    // One answer for every report the caller is not the subject of: the reporter, a stranger, a report whose
+    // target no longer resolves, and a report that does not exist. Same exception, same message, same reads.
+    describe('a report the caller cannot appeal is one 404', () => {
+      const cases: Array<{
+        name: string;
+        found: ReturnType<typeof report> | null;
+        post: { authorId: string } | null;
+        caller: string;
+      }> = [
+        { name: 'missing report', found: null, post: null, caller: 'post-author' },
+        { name: 'caller is the reporter', found: report({ status: 'actioned' }), post: { authorId: 'post-author' }, caller: 'reporter-1' },
+        { name: 'caller is a stranger', found: report({ status: 'actioned' }), post: { authorId: 'post-author' }, caller: 'stranger' },
+        { name: 'open report, caller is a stranger', found: report({ status: 'open' }), post: { authorId: 'post-author' }, caller: 'stranger' },
+        { name: 'target no longer resolves', found: report({ status: 'actioned' }), post: null, caller: 'anyone' },
+      ];
 
-      await expect(service.appealReport('report-1', 'anyone', { reason: 'unfair' })).rejects.toThrow(
-        ForbiddenException,
-      );
+      it.each(cases)('$name', async ({ found, post, caller }) => {
+        const prisma = buildPrismaMock();
+        (prisma.report.findUnique as jest.Mock).mockResolvedValue(found);
+        (prisma.post.findUnique as jest.Mock).mockResolvedValue(post);
+        const service = buildService(prisma);
+
+        const error = await service.appealReport('report-1', caller, { reason: 'unfair' }).catch((e) => e);
+
+        expect(error).toBeInstanceOf(NotFoundException);
+        expect(error.message).toBe('Report not found');
+        expect(prisma.report.update).not.toHaveBeenCalled();
+        // The target is resolved on every path, so the cases do the same reads.
+        expect(prisma.report.findUnique).toHaveBeenCalledTimes(1);
+        // One target lookup per call (a missing report resolves a stand-in user target, so it reads user, not post).
+        const targetReads =
+          (prisma.post.findUnique as jest.Mock).mock.calls.length +
+          (prisma.user.findUnique as jest.Mock).mock.calls.length;
+        expect(targetReads).toBe(1);
+      });
     });
 
     it('409s when the report has already been appealed', async () => {
@@ -508,8 +526,23 @@ describe('ModerationService', () => {
           appealReason: 'I was misidentified',
           appealedAt: expect.any(Date),
         }),
+        select: { id: true, status: true, appealStatus: true, appealReason: true, appealedAt: true },
       });
       expect(result.appealStatus).toBe('pending');
+    });
+
+    it('returns only the small receipt, never the report row', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.report.findUnique as jest.Mock).mockResolvedValue(report({ status: 'actioned' }));
+      (prisma.post.findUnique as jest.Mock).mockResolvedValue({ authorId: 'post-author' });
+      (prisma.report.update as jest.Mock).mockResolvedValue({
+        ...report({ status: 'actioned', appealStatus: 'pending', appealReason: 'unfair', appealedAt: new Date() }),
+        reporterId: 'reporter-1',
+        actionTaken: 'post_removed',
+      });
+      const result = await buildService(prisma).appealReport('report-1', 'post-author', { reason: 'unfair' });
+
+      expect(Object.keys(result).sort()).toEqual(['appealReason', 'appealStatus', 'appealedAt', 'id', 'status']);
     });
 
     // backend/w6-hold-rule-extension (B-044, Decision Log #376): the appeal window. 30 days by default
@@ -1076,6 +1109,35 @@ describe('ModerationService', () => {
       }
     });
 
+    it('keeps the optional dismiss reason, trimmed, in the action-log notes; none or blank is stored as before', async () => {
+      for (const [reason, notes] of [
+        ['  Not against the rules.  ', 'dismissed; reason=Not against the rules.'],
+        ['   ', 'dismissed'],
+        [undefined, 'dismissed'],
+      ] as const) {
+        const prisma = buildPrismaMock();
+        (prisma.report.findUnique as jest.Mock).mockResolvedValue(report({ status: 'open' }));
+        (prisma.report.update as jest.Mock).mockResolvedValue(report({ status: 'reviewed' }));
+        const adminActionLogService = buildAdminActionLogServiceMock();
+        const service = buildService(prisma, buildEmailServiceMock(), adminActionLogService);
+
+        await service.actionReport('report-1', 'admin-1', { action: 'dismissed', reason });
+
+        expect(adminActionLogService.record).toHaveBeenCalledWith('admin-1', 'report.actioned', 'report', 'report-1', notes, expect.anything());
+      }
+    });
+
+    it('refuses a reason on any action but dismissed, and changes nothing', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.report.findUnique as jest.Mock).mockResolvedValue(report({ status: 'open' }));
+      const service = buildService(prisma);
+
+      await expect(service.actionReport('report-1', 'admin-1', { action: 'warning_issued', reason: 'why' })).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(prisma.report.update).not.toHaveBeenCalled();
+    });
+
     it("409s when the report is not 'open' (already reviewed once)", async () => {
       const prisma = buildPrismaMock();
       (prisma.report.findUnique as jest.Mock).mockResolvedValue(report({ status: 'actioned' }));
@@ -1102,6 +1164,7 @@ describe('ModerationService', () => {
           actionTaken: 'dismissed',
           reviewedByAdminId: 'admin-1',
           reviewedAt: expect.any(Date),
+          triagedAt: expect.any(Date),
           appealStatus: null,
           appealReason: null,
           appealedAt: null,
@@ -1170,7 +1233,7 @@ describe('ModerationService', () => {
       });
     });
 
-    it('never checks vetting at all when concernsMinor is false (the common case)', async () => {
+    it('a report that is not flagged and is about an adult is allowed for any admin (the vetting flag is read, the target is checked, nothing blocks)', async () => {
       const prisma = buildPrismaMock();
       (prisma.report.findUnique as jest.Mock).mockResolvedValue(
         report({ status: 'open', concernsMinor: false, targetType: 'user', targetId: 'user-1' }),
@@ -1179,9 +1242,9 @@ describe('ModerationService', () => {
       (prisma.report.update as jest.Mock).mockResolvedValue(report({ status: 'actioned' }));
       const service = buildService(prisma);
 
-      await service.actionReport('report-1', 'any-admin', { action: 'dismissed' });
+      await expect(service.actionReport('report-1', 'any-admin', { action: 'dismissed' })).resolves.toBeDefined();
 
-      expect(prisma.adminUser.findUnique).not.toHaveBeenCalled();
+      expect(prisma.adminUser.findUnique).toHaveBeenCalledTimes(1);
     });
 
     it('a VETTED admin may action a report where concernsMinor is true', async () => {
@@ -1221,6 +1284,7 @@ describe('ModerationService', () => {
         'report',
         'report-1',
         'content_removed',
+        expect.anything(), // the transaction client: the row is written in the same transaction
       );
     });
 
@@ -1528,6 +1592,7 @@ describe('ModerationService', () => {
         'report',
         'report-1',
         'upheld',
+        expect.anything(),
       );
     });
 
@@ -1620,6 +1685,7 @@ describe('ModerationService', () => {
           escalatedByAdminId: 'vetted-admin',
           escalationNotes: 'flagging for the designated child-safety lead',
           escalatedToAuthority: false,
+          triagedAt: expect.any(Date),
         },
       });
       expect(result.escalatedToAuthority).toBe(false);
@@ -1683,6 +1749,7 @@ describe('ModerationService', () => {
         'report',
         'report-1',
         'escalatedToAuthority=true: reported to the relevant authority this morning',
+        expect.anything(),
       );
     });
 
@@ -1750,8 +1817,9 @@ describe('ModerationService', () => {
           severity: 'medium',
         },
       });
-      expect(result.reporterId).toBeNull();
-      expect(result.concernsMinor).toBe(true);
+      // Only an id and a "received" status come back; the stored row (reporterId, concernsMinor, severity) does not.
+      expect(Object.keys(result).sort()).toEqual(['id', 'status']);
+      expect(result.status).toBe('received');
     });
 
     it('defaults severity to medium when omitted', async () => {
@@ -1795,12 +1863,12 @@ describe('ModerationService', () => {
 
     it('sends the acknowledgment email to the given contact address on success', async () => {
       const prisma = buildPrismaMock();
-      (prisma.user.findUnique as jest.Mock).mockResolvedValue({ id: 'user-9' });
-      (prisma.report.create as jest.Mock).mockResolvedValue(report({ reporterId: null, targetType: 'user' }));
+      (prisma.comment.findUnique as jest.Mock).mockResolvedValue({ id: 'comment-9' });
+      (prisma.report.create as jest.Mock).mockResolvedValue(report({ reporterId: null, targetType: 'comment' }));
       const emailService = buildEmailServiceMock();
       const service = buildService(prisma, emailService);
 
-      await service.createPublicReport({ ...dto, targetType: 'user', targetId: 'user-9' });
+      await service.createPublicReport({ ...dto, targetType: 'comment', targetId: 'comment-9' });
 
       expect(emailService.sendPublicReportAcknowledgementEmail).toHaveBeenCalledWith(dto.reporterContactEmail);
     });
@@ -1896,6 +1964,227 @@ describe('ModerationService', () => {
       await expect(
         service.createPublicReport({ ...dto, targetType: 'comment', targetId: 'comment-1' }),
       ).resolves.toBeDefined();
+    });
+  });
+});
+
+
+// One open report per person per target, the daily limit, the "an admin looked at it" mark, and the audit rows being
+// written through the transaction client.
+describe('ModerationService: report limits, triage and same-transaction audit rows', () => {
+  const dto = { targetType: 'post' as const, targetId: 'post-1', reasonCategory: 'harassment_or_bullying' as const, reason: 'x' };
+
+  describe('one open report per person per target', () => {
+    it.each([
+      ['post', { post: { id: 'p' } }],
+      ['comment', { comment: { id: 'c' } }],
+      ['user', { user: { id: 'u' } }],
+      ['banter_room', { banterRoom: { id: 'b' } }],
+      ['grassroots_team', { grassrootsTeam: { id: 't' } }],
+      ['fixture', { fixture: { id: 'f' } }],
+    ])('a second report on the same %s returns the first one: no new row, no daily-limit count', async (targetType, found) => {
+      const prisma = buildPrismaMock();
+      for (const [model, row] of Object.entries(found)) ((prisma as never)[model] as { findUnique: jest.Mock }).findUnique.mockResolvedValue(row);
+      (prisma.report.findFirst as jest.Mock).mockResolvedValue(report({ id: 'earlier', targetType }));
+      const service = buildService(prisma);
+
+      const receipt = await service.createReport('reporter-1', { ...dto, targetType: targetType as never, targetId: 'target-1' });
+
+      expect(receipt).toEqual({ id: 'earlier', status: 'received' });
+      expect(prisma.report.create).not.toHaveBeenCalled();
+      expect(prisma.report.count).not.toHaveBeenCalled();
+      expect(prisma.report.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { reporterId: 'reporter-1', targetType, targetId: 'target-1', status: 'open' } }),
+      );
+    });
+
+    it('takes a per-(reporter, target) advisory lock before reading', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.post.findUnique as jest.Mock).mockResolvedValue({ id: 'post-1' });
+      (prisma.report.create as jest.Mock).mockResolvedValue(report());
+      await buildService(prisma).createReport('reporter-1', dto);
+      const lockKeys = (prisma.$executeRaw as unknown as jest.Mock).mock.calls.map((c) => c[1]);
+      expect(lockKeys[0]).toBe('report:reporter-1:post:post-1');
+    });
+
+    it('a report that is no longer open does not block a new one', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.post.findUnique as jest.Mock).mockResolvedValue({ id: 'post-1' });
+      (prisma.report.create as jest.Mock).mockResolvedValue(report({ id: 'new' }));
+      const receipt = await buildService(prisma).createReport('reporter-1', dto);
+      expect(receipt.id).toBe('new');
+      expect(prisma.report.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ status: 'open' }) }));
+    });
+  });
+
+  describe('daily limit', () => {
+    const original = process.env.REPORT_DAILY_LIMIT;
+    afterEach(() => {
+      if (original === undefined) delete process.env.REPORT_DAILY_LIMIT;
+      else process.env.REPORT_DAILY_LIMIT = original;
+    });
+
+    it('the 21st report in 24 hours is a 429 with the stable code, and nothing is created', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.post.findUnique as jest.Mock).mockResolvedValue({ id: 'post-1' });
+      (prisma.report.count as jest.Mock).mockResolvedValue(20);
+      await expect(buildService(prisma).createReport('reporter-1', dto)).rejects.toMatchObject({
+        status: 429,
+        response: { statusCode: 429, code: 'report_daily_limit' },
+      });
+      expect(prisma.report.create).not.toHaveBeenCalled();
+    });
+
+    it('the 20th is accepted; the count is the reporter\'s reports of any type in the last 24 hours', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.post.findUnique as jest.Mock).mockResolvedValue({ id: 'post-1' });
+      (prisma.report.count as jest.Mock).mockResolvedValue(19);
+      (prisma.report.create as jest.Mock).mockResolvedValue(report());
+      const before = Date.now();
+      await buildService(prisma).createReport('reporter-1', dto);
+      expect(prisma.report.create).toHaveBeenCalledTimes(1);
+      const where = (prisma.report.count as jest.Mock).mock.calls[0][0].where;
+      expect(where.reporterId).toBe('reporter-1');
+      expect(where.targetType).toBeUndefined();
+      const gt = where.createdAt.gt as Date;
+      expect(before - gt.getTime()).toBeGreaterThanOrEqual(24 * 3600 * 1000 - 1000);
+      expect(before - gt.getTime()).toBeLessThan(24 * 3600 * 1000 + 5000);
+    });
+
+    it('the limit is configurable and falls back to 20', async () => {
+      process.env.REPORT_DAILY_LIMIT = '2';
+      const prisma = buildPrismaMock();
+      (prisma.post.findUnique as jest.Mock).mockResolvedValue({ id: 'post-1' });
+      (prisma.report.count as jest.Mock).mockResolvedValue(2);
+      await expect(buildService(prisma).createReport('reporter-1', dto)).rejects.toMatchObject({ status: 429 });
+      process.env.REPORT_DAILY_LIMIT = 'nonsense';
+      (prisma.report.count as jest.Mock).mockResolvedValue(19);
+      (prisma.report.create as jest.Mock).mockResolvedValue(report());
+      await expect(buildService(prisma).createReport('reporter-1', dto)).resolves.toBeDefined();
+    });
+
+    it('applies to every target type, including a message', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({ id: 'u' });
+      (prisma.report.count as jest.Mock).mockResolvedValue(20);
+      await expect(
+        buildService(prisma).createReport('reporter-1', { ...dto, targetType: 'user', targetId: 'u' }),
+      ).rejects.toMatchObject({ response: { code: 'report_daily_limit' } });
+    });
+
+    it('a signed-out report has no per-person limit here (it keeps its per-IP limit)', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.post.findUnique as jest.Mock).mockResolvedValue({ id: 'post-1' });
+      (prisma.report.create as jest.Mock).mockResolvedValue(report({ reporterId: null }));
+      await buildService(prisma, buildEmailServiceMock()).createPublicReport({
+        reporterContactEmail: 'a@example.com',
+        targetType: 'post',
+        targetId: 'post-1',
+        reasonCategory: 'harassment_or_bullying',
+        reason: 'x',
+        concernsMinor: false,
+      });
+      expect(prisma.report.count).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('public reports no longer accept a person as the target', () => {
+    it('the DTO list has no user and no message, and keeps every other type', async () => {
+      const { PUBLIC_REPORT_TARGET_TYPES } = await import('./moderation.constants');
+      expect(PUBLIC_REPORT_TARGET_TYPES).not.toContain('user');
+      expect(PUBLIC_REPORT_TARGET_TYPES).not.toContain('message');
+      expect([...PUBLIC_REPORT_TARGET_TYPES].sort()).toEqual(['banter_room', 'comment', 'fixture', 'grassroots_team', 'post']);
+    });
+
+    it('validation rejects targetType user and accepts the rest', async () => {
+      const { validate } = await import('class-validator');
+      const { plainToInstance } = await import('class-transformer');
+      const { CreatePublicReportDto } = await import('./dto/create-public-report.dto');
+      const base = {
+        reporterContactEmail: 'a@example.com',
+        targetId: '3f1e2d4c-5b6a-4c7d-8e9f-0a1b2c3d4e5f',
+        reasonCategory: 'harassment_or_bullying',
+        concernsMinor: false,
+      };
+      const bad = await validate(plainToInstance(CreatePublicReportDto, { ...base, targetType: 'user' }));
+      expect(bad.map((e) => e.property)).toContain('targetType');
+      for (const t of ['post', 'comment', 'banter_room', 'grassroots_team', 'fixture']) {
+        const ok = await validate(plainToInstance(CreatePublicReportDto, { ...base, targetType: t }));
+        expect(ok.map((e) => e.property)).not.toContain('targetType');
+      }
+    });
+  });
+
+  describe('triage', () => {
+    it('opening a report marks it looked at, once: the write only matches a report with no mark', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.report.findUnique as jest.Mock).mockResolvedValue(report({ status: 'open' }));
+      await buildService(prisma).getReportById('report-1', 'admin-1');
+      expect(prisma.report.updateMany).toHaveBeenCalledWith({
+        where: { id: 'report-1', triagedAt: null },
+        data: { triagedAt: expect.any(Date) },
+      });
+    });
+
+    it('a non-vetted admin who is refused on a child report marks nothing', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.report.findUnique as jest.Mock).mockResolvedValue(report({ status: 'open', concernsMinor: true }));
+      (prisma.adminUser.findUnique as jest.Mock).mockResolvedValue({ childSafetyVetted: false });
+      await expect(buildService(prisma).getReportById('report-1', 'admin-1')).rejects.toThrow(ForbiddenException);
+      expect(prisma.report.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('actioning sets the mark, keeping an earlier one', async () => {
+      const prisma = buildPrismaMock();
+      const earlier = new Date('2026-01-02T00:00:00.000Z');
+      (prisma.report.findUnique as jest.Mock).mockResolvedValue(report({ status: 'open', triagedAt: earlier }));
+      (prisma.post.findUnique as jest.Mock).mockResolvedValue({ authorId: 'a' });
+      (prisma.report.update as jest.Mock).mockResolvedValue(report({ status: 'actioned' }));
+      await buildService(prisma).actionReport('report-1', 'admin-1', { action: 'warning_issued' });
+      expect((prisma.report.update as jest.Mock).mock.calls[0][0].data.triagedAt).toEqual(earlier);
+    });
+
+    it('escalating sets the mark; deciding an appeal never clears it', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.report.findUnique as jest.Mock).mockResolvedValue(report({ status: 'actioned', appealStatus: 'pending', reviewedByAdminId: 'admin-1' }));
+      (prisma.post.findUnique as jest.Mock).mockResolvedValue({ authorId: 'a' });
+      (prisma.report.update as jest.Mock).mockResolvedValue(report({ appealStatus: 'overturned' }));
+      await buildService(prisma).decideAppeal('report-1', 'admin-2', { decision: 'overturned' });
+      expect((prisma.report.update as jest.Mock).mock.calls[0][0].data).not.toHaveProperty('triagedAt');
+    });
+  });
+
+  describe('audit rows are written through the transaction client', () => {
+    it('action, appeal decision, staff-recorded appeal and escalation all pass the client that makes the change', async () => {
+      const prisma = buildPrismaMock();
+      const log = buildAdminActionLogServiceMock();
+      const service = buildService(prisma, buildEmailServiceMock(), log);
+      (prisma.post.findUnique as jest.Mock).mockResolvedValue({ authorId: 'a' });
+      (prisma.report.update as jest.Mock).mockResolvedValue(report({ status: 'actioned' }));
+
+      (prisma.report.findUnique as jest.Mock).mockResolvedValue(report({ status: 'open' }));
+      await service.actionReport('report-1', 'admin-1', { action: 'warning_issued' });
+      (prisma.report.findUnique as jest.Mock).mockResolvedValue(report({ status: 'actioned', appealStatus: 'pending', reviewedByAdminId: 'admin-1' }));
+      await service.decideAppeal('report-1', 'admin-2', { decision: 'upheld' });
+      (prisma.report.findUnique as jest.Mock).mockResolvedValue(report());
+      await service.escalateReport('report-1', 'vetted', { escalationNotes: 'n', escalatedToAuthority: false });
+
+      const clients = log.record.mock.calls.map((c) => c[5]);
+      expect(clients).toHaveLength(3);
+      for (const c of clients) expect(c).toBe(prisma); // the mock's transaction client IS the prisma mock
+    });
+
+    it('a failed audit write rolls the action back: the error reaches the caller and no notification follows', async () => {
+      const prisma = buildPrismaMock();
+      const log = buildAdminActionLogServiceMock();
+      log.record.mockRejectedValue(new Error('audit down'));
+      (prisma.report.findUnique as jest.Mock).mockResolvedValue(report({ status: 'open' }));
+      (prisma.post.findUnique as jest.Mock).mockResolvedValue({ authorId: 'a' });
+      (prisma.report.update as jest.Mock).mockResolvedValue(report({ status: 'actioned' }));
+      const emailService = buildEmailServiceMock();
+      await expect(buildService(prisma, emailService, log).actionReport('report-1', 'admin-1', { action: 'warning_issued' })).rejects.toThrow('audit down');
+      await flushPromises();
+      expect(emailService.sendReportActionedEmail).not.toHaveBeenCalled();
     });
   });
 });

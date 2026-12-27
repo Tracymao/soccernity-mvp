@@ -73,7 +73,6 @@ function renderPanel(over: Parameters<typeof openContest>[0] = {}, onSubmitted =
     <MemoryRouter>
       <FinalWeekPanel
         accessToken="t"
-        authorName="Ada Player"
         contest={openContest({ calendarState: UPLOAD, callerIsFinalist: true, ...over })}
         onSubmitted={onSubmitted}
       />
@@ -95,7 +94,7 @@ describe("FinalWeekPanel", () => {
     for (const callerIsFinalist of [false, true]) {
       const { unmount } = render(
         <MemoryRouter>
-          <FinalWeekPanel accessToken="t" authorName="Ada Player" closed contest={openContest({ callerIsFinalist })} />
+          <FinalWeekPanel accessToken="t" closed contest={openContest({ callerIsFinalist })} />
         </MemoryRouter>,
       );
       expect(screen.getByText("CONTEST ENTRIES CLOSED")).not.toBeNull();

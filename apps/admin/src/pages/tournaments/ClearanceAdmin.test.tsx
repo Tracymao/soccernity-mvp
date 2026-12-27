@@ -4,7 +4,7 @@
 // revoked on leaving, nothing stored), the date of birth beside it, the API's 409 words, and responses that carry person
 // fields the screens must not draw.
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import AgeProofsQueuePage from "./AgeProofsQueuePage";
 import AgeProofReviewPage from "./AgeProofReviewPage";
@@ -49,6 +49,13 @@ const COULD_NOT_SHOW = "We couldn’t show this document, so it can’t be appro
 const DOC_ALT = "Age proof document from kai_9";
 // Approve waits until the browser has shown the document (TRN-4J1); jsdom never loads an image, so the specs say it did.
 const showDocument = async () => fireEvent.load(await screen.findByAltText(DOC_ALT));
+// Approve asks first: a tick-box in a small dialog, and only the dialog's own Approve sends the request.
+const dialogApprove = () => within(screen.getByRole("dialog")).getByRole("button", { name: "Approve" });
+const confirmApprove = async () => {
+  fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("checkbox"));
+  fireEvent.click(dialogApprove());
+};
 
 const as = (role: string) => vi.mocked(useAdminAuth).mockReturnValue({ admin: { role } } as ReturnType<typeof useAdminAuth>);
 
@@ -270,14 +277,37 @@ describe("Review", () => {
     expect(JSON.stringify(detail)).not.toMatch(/7700|guardianPhone/);
   });
 
-  it("approves with one press and goes back to the queue", async () => {
+  it("approves after the confirm step and goes back to the queue", async () => {
     vi.mocked(approveAgeProof).mockResolvedValue({ ageProofStatus: "approved" });
     vi.mocked(listAgeProofs).mockResolvedValue({ items: [], nextCursor: null });
     page("/tournaments/age-proofs/p1");
     await showDocument();
-    fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
+    await confirmApprove();
     await waitFor(() => expect(approveAgeProof).toHaveBeenCalledWith("p1"));
     expect(await screen.findByText("No age proofs to review")).not.toBeNull();
+  });
+
+  it("the confirm step: Approve in the dialog stays off until the box is ticked, Cancel and Escape send nothing and give focus back", async () => {
+    page("/tournaments/age-proofs/p1");
+    await showDocument();
+    const pageApprove = await screen.findByRole("button", { name: "Approve" });
+    fireEvent.click(pageApprove);
+    const dialog = await screen.findByRole("dialog");
+    const box = within(dialog).getByRole("checkbox", {
+      name: "I have looked at the document. The name and date of birth on it match this player.",
+    });
+    expect(document.activeElement).toBe(box);
+    expect(dialogApprove().hasAttribute("disabled")).toBe(true);
+    fireEvent.click(box);
+    expect(dialogApprove().hasAttribute("disabled")).toBe(false);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Approve" }));
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Approve" }));
+    expect(approveAgeProof).not.toHaveBeenCalled();
   });
 
   it("rejects with the chosen reason and the optional staff note", async () => {
@@ -295,7 +325,7 @@ describe("Review", () => {
     vi.mocked(approveAgeProof).mockRejectedValue(new AdminApiError(409, "This age proof is no longer waiting for a decision."));
     page("/tournaments/age-proofs/p1");
     await showDocument();
-    fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
+    await confirmApprove();
     expect(await screen.findByText("This age proof is no longer waiting for a decision.")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Approve" }).hasAttribute("disabled")).toBe(true);
     expect(screen.getByRole("button", { name: "Reject" }).hasAttribute("disabled")).toBe(true);

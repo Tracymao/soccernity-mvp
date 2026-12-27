@@ -17,12 +17,13 @@ import { EnrolmentStart, TwoFactorService, TwoFactorStatus } from './two-factor.
 // write-route-guards.spec.ts). Sign-in itself is POST /auth/login + POST /auth/login/two-factor (auth.controller.ts).
 //
 //   GET  /auth/two-factor/status                     -> { enabled, backupCodesRemaining }
-//   POST /auth/two-factor/enrol/start                -> { secret, otpauthUri }       (no QR image: the web draws it)
+//   POST /auth/two-factor/enrol/start { password }   -> { secret, otpauthUri }       (no QR image: the web draws it)
 //   POST /auth/two-factor/enrol/confirm { code }     -> { backupCodes }              (the ONLY time they are shown)
 //   POST /auth/two-factor/backup-codes/regenerate { password } -> { backupCodes }
 //   POST /auth/two-factor/disable { password }       -> 204
 //
-// Turning it off and regenerating need the password; neither ends other sessions (adopted default, veto-able).
+// Starting enrolment (W1-D), turning it off and regenerating need the current password; confirming enrolment needs the
+// code. None ends other sessions (adopted default, veto-able).
 @Controller('auth/two-factor')
 @UseGuards(JwtAuthGuard)
 @UseInterceptors(TwoFactorLockInterceptor)
@@ -39,8 +40,8 @@ export class UserTwoFactorController {
 
   @Post('enrol/start')
   @HttpCode(HttpStatus.OK)
-  start(@CurrentUser() user: AccessTokenPayload): Promise<EnrolmentStart> {
-    return this.twoFactor.startEnrolment('user', user.sub);
+  start(@CurrentUser() user: AccessTokenPayload, @Body() dto: TwoFactorPasswordDto): Promise<EnrolmentStart> {
+    return this.twoFactor.startEnrolmentWithPassword('user', user.sub, dto.password);
   }
 
   // Checks a code, so it carries the per-IP limit on top of the per-account lock.

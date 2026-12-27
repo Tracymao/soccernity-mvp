@@ -59,6 +59,12 @@ export class ConsentTokenDto {
   token!: string;
 }
 
+/** Asking for the withdraw link to be sent again: the registration it is for (the id part of any link already sent). */
+export class WithdrawLinkRequestDto {
+  @IsUUID()
+  registrationId!: string;
+}
+
 export class GuardianApproveDto extends EmergencyContactDto {
   @IsString()
   @MaxLength(300)

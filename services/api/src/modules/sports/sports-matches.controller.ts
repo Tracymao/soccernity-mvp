@@ -1,9 +1,13 @@
-import { Controller, Delete, Get, Param, Put, Query, Res, UseGuards } from '@nestjs/common';
+import { Controller, Delete, Get, Param, Put, Query, Res, UseGuards, UseInterceptors } from '@nestjs/common';
 import { Response } from 'express';
 import { CurrentUser } from '../auth/guards/current-user.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../auth/guards/optional-jwt-auth.guard';
 import { AccessTokenPayload } from '../auth/token/token.types';
+import { AnonymousIpLimit, AnonymousIpLimitGuard } from '../../rate-limit/anonymous-ip-limit';
+import { SportsCallerContextInterceptor } from '../../sports-data/sports-caller-context';
+import { MatchHighlightsParamDto, MatchIdParamDto } from './dto/match-id-param.dto';
+import { SPORTS_ANONYMOUS_IP_LIMIT } from './sports.constants';
 import { ListFixturesQueryDto } from './dto/list-fixtures-query.dto';
 import { ListLiveScoresQueryDto } from './dto/list-live-scores-query.dto';
 import { ListRecentResultsQueryDto } from './dto/list-recent-results-query.dto';
@@ -27,7 +31,16 @@ import { SportsService } from './sports.service';
 // locks that gate upstream calls, never cached response bodies. So today one person's flag cannot reach
 // another; the Vary header is the safeguard for the day a shared HTTP cache (the planned Cloudflare proxy,
 // B-251) sits in front.
+//
+// W2-D. Every route here that a visitor with no sign-in can reach is limited per client address (SPORTS_ANONYMOUS_IP_LIMIT;
+// a signed-in caller is not counted), and SportsCallerContextInterceptor tells the budget guard whether the caller is
+// signed in, so that after ANONYMOUS_DAILY_CALL_CEILING upstream calls in a day only signed-in callers and the app's own
+// jobs spend the rest. OptionalJwtAuthGuard never rejects. Every id, date and league reaching a lookup is checked in a DTO
+// first (dto/sports-params.ts).
 @Controller('sports')
+@UseGuards(OptionalJwtAuthGuard, AnonymousIpLimitGuard)
+@AnonymousIpLimit(SPORTS_ANONYMOUS_IP_LIMIT)
+@UseInterceptors(SportsCallerContextInterceptor)
 export class SportsMatchesController {
   constructor(
     private readonly sportsService: SportsService,
@@ -84,7 +97,7 @@ export class SportsMatchesController {
   @Get('matches/:id')
   @UseGuards(OptionalJwtAuthGuard)
   async getById(
-    @Param('id') id: string,
+    @Param() { id }: MatchIdParamDto,
     @CurrentUser() user: AccessTokenPayload | undefined,
     @Res({ passthrough: true }) res: Response,
   ) {
@@ -93,24 +106,24 @@ export class SportsMatchesController {
   }
 
   @Get('matches/:id/stats')
-  async getStats(@Param('id') id: string) {
+  async getStats(@Param() { id }: MatchIdParamDto) {
     return this.sportsService.getMatchStatistics(id);
   }
 
   // Per-player box score (Highlightly GET /box-score/{matchId}). Called only from the Match Centre's
   // Statistics tab, so it is never spent on a list view — see sports.service.ts's getMatchBoxScore.
   @Get('matches/:id/box-score')
-  async getBoxScore(@Param('id') id: string) {
+  async getBoxScore(@Param() { id }: MatchIdParamDto) {
     return this.sportsService.getMatchBoxScore(id);
   }
 
   @Get('matches/:id/lineups')
-  async getLineups(@Param('id') id: string) {
+  async getLineups(@Param() { id }: MatchIdParamDto) {
     return this.sportsService.getMatchLineups(id);
   }
 
   @Get('matches/:id/h2h')
-  async getH2h(@Param('id') id: string) {
+  async getH2h(@Param() { id }: MatchIdParamDto) {
     return this.sportsService.getHeadToHead(id);
   }
 
@@ -124,7 +137,7 @@ export class SportsMatchesController {
   // modules/sports/README.md, built to match what the figma-screen-builder "Highlightly data
   // redesign" pass designed (Match Momentum, desktop + mobile).
   @Get('matches/:id/momentum')
-  async getMomentum(@Param('id') id: string) {
+  async getMomentum(@Param() { id }: MatchIdParamDto) {
     return this.sportsService.getMatchMomentum(id);
   }
 
@@ -133,14 +146,14 @@ export class SportsMatchesController {
   // NOT editorial commentary — see that design's own on-screen disclosure, mirrored in this route's
   // own response, never narrated prose).
   @Get('matches/:id/events')
-  async getEvents(@Param('id') id: string) {
+  async getEvents(@Param() { id }: MatchIdParamDto) {
     return this.sportsService.getMatchEvents(id);
   }
 
   // Section 4.6's own literal path — GET /sports/highlights/:matchId, a top-level segment, not
   // nested under matches/:id.
   @Get('highlights/:matchId')
-  async getHighlights(@Param('matchId') matchId: string) {
+  async getHighlights(@Param() { matchId }: MatchHighlightsParamDto) {
     return this.sportsService.getHighlights(matchId);
   }
 
@@ -150,14 +163,14 @@ export class SportsMatchesController {
   // produces no visible content, so a restricted-pending minor may subscribe.
   @Put('matches/:id/subscription')
   @UseGuards(JwtAuthGuard)
-  async subscribe(@Param('id') id: string, @CurrentUser() user: AccessTokenPayload) {
+  async subscribe(@Param() { id }: MatchIdParamDto, @CurrentUser() user: AccessTokenPayload) {
     await this.matchKickoffService.subscribe(user.sub, id);
     return { subscribed: true };
   }
 
   @Delete('matches/:id/subscription')
   @UseGuards(JwtAuthGuard)
-  async unsubscribe(@Param('id') id: string, @CurrentUser() user: AccessTokenPayload) {
+  async unsubscribe(@Param() { id }: MatchIdParamDto, @CurrentUser() user: AccessTokenPayload) {
     await this.matchKickoffService.unsubscribe(user.sub, id);
     return { subscribed: false };
   }

@@ -1,4 +1,5 @@
 import { Continent } from '../../continents/continents';
+import { ProfilePicture } from '../users/profile-picture-visibility.util';
 import { AdminContestWarnings } from './contest-admin-warnings.util';
 import { ContestCalendarState } from './contest-schedule.util';
 
@@ -105,6 +106,12 @@ export interface ContestFinalRankingRow {
 /** A people row of GET /contest/current: the person's continent, or null (Decision Log #662). */
 export type WithContinent<T> = T & { continent: Continent | null };
 
+/**
+ * Decision Log #934: a winner row carries the person's approved picture as `{ url }` (nothing else) only when the
+ * viewer may see it on that person's profile page (users/profile-picture-visibility.util.ts), else null.
+ */
+export type WithPicture<T> = T & { picture: ProfilePicture | null };
+
 // GET /contest/current -- everything the Create Post "For Contest" tab (Decision Log #188), the
 // Contest page and the Leaderboard Contest tab (Decision Log #61/#70) need in one call.
 export interface CurrentContestResponse {
@@ -124,7 +131,7 @@ export interface CurrentContestResponse {
   activeRound: ContestRoundSummary | null;
   rounds: ContestRoundSummary[];
   /** Weekly top-3s decided so far, ordered by week then position. */
-  weeklyWinners: WithContinent<ContestWinnerSummary>[];
+  weeklyWinners: WithPicture<WithContinent<ContestWinnerSummary>>[];
   /** The weekly winners, once week 3 is decided. They are the only ones who can enter the final. */
   finalists: WithContinent<ContestFinalistSummary>[];
   /** Weeks that were forfeited, for the Contest-page pop-up (oldest first). A week that did not run is never in it. */
@@ -134,7 +141,7 @@ export interface CurrentContestResponse {
   /** The week-4 ranking: ONLY while the final is live (day 25 to the month end). null before the reveal and, from CH-H54, for an ended month. */
   finalRanking: WithContinent<ContestFinalRankingRow>[] | null;
   /** Populated only once the month is crowned. */
-  monthlyStandings: WithContinent<ContestStandingSummary>[];
+  monthlyStandings: WithPicture<WithContinent<ContestStandingSummary>>[];
   finalOutcome: ContestFinalOutcome | null;
   /** The caller's weekly entry in the round whose entry window is open. */
   callerEntry: { roundId: string; weekNumber: number; postId: string } | null;
@@ -159,7 +166,7 @@ export interface PastContestSummary {
   title: string;
   /** winners: the monthly top 3 is in `topThree`; no_winner / no_final: "No winner this month". */
   outcome: 'winners' | 'no_winner' | 'no_final';
-  topThree: ContestStandingSummary[];
+  topThree: WithPicture<ContestStandingSummary>[];
   /** Number of weekly winner places awarded across weeks 1 to 3. */
   weeklyWinnersCount: number;
 }
@@ -174,14 +181,14 @@ export interface ContestCycleDetailResponse {
   phase: ContestPhase;
   calendarState: ContestCalendarState | null;
   rounds: ContestRoundSummary[];
-  weeklyWinners: ContestWinnerSummary[];
+  weeklyWinners: WithPicture<ContestWinnerSummary>[];
   finalists: ContestFinalistSummary[];
   forfeitedWeeks: ContestForfeitedWeek[];
   /** CH-H54: weeks 1-3 that did not run (a contest created late), ascending. */
   notRunWeeks: number[];
   /** Only while the final is live; null for an ended month (CH-H54). */
   finalRanking: ContestFinalRankingRow[] | null;
-  monthlyStandings: ContestStandingSummary[];
+  monthlyStandings: WithPicture<ContestStandingSummary>[];
   finalOutcome: ContestFinalOutcome | null;
 }
 

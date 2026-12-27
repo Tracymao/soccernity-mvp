@@ -343,7 +343,7 @@ test.describe.serial('admin search everywhere and the audit log', () => {
     await expect(page.getByText(/Check the connection and try again\./)).toBeVisible();
     await shot(page, '07-audit-log-error');
     fail = false;
-    await page.getByRole('button', { name: 'Retry' }).click();
+    await page.getByRole('button', { name: 'Try again' }).click();
     await expect(page.getByRole('table', { name: 'Audit log' })).toBeVisible();
     await page.context().close();
   });

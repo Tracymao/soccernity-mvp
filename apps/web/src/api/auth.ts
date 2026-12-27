@@ -14,6 +14,7 @@
 import type { GuardianRelationship } from "../pages/signup/types";
 import { findRelationshipOtherRefusal } from "../pages/signup/guardianRelationshipOther";
 import { COOKIE_MODE_HEADERS } from "../lib/cookieMode";
+import { clearSignOutPending } from "../lib/signOutPending";
 import {
   TWO_FACTOR_CODE_LOCKED,
   TWO_FACTOR_INVALID_CHALLENGE,
@@ -50,6 +51,8 @@ export interface LoginResponse {
   // puts the refresh token in an httpOnly cookie and leaves it out of the body.
   refreshTokenExpiresAt: string;
   user: AuthUserSummary;
+  // A33-A: true only on the sign-in that cancelled the account's 30-day deletion wait; absent otherwise.
+  deletionCancelled?: boolean;
 }
 
 // B-087 / B-111 (backend B-086, services/api modules/two-factor): for an account with
@@ -133,27 +136,11 @@ export interface RegisterRequest {
   };
 }
 
-// As of sprint-2/auth-response-shape-reconciliation, `POST /auth/register`
-// returns the identical token/user shape `POST /auth/login` does (see
-// LoginResponse above) -- previously this interface had no token fields
-// at all and a narrower, ad hoc `user` subset; both were speculative
-// scaffolding, not the real DTO. `guardian` is unaffected by that PR --
-// still only present when the registrant declared as a minor.
+// W2-A: `POST /auth/register` no longer creates an account or signs anyone in. It answers 202 with one message, the same
+// whether or not the address already has an account; the account is created when the link in the confirmation email is
+// used (POST /auth/verify-email), and the person signs in after that.
 export interface RegisterResponse {
-  accessToken: string;
-  accessTokenExpiresIn: number;
-  // B-246: no refreshToken in the body (it is in the httpOnly cookie).
-  refreshTokenExpiresAt: string;
-  user: AuthUserSummary;
-  guardian: {
-    id: string;
-    name: string;
-    email: string;
-    // CH-H41: display text ("Parent", "Aunt"), not one of the four options when
-    // the minor typed their own.
-    relationship: string;
-    consentStatus: string;
-  } | null;
+  message: string;
 }
 
 // Shared by login() and registerUser() -- both are "a request to the auth
@@ -191,6 +178,7 @@ export class AuthApiError extends Error {
 }
 
 export async function login(payload: LoginRequest): Promise<LoginResponse | TwoFactorChallenge> {
+  if (pendingLogout) await waitForPendingLogout(pendingLogout);
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}/auth/login`, {
@@ -503,6 +491,67 @@ export async function changeGuardianEmail(
   return (await response.json()) as { message: string };
 }
 
+// POST /auth/guardian-consent/reopen (W1-C) -- the SIGNED-IN minor reopens a request their guardian declined (decline 1
+// or 2). Sends the session, no body: the server takes the account from the access token. The anonymous resend below no
+// longer reopens a declined request, because the minor's email address alone is not proof of being the minor.
+export async function reopenGuardianConsentRequest(accessToken: string): Promise<{ message: string }> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}/auth/guardian-consent/reopen`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+  } catch (networkError) {
+    throw new AuthApiError("Couldn't reach the Soccernity server. Please try again shortly.", {
+      cause: networkError,
+    });
+  }
+
+  if (!response.ok) {
+    throw new AuthApiError(`Couldn't send that request (${response.status}).`, { status: response.status });
+  }
+
+  return (await response.json()) as { message: string };
+}
+
+// POST /auth/guardian-consent/resend-request (CH-H58) -- the SIGNED-IN minor presses "Resend approval request" on a request
+// that is still pending. Sends the session, no body (the server takes the account from the access token) and ALWAYS
+// emails a fresh link to the guardian on file; the old link stops working. A 429 carries the server's own sentence about
+// the guardian email limit, which the page shows; every other refusal gets the generic message.
+export async function resendOwnGuardianConsentRequest(accessToken: string): Promise<{ message: string }> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}/auth/guardian-consent/resend-request`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+  } catch (networkError) {
+    throw new AuthApiError("Couldn't reach the Soccernity server. Please try again shortly.", {
+      cause: networkError,
+    });
+  }
+
+  if (!response.ok) {
+    let serverMessage: string | null = null;
+    if (response.status === 429) {
+      try {
+        const body = (await response.json()) as { message?: unknown };
+        if (typeof body.message === "string") serverMessage = body.message;
+      } catch {
+        // Unparseable body -- fall through to the generic message.
+      }
+    }
+    throw new AuthApiError(serverMessage ?? `Couldn't send that request (${response.status}).`, {
+      status: response.status,
+    });
+  }
+
+  return (await response.json()) as { message: string };
+}
+
+// POST /auth/guardian-consent/resend -- anonymous, by the minor's email. Since W1-C it only ever acts on a request that is
+// still pending, and it answers the same whatever the email belongs to. The signed-in minor's page no longer uses it
+// (CH-H58: it stays silent while the current link is live); it stays for the anonymous flows.
 export async function resendGuardianConsentRequest(email: string): Promise<{ message: string }> {
   let response: Response;
   try {
@@ -590,11 +639,13 @@ async function postWithdrawalJson<T = { message: string }>(path: string, body: R
 // 'not_applicable' | 'pending' | 'confirmed', but a future guardian-decline
 // flow, Decision Log #34, would add a fourth without this type needing to
 // change). VerifyEmailPage.tsx is the one caller that branches on it.
-export interface VerifyEmailResponse {
-  verified: true;
-  userId: string;
-  guardianConsentStatus: string;
-}
+// W2-A: a link from a sign-up confirmation email creates the account and answers `nextStep: "sign_in"` (no session, no
+// user id). A link for an account that already existed (older sign-ups) answers with the user id and consent status.
+export type VerifyEmailResponse =
+  // CH-H58: `clubUnavailable` is true when the club picked at sign-up was disabled before the link was opened, so the
+  // account was made without it. A boolean only; older servers leave it out.
+  | { verified: true; nextStep: "sign_in"; clubUnavailable?: boolean }
+  | { verified: true; nextStep?: undefined; userId: string; guardianConsentStatus: string };
 
 export async function verifyEmail(token: string): Promise<VerifyEmailResponse> {
   let response: Response;
@@ -726,7 +777,13 @@ export async function deactivateAccount(accessToken: string, password: string): 
 // the account to a pending_deletion status (see auth.controller.ts's own
 // comment). Callers must present copy that reflects that ("your request
 // has been received"), never "your account has been deleted".
-export async function deleteAccount(accessToken: string, password: string): Promise<void> {
+// A33-A: the server answers 200 with `{ deletesOn, cancelBySignIn }`: the day (ISO) the account is permanently deleted, and
+// whether signing in before then would cancel that. Either is null if the answer carries no usable value. The browser never
+// works out the 30 days itself.
+export async function deleteAccount(
+  accessToken: string,
+  password: string,
+): Promise<{ deletesOn: string | null; cancelBySignIn: boolean | null }> {
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}/auth/delete-account`, {
@@ -744,6 +801,12 @@ export async function deleteAccount(accessToken: string, password: string): Prom
     const message = response.status === 401 ? "That password is incorrect." : "Couldn't process that request.";
     throw new AuthApiError(message, { status: response.status });
   }
+
+  const body = (await response.json().catch(() => null)) as { deletesOn?: unknown; cancelBySignIn?: unknown } | null;
+  return {
+    deletesOn: typeof body?.deletesOn === "string" ? body.deletesOn : null,
+    cancelBySignIn: typeof body?.cancelBySignIn === "boolean" ? body.cancelBySignIn : null,
+  };
 }
 
 // POST /auth/reactivate-account -- UNAUTHENTICATED, { email, password }
@@ -759,6 +822,7 @@ export async function reactivateAccount(
   email: string,
   password: string,
 ): Promise<LoginResponse | TwoFactorChallenge> {
+  if (pendingLogout) await waitForPendingLogout(pendingLogout);
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}/auth/reactivate-account`, {
@@ -786,6 +850,24 @@ export async function reactivateAccount(
   return (await response.json()) as LoginResponse | TwoFactorChallenge;
 }
 
+// The error for a refused second step (POST /auth/login/two-factor and POST /auth/delete-inactive-account/two-factor
+// answer alike): an expired or no-longer-valid challenge, a wrong code, or a locked account.
+async function twoFactorStepError(response: Response, fallback: string): Promise<AuthApiError> {
+  if (response.status === 401) {
+    if ((await errorBodyCode(response)) === TWO_FACTOR_INVALID_CHALLENGE) {
+      return new AuthApiError("This sign-in step has expired.", {
+        status: 401,
+        code: TWO_FACTOR_INVALID_CHALLENGE,
+      });
+    }
+    return new AuthApiError("That code didn’t work.", { status: 401, code: TWO_FACTOR_INVALID_CODE });
+  }
+  if (response.status === 429) {
+    return new AuthApiError("Too many incorrect codes.", { status: 429, code: TWO_FACTOR_CODE_LOCKED });
+  }
+  return new AuthApiError(fallback, { status: response.status });
+}
+
 // POST /auth/login/two-factor -- the second step of sign-in (and of reactivating a
 // deactivated account) for an account with two-factor on. `code` is a 6-digit
 // authenticator code OR a backup code; the server tells them apart. The "stay signed in"
@@ -802,6 +884,7 @@ export async function reactivateAccount(
 //     try to tell them apart.
 //   two_factor_code_locked       -- 429: five wrong codes lock code entry for that account.
 export async function completeTwoFactorLogin(challengeToken: string, code: string): Promise<LoginResponse> {
+  if (pendingLogout) await waitForPendingLogout(pendingLogout);
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}/auth/login/two-factor`, {
@@ -816,21 +899,7 @@ export async function completeTwoFactorLogin(challengeToken: string, code: strin
     });
   }
 
-  if (!response.ok) {
-    if (response.status === 401) {
-      if ((await errorBodyCode(response)) === TWO_FACTOR_INVALID_CHALLENGE) {
-        throw new AuthApiError("This sign-in step has expired.", {
-          status: 401,
-          code: TWO_FACTOR_INVALID_CHALLENGE,
-        });
-      }
-      throw new AuthApiError("That code didn’t work.", { status: 401, code: TWO_FACTOR_INVALID_CODE });
-    }
-    if (response.status === 429) {
-      throw new AuthApiError("Too many incorrect codes.", { status: 429, code: TWO_FACTOR_CODE_LOCKED });
-    }
-    throw new AuthApiError("Something went wrong signing you in.", { status: response.status });
-  }
+  if (!response.ok) throw await twoFactorStepError(response, "Something went wrong signing you in.");
 
   return (await response.json()) as LoginResponse;
 }
@@ -842,11 +911,27 @@ export async function completeTwoFactorLogin(challengeToken: string, code: strin
 // itself. It does NOT hard-delete -- it sets accountStatus =
 // "pending_deletion" + pendingDeletionAt (the exact same server path as
 // deleteAccount()), starting the 30-day grace clock
-// (AccountDeletionSweepService, Decision Log #42/#44). 204 on success;
+// (AccountDeletionSweepService, Decision Log #42/#44). 200 { cancelBySignIn } on success;
 // any failure (wrong password, account not actually "deactivated",
 // account already "pending_deletion") gets a generic 401. Callers MUST
 // present 30-day-grace copy, never "your account has been deleted".
-export async function deleteInactiveAccount(email: string, password: string): Promise<void> {
+//
+// W1-D: for an account with two-factor ON the API answers with a challenge instead (like
+// reactivate-account); the deletion starts only when completeInactiveDeletion() below is accepted.
+// Callers get the challenge back and ask for a code; every other success says whether signing in would cancel.
+export interface InactiveDeletionAnswer {
+  cancelBySignIn: boolean;
+}
+
+// Anything but an explicit true counts as "no": the page then promises nothing.
+function inactiveDeletionAnswer(body: unknown): InactiveDeletionAnswer {
+  return { cancelBySignIn: (body as { cancelBySignIn?: unknown } | null)?.cancelBySignIn === true };
+}
+
+export async function deleteInactiveAccount(
+  email: string,
+  password: string,
+): Promise<TwoFactorChallenge | InactiveDeletionAnswer> {
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}/auth/delete-inactive-account`, {
@@ -865,6 +950,29 @@ export async function deleteInactiveAccount(email: string, password: string): Pr
       response.status === 401 ? "That password is incorrect." : "Couldn't process that request.";
     throw new AuthApiError(message, { status: response.status });
   }
+
+  const body: unknown = await response.json().catch(() => null);
+  return isTwoFactorChallenge(body) ? body : inactiveDeletionAnswer(body);
+}
+
+// POST /auth/delete-inactive-account/two-factor -- the second step of deleteInactiveAccount() for an account with
+// two-factor on: the challenge from the password step plus a 6-digit code or a backup code. 200 on success (no
+// session is issued). Errors carry the same codes as completeTwoFactorLogin.
+export async function completeInactiveDeletion(challengeToken: string, code: string): Promise<InactiveDeletionAnswer> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}/auth/delete-inactive-account/two-factor`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ challengeToken, code }),
+    });
+  } catch (networkError) {
+    throw new AuthApiError("Couldn't reach the Soccernity server. Please try again shortly.", {
+      cause: networkError,
+    });
+  }
+  if (!response.ok) throw await twoFactorStepError(response, "Couldn't process that request.");
+  return inactiveDeletionAnswer(await response.json().catch(() => null));
 }
 
 export async function registerUser(payload: RegisterRequest): Promise<RegisterResponse> {
@@ -872,14 +980,8 @@ export async function registerUser(payload: RegisterRequest): Promise<RegisterRe
   try {
     response = await fetch(`${API_BASE_URL}/auth/register`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", ...COOKIE_MODE_HEADERS },
-      // B-246: in cookie mode the API sets the refresh cookie, and a browser stores a
-      // cross-origin Set-Cookie only if the request used `credentials: "include"`.
-      // (QA D-01 / Decision Log #407 item 1 removed this option while the API set no
-      // cookie, because the CORS answer was not credentialed. B-245 made the CORS
-      // answer credentialed -- exact-origin allow-list, never a wildcard -- so
-      // sending it is correct again.)
-      credentials: "include",
+      // W2-A: no session is started here, so no cookie mode and no credentials.
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
   } catch (networkError) {
@@ -920,14 +1022,35 @@ export async function registerUser(payload: RegisterRequest): Promise<RegisterRe
 // Authorization header (that would only matter for `allSessions`). The API
 // requires an allow-listed Origin on this route. Best-effort -- the caller clears
 // local state regardless of the outcome, so this never throws.
-export async function logoutSession(): Promise<void> {
+export function logoutSession(): Promise<void> {
+  const request = sendLogout().finally(() => {
+    if (pendingLogout === request) pendingLogout = null;
+  });
+  pendingLogout = request;
+  return request;
+}
+
+async function sendLogout(): Promise<void> {
   try {
-    await fetch(`${API_BASE_URL}/auth/logout`, {
+    const response = await fetch(`${API_BASE_URL}/auth/logout`, {
       method: "POST",
       headers: COOKIE_MODE_HEADERS,
       credentials: "include",
+      // keepalive: the request still reaches the server if the page is left or closed straight away.
+      keepalive: true,
     });
+    // Decision Log #991: only an answer from the server ends the "sign-out pending" state.
+    if (response.ok) clearSignOutPending();
   } catch {
-    // Network failure: the local session is cleared by the caller anyway.
+    // Network failure: the local session is cleared by the caller anyway, and the sign-out is sent again later.
   }
+}
+
+// A sign-out still on its way is let finish before a new sign-in is sent, so its answer (which clears the session
+// cookie) cannot arrive after the new cookie and remove it. Capped: a stuck request never blocks signing in.
+let pendingLogout: Promise<void> | null = null;
+const PENDING_LOGOUT_WAIT_MS = 5000;
+
+function waitForPendingLogout(logout: Promise<void>): Promise<unknown> {
+  return Promise.race([logout, new Promise<void>((resolve) => setTimeout(resolve, PENDING_LOGOUT_WAIT_MS))]);
 }

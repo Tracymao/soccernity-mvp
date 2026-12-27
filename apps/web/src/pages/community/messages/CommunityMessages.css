@@ -474,12 +474,11 @@
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: var(--sn-brand-navy);
+  background: var(--sn-green-tint-12);
   color: var(--sn-text-on-navy);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font: 600 var(--sn-text-nav-size) / var(--sn-text-nav-line) var(--sn-font-ui);
   flex-shrink: 0;
 }
 
@@ -722,7 +721,6 @@
 .chat-avatar--small {
   width: 33px;
   height: 33px;
-  font-size: var(--sn-text-caption-size);
 }
 
 .chat-avatar--blank {
@@ -856,7 +854,6 @@
 .chat-minimised .chat-avatar {
   width: 33px;
   height: 33px;
-  font-size: var(--sn-text-caption-size);
 }
 
 .chat-minimised__name {

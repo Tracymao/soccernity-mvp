@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { ServerClient } from 'postmark';
 import { emailLogoUrl, renderEmailButton, renderEmailLayout } from '../../registration/email/email-layout';
 import { buildWebAppLink } from '../../registration/email/web-app-link.util';
+import { addressRef, safeErrorMessage } from '../../../../logging/log-safety';
 
 // Decision Log #17 (Build Plan Section 9): Postmark is the chosen
 // transactional email provider — same pattern as
@@ -15,9 +16,9 @@ import { buildWebAppLink } from '../../registration/email/web-app-link.util';
 // `isLive` stays false and this service logs the would-be send instead
 // of calling Postmark.
 //
-// Unlike the not-live branch (which deliberately logs the full reset
-// link, including the token, purely for dev/manual testing), the live branch below never logs the
-// link or token, only send success/failure and Postmark's MessageID.
+// W1-B: no branch logs the address, the link or the token. A line carries a short salted reference for the
+// recipient (`ref:1a2b3c4d`), send success/failure and Postmark's MessageID. The not-live branch used to print the
+// full reset link for local testing; it no longer does (render the message with `npm run email:preview` instead).
 // CH-H18: the same branded layout as every other email. Exported for the preview script and the specs.
 export function renderPasswordResetHtml(subject: string, resetLink: string, webAppBaseUrl: string | undefined): string {
   return renderEmailLayout({
@@ -66,16 +67,10 @@ export class PasswordResetEmailService {
     }
 
     if (!this.isLive) {
-      // Graceful no-op, matching src/instrument.ts's Sentry pattern: log
-      // that the send was queued/simulated rather than silently dropping
-      // it or throwing. The full link (including token) is logged here —
-      // server logs, not the HTTP response — purely so a developer can
-      // exercise the reset flow locally without a real inbox; this must
-      // not be treated as an acceptable place to log tokens once a real
-      // provider is wired in.
+      // Graceful no-op, matching src/instrument.ts's Sentry pattern: log that the send was simulated rather than
+      // silently dropping it or throwing. Neither the link nor the token is written, in any branch.
       this.logger.log(
-        `[email:not-live] EMAIL_PROVIDER_API_KEY not set — password-reset email to ${email} ` +
-          `was NOT actually sent. Would have contained: ${resetLink}`,
+        `[email:not-live] EMAIL_PROVIDER_API_KEY not set — password-reset email to ${addressRef(email)} was NOT actually sent.`,
       );
       return;
     }
@@ -96,11 +91,9 @@ export class PasswordResetEmailService {
         TextBody: `We received a request to reset your Soccernity password.\n\n${resetLink}\n\nIf you did not request this, you can safely ignore this email.`,
         MessageStream: 'outbound',
       });
-      this.logger.log(`[email] sent password-reset email to ${email} (MessageID=${result.MessageID})`);
+      this.logger.log(`[email] sent password-reset email to ${addressRef(email)} (MessageID=${result.MessageID})`);
     } catch (err) {
-      this.logger.error(
-        `[email] failed to send password-reset email to ${email}: ${(err as Error).message}`,
-      );
+      this.logger.error(`[email] failed to send password-reset email to ${addressRef(email)}: ${safeErrorMessage(err)}`);
     }
   }
 }

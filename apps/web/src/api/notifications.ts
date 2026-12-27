@@ -47,6 +47,23 @@ export interface NotificationFixture {
   scheduledAt: string;
   status: string;
   result: { scoreA: number; scoreB: number } | null;
+  // The second team's id while this fixture still waits for the reader (that team's organiser) to accept it, else
+  // null: the team page is where the waiting list is. Absent from an older server.
+  waitingTeamId?: string | null;
+}
+
+// fixture_declined: the fixture is gone, so the row carries the two teams. Names the declining team and opens the
+// creating team's page.
+export interface NotificationFixtureDeclined {
+  decliningTeam: { id: string; name: string };
+  creatingTeam: { id: string; name: string };
+}
+
+// fixture_withdrawn: the creating team's organiser took back a fixture that still waited for the reader's team. The fixture is
+// gone, so the row carries the two teams. Names the creating team and opens the opposing team's page (the reader's own).
+export interface NotificationFixtureWithdrawn {
+  creatingTeam: { id: string; name: string };
+  opposingTeam: { id: string; name: string };
 }
 
 export interface NotificationContestCycle {
@@ -94,6 +111,8 @@ export function isContestEventType(type: string): type is ContestEventType {
 
 export type NotificationData =
   | { actor: NotificationActor }
+  // follow_request: the person who asked, and the request the Approve and Decline buttons act on (null if it is gone).
+  | { actor: NotificationActor; request: { id: string; status: string } | null }
   // CH-H35 roster rows (roster_*): the team they are about.
   | { team: { id: string; name: string } }
   // tournament_* (TRN-3A, TRN-3C): the tournament and team names, the player's PUBLIC username, and for a rejected age
@@ -106,6 +125,8 @@ export type NotificationData =
   | { post: NotificationPost }
   | { conversationId: string; otherParticipant: NotificationOtherParticipant | null }
   | { fixture: NotificationFixture }
+  | { fixtureDeclined: NotificationFixtureDeclined }
+  | { fixtureWithdrawn: NotificationFixtureWithdrawn }
   // contest_win resolves to just the cycle. The seven scheduled Contest events (B-122, B-123;
   // Decision Log #404 item 16) add `week` (null for the cycle-level events) and, for
   // contest_final_result only, `outcome`.

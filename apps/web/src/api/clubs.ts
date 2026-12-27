@@ -13,6 +13,7 @@
 // FeedPage shape api/feed.ts already models -- imported from there rather
 // than redeclared.
 import type { FeedPage } from "./feed";
+import type { ProfilePicture } from "./users";
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "http://localhost:3000";
 
@@ -29,6 +30,9 @@ export interface ClubSummary {
   // /clubs/:id/join's JoinClubResult carries its own `joined` separately
   // (that's the action result, unrelated to this list-response field).
   joined: boolean;
+  // CH-H58: GET /clubs/:id and GET /clubs/joined (CH-H59). True when staff have disabled the club (never the date).
+  // GET /clubs never contains a disabled club, so its entries leave it out.
+  disabled?: boolean;
 }
 
 export interface ClubPageResult {
@@ -55,6 +59,12 @@ export interface ClubMember {
   id: string;
   publicName: string;
   isFollowing: boolean;
+  // `true` when the caller (an adult) asked to follow this member (under 18) and the answer has not been a follow
+  // (waiting, or declined recently; the two look the same), so the button reads "Requested" as on the profile page.
+  // Optional so an older response still works.
+  followRequested?: boolean;
+  // Decision Log #934: the member's approved picture, only when the viewer may see it on their profile page.
+  picture?: ProfilePicture | null;
 }
 
 export interface ClubMemberPage {
@@ -107,19 +117,26 @@ export async function listClubs(
   return (await response.json()) as ClubPageResult;
 }
 
-// Every club the caller is a member of. GET /clubs has no membership filter
-// and pages alphabetically, so this walks the cursor to the end rather than
-// trusting the first page. Membership is the same ClubPage.members row the
-// club-scoped Banter Room affiliation check reads (banter.service.ts).
-export async function listJoinedClubs(accessToken: string): Promise<ClubSummary[]> {
-  const joined: ClubSummary[] = [];
-  let cursor: string | undefined;
-  do {
-    const page = await listClubs(accessToken, cursor);
-    joined.push(...page.items.filter((c) => c.joined));
-    cursor = page.nextCursor ?? undefined;
-  } while (cursor);
-  return joined;
+// Every club the caller is a member of, in ONE request (GET /clubs/joined, CH-H59). Nothing walks the catalogue:
+// the old walk of GET /clubs missed any club past the 400th name. The list includes a club staff have disabled
+// (`disabled: true`), because members keep it (CH-H57), and is ordered by name. Membership is the same
+// ClubPage.members row the club-scoped Banter Room affiliation check reads (banter.service.ts).
+export async function listJoinedClubs(accessToken: string, options: { signal?: AbortSignal } = {}): Promise<ClubSummary[]> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}/clubs/joined`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      signal: options.signal,
+    });
+  } catch {
+    throw new ClubsApiError("Couldn't reach the Soccernity server.");
+  }
+
+  if (!response.ok) {
+    throw new ClubsApiError(`Couldn't load your clubs (${response.status}).`, { status: response.status });
+  }
+
+  return ((await response.json()) as { items: ClubSummary[] }).items;
 }
 
 // GET /clubs/:id -- a single club, same ClubSummary shape as the list
@@ -174,8 +191,17 @@ export async function getClubFeed(
   return (await response.json()) as FeedPage;
 }
 
+// The roster is for members of the club. A caller who has not joined gets a 403 with this code (and the message
+// "Join this club to see its members."); the screen shows one quiet line instead of the list.
+export const CLUB_MEMBERS_ONLY_CODE = "club_members_only";
+
+export function isClubMembersOnly(err: unknown): boolean {
+  return err instanceof ClubsApiError && err.status === 403 && err.code === CLUB_MEMBERS_ONLY_CODE;
+}
+
 // GET /clubs/:id/members -- the club roster, paginated alphabetically by
-// displayName. JwtAuthGuard-only; a non-existent :id is a 404.
+// displayName. JwtAuthGuard-only; a non-existent :id is a 404. Members only: a caller who has not joined gets a
+// 403 with code club_members_only (isClubMembersOnly).
 export async function getClubMembers(
   accessToken: string,
   clubId: string,
@@ -192,7 +218,12 @@ export async function getClubMembers(
   }
 
   if (!response.ok) {
-    throw new ClubsApiError(`Couldn't load this club's members (${response.status}).`, { status: response.status });
+    let code: string | undefined;
+    if (response.status === 403) {
+      const body = (await response.json().catch(() => null)) as { code?: unknown } | null;
+      if (typeof body?.code === "string") code = body.code;
+    }
+    throw new ClubsApiError(`Couldn't load this club's members (${response.status}).`, { status: response.status, code });
   }
 
   return (await response.json()) as ClubMemberPage;

@@ -22,7 +22,7 @@ import {
   type AdminUserFilterStatus,
 } from "../../api/adminUsers";
 import SuspendAccountDialog from "../moderation/SuspendAccountDialog";
-import { formatDate, useAsyncData } from "./usersShared";
+import { accountStatusLabel, formatDate, useAsyncData } from "./usersShared";
 import "../moderation/moderation.css";
 import "./users.css";
 import "./invitations.css";
@@ -91,8 +91,8 @@ function UserRow({
       </span>
       <span className="us-cell--secondary">{formatDate(user.createdAt)}</span>
       <span>
-        <span className={`us-pill ${user.accountStatus === "active" ? "us-pill--strong" : "us-pill--soft"}`}>
-          {user.accountStatus}
+        <span className={`us-pill us-pill--plain ${user.accountStatus === "active" ? "us-pill--strong" : "us-pill--soft"}`}>
+          {accountStatusLabel(user.accountStatus)}
         </span>
       </span>
       <span className="us-actions">
@@ -214,6 +214,9 @@ export default function UsersPage() {
             <Link to="/users/incorrect-details-reports" className="us-btn us-btn--outline">
               Incorrect-details reports
             </Link>
+            <Link to="/users/dob-correction-requests" className="us-btn us-btn--outline">
+              Pending date-of-birth corrections
+            </Link>
             {/* Decision Log #865: members are invited by email (no account is created here); the person signs up themselves. */}
             <Link to="/users/invite" className="inv-btn inv-btn--primary">
               Invite members
@@ -232,7 +235,7 @@ export default function UsersPage() {
           <p className="us-error" role="alert">
             {error}{" "}
             <button type="button" className="us-link" onClick={reload}>
-              Retry
+              Try again
             </button>
           </p>
         ) : null}

@@ -39,7 +39,6 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { getFeed, FeedApiError, type FeedPost } from "../api/feed";
 import { getCurrentContest, type CurrentContestResponse } from "../api/contest";
-import { getUser, type UserProfile } from "../api/users";
 import { decodeAccessToken, getStoredAccessToken } from "../lib/session";
 import PostCard from "./community/PostCard";
 import FinalWeekCarousel from "./community/FinalWeekCarousel";
@@ -94,7 +93,6 @@ export default function CommunityPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   // A "Try again" press on the feed error is running (the error text stays until it succeeds or fails again).
   const [retrying, setRetrying] = useState(false);
-  const [profile, setProfile] = useState<UserProfile | null>(null);
   const [contest, setContest] = useState<CurrentContestResponse | null>(null);
   // post id -> how it enters. Only ever holds the first-load posts and the posts you just published.
   const [entering, setEntering] = useState<Record<string, { kind: "first" | "own"; index: number }>>({});
@@ -142,14 +140,6 @@ export default function CommunityPage() {
       applyFirstPage(await getFeed(token));
     } catch {
       setLoadState("error");
-    }
-    // The composer needs the caller's display name for its avatar; a
-    // failure here must not block the feed, so it's a separate, swallowed
-    // call rather than part of the load path above.
-    try {
-      if (token && decoded) setProfile(await getUser(token, decoded.sub));
-    } catch {
-      /* non-fatal -- composer falls back to a generic avatar */
     }
     await loadContest();
   }, [token, decoded?.sub, loadContest]);
@@ -216,7 +206,6 @@ export default function CommunityPage() {
         {token && (
           <PostComposer
             accessToken={token}
-            authorName={profile?.publicName ?? "You"}
             contest={competitionReturn ? null : contest}
             initialMode={composeContest ? "contest" : "post"}
             onCreated={(post) => {

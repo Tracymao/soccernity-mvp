@@ -5,6 +5,7 @@ import { FeedService } from '../feed/feed.service';
 import { GuardianConsentGuard } from '../auth/guards/guardian-consent.guard';
 import { EmailVerifiedGuard } from '../auth/guards/email-verified.guard';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { ClubsController } from './clubs.controller';
 import { ClubsService } from './clubs.service';
 
@@ -17,6 +18,7 @@ describe('ClubsController (HTTP layer)', () => {
   let app: INestApplication;
   const clubsService = {
     listClubs: jest.fn(),
+    listJoinedClubs: jest.fn(),
     getClubById: jest.fn(),
     getClubMembers: jest.fn(),
     assertClubExists: jest.fn(),
@@ -122,6 +124,25 @@ describe('ClubsController (HTTP layer)', () => {
 
       expect(response.body.nextCursor).toBe('opaque-cursor-value');
       expect(response.body.items[0]).not.toHaveProperty('members');
+    });
+  });
+
+  describe('GET /clubs/joined (CH-H59)', () => {
+    it('is answered by listJoinedClubs for the caller, and is not read as a club id by GET /clubs/:id', async () => {
+      clubsService.listJoinedClubs.mockResolvedValue({ items: [{ id: 'club-1', joined: true, disabled: false }] });
+
+      const response = await request(app.getHttpServer()).get('/clubs/joined').expect(200);
+
+      expect(response.body).toEqual({ items: [{ id: 'club-1', joined: true, disabled: false }] });
+      expect(clubsService.listJoinedClubs).toHaveBeenCalledWith(CALLER.sub);
+      expect(clubsService.getClubById).not.toHaveBeenCalled();
+    });
+
+    it('carries the same JwtAuthGuard as GET /clubs (the 401 with no token is asserted end to end in e2e 88)', () => {
+      const guardsOf = (handler: keyof ClubsController) =>
+        Reflect.getMetadata(GUARDS_METADATA, ClubsController.prototype[handler]) as unknown[];
+      expect(guardsOf('listJoined')).toEqual([JwtAuthGuard]);
+      expect(guardsOf('listJoined')).toEqual(guardsOf('list'));
     });
   });
 

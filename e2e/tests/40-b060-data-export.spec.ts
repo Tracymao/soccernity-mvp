@@ -42,10 +42,12 @@ test.describe.serial('Privacy page and Download my data', () => {
     await page.goto('/settings/privacy');
     await expect(page.getByText('Public profile')).toBeVisible();
     await expect(page.getByText('Guardian approval')).toHaveCount(0);
-    // Public profile is a live switch since B-060 (default On); only Marketing emails is still the disabled image.
+    // Public profile is a live switch since B-060 (default On); only Marketing emails is still disabled (since Decision Log #795 a disabled switch, no longer an image).
     await expect(page.getByRole('switch', { name: 'Public profile' })).toBeEnabled();
     await expect(page.getByRole('switch', { name: 'Public profile' })).toHaveAttribute('aria-checked', 'true');
-    await expect(page.getByRole('img', { name: /marketing emails: off \(not adjustable yet\)/i })).toBeVisible();
+    const marketing = page.getByRole('switch', { name: 'Marketing emails' });
+    await expect(marketing).toBeDisabled();
+    await expect(marketing).toHaveAttribute('aria-checked', 'false');
     await expect(page.getByText('Download a copy of your profile, posts, comments, follows and the messages you sent.')).toBeVisible();
     await expect(page.getByRole('link', { name: /download my data/i })).toHaveAttribute(
       'href',

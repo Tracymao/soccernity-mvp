@@ -144,7 +144,7 @@ the same `'auth'` named-throttler config/limits as `/auth/login`.
    finding, not assumed" above. #54 should be updated to reflect that a
    minimal `AdminUser` already existed; this PR extended it rather than
    building a net-new entity.
-2. **No dedicated rate-limiting was added for `/admin/auth/login` beyond
+2. **[Superseded: the login now also has a per-account limit, see "Status update -- fresh role and status, account limit" below.] No dedicated rate-limiting was added for `/admin/auth/login` beyond
    reusing the shared `'auth'` bucket** — reusing `@AuthRateLimit()`
    (see above) was judged sufficient and safe for this PR, but a
    stricter, admin-specific limit (lower max attempts, given admin
@@ -215,3 +215,34 @@ the revoke) and no admin summary in the body. The one exception: with `ADMIN_2FA
 account, the password is saved, every session is revoked, nothing is issued, and the answer is `204` with no body, so the
 password change cannot be used to sidestep the enrolment gate; the admin app clears its local session and shows the existing
 "two-factor is now required" notice.]**
+
+## Status update -- fresh role and status, account limit, admin-only origin list (`admin-session-handling`)
+
+**What an admin can do is what the database says right now.**
+- `AdminJwtAuthGuard` calls `AdminTokenService.verifyActiveAccessToken` on every request. After the signature, `aud` and the
+  session-revocation marker, it reads the admin row by id (one indexed query) and refuses the request with the same
+  `401 Invalid or expired admin access token` when the account is missing, not `active` or removed. The role it puts on
+  `request.admin.role` is the stored role, not the role the token was signed with, so `AdminRolesGuard` (unchanged: it still
+  only reads `request.admin.role`, and the `admin` role still passes a gate that names `superadmin` unless the route is
+  `@SuperadminOnly()`) judges the current role. A database error here fails the request (it is never treated as "allowed").
+- `AdminTokenService.rotateRefreshToken` reads the same row. A missing, deactivated or removed admin ends that refresh chain
+  and every other session of the admin and gets exactly the answer an invalid refresh token gets. A refresh issues its new
+  access token with the stored role.
+- A refresh chain also has a 30-day absolute maximum age. The start time is stored in the refresh record
+  (`chainStartedAt`, epoch milliseconds), is carried unchanged through every rotation, and a rotation after the 30 days ends
+  the chain with the invalid-refresh-token answer. A record written before this field existed has no start time: it stays
+  valid until its own expiry, and rotating it starts a chain (with its 30 days) from that moment.
+
+**Login limits.** The per-IP limit is unchanged (5 per 15 minutes). A per-account counter (`AdminLoginAccountLimiter`, keyed
+on the lower-cased email, hashed in Redis, built on `AuthLimitsStore`) allows 10 wrong passwords in 15 minutes; from then
+until the window ends every attempt for that email gets the ordinary `401 Invalid credentials` without the stored hash being
+checked (a dummy hash is still computed, so the time does not show it). A correct password clears the counter. If Redis is
+down the counter falls back to the process's memory.
+
+**Cookie origin.** `/admin/auth/refresh`, `/logout` and `/change-password` in cookie mode check `assertAllowedAdminCookieOrigin`
+(`session-cookie/session-cookie.ts`): only the admin app's origin (taken from `ADMIN_APP_BASE_URL`), plus localhost outside
+production. Anything else is `403 Origin not allowed`. The user auth controller keeps the shared list.
+
+**Passwords.** A staff password is 12 characters or more (`ADMIN_PASSWORD_MIN_LENGTH`, `admin-password.constants.ts`) wherever
+it is set: change-password, the reset-link password, a new account's temporary password and the first-superadmin script. The
+user-facing password rule (8) is unchanged.

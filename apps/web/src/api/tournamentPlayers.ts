@@ -13,6 +13,7 @@
 //   - The age-proof file is sent once, as multipart `file`, and is never read back: nothing here stores it, caches it
 //     or keeps an object URL.
 import { TournamentsApiError } from "./tournaments";
+import { getStoredAccessToken } from "../lib/session";
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "http://localhost:3000";
 
@@ -105,7 +106,7 @@ export interface SquadMember {
 async function call(
   path: string,
   accessToken: string | null,
-  init?: { method?: string; body?: unknown; cache?: "no-store" },
+  init?: { method?: string; body?: unknown; cache?: "no-store"; headers?: Record<string, string> },
 ): Promise<Response> {
   let response: Response;
   try {
@@ -116,6 +117,7 @@ async function call(
       headers: {
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
         ...(init?.body === undefined ? {} : { "Content-Type": "application/json" }),
+        ...(init?.headers ?? {}),
       },
     });
   } catch {
@@ -296,9 +298,12 @@ export function uploadAgeProof(token: string, playerId: string, file: File, onPr
 
 // ---------- the guardian (no account, no Authorization header) ----------
 
-/** The link is `?token=`; it is passed back untouched. Opening it changes nothing. */
+/**
+ * The link carries the token after "#" (or as `?token=` for links already sent); the page reads it and this call sends it in
+ * the X-Consent-Token header, so it is never in a request URL. Opening it changes nothing.
+ */
 export async function getGuardianConsent(token: string): Promise<GuardianConsentView> {
-  const response = await call(`/public/tournament-consent?token=${part(token)}`, null);
+  const response = await call("/public/tournament-consent", null, { headers: { "X-Consent-Token": token } });
   return ok(response, `Couldn't load this request (${response.status}).`, (body) => {
     const r = isObject(body) ? body : {};
     return {
@@ -322,10 +327,10 @@ export async function declineGuardianConsent(token: string): Promise<void> {
 
 /**
  * Opening the withdraw link (TRN-3D3). A read only: the API answers `Cache-Control: no-store` and the request is made with
- * `cache: "no-store"` too. The token is passed back untouched and is held nowhere but this call's URL.
+ * `cache: "no-store"` too. The token is passed back untouched in the X-Consent-Token header, never in the URL.
  */
 export async function getGuardianWithdraw(token: string): Promise<GuardianWithdrawView> {
-  const response = await call(`/public/tournament-consent/withdraw?token=${part(token)}`, null, { cache: "no-store" });
+  const response = await call("/public/tournament-consent/withdraw", null, { cache: "no-store", headers: { "X-Consent-Token": token } });
   return ok(response, `Couldn't load this request (${response.status}).`, (body) => {
     const r = isObject(body) ? body : {};
     return { tournamentName: text(r.tournamentName), teamName: text(r.teamName), playerName: text(r.playerName) };
@@ -337,11 +342,23 @@ export async function withdrawGuardianConsent(token: string): Promise<void> {
   await ok(response, `Couldn't save your answer (${response.status}).`, () => undefined);
 }
 
+/**
+ * POST /public/tournament-consent/withdraw-link (W3-A2). No account and no token: the registration id (the part of a guardian
+ * link before the dot) is the whole request. The API answers the same words whatever it does, so nothing is read from the reply.
+ */
+export async function requestWithdrawLink(registrationId: string): Promise<void> {
+  const response = await call("/public/tournament-consent/withdraw-link", null, { method: "POST", body: { registrationId }, cache: "no-store" });
+  await ok(response, `Couldn't send the request (${response.status}).`, () => undefined);
+}
+
 // ---------- public ----------
 
-/** GET /public/tournaments/:id/teams/:teamId/players: usernames of cleared players, only when the tournament shows them. */
+/**
+ * GET /public/tournaments/:id/teams/:teamId/players: usernames of cleared players, only when the tournament shows them and the
+ * visitor is signed in, so a signed-in visitor's token is sent. A signed-out visitor sends none.
+ */
 export async function getPublicSquad(tournamentId: string, teamId: string): Promise<SquadMember[]> {
-  const response = await call(`/public/tournaments/${part(tournamentId)}/teams/${part(teamId)}/players`, null);
+  const response = await call(`/public/tournaments/${part(tournamentId)}/teams/${part(teamId)}/players`, getStoredAccessToken());
   return ok(response, `Couldn't load the squad (${response.status}).`, (body) =>
     isObject(body) && Array.isArray(body.players)
       ? body.players.filter(isObject).map((p) => ({ publicName: text(p.publicName) })).filter((p) => p.publicName !== "")

@@ -1,6 +1,7 @@
-// Tournaments list -- GET /admin/tournaments (TRN-2A): newest first, paged by the API's cursor. Frames: "6 List"
-// populated (7781:167286), empty (7781:167425), error (7781:167568) and moderator (7781:167807), section
-// "TOURNAMENT (phase 2)" in Soccernity-MVP (weZWWqggy9j13eX8bhFgs6). Editor and superadmin get "Create tournament";
+// Tournaments list -- GET /admin/tournaments (TRN-2A): newest first, paged by the API's cursor. Frames (A32-C):
+// populated (8332:264789), empty (8332:265267), loading (8332:265620) and load error (8332:265972) on the page's free
+// space; the moderator frame is still 7781:167807 in section "TOURNAMENT (phase 2)". The first three older frames
+// (7781:167286, 7781:167425, 7781:167568) are archived. File: Soccernity-MVP (weZWWqggy9j13eX8bhFgs6). Editor and superadmin get "Create tournament";
 // a moderator sees the list only (the control is not rendered).
 //
 // Frame difference: the frames' "Teams" column is the API's `entryCount`, which counts every entry whatever its

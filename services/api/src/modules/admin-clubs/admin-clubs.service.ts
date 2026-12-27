@@ -14,8 +14,8 @@ import {
 import { UpdateClubDto } from './dto/update-club.dto';
 
 // R131. The staff side of the club catalogue. The response is the same for every role that may read it (a club is not
-// about any child, so nothing is hidden from the tournament coordinator): id, name, league, country, memberCount.
-const ADMIN_CLUB_SELECT = { id: true, name: true, league: true, country: true, memberCount: true } as const;
+// about any child, so nothing is hidden from the tournament coordinator): id, name, league, country, memberCount, disabledAt (null = enabled, CH-H57).
+const ADMIN_CLUB_SELECT = { id: true, name: true, league: true, country: true, memberCount: true, disabledAt: true } as const;
 export type AdminClub = Prisma.ClubPageGetPayload<{ select: typeof ADMIN_CLUB_SELECT }>;
 
 export type AdminClubFilters = { countries: string[]; leagues: { name: string; country: string }[] };
@@ -35,6 +35,8 @@ export class AdminClubsService {
     const filters: Prisma.ClubPageWhereInput[] = [];
     if (query.country) filters.push({ country: { equals: query.country, mode: 'insensitive' } });
     if (query.league) filters.push({ league: { equals: query.league, mode: 'insensitive' } });
+    if (query.status === 'active') filters.push({ disabledAt: null });
+    if (query.status === 'disabled') filters.push({ disabledAt: { not: null } });
     if (query.q) filters.push({ id: { in: await findClubIdsByName(this.prisma, query.q, 'substring') } });
     if (query.cursor) {
       const cursor = decodeClubCursor(query.cursor);
@@ -73,17 +75,24 @@ export class AdminClubsService {
 
   async createClub(adminId: string, dto: CreateClubDto): Promise<AdminClub> {
     await this.assertNoDuplicate(dto.name, dto.league, dto.country);
-    const club = await this.prisma.clubPage
-      .create({ data: { name: dto.name, league: dto.league, country: dto.country }, select: ADMIN_CLUB_SELECT })
+    // The audit row is written in the same transaction as the change.
+    return this.prisma
+      .$transaction(async (tx) => {
+        const club = await tx.clubPage.create({
+          data: { name: dto.name, league: dto.league, country: dto.country },
+          select: ADMIN_CLUB_SELECT,
+        });
+        await this.auditLog.record(
+          adminId,
+          ADMIN_ACTION_LOG_ACTIONS.CLUB_CREATED,
+          ADMIN_ACTION_LOG_TARGET_TYPES.CLUB,
+          club.id,
+          `name "${dto.name}"; league "${dto.league}"; country "${dto.country}"`,
+          tx,
+        );
+        return club;
+      })
       .catch((e) => this.rethrowDuplicate(e, dto.league, dto.country));
-    await this.auditLog.record(
-      adminId,
-      ADMIN_ACTION_LOG_ACTIONS.CLUB_CREATED,
-      ADMIN_ACTION_LOG_TARGET_TYPES.CLUB,
-      club.id,
-      `name "${dto.name}"; league "${dto.league}"; country "${dto.country}"`,
-    );
-    return club;
   }
 
   async updateClub(adminId: string, id: string, dto: UpdateClubDto): Promise<AdminClub> {
@@ -116,17 +125,52 @@ export class AdminClubsService {
     if (changes.length === 0) return current;
 
     await this.assertNoDuplicate(next.name, next.league, next.country, id);
-    const club = await this.prisma.clubPage
-      .update({ where: { id }, data, select: ADMIN_CLUB_SELECT })
+    // The audit row is written in the same transaction as the change.
+    return this.prisma
+      .$transaction(async (tx) => {
+        const club = await tx.clubPage.update({ where: { id }, data, select: ADMIN_CLUB_SELECT });
+        await this.auditLog.record(
+          adminId,
+          ADMIN_ACTION_LOG_ACTIONS.CLUB_UPDATED,
+          ADMIN_ACTION_LOG_TARGET_TYPES.CLUB,
+          id,
+          changes.join('; '),
+          tx,
+        );
+        return club;
+      })
       .catch((e) => this.rethrowDuplicate(e, next.league, next.country));
-    await this.auditLog.record(
-      adminId,
-      ADMIN_ACTION_LOG_ACTIONS.CLUB_UPDATED,
-      ADMIN_ACTION_LOG_TARGET_TYPES.CLUB,
-      id,
-      changes.join('; '),
-    );
-    return club;
+  }
+
+  // CH-H57 (founder decision 2026-12-16). Disable or enable a club: the row is never deleted. Idempotent: a club already
+  // in the asked state is returned unchanged, with no write and no Activity entry. The write only matches a club still
+  // in the opposite state, so two requests at once log one entry. Editing a disabled club stays allowed, and the duplicate
+  // rule still counts disabled clubs (assertNoDuplicate reads every row).
+  async setClubDisabled(adminId: string, id: string, disabled: boolean): Promise<AdminClub> {
+    const current = await this.prisma.clubPage.findUnique({ where: { id }, select: ADMIN_CLUB_SELECT });
+    if (!current) throw new NotFoundException('Club not found');
+    if ((current.disabledAt !== null) === disabled) return current;
+
+    // The audit row is written in the same transaction as the change.
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.clubPage.updateMany({
+        where: { id, disabledAt: disabled ? null : { not: null } },
+        data: { disabledAt: disabled ? new Date() : null },
+      });
+      const club = await tx.clubPage.findUnique({ where: { id }, select: ADMIN_CLUB_SELECT });
+      if (!club) throw new NotFoundException('Club not found');
+      if (count > 0) {
+        await this.auditLog.record(
+          adminId,
+          disabled ? ADMIN_ACTION_LOG_ACTIONS.CLUB_DISABLED : ADMIN_ACTION_LOG_ACTIONS.CLUB_ENABLED,
+          ADMIN_ACTION_LOG_TARGET_TYPES.CLUB,
+          id,
+          `name "${club.name}"`,
+          tx,
+        );
+      }
+      return club;
+    });
   }
 
   // The duplicate rule (founder-decided 2026-12-08): the same normalised name (lower case, no accents, letters and

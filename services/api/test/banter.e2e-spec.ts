@@ -5,6 +5,7 @@ import { AppModule } from '../src/app.module';
 import { TokenService } from '../src/modules/auth/token/token.service';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // sprint-3/banter-rooms-backend — Build Plan Section 4.4 (Banter Rooms
 // half). Hits test/README.md's e2e triggers:
@@ -95,7 +96,7 @@ describe('Banter Rooms e2e (Section 4.4, /banter-rooms half)', () => {
             email: `guardian-${label}-${Date.now()}@example.com`,
             relationship: 'Parent',
             consentStatus: 'pending',
-            consentToken: `tok-${label}-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+            consentTokenHash: hashGuardianToken(`tok-${label}-${Date.now()}-${Math.random().toString(36).slice(2)}`),
             consentTokenExpiresAt: new Date(Date.now() + 72 * 3600 * 1000),
           },
         },
@@ -890,14 +891,14 @@ describe('Banter Rooms e2e (Section 4.4, /banter-rooms half)', () => {
       expect(await getTestPrismaClient().banterRoomTopic.count({ where: { banterRoomId: room.id } })).toBe(1);
     });
 
-    it('works on an inactive room (DEFAULT: tidying tags is not posting)', async () => {
+    it('is refused for a member on an inactive room (403), and the tag stays', async () => {
       const creator = await createUser('detach-inactive');
       const room = await createRoom(creator.accessToken, { name: 'Detach Inactive' });
       const [tag] = await attach(room.id, creator.accessToken, ['Quiet']);
       await getTestPrismaClient().banterRoom.update({ where: { id: room.id }, data: { status: 'inactive' } });
 
-      await request(server()).delete(`/banter-rooms/${room.id}/topics/${tag.id}`).set(bearer(creator.accessToken)).expect(204);
-      expect(await getTestPrismaClient().banterRoomTopic.count({ where: { banterRoomId: room.id } })).toBe(0);
+      await request(server()).delete(`/banter-rooms/${room.id}/topics/${tag.id}`).set(bearer(creator.accessToken)).expect(403);
+      expect(await getTestPrismaClient().banterRoomTopic.count({ where: { banterRoomId: room.id } })).toBe(1);
     });
 
     it('rejects unauthenticated requests (401); a restricted-pending minor gets 403 guardian_consent_pending and the tag stays', async () => {
@@ -939,7 +940,7 @@ describe('Banter Rooms e2e (Section 4.4, /banter-rooms half)', () => {
               email: `guardian-detach-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`,
               relationship: 'Parent',
               consentStatus: 'confirmed',
-              consentToken: `tok-detach-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+              consentTokenHash: hashGuardianToken(`tok-detach-${Date.now()}-${Math.random().toString(36).slice(2)}`),
               consentTokenExpiresAt: new Date(Date.now() + 72 * 3600 * 1000),
             },
           },
@@ -1052,7 +1053,7 @@ describe('Banter Rooms e2e (Section 4.4, /banter-rooms half)', () => {
               email: `guardian-${kind}-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`,
               relationship: 'Parent',
               consentStatus: 'confirmed',
-              consentToken: `tok-${kind}-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+              consentTokenHash: hashGuardianToken(`tok-${kind}-${Date.now()}-${Math.random().toString(36).slice(2)}`),
               consentTokenExpiresAt: new Date(Date.now() + 72 * 3600 * 1000),
             },
           },

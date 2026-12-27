@@ -2,12 +2,24 @@ import { ConflictException, Inject, Injectable, NotFoundException, Optional } fr
 import { Prisma } from '@prisma/client';
 import { APP_CLOCK, Clock, systemClock } from '../../clock/clock';
 import { PrismaService } from '../../prisma/prisma.service';
+import { notBlockedWith } from '../block/block.util';
 import { POST_NOT_REMOVED } from '../moderation/content-removal.filters';
+import { VISIBLE_ACTIVE_OR_DELETED, visibleAuthorWhere } from '../users/visible-author';
 import { CONTEST_ELIGIBLE_USER } from './contest-eligibility';
 import { ContestLifecycleService } from './contest-lifecycle.service';
 import { ROUND_STATUS_NOT_RUN } from './contest-removal.rules';
 import { buildContestScheduleForKey, ContestWeekWindow, isWithinVotingWindow } from './contest-schedule.util';
 import { ContestVoteState } from './contest.types';
+
+const ENTRY_NOT_FOUND_MESSAGE = 'Contest entry not found';
+
+/** An entry the viewer can see: post not removed, author visible under the shared rule, no block either way. */
+export function visibleEntryWhere(viewerId: string): Pick<Prisma.ContestEntryWhereInput, 'post' | 'user'> {
+  return {
+    post: { is: POST_NOT_REMOVED },
+    user: { is: { AND: [visibleAuthorWhere(VISIBLE_ACTIVE_OR_DELETED), notBlockedWith(viewerId)] } },
+  };
+}
 
 // backend/w7-contest (B-091; Decision Log #387, #393, #401, #404 item 5; docs/contest-spec.md section 8).
 // Phase 2 voting.
@@ -50,14 +62,14 @@ export class ContestVotingService {
 
   /** PUT /contest/entries/:entryId/vote */
   async castVote(voterId: string, entryId: string, now: Date = this.clock.now()): Promise<ContestVoteState> {
-    let entry = await this.loadEntry(entryId);
+    let entry = await this.loadEntry(entryId, voterId);
     const week = this.weekFor(entry);
     this.assertVotingOpen(week, now);
 
     // Vote arrives in the first seconds of Phase 2, before the sweep has ranked Phase 1: rank it now.
     if (entry.round.status === 'open') {
       await this.lifecycle.ensurePhase1Closed(entry.roundId, now);
-      entry = await this.loadEntry(entryId);
+      entry = await this.loadEntry(entryId, voterId);
     }
     if (entry.round.forfeited || entry.round.status === ROUND_STATUS_NOT_RUN || !entry.qualified) {
       throw new ConflictException({
@@ -73,15 +85,8 @@ export class ContestVotingService {
         // B-300 (Decision Log #488): an entry whose post a moderator removed cannot be voted on. Checked INSIDE
         // the locked transaction: the removal reconcile takes this round row FOR UPDATE, so a vote either
         // commits first (and the removal then frees it) or waits, then sees the removal here and is refused.
-        const stillThere = await tx.contestEntry.count({ where: { id: entryId, post: { is: POST_NOT_REMOVED } } });
-        if (stillThere === 0) {
-          throw new ConflictException({
-            statusCode: 409,
-            error: 'Conflict',
-            code: CONTEST_ENTRY_NOT_VOTABLE_CODE,
-            message: 'This entry cannot be voted on.',
-          });
-        }
+        const stillThere = await tx.contestEntry.count({ where: { id: entryId, ...visibleEntryWhere(voterId) } });
+        if (stillThere === 0) throw new NotFoundException(ENTRY_NOT_FOUND_MESSAGE);
         const existing = await tx.contestVote.findUnique({
           where: { roundId_voterId: { roundId: entry.roundId, voterId } },
         });
@@ -112,7 +117,7 @@ export class ContestVotingService {
 
   /** DELETE /contest/entries/:entryId/vote -- idempotent; a no-op if the caller's vote is not on this entry. */
   async retractVote(voterId: string, entryId: string, now: Date = this.clock.now()): Promise<ContestVoteState> {
-    const entry = await this.loadEntry(entryId);
+    const entry = await this.loadEntry(entryId, voterId);
     const week = this.weekFor(entry);
     this.assertVotingOpen(week, now);
 
@@ -132,9 +137,11 @@ export class ContestVotingService {
 
   // ---------------------------------------------------------------------------------------------
 
-  private async loadEntry(entryId: string): Promise<VotableEntry> {
+  private async loadEntry(entryId: string, viewerId: string): Promise<VotableEntry> {
+    // One read: an entry that is missing, whose post a moderator removed, whose author is not visible (restricted,
+    // inactive) or who is blocked with the caller either way is the same 404.
     const entry = await this.prisma.contestEntry.findUnique({
-      where: { id: entryId },
+      where: { id: entryId, ...visibleEntryWhere(viewerId) } as Prisma.ContestEntryWhereUniqueInput,
       select: {
         id: true,
         roundId: true,
@@ -144,7 +151,7 @@ export class ContestVotingService {
         },
       },
     });
-    if (!entry) throw new NotFoundException('Contest entry not found');
+    if (!entry) throw new NotFoundException(ENTRY_NOT_FOUND_MESSAGE);
     return entry;
   }
 

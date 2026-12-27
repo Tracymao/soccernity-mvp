@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../auth/guards/optional-jwt-auth.guard';
+import { AnonymousIpLimitGuard } from '../../rate-limit/anonymous-ip-limit';
 import { MatchKickoffService } from './match-kickoff.service';
 import { SportsMatchesController } from './sports-matches.controller';
 import { SportsStandingsController } from './sports-standings.controller';
@@ -61,6 +62,9 @@ describe('Sports controllers (HTTP layer)', () => {
           return true;
         },
       })
+      // The per-address limit has its own spec (rate-limit/anonymous-ip-limit.spec.ts); it needs Redis.
+      .overrideGuard(AnonymousIpLimitGuard)
+      .useValue({ canActivate: () => true })
       .compile();
 
     const nestApp = moduleRef.createNestApplication();
@@ -282,6 +286,27 @@ describe('Sports controllers (HTTP layer)', () => {
     it('DELETE is still allowed (the service is never asked about the match state)', async () => {
       matchKickoffService.unsubscribe.mockResolvedValue(undefined);
       await request(app.getHttpServer()).delete('/sports/matches/ext-1/subscription').expect(200, { subscribed: false });
+    });
+  });
+
+  describe('W2-D: every value that reaches a lookup is checked first', () => {
+    it.each([
+      '/sports/fixtures?date=2026-02-30',
+      '/sports/fixtures?date=1999-01-01',
+      '/sports/fixtures?date=9999-12-31',
+      '/sports/fixtures?date=2026-12-17&league=abc',
+      '/sports/fixtures?date=2026-12-17&league=1234567890',
+      '/sports/live-scores?league=abc',
+      '/sports/standings?league=abc',
+      '/sports/standings?league=133&season=1999',
+      '/sports/standings?league=133&season=2026-27',
+      '/sports/matches/a.b',
+      '/sports/matches/a.b/stats',
+      `/sports/matches/${'x'.repeat(65)}/lineups`,
+      `/sports/highlights/${'x'.repeat(65)}`,
+    ])('answers 400 for %s without reaching the service', async (url) => {
+      await request(app.getHttpServer()).get(url).expect(400);
+      for (const fn of Object.values(sportsService)) expect(fn).not.toHaveBeenCalled();
     });
   });
 });

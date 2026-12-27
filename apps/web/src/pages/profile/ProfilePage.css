@@ -34,7 +34,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 40px var(--sn-font-display);
   color: var(--sn-brand-navy);
   overflow: hidden;
 }
@@ -225,6 +224,25 @@
   color: var(--sn-text-primary);
   padding: 8px 0;
   border-bottom: 1px solid var(--sn-icon-inactive);
+}
+
+/* A name that links to the profile: underlined at rest, so it reads as a link without hovering (the viewer's own row
+ * is plain text). 44px to tap, using the row's own padding so the row barely grows. */
+.profile-follow-list__link {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -8px 0;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+
+.profile-follow-list__link:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
 
 .profile-status-message {

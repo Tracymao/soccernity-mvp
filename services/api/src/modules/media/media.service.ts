@@ -1,9 +1,15 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
+import { mkdtemp, rm, stat, writeFile } from 'fs/promises';
+import { tmpdir } from 'os';
+import * as path from 'path';
 import { PrismaService } from '../../prisma/prisma.service';
+import { DirectUploadStorageService } from '../../storage/direct-upload-storage.service';
 import { PUBLIC_ADMIN_MEDIA_PREFIX } from '../../storage/storage-prefixes';
-import { StorageService } from '../../storage/storage.service';
+import { MediaProcessor, ProcessingTimeoutError, SanitizableImageType, UnprocessableMediaError } from '../post-media/media-processor';
+import { PostMediaContentType, PostMediaKind, detectPostMedia, POST_MEDIA_EXT_BY_TYPE } from '../post-media/media-signature.util';
+import { PostMediaConfig } from '../post-media/post-media.config';
 import { decodeMediaCursor, encodeMediaCursor } from './cursor.util';
 import { ListMediaQueryDto } from './dto/list-media-query.dto';
 import {
@@ -61,8 +67,30 @@ function sanitizeFileNameSegment(originalName: string): string {
   return safe || 'file';
 }
 
-function buildMediaKey(uploaderId: string, originalName: string): string {
-  return `${PUBLIC_ADMIN_MEDIA_PREFIX}/${uploaderId}/${randomUUID()}-${sanitizeFileNameSegment(originalName)}`;
+// The private prefix a staff upload is written to first (it does not start with "media", so the public address does
+// not serve it). It is NOT in the public allow-list of storage-prefixes.ts, so it lives in the private bucket.
+export const PRIVATE_ADMIN_MEDIA_PREFIX = 'private-admin-media';
+
+const GIF_EXT = 'gif';
+
+// The key's last segment is the sanitised original name with its extension replaced by the one for the type the file
+// REALLY is, so a name that claims one type for another type's bytes never reaches the store.
+function buildMediaKeys(uploaderId: string, originalName: string, ext: string): { privateKey: string; publicKey: string } {
+  const base = sanitizeFileNameSegment(originalName).replace(/\.[A-Za-z0-9]{1,8}$/, '') || 'file';
+  const leaf = `${randomUUID()}-${base}.${ext}`;
+  return {
+    privateKey: `${PRIVATE_ADMIN_MEDIA_PREFIX}/${uploaderId}/${leaf}`,
+    publicKey: `${PUBLIC_ADMIN_MEDIA_PREFIX}/${uploaderId}/${leaf}`,
+  };
+}
+
+/** The real type of a file from its first bytes: a post type (JPEG, PNG, WebP, MP4, MOV, WebM) or GIF (staff library only). */
+function detectAdminMedia(head: Buffer): { kind: PostMediaKind; contentType: PostMediaContentType | 'image/gif'; ext: string } | null {
+  if (head.length >= 6 && /^GIF8[79]a$/.test(head.subarray(0, 6).toString('ascii'))) {
+    return { kind: 'image', contentType: 'image/gif', ext: GIF_EXT };
+  }
+  const detected = detectPostMedia(head);
+  return detected ? { kind: detected.kind, contentType: detected.contentType, ext: POST_MEDIA_EXT_BY_TYPE[detected.contentType] } : null;
 }
 
 function deriveMediaType(mimetype: string): MediaType {
@@ -76,9 +104,13 @@ function deriveMediaType(mimetype: string): MediaType {
 // 4.8's literal upload-only line; MediaAsset.key).
 @Injectable()
 export class MediaService {
+  private readonly logger = new Logger(MediaService.name);
+
   constructor(
-    private readonly storage: StorageService,
+    private readonly storage: DirectUploadStorageService,
     private readonly prisma: PrismaService,
+    private readonly processor: MediaProcessor,
+    private readonly postMediaConfig: PostMediaConfig,
   ) {}
 
   // POST /admin/media/upload (AdminRolesGuard('editor', 'superadmin')).
@@ -107,14 +139,88 @@ export class MediaService {
       );
     }
 
-    const type = deriveMediaType(file.mimetype);
-    const key = buildMediaKey(uploaderId, file.originalname);
-    const url = await this.storage.upload(file.buffer, key, file.mimetype);
+    // The same checks and the same re-encode as a member's upload (post-media), then the same private-then-public
+    // flow: the file is read from its first bytes (the type the client states is only a hint and is never what is
+    // stored), cleaned by a full re-encode with no metadata, written to a PRIVATE key, copied to the public key and
+    // verified, and only then recorded. Staff uploads are not sent to the automatic moderation check.
+    const declaredKind = deriveMediaType(file.mimetype);
+    const dir = await mkdtemp(path.join(tmpdir(), 'admin-media-'));
+    let privateKey: string | null = null;
+    let publicKey: string | null = null;
+    try {
+      const source = path.join(dir, 'source');
+      await writeFile(source, file.buffer);
+      const detected = detectAdminMedia(file.buffer.subarray(0, 64));
+      if (!detected || detected.kind !== declaredKind) {
+        throw new BadRequestException("That file isn't a supported picture or video.");
+      }
 
-    return this.prisma.mediaAsset.create({
-      data: { uploaderId, url, key, type, size: file.size },
-      select: MEDIA_LIST_SELECT,
-    });
+      const keys = buildMediaKeys(uploaderId, file.originalname, detected.ext);
+      privateKey = keys.privateKey;
+      publicKey = keys.publicKey;
+      let size: number;
+      try {
+        if (detected.kind === 'image') {
+          const clean = await this.processor.sanitizeImage(source, detected.contentType as SanitizableImageType);
+          size = clean.buffer.length;
+          await this.storage.upload(clean.buffer, privateKey, clean.contentType);
+        } else {
+          // Fails closed (503, nothing stored) when ffmpeg/ffprobe are missing.
+          await this.processor.assertVideoToolsAvailable();
+          const probe = await this.processor.probeVideo(source);
+          if (!probe.hasVideoStream || probe.durationSeconds <= 0) throw new UnprocessableMediaError('No video stream');
+          const maxSeconds = this.postMediaConfig.limits.videoMaxSeconds;
+          if (probe.durationSeconds > maxSeconds) {
+            throw new BadRequestException(`Videos can be up to ${maxSeconds} seconds long.`);
+          }
+          const stripped = path.join(dir, 'stripped');
+          await this.processor.stripVideo(source, stripped, detected.contentType as PostMediaContentType);
+          size = (await stat(stripped)).size;
+          await this.storage.uploadFile(stripped, privateKey, detected.contentType);
+        }
+      } catch (err) {
+        if (err instanceof ProcessingTimeoutError) {
+          throw new BadRequestException('That video took too long to process. Please try a shorter or smaller one.');
+        }
+        if (err instanceof UnprocessableMediaError) {
+          throw new BadRequestException("That file couldn't be read as a picture or video.");
+        }
+        throw err;
+      }
+
+      // Publish: copy private -> public, verify the copy, then drop the private original.
+      await this.publish(privateKey, publicKey, detected.contentType, size);
+      const url = this.storage.publicUrlFor(publicKey);
+      try {
+        return await this.prisma.mediaAsset.create({
+          data: { uploaderId, url, key: publicKey, type: detected.kind, size },
+          select: MEDIA_LIST_SELECT,
+        });
+      } catch (err) {
+        await this.deleteQuietly(publicKey);
+        throw err;
+      }
+    } finally {
+      if (privateKey) await this.deleteQuietly(privateKey);
+      await rm(dir, { recursive: true, force: true }).catch(() => undefined);
+    }
+  }
+
+  private async publish(privateKey: string, publicKey: string, contentType: string, size: number): Promise<void> {
+    await this.storage.copyObject(privateKey, publicKey, contentType);
+    const copy = await this.storage.head(publicKey);
+    if (!copy || copy.size !== size) {
+      await this.deleteQuietly(publicKey);
+      throw new Error('The public copy of an uploaded file does not match the original');
+    }
+  }
+
+  private async deleteQuietly(key: string): Promise<void> {
+    try {
+      await this.storage.delete(key);
+    } catch (err) {
+      this.logger.warn(`Could not delete ${key} (${err instanceof Error ? err.message : String(err)}).`);
+    }
   }
 
   // GET /admin/media (AdminRolesGuard('editor', 'superadmin') — see

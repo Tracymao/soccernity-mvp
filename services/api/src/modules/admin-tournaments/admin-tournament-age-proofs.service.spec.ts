@@ -1,8 +1,9 @@
 import { promises as fs } from 'node:fs';
+import * as os from 'node:os';
 import { AdminTournamentAgeProofsService } from './admin-tournament-age-proofs.service';
 import { SuspectedIllegalMediaService } from '../suspected-illegal-media/suspected-illegal-media.service';
 import { playerWorld } from '../tournaments/test-support/player-world';
-import { AGE_PROOF_REASON_SENTENCES } from '../tournaments/tournament-player.constants';
+import { AGE_PROOF_MAX_BYTES, AGE_PROOF_REASON_SENTENCES } from '../tournaments/tournament-player.constants';
 
 // TRN-3A, stage 6: staff review of age proofs, against the in-memory database.
 
@@ -12,7 +13,7 @@ const LEGACY_PDF_KEY = 'tournament-age-proof/p1/old.pdf';
 function setup() {
   const w = playerWorld();
   const files = {
-    downloadToFile: jest.fn(async (_key: string, dest: string) => fs.writeFile(dest, 'image bytes')),
+    downloadToBuffer: jest.fn(async (_key: string, _maxBytes: number) => Buffer.from('image bytes')),
   };
   // The set-aside is the real SuspectedIllegalMediaService (one transaction, one record): only what it reads is wired.
   const suspected = new SuspectedIllegalMediaService(w.prisma, {} as never, {} as never, { suspectedMediaPreserveDays: 365 } as never, w.world.clock);
@@ -145,7 +146,7 @@ describe('a proof stored as a PDF before TRN-4N', () => {
     const id = s.submitted('kid', s.e17, 't17', { ageProofKey: LEGACY_PDF_KEY });
     expect((await s.service.detail('admin-1', id)).fileType).toBe('application/pdf');
     expect((await refusal(s.service.file('admin-1', id))).status).toBe(404);
-    expect(s.files.downloadToFile).not.toHaveBeenCalled();
+    expect(s.files.downloadToBuffer).not.toHaveBeenCalled();
   });
 });
 
@@ -155,7 +156,7 @@ describe('AdminTournamentAgeProofsService.file', () => {
     const id = s.submitted('kid', s.e17, 't17', { ageProofKey: KEY });
     const { stream, contentType } = await s.service.file('admin-1', id);
     expect(contentType).toBe('image/png');
-    expect(s.files.downloadToFile).toHaveBeenCalledWith(KEY, expect.stringContaining('soccernity-ageproof-'));
+    expect(s.files.downloadToBuffer).toHaveBeenCalledWith(KEY, AGE_PROOF_MAX_BYTES);
     const chunks: Buffer[] = [];
     for await (const c of stream as AsyncIterable<Buffer>) chunks.push(c);
     expect(Buffer.concat(chunks).toString()).toBe('image bytes');
@@ -170,14 +171,32 @@ describe('AdminTournamentAgeProofsService.file', () => {
     const odd = s.submitted('edge', s.e17, 't17', { ageProofKey: 'tournament-age-proof/x/y.exe' });
     expect((await refusal(s.service.file('admin-1', decided))).status).toBe(404);
     expect((await refusal(s.service.file('admin-1', odd))).status).toBe(404);
-    expect(s.files.downloadToFile).not.toHaveBeenCalled();
+    expect(s.files.downloadToBuffer).not.toHaveBeenCalled();
   });
 
-  it('a store failure surfaces as an error and leaves no temp file behind', async () => {
+  it('a store failure surfaces as an error', async () => {
     const s = setup();
     const id = s.submitted('kid', s.e17, 't17', { ageProofKey: KEY });
-    s.files.downloadToFile.mockRejectedValueOnce(new Error('store down'));
+    s.files.downloadToBuffer.mockRejectedValueOnce(new Error('store down'));
     await expect(s.service.file('admin-1', id)).rejects.toThrow('store down');
+  });
+
+  it('never writes the document to disk: it is held in memory only, so nothing lands in the shared temp directory', async () => {
+    const s = setup();
+    const id = s.submitted('kid', s.e17, 't17', { ageProofKey: KEY });
+    const before = (await fs.readdir(os.tmpdir())).sort();
+    const mk = jest.spyOn(fs, 'mkdtemp');
+    const wf = jest.spyOn(fs, 'writeFile');
+    try {
+      const { stream } = await s.service.file('admin-1', id);
+      for await (const _c of stream as AsyncIterable<Buffer>) void _c;
+      expect(mk).not.toHaveBeenCalled();
+      expect(wf).not.toHaveBeenCalled();
+    } finally {
+      mk.mockRestore();
+      wf.mockRestore();
+    }
+    expect((await fs.readdir(os.tmpdir())).sort()).toEqual(before);
   });
 });
 
@@ -233,6 +252,47 @@ describe('AdminTournamentAgeProofsService.approve and reject', () => {
     s.storage.delete.mockRejectedValueOnce(new Error('down'));
     await expect(s.service.approve('admin-1', id)).resolves.toEqual({ ageProofStatus: 'approved' });
     expect(s.world.players.find((p) => p.id === id)!.ageProofStatus).toBe('approved');
+  });
+
+  it('a delete that fails keeps the pointer, so the file is found again; a delete that works clears it', async () => {
+    const s = setup();
+    const id = s.submitted('ad', s.e30, 't30', { ageProofKey: KEY });
+    s.storage.delete.mockRejectedValueOnce(new Error('down'));
+    await s.service.approve('admin-1', id);
+    expect(s.world.players.find((p) => p.id === id)).toMatchObject({ ageProofStatus: 'approved', ageProofKey: KEY });
+    const ok = s.submitted('thirty', s.e30, 't30', { ageProofKey: 'tournament-age-proof/thirty/thirty.png' });
+    await s.service.approve('admin-1', ok);
+    expect(s.world.players.find((p) => p.id === ok)).toMatchObject({ ageProofStatus: 'approved', ageProofKey: null });
+  });
+
+  it('an approve and a reject at the same moment on one proof: one wins, the other is refused, and one decision is recorded', async () => {
+    const s = setup();
+    const id = s.submitted('ad', s.e30, 't30', { ageProofKey: KEY });
+    const results = await Promise.allSettled([s.service.approve('admin-1', id), s.service.reject('admin-1', id, { reason: 'other' })]);
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    const lost = results.find((r) => r.status === 'rejected') as PromiseRejectedResult;
+    expect([404, 409]).toContain(lost.reason.getStatus());
+  });
+
+  it('two approvals at the same moment: one wins and the other is refused', async () => {
+    const s = setup();
+    const id = s.submitted('ad', s.e30, 't30', { ageProofKey: KEY });
+    const results = await Promise.allSettled([s.service.approve('admin-1', id), s.service.approve('admin-1', id)]);
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+  });
+
+  it('an approve that read the old file while the player replaced it lands on nothing: the write names the file that was read', async () => {
+    const s = setup();
+    const id = s.submitted('ad', s.e30, 't30', { ageProofKey: KEY });
+    const read = s.prisma.tournamentPlayer.findUnique.getMockImplementation()!;
+    const stale = await read({ where: { id }, select: undefined });
+    // The review's read still shows the old file, but the row now holds the replacement.
+    s.world.players.find((p) => p.id === id)!.ageProofKey = 'tournament-age-proof/ad/newer.png';
+    s.prisma.tournamentPlayer.findUnique.mockImplementationOnce(async () => stale);
+    expect(await refusal(s.service.approve('admin-1', id))).toEqual({ status: 409, code: 'age_proof_already_decided' });
+    expect(s.world.players.find((p) => p.id === id)).toMatchObject({ ageProofStatus: 'submitted', ageProofKey: 'tournament-age-proof/ad/newer.png' });
+    expect(s.storage.delete).not.toHaveBeenCalled();
+    expect(s.world.logs).toEqual([]);
   });
 
   it('an approved proof does not by itself clear the player: consent and the contact are still needed', async () => {

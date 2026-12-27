@@ -5,6 +5,7 @@ import { policyStub } from './test-username-policy';
 import { DirectUploadStorageService } from '../../storage/direct-upload-storage.service';
 import { ProfileImageViewService } from './profile-image-view.service';
 import { UsersService } from './users.service';
+import { visibleAuthorWhere } from './visible-author';
 
 // backend/w5-profile-block: profile content (bio, preferred club, the optional
 // profile country, avatar), the other-user public profile, and Block's effect on
@@ -14,16 +15,19 @@ import { UsersService } from './users.service';
 const dobEnc = buildTestDobEncryption();
 
 function buildPrisma() {
+  // The follow routes look the other person up with ONE findFirst; tests set the row through findUnique.
+  const userLookup = jest.fn();
   const prisma = {
-    user: { findUnique: jest.fn(), update: jest.fn(), updateMany: jest.fn(), findMany: jest.fn().mockResolvedValue([]) },
+    user: { findUnique: userLookup, findFirst: userLookup, update: jest.fn(), updateMany: jest.fn(), findMany: jest.fn().mockResolvedValue([]) },
     follow: { create: jest.fn(), delete: jest.fn(), findMany: jest.fn().mockResolvedValue([]), count: jest.fn().mockResolvedValue(0), findUnique: jest.fn().mockResolvedValue(null) },
     block: { findMany: jest.fn().mockResolvedValue([]), findFirst: jest.fn().mockResolvedValue(null) },
     // B-062: the notification triggers read the recipient's notification preferences (none = all off).
     notificationPreference: { findUnique: jest.fn().mockResolvedValue(null) },
     mute: { findUnique: jest.fn().mockResolvedValue(null) },
+    followRequest: { findUnique: jest.fn().mockResolvedValue(null) },
     guardian: { findUnique: jest.fn() },
-    clubPage: { findUnique: jest.fn() },
-    notification: { create: jest.fn() },
+    clubPage: { findFirst: jest.fn() },
+    notification: { create: jest.fn(), findFirst: jest.fn().mockResolvedValue(null) },
     pointsLedgerEntry: { createMany: jest.fn().mockResolvedValue({ count: 1 }) },
   } as unknown as PrismaService;
   (prisma as unknown as { $transaction: jest.Mock }).$transaction = jest.fn((fn: (tx: unknown) => unknown) => fn(prisma));
@@ -63,7 +67,8 @@ const SIGN = jest.fn(async (key: string) => `https://signed.example/${key}`);
 const imageView = () => new ProfileImageViewService({ createDownloadUrl: SIGN } as unknown as DirectUploadStorageService);
 
 function service(prisma: PrismaService) {
-  return new UsersService(prisma, dobEnc, policyStub(), imageView());
+  // The two brakes on a guardian contact have their own spec (guardian-contact-gate.service.spec.ts); here they allow.
+  return new UsersService(prisma, dobEnc, policyStub(), imageView(), undefined, { mayShow: jest.fn().mockResolvedValue(true) } as never);
 }
 
 describe('UsersService — profile content (B-038, B-081)', () => {
@@ -194,9 +199,12 @@ describe('UsersService — profile content (B-038, B-081)', () => {
     describe('Preferred Club is a catalogue pick (Decision Log #904)', () => {
       it('sets a catalogue club and clears the legacy free text in the same write', async () => {
         const prisma = setup();
-        p(prisma).clubPage.findUnique.mockResolvedValue({ id: 'c1' });
+        p(prisma).clubPage.findFirst.mockResolvedValue({ id: 'c1' });
         await service(prisma).updateOwnProfile('u1', { preferredClubId: ' c1 ' });
-        expect(p(prisma).clubPage.findUnique).toHaveBeenCalledWith({ where: { id: 'c1' }, select: { id: true } });
+        expect(p(prisma).clubPage.findFirst).toHaveBeenCalledWith({
+          where: { id: 'c1', OR: [{ disabledAt: null }, { preferredBy: { some: { id: 'u1' } } }] },
+          select: { id: true },
+        });
         expect(written(prisma)).toEqual({ preferredClubId: 'c1', preferredClub: null });
       });
 
@@ -204,13 +212,22 @@ describe('UsersService — profile content (B-038, B-081)', () => {
         const prisma = setup();
         await service(prisma).updateOwnProfile('u1', { preferredClubId: null });
         expect(written(prisma)).toEqual({ preferredClubId: null, preferredClub: null });
-        expect(p(prisma).clubPage.findUnique).not.toHaveBeenCalled();
+        expect(p(prisma).clubPage.findFirst).not.toHaveBeenCalled();
       });
 
       it('refuses an id that is not in the catalogue (400, coded) and writes nothing', async () => {
         const prisma = setup();
-        p(prisma).clubPage.findUnique.mockResolvedValue(null);
+        p(prisma).clubPage.findFirst.mockResolvedValue(null);
         const err = await service(prisma).updateOwnProfile('u1', { displayName: 'Fine', preferredClubId: 'nope' }).catch((e) => e);
+        expect(err).toBeInstanceOf(BadRequestException);
+        expect(err.getResponse()).toMatchObject({ code: 'preferred_club_unknown' });
+        expect(p(prisma).user.update).not.toHaveBeenCalled();
+      });
+
+      it('CH-H57: a disabled club is refused as a new pick with the same coded 400 (the lookup only lets it through for the person who already has it)', async () => {
+        const prisma = setup();
+        p(prisma).clubPage.findFirst.mockResolvedValue(null);
+        const err = await service(prisma).updateOwnProfile('u1', { preferredClubId: 'c-disabled' }).catch((e) => e);
         expect(err).toBeInstanceOf(BadRequestException);
         expect(err.getResponse()).toMatchObject({ code: 'preferred_club_unknown' });
         expect(p(prisma).user.update).not.toHaveBeenCalled();
@@ -225,7 +242,7 @@ describe('UsersService — profile content (B-038, B-081)', () => {
 
       it('a club pick is not free text and is not screened', async () => {
         const prisma = setup();
-        p(prisma).clubPage.findUnique.mockResolvedValue({ id: 'c1' });
+        p(prisma).clubPage.findFirst.mockResolvedValue({ id: 'c1' });
         await service(prisma).updateOwnProfile('u1', { preferredClubId: 'c1' });
         expect(p(prisma).user.update).toHaveBeenCalledTimes(1);
       });
@@ -484,8 +501,8 @@ describe('UsersService — Block and follow (B-039)', () => {
       await service(prisma).getFollowing('tgt', {}, 'viewer');
       const notBlocked = { blockedBy: { none: { blockerId: 'viewer' } }, blocksMade: { none: { blockedId: 'viewer' } } };
       const [f1, f2] = p(prisma).follow.findMany.mock.calls.map((c: unknown[]) => (c[0] as { where: Record<string, unknown> }).where);
-      expect(f1.follower).toEqual({ is: { accountStatus: 'active', ...notBlocked } });
-      expect(f2.followee).toEqual({ is: { accountStatus: 'active', ...notBlocked } });
+      expect(f1.follower).toEqual({ is: { AND: [visibleAuthorWhere(), notBlocked] } });
+      expect(f2.followee).toEqual({ is: { AND: [visibleAuthorWhere(), notBlocked] } });
     });
 
     it('viewing your OWN graph does not read the block table for the target check', async () => {

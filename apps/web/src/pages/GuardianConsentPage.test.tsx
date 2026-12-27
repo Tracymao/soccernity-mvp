@@ -16,11 +16,18 @@ vi.mock("../api/auth", async () => {
   return {
     ...actual,
     getGuardianConsentStatus: vi.fn(),
+    resendOwnGuardianConsentRequest: vi.fn(),
     resendGuardianConsentRequest: vi.fn(),
+    reopenGuardianConsentRequest: vi.fn(),
   };
 });
 
-import { getGuardianConsentStatus, resendGuardianConsentRequest } from "../api/auth";
+import {
+  getGuardianConsentStatus,
+  reopenGuardianConsentRequest,
+  resendGuardianConsentRequest,
+  resendOwnGuardianConsentRequest,
+} from "../api/auth";
 
 vi.mock("../api/users", async () => {
   const actual = await vi.importActual<typeof import("../api/users")>("../api/users");
@@ -44,8 +51,9 @@ beforeEach(() => {
   clearSession();
   vi.mocked(getGuardianConsentStatus).mockReset();
   vi.mocked(resendGuardianConsentRequest).mockReset();
-  // The signed-in minor's own profile: its email is what the resend route needs
-  // (QA D-03), its name personalises the approved heading.
+  vi.mocked(resendOwnGuardianConsentRequest).mockReset();
+  vi.mocked(reopenGuardianConsentRequest).mockReset();
+  // The signed-in minor's own profile: its name personalises the approved heading.
   vi.mocked(getUser).mockReset();
   vi.mocked(getUser).mockResolvedValue({
     email: "minor@example.com",
@@ -77,7 +85,7 @@ describe("GuardianConsentPage", () => {
       canResend: true,
       consentTimestamp: null,
     });
-    vi.mocked(resendGuardianConsentRequest).mockResolvedValueOnce({ message: "sent" });
+    vi.mocked(resendOwnGuardianConsentRequest).mockResolvedValueOnce({ message: "sent" });
 
     renderPage();
 
@@ -94,8 +102,10 @@ describe("GuardianConsentPage", () => {
     expect(resendButton.disabled).toBe(false);
 
     fireEvent.click(resendButton);
-    // QA D-03: the route looks the account up by the MINOR's own email.
-    await waitFor(() => expect(resendGuardianConsentRequest).toHaveBeenCalledWith("minor@example.com"));
+    // CH-H58: the signed-in route (the session, no email); the anonymous resend is never used from this page.
+    await waitFor(() => expect(resendOwnGuardianConsentRequest).toHaveBeenCalledWith(expect.stringContaining(".")));
+    expect(resendOwnGuardianConsentRequest).toHaveBeenCalledTimes(1);
+    expect(resendGuardianConsentRequest).not.toHaveBeenCalled();
   });
 
   it("shows the registration status line on the pending view only (B-199, Decision Log #367)", async () => {
@@ -236,7 +246,7 @@ describe("GuardianConsentPage", () => {
         canResend: true,
         consentTimestamp: null,
       });
-      vi.mocked(resendGuardianConsentRequest).mockResolvedValue({ message: "sent" });
+      vi.mocked(resendOwnGuardianConsentRequest).mockResolvedValue({ message: "sent" });
     }
 
     it("replaces the page with 'New request sent', the guardian's email and the three 'What happens next' rows", async () => {
@@ -294,20 +304,38 @@ describe("GuardianConsentPage", () => {
           canResend: true,
           consentTimestamp: null,
         });
-      vi.mocked(resendGuardianConsentRequest).mockResolvedValue({ message: "sent" });
+      // W1-C: a declined request is reopened with the signed-in session, not with an email address.
+      vi.mocked(reopenGuardianConsentRequest).mockResolvedValue({ message: "reopened" });
       renderPage();
       fireEvent.click(await screen.findByRole("button", { name: /resend approval request/i }));
 
       expect(await screen.findByRole("heading", { name: "New request sent" })).not.toBeNull();
+      expect(reopenGuardianConsentRequest).toHaveBeenCalledTimes(1);
+      expect(resendGuardianConsentRequest).not.toHaveBeenCalled();
+      expect(resendOwnGuardianConsentRequest).not.toHaveBeenCalled();
     });
 
-    it("a failed resend keeps the status page and shows the error, not the screen", async () => {
+    it("a failed resend keeps the status page and shows the generic error, not the screen", async () => {
       seedPending();
-      vi.mocked(resendGuardianConsentRequest).mockRejectedValue(new AuthApiError("nope", { status: 429 }));
+      vi.mocked(resendOwnGuardianConsentRequest).mockRejectedValue(new AuthApiError("nope", { status: 500 }));
       renderPage();
       fireEvent.click(await screen.findByRole("button", { name: /resend approval request/i }));
 
       expect((await screen.findByRole("alert")).textContent).toMatch(/couldn.t send that just now/i);
+      expect(screen.queryByTestId("guardian-consent-resent")).toBeNull();
+    });
+
+    it("CH-H58: over the guardian email limit (429) shows the limit sentence, not the screen", async () => {
+      seedPending();
+      vi.mocked(resendOwnGuardianConsentRequest).mockRejectedValue(
+        new AuthApiError("Too many emails have been sent to your guardian. Please try again later.", { status: 429 }),
+      );
+      renderPage();
+      fireEvent.click(await screen.findByRole("button", { name: /resend approval request/i }));
+
+      expect((await screen.findByRole("alert")).textContent).toBe(
+        "Too many emails have been sent to your guardian. Please try again later.",
+      );
       expect(screen.queryByTestId("guardian-consent-resent")).toBeNull();
     });
   });
@@ -360,15 +388,17 @@ describe("GuardianConsentPage", () => {
       expect(resend.disabled).toBe(false);
     });
 
-    it("resending posts the MINOR's own email (not the guardian's), then re-reads the status (QA D-03)", async () => {
+    it("reopening sends the signed-in session (no email address), then re-reads the status (W1-C, was QA D-03)", async () => {
       seedDeclined();
-      vi.mocked(resendGuardianConsentRequest).mockResolvedValueOnce({ message: "sent" });
+      vi.mocked(reopenGuardianConsentRequest).mockResolvedValueOnce({ message: "reopened" });
       renderPage();
 
       fireEvent.click(await screen.findByRole("button", { name: /resend approval request/i }));
 
-      await waitFor(() => expect(resendGuardianConsentRequest).toHaveBeenCalledWith("minor@example.com"));
-      expect(resendGuardianConsentRequest).not.toHaveBeenCalledWith("guardian@example.com");
+      await waitFor(() => expect(reopenGuardianConsentRequest).toHaveBeenCalledTimes(1));
+      // The argument is the session's access token, never an email address.
+      expect(String(vi.mocked(reopenGuardianConsentRequest).mock.calls[0][0])).not.toContain("@");
+      expect(resendGuardianConsentRequest).not.toHaveBeenCalled();
       // Initial load + the re-read after a successful resend.
       await waitFor(() => expect(getGuardianConsentStatus).toHaveBeenCalledTimes(2));
     });

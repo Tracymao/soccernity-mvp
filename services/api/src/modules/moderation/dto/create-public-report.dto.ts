@@ -1,4 +1,5 @@
-import { IsBoolean, IsEmail, IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength, ValidateIf } from 'class-validator';
+import { IsBoolean, IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength, ValidateIf } from 'class-validator';
+import { IsSafeEmail } from '../../../email-address/safe-email';
 import {
   REPORT_REASON_CATEGORIES,
   REPORT_SEVERITIES,
@@ -30,7 +31,7 @@ import {
 // here — Report.reporterContactName stays available on the schema for a
 // future route that wants it, but this one doesn't ask for it.
 export class CreatePublicReportDto {
-  @IsEmail()
+  @IsSafeEmail()
   reporterContactEmail!: string;
 
   @IsIn(PUBLIC_REPORT_TARGET_TYPES as unknown as string[])

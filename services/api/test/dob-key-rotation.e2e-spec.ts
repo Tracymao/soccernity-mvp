@@ -1,4 +1,5 @@
 import { randomBytes } from 'crypto';
+import { registerVerified } from './support/register-verified';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
@@ -289,13 +290,16 @@ describe('DOB_ENCRYPTION_KEY rotation e2e', () => {
 
       // A fresh registration is written under the NEW key.
       const email = `fresh-${Date.now()}@example.com`;
-      const reg = await request(during.getHttpServer())
-        .post('/auth/register')
-        .send({ countryCode: 'GB', email, password: 'a-real-password-123', displayName: 'Fresh', dateOfBirth: '1990-06-15' })
-        .expect(201);
+      const reg = await registerVerified(during, {
+        countryCode: 'GB',
+        email,
+        password: 'a-real-password-123',
+        displayName: 'Fresh',
+        dateOfBirth: '1990-06-15',
+      });
       const freshRaw = (await prisma().$queryRaw<{ dateOfBirth: string }[]>`SELECT "dateOfBirth" FROM "User" WHERE "email" = ${email}`)[0].dateOfBirth;
       expect(freshRaw).toMatch(/^v2:/);
-      expect(new Date(reg.body.user.dateOfBirth).toISOString()).toBe('1990-06-15T00:00:00.000Z');
+      expect(new Date(reg.user.dateOfBirth as string).toISOString()).toBe('1990-06-15T00:00:00.000Z');
 
       // The service decrypts a v1 two-factor secret mid-rotation.
       const dobService = during.get(DobEncryptionService);

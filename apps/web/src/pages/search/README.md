@@ -2,6 +2,19 @@
 
 `SearchTrendingPage.tsx` and the right and left rail cards: Trends for you (`TrendsForYou.tsx`), Suggested (`SuggestedPeoplePanel.tsx`), Fixtures (`FixturesPanel.tsx`) and Trending news (`TrendingNewsPanel.tsx`). The per-row three-dots icon on Trends for you has no backing action (no mute or hide-hashtag endpoint exists), so it renders disabled.
 
+## Filter tabs (Decision Log #996)
+
+Each tab changes what is shown under the search field. The words in the field stay when you switch.
+
+| Tab | Nothing searched | Searching | Data |
+|---|---|---|---|
+| For you | A prompt | People, clubs and posts (in `SearchTrendingPage.tsx`) | `GET /search` |
+| Trending | Trending topics; choosing one searches for it | Recent matching posts, most likes and comments first (`TrendingTab.tsx`) | `GET /trending`, `GET /search?scope=posts&sort=trending` |
+| News | Latest articles | Matching articles (`NewsTab.tsx`) | `GET /articles?q=` |
+| Sport (desktop only) | Today's fixtures | Matching clubs, and today's fixtures for a matching team or competition (`SportTab.tsx`) | `GET /search?scope=clubs`, `GET /sports/fixtures` |
+
+"For you" is not personalised; it is the plain search. News and Sport drop a leading `#`, so a chosen topic searches them for the word.
+
 ## Refresh behaviour (all four cards, `RailRefresh.tsx`)
 
 The four cards share one hook and one button so they cannot drift:

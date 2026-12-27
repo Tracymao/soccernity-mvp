@@ -4,7 +4,10 @@ import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { AdminTokenService } from '../src/modules/admin/token/admin-token.service';
 import { TokenService } from '../src/modules/auth/token/token.service';
+import { DirectUploadStorageService } from '../src/storage/direct-upload-storage.service';
+import { StorageService } from '../src/storage/storage.service';
 import { seedDob } from './dob-seed';
+import { InMemoryStorage } from './support/post-media-doubles';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 
 // TRN-4G follow-up (finding 3): the real-database layer had one tournament spec (tournament-matches). This one walks the
@@ -56,8 +59,17 @@ describe('tournament lifecycle (real Postgres)', () => {
   const post = (path: string, token: string, body: Record<string, unknown> = {}) =>
     http().post(path).set('X-Forwarded-For', ip()).set(bearer(token)).send(body);
 
+  const storage = new InMemoryStorage();
+
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    // An in-memory object store: an age-proof pointer is cleared only once its file is really deleted, so a store that is not
+    // configured (as in CI) would leave the pointers in place.
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(StorageService)
+      .useValue(storage)
+      .overrideProvider(DirectUploadStorageService)
+      .useValue(storage)
+      .compile();
     app = moduleRef.createNestApplication();
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
     (app.getHttpAdapter().getInstance() as { set(k: string, v: unknown): void }).set('trust proxy', true);

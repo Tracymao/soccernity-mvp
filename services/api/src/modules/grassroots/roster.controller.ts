@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, HttpCode, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { SkipGlobalWriteLimit } from '../../rate-limit/global-rate-limit.decorators';
 import { GuardianWithdrawalRateLimit } from '../auth/guardian-consent/guardian-withdrawal-throttle';
 import { CurrentUser } from '../auth/guards/current-user.decorator';
@@ -7,9 +7,11 @@ import { GuardianConsentGuard } from '../auth/guards/guardian-consent.guard';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { AuthRateLimit } from '../auth/rate-limit/auth-rate-limit.decorator';
 import { AccessTokenPayload } from '../auth/token/token.types';
+import { GUARDIAN_LINK_TOKEN_HEADER, guardianLinkToken } from '../guardian-consent-history/link-token.util';
 import { GuardianRosterDecisionDto, InviteMemberDto, ListMembersQueryDto, SetPositionDto } from './dto/roster.dto';
 import { GUARDIAN_ROSTER_RATE_LIMIT } from './roster.constants';
 import { RosterService } from './roster.service';
+import { NoStore } from '../../http-cache/no-store.interceptor';
 
 // CH-H35. Guards follow the pinned write-route rule (write-route-guards.spec.ts): GuardianConsentGuard on every
 // write, EmailVerifiedGuard on the creating forms. NOT ProfileCompleteGuard, the same as the other "join" writes
@@ -134,8 +136,10 @@ export class GuardianRosterController {
   @SkipGlobalWriteLimit()
   @AuthRateLimit(GUARDIAN_ROSTER_RATE_LIMIT)
   @Get()
-  view(@Query('token') token: string) {
-    return this.roster.guardianView(String(token ?? ''));
+  // W1-C: the answer names the child and the team for whoever holds the link; no browser, proxy or CDN may keep it.
+  @NoStore()
+  view(@Headers(GUARDIAN_LINK_TOKEN_HEADER) header: string | undefined, @Query('token') token: string) {
+    return this.roster.guardianView(guardianLinkToken(header, token));
   }
 
   @SkipGlobalWriteLimit()

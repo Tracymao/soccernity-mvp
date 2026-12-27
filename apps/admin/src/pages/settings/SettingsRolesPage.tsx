@@ -219,7 +219,7 @@ export default function SettingsRolesPage() {
           <p className="rl-error" role="alert">
             {error}{" "}
             <button type="button" className="rl-link" onClick={reload}>
-              Retry
+              Try again
             </button>
           </p>
         ) : null}

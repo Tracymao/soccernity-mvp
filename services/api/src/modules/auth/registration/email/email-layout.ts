@@ -85,13 +85,26 @@ export function renderEmailButton(label: string, href: string): string {
 
 // The URL as displayed text, with a break opportunity (<wbr>) after each / ? & = - and _, so a long link wraps at
 // a sensible point. Each piece is escaped on its own, so the pieces joined back together (tags removed) read as the
-// plain URL. The span also lets a very long token with none of those characters break anywhere instead of running
-// past the box. This is display only: the URL is not an href in this box.
+// plain URL. The element that holds the text also lets a very long token with none of those characters break
+// anywhere instead of running past the box.
 function breakableUrl(url: string): string {
   return url
     .split(/(?<=[/?&=\-_])/)
     .map((piece) => escapeHtml(piece))
     .join('<wbr>');
+}
+
+// CH-H56: the whole displayed URL (with its <wbr> break points) is ONE <a href="url">, so a mail app makes every part
+// of it tappable, not just the part it would auto-link. The href is the exact url, attribute-escaped. Only an
+// http(s) URL becomes a link; anything else (it should not happen) is shown as plain text in a span, as before.
+const HTTP_URL = /^https?:\/\//i;
+const URL_WRAP = 'overflow-wrap:anywhere;word-break:break-word;';
+function fallbackUrl(url: string): string {
+  const shown = breakableUrl(url);
+  // The wrapping rule is on the URL only: on the whole box it would also split the lead-in sentence mid-word.
+  if (!HTTP_URL.test(url)) return `<span style="color:${NAVY};font-weight:600;${URL_WRAP}">${shown}</span>`;
+  // The style is written here (the LINK colour and underline plus the wrap rule) so styleBody() leaves it alone.
+  return `<a href="${escapeHtml(url)}" style="${LINK}${URL_WRAP}">${shown}</a>`;
 }
 
 // The "link does not work" box under a button (or in place of one). The lead-in is the template's own sentence,
@@ -104,8 +117,7 @@ export function renderEmailFallback(leadIn: string, url: string): string {
     `<tr><td align="center" bgcolor="${TINT}" style="background-color:${TINT};border-radius:8px;padding:14px 18px;` +
     `${FONT}font-size:13px;line-height:20px;color:${BODY};text-align:center;overflow-wrap:break-word;">` +
     `${escapeHtml(leadIn)}<br>` +
-    // The wrapping rule is on the URL only: on the whole box it would also split the lead-in sentence mid-word.
-    `<span style="color:${NAVY};font-weight:600;overflow-wrap:anywhere;word-break:break-word;">${breakableUrl(url)}</span>` +
+    fallbackUrl(url) +
     `</td></tr></table>` +
     `</td></tr></table>`
   );

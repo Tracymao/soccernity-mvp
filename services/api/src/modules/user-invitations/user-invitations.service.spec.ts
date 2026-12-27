@@ -33,8 +33,10 @@ function build(over: { users?: string[]; pending?: string[]; optOuts?: string[];
       findUnique: jest.fn().mockResolvedValue(null),
       upsert: jest.fn().mockReturnValue('upsert'),
     },
-    $transaction: jest.fn().mockResolvedValue([]),
+    // The batch form (an opt-out) resolves to nothing; the callback form hands its own client to the callback.
+    $transaction: jest.fn(),
   };
+  prisma.$transaction.mockImplementation(async (arg: unknown) => (typeof arg === 'function' ? (arg as (t: unknown) => unknown)(prisma) : []));
   const email = {
     sendInvitationBatch: jest.fn(async (items: { to: string; link?: string }[]): Promise<{ to: string; ok: boolean; errorCode: string | null }[]> =>
       items.map((i) => ({ to: i.to, ok: true, errorCode: null })),
@@ -188,9 +190,21 @@ describe('resend and cancel', () => {
     prisma.userInvitation.findUnique.mockResolvedValue(row());
     prisma.userInvitation.updateMany.mockResolvedValue({ count: 1 });
     await expect(service.cancel('inv-1', 'admin-1', NOW)).resolves.toMatchObject({ status: 'cancelled' });
-    expect(log.record).toHaveBeenCalledWith('admin-1', 'user_invitation.cancelled', 'user_invitation', 'inv-1');
+    expect(log.record).toHaveBeenCalledWith('admin-1', 'user_invitation.cancelled', 'user_invitation', 'inv-1', undefined, prisma);
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     prisma.userInvitation.findUnique.mockResolvedValue(row({ status: 'accepted' }));
     await expect(service.cancel('inv-1', 'admin-1', NOW)).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('a cancel that lost a race writes no audit row, and a failed audit write fails the cancel', async () => {
+    const { service, prisma, log } = build();
+    prisma.userInvitation.findUnique.mockResolvedValue(row());
+    prisma.userInvitation.updateMany.mockResolvedValue({ count: 0 });
+    await expect(service.cancel('inv-1', 'admin-1', NOW)).rejects.toBeInstanceOf(ConflictException);
+    expect(log.record).not.toHaveBeenCalled();
+    prisma.userInvitation.updateMany.mockResolvedValue({ count: 1 });
+    log.record.mockRejectedValueOnce(new Error('audit down'));
+    await expect(service.cancel('inv-1', 'admin-1', NOW)).rejects.toThrow('audit down');
   });
 
   it('the list reads a pending row past its time as expired', async () => {
@@ -238,6 +252,31 @@ describe('public endpoints: one answer for every failure', () => {
     await expect(service.confirmOptOut(undefined)).rejects.toBeInstanceOf(NotFoundException);
     expect(verifyOptOutToken(signOptOutToken('a@b.com', 's'), 's')).toBe('a@b.com');
     expect(verifyOptOutToken(signOptOutToken('a@b.com', 's').replace('.', 'x.'), 's')).toBeNull();
+  });
+});
+
+// W1-B: the opt-out link has its OWN secret. The fallback to JWT_SECRET survives for local development only.
+describe('opt-out secret', () => {
+  it('uses INVITATION_OPT_OUT_SECRET when it is set, never JWT_SECRET', () => {
+    const { service } = build({ env: { INVITATION_OPT_OUT_SECRET: 'dedicated-secret' } });
+    expect(service.checkOptOut(signOptOutToken('a@b.com', 'dedicated-secret'))).toEqual({ valid: true });
+    expect(() => service.checkOptOut(signOptOutToken('a@b.com', 'test-secret'))).toThrow(NotFoundException);
+  });
+
+  it('outside production it still falls back to JWT_SECRET (local development)', () => {
+    const { service } = build();
+    expect(service.checkOptOut(signOptOutToken('a@b.com', 'test-secret'))).toEqual({ valid: true });
+  });
+
+  it('in production there is NO fallback: without its own secret it refuses to sign or verify', async () => {
+    const { service } = build({ env: { NODE_ENV: 'production' } });
+    expect(() => service.checkOptOut(signOptOutToken('a@b.com', 'test-secret'))).toThrow(/INVITATION_OPT_OUT_SECRET is not set/);
+    await expect(service.confirmOptOut(signOptOutToken('a@b.com', 'test-secret'))).rejects.toThrow(/INVITATION_OPT_OUT_SECRET is not set/);
+  });
+
+  it('in production it works with the dedicated secret', () => {
+    const { service } = build({ env: { NODE_ENV: 'production', INVITATION_OPT_OUT_SECRET: 'dedicated-secret' } });
+    expect(service.checkOptOut(signOptOutToken('a@b.com', 'dedicated-secret'))).toEqual({ valid: true });
   });
 });
 

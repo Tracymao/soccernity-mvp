@@ -157,7 +157,7 @@ export default function UsernameReviewsPage() {
             </div>
             <div>
               <button type="button" className="mod-btn mod-btn--outline mod-btn--sm" onClick={reload}>
-                Retry
+                Try again
               </button>
             </div>
           </>

@@ -21,10 +21,20 @@
 // (GET /users/:id/posts and /media, CH-H33; profile/ProfilePostsTab.tsx).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { getUser, getFollowers, getFollowing, UsersApiError, type UserProfile, type FollowUserSummary } from "../api/users";
+import {
+  getUser,
+  getFollowers,
+  getFollowing,
+  UsersApiError,
+  type ProfileImage,
+  type ProfileImageKind,
+  type UserProfile,
+  type FollowUserSummary,
+} from "../api/users";
 import { countryName } from "../lib/countries";
 import { splitDisplayName } from "./profile/profileFields";
 import { getStoredAccessToken, decodeAccessToken } from "../lib/session";
+import { emitOwnAvatar } from "../lib/ownAvatarSignal";
 import EditProfileModal from "./profile/EditProfileModal";
 import PinnedEntry from "./community/PinnedEntry";
 import SavedPostsTab from "./profile/SavedPostsTab";
@@ -32,17 +42,12 @@ import ProfilePostsTab from "./profile/ProfilePostsTab";
 import PrivateProfileNote from "./profile/PrivateProfileNote";
 import "./profile/ProfilePage.css";
 import LoadingState from "../components/loading/LoadingState";
+import AvatarPicture from "../components/DefaultAvatar/AvatarPicture";
+import DefaultAvatar from "../components/DefaultAvatar/DefaultAvatar";
 
 type LoadState = "loading" | "loaded" | "error" | "no-session";
 type Tab = "posts" | "media" | "saved";
 type FollowPanel = null | "followers" | "following";
-
-function initialsFor(displayName: string): string {
-  const parts = displayName.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0][0]?.toUpperCase() ?? "?";
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
-}
 
 export default function ProfilePage() {
   const token = getStoredAccessToken();
@@ -102,6 +107,16 @@ export default function ProfilePage() {
   useEffect(() => {
     loadProfile();
   }, [loadProfile]);
+
+  // A picture or cover changed in Edit profile (upload, replace, remove, or the automatic approved / rejected
+  // result; Decision Log #927). These are already saved on the server, so the page shows them now. Only that
+  // one image is replaced: every other field stays as it is, and the modal's unsaved text is untouched.
+  const handleImageChange = useCallback((kind: ProfileImageKind, image: ProfileImage | null) => {
+    setProfile((current) => (current ? { ...current, [kind]: image } : current));
+    // The header shows the avatar only (not the cover), so only an avatar change is announced to it
+    // (lib/ownAvatarSignal.ts, Decision Log #928). This page is the signed-in person's own profile.
+    if (kind === "avatar") emitOwnAvatar(image);
+  }, []);
 
   const profileId = profile?.id ?? null;
   useEffect(() => {
@@ -190,9 +205,9 @@ export default function ProfilePage() {
       <div className="profile-header">
         <div className="profile-header__avatar" aria-hidden="true">
           {profile.avatar ? (
-            <img className="profile-header__avatar-image" src={profile.avatar.url} alt="" />
+            <AvatarPicture src={profile.avatar.url} className="profile-header__avatar-image" />
           ) : (
-            initialsFor(profile.publicName)
+            <DefaultAvatar />
           )}
         </div>
 
@@ -235,6 +250,11 @@ export default function ProfilePage() {
             <Link ref={followingLinkRef} to="/profile?list=following" className="profile-stat">
               Following
             </Link>
+            {profile.isMinor && (
+              <Link to="/follow-requests" className="profile-stat">
+                Follow requests
+              </Link>
+            )}
           </div>
 
           {profile.guardianContact && (
@@ -264,7 +284,17 @@ export default function ProfilePage() {
           )}
           <ul className="profile-follow-list">
             {followItems.map((item) => (
-              <li key={item.id}>{item.publicName}</li>
+              <li key={item.id}>
+                {/* The name links to the profile, as on People search and Suggested rows (#936). The viewer's own row
+                    is plain text; the API leaves out blocked and deactivated accounts. */}
+                {item.id === decoded?.sub ? (
+                  item.publicName
+                ) : (
+                  <Link to={`/users/${item.id}`} className="profile-follow-list__link">
+                    {item.publicName}
+                  </Link>
+                )}
+              </li>
             ))}
           </ul>
           {followLoading && <LoadingState variant="section" className="profile-section__body" label="Loading…" />}
@@ -354,6 +384,7 @@ export default function ProfilePage() {
           accessToken={token}
           user={profile}
           onClose={closeEditing}
+          onImageChange={handleImageChange}
           onSaved={(updated) => {
             setProfile(updated);
             closeEditing();

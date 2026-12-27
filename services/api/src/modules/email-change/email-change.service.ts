@@ -7,7 +7,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { isEmail } from 'class-validator';
+import { isSafeEmailAddress } from '../../email-address/safe-email';
 import { createHash, randomBytes } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { PasswordService } from '../auth/password/password.service';
@@ -252,7 +252,7 @@ export class EmailChangeService {
   // caller sees depends on it. The guardian rule comes BEFORE the lookup, so a guardian's address is never emailed
   // even when it also belongs to an account.
   private async classify(user: Requester, newEmail: string): Promise<AddressOutcome> {
-    if (newEmail.length > EMAIL_CHANGE_MAX_EMAIL_LENGTH || !isEmail(newEmail)) return { kind: 'ignore' };
+    if (newEmail.length > EMAIL_CHANGE_MAX_EMAIL_LENGTH || !isSafeEmailAddress(newEmail)) return { kind: 'ignore' };
     if (newEmail === normalise(user.email)) return { kind: 'ignore' };
     if (user.isMinor) {
       // #365: a minor's own email and the guardian's differ.

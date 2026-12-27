@@ -114,6 +114,7 @@ describe("TeamRoster", () => {
     fireEvent.change(screen.getByLabelText("Username"), { target: { value: "new" } });
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
     const invite = (await screen.findByRole("button", { name: "Invite new_one" })) as HTMLButtonElement;
+    expect(searchUsers).toHaveBeenCalledWith("new", undefined, 5, { adultsOnly: true });
     await waitFor(() => expect(invite.disabled).toBe(false));
     fireEvent.click(invite);
     await waitFor(() => expect(api.invitePlayer).toHaveBeenCalledWith("t", "team-1", "new_one"));
@@ -286,6 +287,17 @@ describe("GuardianTeamPage", () => {
     fireEvent.click(press);
     expect(await screen.findByRole("heading", { name: heading })).toBeTruthy();
     expect(api.decideGuardianRosterRequest).toHaveBeenCalledWith("abc.def", decision);
+  });
+
+  it("reads the token from the link's fragment as well as ?token=", async () => {
+    vi.mocked(api.getGuardianRosterRequest).mockResolvedValue(VIEW);
+    render(
+      <MemoryRouter initialEntries={["/guardian-consent/team#token=abc.fragment"]}>
+        <GuardianTeamPage />
+      </MemoryRouter>,
+    );
+    await screen.findByRole("button", { name: "Approve" });
+    expect(api.getGuardianRosterRequest).toHaveBeenCalledWith("abc.fragment");
   });
 
   it("says an expired or used link no longer works", async () => {

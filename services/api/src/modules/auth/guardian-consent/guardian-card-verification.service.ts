@@ -4,6 +4,7 @@ import { Guardian } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { CardVerificationGateway } from '../../../payments/card-verification.gateway';
 import { INCORRECT_DETAILS_OPEN_MESSAGE } from './incorrect-details.constants';
+import { hashGuardianToken } from './consent-token.constants';
 import { isReinstatable } from './reinstatement.util';
 
 // sprint-1/coppa-card-verification.
@@ -51,7 +52,7 @@ export class GuardianCardVerificationService {
   // Same generic rejection confirmConsent uses: unknown / rotated / expired
   // tokens are indistinguishable to the caller.
   private async loadPendingGuardian(consentToken: string): Promise<Guardian & { reinstating?: boolean }> {
-    const guardian = await this.prisma.guardian.findUnique({ where: { consentToken } });
+    const guardian = await this.prisma.guardian.findUnique({ where: { consentTokenHash: hashGuardianToken(consentToken) } });
     if (!guardian) {
       const reinstatement = await this.loadReinstatingGuardian(consentToken);
       if (reinstatement) return reinstatement;
@@ -69,13 +70,12 @@ export class GuardianCardVerificationService {
   private async loadReinstatingGuardian(token: string): Promise<(Guardian & { reinstating: boolean }) | null> {
     const found = token
       ? await this.prisma.guardian.findUnique({
-          where: { reinstatementToken: token },
+          where: { reinstatementTokenHash: hashGuardianToken(token) },
           include: { minorUser: { select: { accountStatus: true, pendingDeletionAt: true, isMinor: true } } },
         })
       : null;
     if (
       !found?.reinstatementTokenExpiresAt ||
-      found.reinstatementToken !== token ||
       found.reinstatementTokenExpiresAt.getTime() < Date.now() ||
       !isReinstatable(found, found.minorUser)
     ) {
@@ -117,7 +117,7 @@ export class GuardianCardVerificationService {
       // CH-H34: a reinstatement is a new verification. Keyed on its own token, or Stripe would hand back the
       // first consent's already-succeeded intent.
       idempotencyKey: guardian.reinstating
-        ? `guardian-verification:${guardian.id}:reinstate:${guardian.reinstatementToken}`
+        ? `guardian-verification:${guardian.id}:reinstate:${guardian.reinstatementTokenHash}`
         : `guardian-verification:${guardian.id}:${guardian.consentTokenExpiresAt.getTime()}`,
       guardianId: guardian.id,
     });

@@ -1,5 +1,5 @@
 // Age proofs queue -- GET /admin/tournaments/age-proofs (TRN-3A; TRN-3C screens). Frames: "Admin — Age proofs queue" populated
-// (7827:173898), filtered by tournament (7827:174161), empty (7827:174374), loading (7827:174550), error (7827:174795), and
+// (7827:173898), filtered by tournament (7827:174161), empty (7827:174374), loading (7827:174550), error (8464:281344), and
 // the Tournaments tab row for a moderator (7827:174974) and for an editor (7827:175217). Route: /tournaments/age-proofs.
 //
 // WHO. A moderator or a superadmin. An editor gets no Age proofs tab, no route and this page's own "not allowed" card

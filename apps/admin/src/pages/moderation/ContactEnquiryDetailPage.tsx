@@ -21,12 +21,14 @@ import {
   type ContactEnquiryDetail,
   type EscalationResult,
 } from "../../api/contactEnquiries";
+import { isChildSafetyVettingRequiredError } from "../../api/moderation";
 import { EnquiryStatusPill, KeyValue, submitterLabel } from "./contactEnquiryShared";
 import EscalateEnquiryDialog from "./EscalateEnquiryDialog";
-import { formatShortDate } from "./moderationShared";
+import { formatShortDate, VettingRestrictedNotice } from "./moderationShared";
 import "./moderation.css";
 
-type LoadState = "loading" | "loaded" | "not-found" | "error";
+// "restricted": the enquiry is about a child and the admin is not child-safety vetted (the coded 403).
+type LoadState = "loading" | "loaded" | "not-found" | "restricted" | "error";
 
 const BACK_LINK = (
   <div className="mod-back">
@@ -41,6 +43,7 @@ export default function ContactEnquiryDetailPage() {
   const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [escalating, setEscalating] = useState(false);
+  const [restrictedAction, setRestrictedAction] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -53,7 +56,8 @@ export default function ContactEnquiryDetailPage() {
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setLoadState(err instanceof AdminApiError && err.status === 404 ? "not-found" : "error");
+        if (isChildSafetyVettingRequiredError(err)) setLoadState("restricted");
+        else setLoadState(err instanceof AdminApiError && err.status === 404 ? "not-found" : "error");
       });
     return () => {
       cancelled = true;
@@ -67,6 +71,24 @@ export default function ContactEnquiryDetailPage() {
         <div className="mod-page">
           {BACK_LINK}
           <p className="mod-loading">Loading the enquiry…</p>
+        </div>
+      </>
+    );
+  }
+
+  if (loadState === "restricted") {
+    return (
+      <>
+        <AdminPageHeader title="Enquiry" />
+        <div className="mod-page">
+          {BACK_LINK}
+          <div className="mod-card mod-card--restricted">
+            <h2 className="mod-card__title">Needs child-safety vetting</h2>
+            <p className="mod-note">
+              This enquiry is about a child, so only a child-safety-vetted admin can open it. Nothing was changed. Ask a
+              superadmin to review your vetting status if you believe this is wrong.
+            </p>
+          </div>
         </div>
       </>
     );
@@ -106,7 +128,11 @@ export default function ContactEnquiryDetailPage() {
     try {
       setEnquiry(await setContactEnquiryHandled(enquiry.id, !handled));
     } catch (err) {
-      setActionError(err instanceof AdminApiError ? err.message : "Couldn’t save that change. Please try again.");
+      if (isChildSafetyVettingRequiredError(err)) {
+        setRestrictedAction(true);
+      } else {
+        setActionError(err instanceof AdminApiError ? err.message : "Couldn’t save that change. Please try again.");
+      }
     } finally {
       setSaving(false);
     }
@@ -147,6 +173,7 @@ export default function ContactEnquiryDetailPage() {
 
         <section className="ce-actions" aria-label="Actions">
           <h2 className="mod-card__title">Actions</h2>
+          {restrictedAction ? <VettingRestrictedNotice /> : null}
           {actionError ? (
             <p className="mod-error" role="alert">
               {actionError}

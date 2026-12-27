@@ -9,6 +9,7 @@ import {
   competitionConflict,
   competitionNotFound,
   lockCompetition,
+  TransitionAudit,
   TransitionResult,
 } from './competition-lifecycle.service';
 import { COMPETITION_OPENS_AUDIENCE, markOpensNotificationsRead, notifyCompetition } from './competition-notification.util';
@@ -98,7 +99,12 @@ export class CompetitionResultsService {
   }
 
   /** Custom mechanism, while Closed: the admin's score for each entry. Partial lists are allowed. */
-  async setCustomScores(id: string, scores: readonly CustomScore[]): Promise<{ changed: number }> {
+  async setCustomScores(
+    id: string,
+    scores: readonly CustomScore[],
+    // Runs in the same transaction when at least one score changed (the admin route's audit row).
+    audit?: (tx: Prisma.TransactionClient, changed: number) => Promise<unknown>,
+  ): Promise<{ changed: number }> {
     const wanted = new Map(scores.map((s) => [s.entryId, s.score]));
     if (wanted.size !== scores.length) throw badRequest('competition_entry_duplicate', 'An entry is listed twice');
     return this.prisma.$transaction(async (tx) => {
@@ -120,12 +126,13 @@ export class CompetitionResultsService {
       for (const e of changed) {
         await tx.competitionEntry.update({ where: { id: e.id }, data: { score: wanted.get(e.id) } });
       }
+      if (audit && changed.length > 0) await audit(tx, changed.length);
       return { changed: changed.length };
     });
   }
 
   /** Custom mechanism: Closed to Scored (Prediction) or Judged (Commentary). Every entry needs a score. */
-  async markReady(id: string, now: Date = this.clock.now()): Promise<TransitionResult> {
+  async markReady(id: string, now: Date = this.clock.now(), audit?: TransitionAudit): Promise<TransitionResult> {
     const competition = await this.find(id);
     this.assertMechanism(competition, 'custom');
     const work = async (tx: Prisma.TransactionClient, c: Competition) => {
@@ -139,20 +146,25 @@ export class CompetitionResultsService {
       await rerankCompetition(tx, c);
     };
     return competition.type === 'prediction'
-      ? this.lifecycle.markScored(id, now, work)
-      : this.lifecycle.markJudged(id, now, work);
+      ? this.lifecycle.markScored(id, now, work, audit)
+      : this.lifecycle.markJudged(id, now, work, audit);
   }
 
   /**
    * Points and the Published status commit together; the notices follow. Calling it again pays nothing and
    * finishes any notice a crash left unsent.
    */
-  async publish(id: string, now: Date = this.clock.now()): Promise<TransitionResult> {
-    const result = await this.lifecycle.publish(id, now, async (tx, c) => {
-      // Re-derived here so an entry removed or an account closed since scoring is not paid.
-      const places = await rerankCompetition(tx, c);
-      await reconcileCompetitionPoints(tx, id, places, now, now);
-    });
+  async publish(id: string, now: Date = this.clock.now(), audit?: TransitionAudit): Promise<TransitionResult> {
+    const result = await this.lifecycle.publish(
+      id,
+      now,
+      async (tx, c) => {
+        // Re-derived here so an entry removed or an account closed since scoring is not paid.
+        const places = await rerankCompetition(tx, c);
+        await reconcileCompetitionPoints(tx, id, places, now, now);
+      },
+      audit,
+    );
     await this.sendResultsNotifications(id, now);
     return result;
   }

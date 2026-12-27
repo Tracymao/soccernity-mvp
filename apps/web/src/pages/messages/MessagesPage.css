@@ -274,9 +274,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--sn-background-surface);
+  background: var(--sn-green-tint-12);
   color: var(--sn-brand-navy);
-  font: 600 var(--sn-text-nav-size) / var(--sn-text-nav-line) var(--sn-font-ui);
   border: 1px solid var(--sn-icon-inactive);
 }
 
@@ -452,7 +451,6 @@
   justify-content: center;
   background: var(--sn-green-tint-12);
   color: var(--sn-brand-navy);
-  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
 }
 
 .messages-recipient__name {
@@ -529,7 +527,6 @@
   justify-content: center;
   background: var(--sn-green-tint-12);
   color: var(--sn-brand-navy);
-  font: 600 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-ui);
 }
 
 .conversation-page__more {

@@ -1,6 +1,13 @@
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
-import { SEARCH_MAX_PAGE_SIZE, SEARCH_SCOPES, SearchScope } from '../search.constants';
+import {
+  SEARCH_MAX_PAGE_SIZE,
+  SEARCH_POST_SORTS,
+  SEARCH_QUERY_MAX_LENGTH,
+  SEARCH_SCOPES,
+  SearchPostSort,
+  SearchScope,
+} from '../search.constants';
 
 // GET /search?q=&scope=&cursor=&limit= (Build Plan Section 4.7 —
 // resolves Decision Log #139's parked people-search need; see
@@ -35,7 +42,7 @@ import { SEARCH_MAX_PAGE_SIZE, SEARCH_SCOPES, SearchScope } from '../search.cons
 export class SearchQueryDto {
   @IsString()
   @MinLength(2)
-  @MaxLength(100)
+  @MaxLength(SEARCH_QUERY_MAX_LENGTH)
   q!: string;
 
   @IsOptional()
@@ -52,4 +59,15 @@ export class SearchQueryDto {
   @Min(1)
   @Max(SEARCH_MAX_PAGE_SIZE)
   limit?: number;
+
+  // Posts only (needs scope=posts, takes no cursor): 'trending' ranks recent matching posts by likes plus comments.
+  @IsOptional()
+  @IsIn(SEARCH_POST_SORTS)
+  sort?: SearchPostSort;
+
+  // 'true' lists adults only in the people results (the team roster's invite search). An adult viewer and a
+  // signed-out caller get adults only anyway; for an under-18 viewer it narrows the results.
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  adultsOnly?: 'true' | 'false';
 }

@@ -33,6 +33,17 @@ export const UNDER_16_MESSAGES: Record<Under16Feature, string> = {
   community_groups: 'Accounts under 16 have read-only access to Community Groups.',
 };
 
+// The refusal both Under16RestrictionGuard and the feed's room-post guard give, so the two cannot differ.
+export function under16Refusal(feature: Under16Feature): ForbiddenException {
+  return new ForbiddenException({
+    statusCode: 403,
+    error: 'Forbidden',
+    code: UNDER_16_RESTRICTED_CODE,
+    feature,
+    message: UNDER_16_MESSAGES[feature],
+  });
+}
+
 @Injectable()
 export class Under16RestrictionGuard implements CanActivate {
   constructor(
@@ -63,12 +74,6 @@ export class Under16RestrictionGuard implements CanActivate {
       return true;
     }
 
-    throw new ForbiddenException({
-      statusCode: 403,
-      error: 'Forbidden',
-      code: UNDER_16_RESTRICTED_CODE,
-      feature,
-      message: UNDER_16_MESSAGES[feature],
-    });
+    throw under16Refusal(feature);
   }
 }

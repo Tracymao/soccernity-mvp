@@ -1,10 +1,14 @@
+import { ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { TRENDING_HALF_LIFE_HOURS, TRENDING_WINDOW_HOURS } from './trending.constants';
 import { TrendingService } from './trending.service';
 
 function buildMock() {
-  const prisma = {
+  const prisma: PrismaService = {
     $queryRaw: jest.fn().mockResolvedValue([]),
+    // The query runs inside withStatementTimeout's transaction; the mock hands itself back as the transaction client.
+    $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
+    $executeRaw: jest.fn().mockResolvedValue(0),
   } as unknown as PrismaService;
   return prisma;
 }
@@ -80,6 +84,30 @@ describe('TrendingService', () => {
       const values: unknown[] = callArgs.slice(1);
       const passedNow = values.find((v): v is Date => v instanceof Date && v.getTime() >= before);
       expect(passedNow).toBeInstanceOf(Date);
+    });
+
+    it('leaves minors\' posts out when the caller has no sign-in, and passes the flag as a parameter', async () => {
+      const prisma = buildMock();
+      await new TrendingService(prisma).getTrending(10, new Date(), true);
+      const [strings, ...values] = (prisma.$queryRaw as jest.Mock).mock.calls[0];
+      expect(strings.join('')).toContain('u."isMinor" = FALSE');
+      expect(values).toContain(true);
+    });
+
+    it('passes false for a signed-in caller, so the list is the same as before', async () => {
+      const prisma = buildMock();
+      await new TrendingService(prisma).getTrending(10, new Date(), false);
+      const [, ...values] = (prisma.$queryRaw as jest.Mock).mock.calls[0];
+      expect(values).toContain(false);
+    });
+
+    it('runs inside the statement time limit and answers a plain 503 on a timeout', async () => {
+      const prisma = buildMock();
+      (prisma.$queryRaw as jest.Mock).mockRejectedValue(
+        Object.assign(new Error('canceling statement due to statement timeout'), { meta: { code: '57014' } }),
+      );
+      await expect(new TrendingService(prisma).getTrending(10)).rejects.toBeInstanceOf(ServiceUnavailableException);
+      expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
     });
   });
 });

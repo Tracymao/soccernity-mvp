@@ -1,4 +1,8 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Query, UseGuards, UseInterceptors } from '@nestjs/common';
+import { OptionalJwtAuthGuard } from '../auth/guards/optional-jwt-auth.guard';
+import { AnonymousIpLimit, AnonymousIpLimitGuard } from '../../rate-limit/anonymous-ip-limit';
+import { SportsCallerContextInterceptor } from '../../sports-data/sports-caller-context';
+import { SPORTS_ANONYMOUS_IP_LIMIT } from './sports.constants';
 import { GetStandingsQueryDto } from './dto/get-standings-query.dto';
 import { SportsService } from './sports.service';
 
@@ -8,7 +12,11 @@ import { SportsService } from './sports.service';
 // controller split — one controller per literal "what is this resource fundamentally about"
 // grouping, not one controller per URL prefix). NO GUARD, same public reasoning as
 // SportsMatchesController's own header comment.
+// W2-D: the same per-address limit and caller context as SportsMatchesController.
 @Controller('sports')
+@UseGuards(OptionalJwtAuthGuard, AnonymousIpLimitGuard)
+@AnonymousIpLimit(SPORTS_ANONYMOUS_IP_LIMIT)
+@UseInterceptors(SportsCallerContextInterceptor)
 export class SportsStandingsController {
   constructor(private readonly sportsService: SportsService) {}
 

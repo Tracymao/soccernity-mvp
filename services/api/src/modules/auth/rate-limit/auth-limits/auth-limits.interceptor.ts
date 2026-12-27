@@ -12,6 +12,7 @@ import { Reflector } from '@nestjs/core';
 import { Observable, catchError, defer, from, map, mergeMap, throwError } from 'rxjs';
 import { AUTH_LIMIT_KEY, AuthLimitKind } from './auth-limits.constants';
 import { AuthLimitExceeded, AuthLimitsService, LoginTicket } from './auth-limits.service';
+import { clientIpKey } from '../../../../rate-limit/client-ip-key.util';
 
 // Usage (replaces @AuthRateLimit() on exactly these three routes):
 //
@@ -37,7 +38,8 @@ export class AuthLimitsInterceptor implements NestInterceptor {
     const http = context.switchToHttp();
     const req = http.getRequest();
     const res = http.getResponse();
-    const ip: string = req.ip ?? 'unknown';
+    // IPv6 callers are counted by their /64 prefix (rate-limit/client-ip-key.util.ts); IPv4 is unchanged.
+    const ip: string = clientIpKey(req.ip);
     const email: string | undefined = typeof req.body?.email === 'string' ? req.body.email : undefined;
 
     return defer(() => from(this.before(kind, ip, email))).pipe(

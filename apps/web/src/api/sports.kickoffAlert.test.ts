@@ -1,19 +1,28 @@
-// B-070 -- the credential change in api/sports.ts and the two kickoff-alert writes.
+// The credentials api/sports.ts sends, and the two kickoff-alert writes.
 //
-// The three reads that carry `kickoffAlert` (live-scores, fixtures, a single match) sit behind the
-// backend's OptionalJwtAuthGuard: they never reject, but they only fill the flag in for a request
-// that presents the signed-in person's token. These tests FAIL if the credentials are dropped, and
-// they pin that a logged-out visitor's request is unchanged.
+// The backend's sports routes sit behind OptionalJwtAuthGuard: they never reject, but a request with
+// no token counts against the visitors' per-address limit, and only a request with one gets the
+// caller's `kickoffAlert` flag (B-070). These tests FAIL if a read drops the token, and they pin that
+// a logged-out visitor's request carries nothing.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   MATCH_ALREADY_STARTED_CODE,
   SportsApiError,
   getHeadToHead,
+  getHighlights,
+  getMatchBoxScore,
   getMatchById,
+  getMatchEvents,
+  getMatchLineups,
+  getMatchMomentum,
   getMatchStatistics,
   getStandings,
+  getTeamRecentMatches,
+  getTopScorers,
   listFixtures,
+  listLeagues,
   listLiveScores,
+  listRecentResults,
   setKickoffAlert,
 } from "./sports";
 import { clearSession, seedSession } from "../test/session";
@@ -85,15 +94,34 @@ describe("the three kickoff-alert reads send the signed-in person's credentials"
     expect(lastCall().init?.headers).toEqual({ Authorization: "Bearer tok-later" });
   });
 
-  it("every other read stays credential-free even with a session", async () => {
+});
+
+const otherReads: Array<[string, () => Promise<unknown>]> = [
+  ["/sports/results/recent", () => listRecentResults()],
+  ["/sports/leagues", () => listLeagues()],
+  ["/sports/matches/m1/stats", () => getMatchStatistics("m1")],
+  ["/sports/matches/m1/box-score", () => getMatchBoxScore("m1")],
+  ["/sports/matches/m1/lineups", () => getMatchLineups("m1")],
+  ["/sports/matches/m1/h2h", () => getHeadToHead("m1")],
+  ["/sports/matches/m1/momentum", () => getMatchMomentum("m1")],
+  ["/sports/matches/m1/events", () => getMatchEvents("m1")],
+  ["/sports/teams/t1/recent-matches", () => getTeamRecentMatches("t1", { offset: 0, exclude: [] })],
+  ["/sports/standings", () => getStandings("39")],
+  ["/sports/top-scorers", () => getTopScorers("39")],
+  ["/sports/highlights/m1", () => getHighlights("m1")],
+];
+
+describe("every other sports read sends them too, so a signed-in person is not counted as a visitor", () => {
+  it.each(otherReads)("GET %s carries the Bearer token when a session exists", async (path, read) => {
     seedSession("tok-other");
-    fetchMock.mockImplementation(() => Promise.resolve(jsonResponse({})));
-    await getMatchStatistics("m1");
-    await getHeadToHead("m1");
-    await getStandings("39");
-    for (const call of fetchMock.mock.calls) {
-      expect(call).toHaveLength(1);
-    }
+    await read();
+    expect(lastCall().url).toContain(path);
+    expect(lastCall().init?.headers).toEqual({ Authorization: "Bearer tok-other" });
+  });
+
+  it.each(otherReads)("GET %s sends nothing when logged out", async (_path, read) => {
+    await read();
+    expect(fetchMock.mock.calls[0]).toHaveLength(1);
   });
 });
 

@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { test, expect, type Page } from '@playwright/test';
-import { api, db, loginViaUi, me, registerViaApi, uniqueUsername, verifyEmailViaApi, type Account, assignUsername } from '../support/helpers';
+import { api, db, loginViaUi, me, registerViaApi, uniqueUsername, verifyEmailViaApi, type Account, assignUsername, openMessagesWindow } from '../support/helpers';
 
 // B-284 / B-067 (Decision Log #465, #472 (b)): report a message from its menu, on the Community pop-up and on the
 // mobile conversation page, in real Chrome against the real API, Postgres and Redis (backend PR #685). Scoped to
@@ -69,7 +69,7 @@ test.describe.serial('Report a message', () => {
     await loginViaUi(page, a.email);
     await page.waitForURL((url) => !/\/login$/.test(url.pathname));
     await page.goto('/community');
-    const panel = page.getByRole('complementary', { name: 'Messages' });
+    const panel = await openMessagesWindow(page);
     await panel.getByRole('button', { name: new RegExp(who.username) }).click();
     return page.getByRole('region', { name: `Chat with ${who.username}`, exact: true });
   }
@@ -145,12 +145,14 @@ test.describe.serial('Report a message', () => {
     expect(await reportsAbout(bMessage)).toHaveLength(1);
   });
 
-  test('pop-up: Block User is drawn in the alert colour', async ({ page }) => {
+  test('pop-up: Block User keeps its red on the icon only; its label is navy like every other row (Decision Log #721)', async ({ page }) => {
     await openPopUp(page, b);
     await page.getByRole('button', { name: 'Conversation options' }).click();
     const item = page.getByRole('menuitem', { name: 'Block User' });
     await expect(item).toBeVisible();
-    await expect(item).toHaveCSS('color', 'rgb(250, 6, 6)');
+    // Red is never text (#FA0606 on white is 4.12:1): the icon is the red accent, the label is the primary text colour.
+    await expect(item.locator('.msg-icon')).toHaveCSS('color', 'rgb(250, 6, 6)');
+    await expect(item.locator('.msg-menu__label')).not.toHaveCSS('color', 'rgb(250, 6, 6)');
     await expect(page.getByRole('menuitem', { name: 'Mark as Read' })).not.toHaveCSS('color', 'rgb(250, 6, 6)');
     await shot(page, '05-popup-conversation-menu-block-red');
   });

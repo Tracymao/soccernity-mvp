@@ -55,17 +55,35 @@ describe('Email links e2e (B-016)', () => {
   }
 
   const linkIn = (text: string, pathPrefix: string): URL => {
-    const m = text.match(new RegExp(`https://app\\.soccernity\\.com${pathPrefix}\\?token=[^\\s"<]+`));
+    const m = text.match(new RegExp(`https://app\\.soccernity\\.com${pathPrefix}(?:\\?|#)token=[^\\s"<]+`));
     expect(m).not.toBeNull();
     return new URL(m![0]);
   };
 
-  it('an ADULT registration emails a verification link that really verifies the account', async () => {
+  // W1-C: the guardian-consent links carry the token after '#', so it never reaches a server log or a Referer.
+  const guardianToken = (link: URL): string | null => new URLSearchParams(link.hash.slice(1)).get('token');
+
+  // W2-A: sign-up emails the person a link first; the account (and, for under-18s, the guardian's email) follows
+  // once that link is used. Both the person's link and the guardian's carry the token after '#'.
+  const linkToken = (link: URL): string | null => new URLSearchParams(link.hash.slice(1)).get('token') ?? link.searchParams.get('token');
+
+  async function signUpAndConfirm(body: Record<string, unknown>, ip?: string) {
+    const req = request(app.getHttpServer()).post('/auth/register');
+    if (ip) req.set('X-Forwarded-For', ip);
+    await req.send(body).expect(202);
+    const first = (await waitForEmails(1)).find((e) => e.To === body.email)!;
+    expect(first).toBeDefined();
+    const link = linkIn(first.TextBody, '/verify-email');
+    await request(app.getHttpServer()).post('/auth/verify-email').send({ token: linkToken(link) }).expect(200);
+    return link;
+  }
+
+  it('an ADULT sign-up emails a confirmation link; there is no account until the link is used, and then the email is verified', async () => {
     const email = `e2e-links-adult-${Date.now()}@example.com`;
     await request(app.getHttpServer())
       .post('/auth/register')
       .send({ countryCode: 'GB', email, password: 'password123', displayName: 'Adult', dateOfBirth: yearsAgo(30) })
-      .expect(201);
+      .expect(202);
 
     const emails = await waitForEmails(1);
     expect(emails).toHaveLength(1);
@@ -75,26 +93,25 @@ describe('Email links e2e (B-016)', () => {
     expect(emails[0].TextBody).not.toMatch(/verification code/i);
 
     const prisma = getTestPrismaClient();
-    expect((await prisma.user.findUniqueOrThrow({ where: { email } })).verificationStatus).toBe('unverified');
-    await request(app.getHttpServer()).post('/auth/verify-email').send({ token: link.searchParams.get('token') }).expect(200);
+    expect(await prisma.user.findUnique({ where: { email } })).toBeNull();
+    await request(app.getHttpServer()).post('/auth/verify-email').send({ token: linkToken(link) }).expect(200);
     expect((await prisma.user.findUniqueOrThrow({ where: { email } })).verificationStatus).toBe('verified');
   });
 
-  it('a MINOR registration also emails the guardian a consent link that really confirms consent', async () => {
+  it('a MINOR sign-up, once the person has used their link, emails the guardian a consent link that really confirms consent', async () => {
     const email = `e2e-links-minor-${Date.now()}@example.com`;
     const guardianEmail = `grace-${Date.now()}@example.com`;
-    await request(app.getHttpServer())
-      .post('/auth/register')
-      .set('X-Forwarded-For', '198.18.9.1')
-      .send({
+    await signUpAndConfirm(
+      {
         countryCode: 'GB',
         email,
         password: 'password123',
         displayName: 'Minor',
         dateOfBirth: yearsAgo(15),
         guardian: { name: 'Grace Parent', email: guardianEmail, relationship: 'Parent' },
-      })
-      .expect(201);
+      },
+      '198.18.9.1',
+    );
 
     const emails = await waitForEmails(2);
     expect(emails).toHaveLength(2);
@@ -109,34 +126,40 @@ describe('Email links e2e (B-016)', () => {
 
     await request(app.getHttpServer())
       .post('/auth/guardian-consent')
-      .send({ consentToken: link.searchParams.get('token') })
+      .send({ consentToken: guardianToken(link) })
       .expect(200);
     expect((await prisma.guardian.findUniqueOrThrow({ where: { minorUserId: user.id } })).consentStatus).toBe('confirmed');
   });
 
-  it('a manual resend emails a fresh consent link, and the old link stops working', async () => {
+  it('a manual resend, once the old link has expired, emails a fresh consent link, and the old link stops working', async () => {
     const email = `e2e-links-resend-${Date.now()}@example.com`;
     const guardianEmail = `grace-resend-${Date.now()}@example.com`;
-    await request(app.getHttpServer())
-      .post('/auth/register')
-      .set('X-Forwarded-For', '198.18.9.2')
-      .send({
+    await signUpAndConfirm(
+      {
         countryCode: 'GB',
         email,
         password: 'password123',
         displayName: 'Minor',
         dateOfBirth: yearsAgo(15),
         guardian: { name: 'Grace Parent', email: guardianEmail, relationship: 'Parent' },
-      })
-      .expect(201);
+      },
+      '198.18.9.2',
+    );
     const first = linkIn((await waitForEmails(2)).find((e) => e.To === guardianEmail)!.TextBody, '/guardian-consent/confirm');
 
+    // A LIVE link is never replaced by an anonymous resend (W1-C): nothing is sent, the first link still works.
     mockSendEmail.mockClear();
+    await request(app.getHttpServer()).post('/auth/guardian-consent/resend').set('X-Forwarded-For', '198.18.9.4').send({ email }).expect(200);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(mockSendEmail).not.toHaveBeenCalled();
+
+    // Once it has expired, the resend makes a new one.
+    await getTestPrismaClient().guardian.updateMany({ where: { email: guardianEmail }, data: { consentTokenExpiresAt: new Date(Date.now() - 1000) } });
     await request(app.getHttpServer()).post('/auth/guardian-consent/resend').set('X-Forwarded-For', '198.18.9.3').send({ email }).expect(200);
     const second = linkIn((await waitForEmails(1))[0].TextBody, '/guardian-consent/confirm');
 
-    expect(second.searchParams.get('token')).not.toBe(first.searchParams.get('token'));
-    await request(app.getHttpServer()).post('/auth/guardian-consent').send({ consentToken: first.searchParams.get('token') }).expect(400);
-    await request(app.getHttpServer()).post('/auth/guardian-consent').send({ consentToken: second.searchParams.get('token') }).expect(200);
+    expect(guardianToken(second)).not.toBe(guardianToken(first));
+    await request(app.getHttpServer()).post('/auth/guardian-consent').send({ consentToken: guardianToken(first) }).expect(400);
+    await request(app.getHttpServer()).post('/auth/guardian-consent').send({ consentToken: guardianToken(second) }).expect(200);
   });
 });

@@ -18,7 +18,7 @@ vi.mock("../../auth/AdminAuthContext", () => ({
   useAdminAuth: vi.fn(),
 }));
 
-import { listActionLog, type ActionLogItem, type ActionLogPage } from "../../api/adminActionLog";
+import { listActionLog, readableNotes, type ActionLogItem, type ActionLogPage } from "../../api/adminActionLog";
 import { listStaff } from "../../api/adminStaff";
 import { useOptionalAdminAuth } from "../../auth/AdminAuthContext";
 import AuditLogPage from "./AuditLogPage";
@@ -341,6 +341,8 @@ describe("Audit log (superadmin)", () => {
       "tournament.player_names_set",
       "user.dob_viewed",
       "user.dob_corrected",
+      "user.dob_correction_requested",
+      "user.dob_correction_declined",
       "user.guardian_notices_withheld",
       "user.guardian_notices_cleared",
       "user.guardian_notices_reviewed",
@@ -460,7 +462,7 @@ describe("states", () => {
     expect(screen.getByText("Try a different filter.")).not.toBeNull();
   });
 
-  it("load error: the banner per variant, and Retry asks again", async () => {
+  it("load error: the banner per variant, and Try again asks again", async () => {
     list.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     renderPage();
     expect(await screen.findByText("Couldn’t load the audit log")).not.toBeNull();
@@ -468,7 +470,7 @@ describe("states", () => {
     expect(screen.queryByRole("table")).toBeNull();
 
     list.mockResolvedValueOnce(page([row()]));
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("table")).not.toBeNull();
     expect(list).toHaveBeenCalledTimes(2);
     cleanup();
@@ -494,6 +496,100 @@ describe("rendered with no session at all", () => {
     renderPage();
     expect(await screen.findByText("No activity yet")).not.toBeNull();
     expect(screen.getByRole("heading", { level: 1, name: "My activity" })).not.toBeNull();
+  });
+});
+
+describe("readable notes: a dismissed report", () => {
+  it("shows the reason when one was given, and 'Dismissed.' when not", () => {
+    expect(readableNotes({ action: "report.actioned", notes: "dismissed; reason=Not against the rules; = fine" })).toBe(
+      "Dismissed. Reason: Not against the rules; = fine",
+    );
+    expect(readableNotes({ action: "report.actioned", notes: "dismissed" })).toBe("Dismissed.");
+  });
+});
+
+describe("readable notes: the other moderation decisions read the same way", () => {
+  it.each([
+    ["report.actioned", "content_removed", "Content removed."],
+    ["report.actioned", "warning_issued", "Warning issued."],
+    ["report.actioned", "user_suspended", "Account suspended."],
+    ["report.actioned", "room_deactivated", "Room deactivated."],
+    ["report.appeal_decided", "upheld", "Appeal upheld."],
+    ["report.appeal_decided", "overturned", "Appeal overturned."],
+    ["report.escalated", "escalatedToAuthority=true: Rang the lead: done", "An external authority was contacted. Notes: Rang the lead: done"],
+    ["report.escalated", "escalatedToAuthority=false: Told the lead", "Not yet reported to an external authority. Notes: Told the lead"],
+  ])("%s %s", (action, notes, words) => {
+    expect(readableNotes({ action, notes })).toBe(words);
+  });
+
+  it("shows a note that is not one of these as stored", () => {
+    expect(readableNotes({ action: "report.actioned", notes: "constructor" })).toBe("constructor");
+    expect(readableNotes({ action: "report.appeal_decided", notes: "something else" })).toBe("something else");
+    expect(readableNotes({ action: "report.escalated", notes: "something else" })).toBe("something else");
+  });
+});
+
+describe("readable notes: a refused emergency contact", () => {
+  const REFUSED = "tournament.match_contact_refused";
+  const read = (notes: string) => readableNotes({ action: REFUSED, notes });
+
+  it.each([
+    ["tournament_match_player_not_found", "Player not on the team sheet."],
+    ["tournament_match_player_not_cleared", "Player not cleared."],
+    ["tournament_match_not_found", "Match not found or cancelled."],
+    ["tournament_not_found", "Tournament not found."],
+    ["tournament_matches_closed", "Tournament not open or running."],
+    ["tournament_match_contact_not_held", "No contact held."],
+    ["a_code_added_later", "Emergency contact not shown."],
+  ])("%s reads as words, with no code", (code, lead) => {
+    const words = read(`player=p-1 refused=${code} reason=A player is hurt; reason=again`);
+    expect(words).toBe(`${lead} Player: p-1. Reason given: A player is hurt; reason=again`);
+    expect(words).not.toContain(code);
+  });
+
+  it("leaves the player out when the row has none, and prints no code from a note in another shape", () => {
+    expect(read("player= refused=tournament_not_found reason=x")).toBe("Tournament not found. Reason given: x");
+    expect(read("refused=tournament_not_found")).toBe("Emergency contact not shown.");
+  });
+});
+
+describe("readable notes: an emergency contact that was shown", () => {
+  const SHOWN = "tournament.match_contact_revealed";
+  const read = (notes: string) => readableNotes({ action: SHOWN, notes });
+
+  it("reads the player and the typed reason the way a refused row does", () => {
+    expect(read("player=p-1 reason=A player is hurt; reason=again")).toBe("Player: p-1. Reason given: A player is hurt; reason=again");
+    expect(read("player=p-1 reason=Line one\nline two")).toBe("Player: p-1. Reason given: Line one\nline two");
+  });
+
+  it.each(["reason=no player here", "player=p-1", "player= reason=x", "player=p-1 refused=tournament_not_found reason=x", "something else"])(
+    "shows a note in another shape as stored: %s",
+    (notes) => {
+      expect(read(notes)).toBe(notes);
+    },
+  );
+
+  it("leaves the same words on any other kind of row alone", () => {
+    expect(readableNotes({ action: "tournament.match_created", notes: "player=p-1 reason=x" })).toBe("player=p-1 reason=x");
+  });
+
+  it("shows the sentence in the Notes column", async () => {
+    list.mockResolvedValue(page([row({ action: SHOWN, targetType: "tournament_match", notes: "player=p-1 reason=Ankle injury" })]));
+    renderPage();
+    const table = await screen.findByRole("table");
+    expect(within(table).getByText("Player: p-1. Reason given: Ankle injury")).not.toBeNull();
+    expect(within(table).queryByText(/player=/)).toBeNull();
+  });
+});
+
+describe("each value is labelled for the narrow-screen cards", () => {
+  it("puts the column name on every cell, the same words as its heading", async () => {
+    list.mockResolvedValue(page([row({ notes: "dismissed" })]));
+    renderPage();
+    const table = await screen.findByRole("table");
+    const headings = within(table).getAllByRole("columnheader").map((h) => h.textContent);
+    const cells = within(within(table).getAllByRole("row")[1]).getAllByRole("cell");
+    expect(cells.map((c) => c.getAttribute("data-label"))).toEqual(headings);
   });
 });
 

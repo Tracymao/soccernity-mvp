@@ -23,6 +23,7 @@ import {
   resolveDispute,
   unpublishMatch,
   type MatchDetail,
+  type ReopenImpact,
   type ResultInput,
 } from "../../../api/tournamentMatches";
 import { can, useCan } from "../../../auth/adminRoles";
@@ -35,7 +36,7 @@ import { ErrorCallout } from "../tournamentShared";
 import { formatZoned, zoneName, zonedInputToIso } from "../zonedTime";
 import EmergencyContactReveal from "./EmergencyContactReveal";
 import ResultForm from "./ResultForm";
-import { FinishedNotice, MatchStatusPill, TournamentFrame, WriteLink, isTournamentFinished, matchTitle, refusalText, roundText, scoreText, sideText, useWorksMatches } from "./matchShared";
+import { FinishedNotice, FormProblem, MatchStatusPill, TournamentFrame, WriteLink, isTournamentFinished, matchTitle, refusalText, roundText, scoreText, sideText, useWorksMatches } from "./matchShared";
 
 type Dialog = null | "postpone" | "cancel" | "reschedule" | "confirm" | "reopen";
 type Mode = "view" | "enter" | "correct" | "resolve-keep" | "resolve-correct";
@@ -68,6 +69,13 @@ const historyWord = (action: string) => {
   return phrase.charAt(0).toUpperCase() + phrase.slice(1);
 };
 
+/** "Match 36, Semi-final" (or "The next match" when the later match has no number yet). */
+const impactName = (i: ReopenImpact) => (i.matchNumber === null ? "The next match" : `Match ${i.matchNumber}${i.roundLabel ? `, ${i.roundLabel}` : ""}`);
+const impactText = (i: ReopenImpact) =>
+  i.hasResult
+    ? `${impactName(i)} already has a result of its own. Reopen that match first.`
+    : `${impactName(i)} already has ${i.winnerName || "this winner"} in it. Reopening takes them out of that match until this result is confirmed again.`;
+
 function MatchBody({ t }: { t: TournamentDetail }) {
   const { matchId = "" } = useParams();
   const works = useWorksMatches();
@@ -88,6 +96,10 @@ function MatchBody({ t }: { t: TournamentDetail }) {
   if (!m) {
     return loading ? <p className="ct-loading">Loading match…</p> : <ErrorCallout message={error ?? "Match not found."} />;
   }
+
+  // The Reopen dialog says, before the press, what reopening does to the next match (the API's own lookup; null = nothing to say).
+  const impact = m.status === "confirmed" ? m.reopenImpact ?? null : null;
+  const blocked = impact?.hasResult === true;
 
   const done = (next: MatchDetail) => {
     setFresh(next);
@@ -120,6 +132,9 @@ function MatchBody({ t }: { t: TournamentDetail }) {
   const bothSides = !!m.home.entryId && !!m.away.entryId;
   const status = m.status;
   const canEnter = works && status === "scheduled" && bothSides;
+  // The reveal serves only a cleared player on this match's sheet, in a match that is not cancelled, in an open or running
+  // tournament. Anyone else gets no control.
+  const revealServed = (t.status === "open" || t.status === "running") && status !== "cancelled";
   const resultFor = (input: ResultInput) => async () => {
     const saved = await enterResult(t.id, m.id, input);
     done(saved);
@@ -205,7 +220,7 @@ function MatchBody({ t }: { t: TournamentDetail }) {
               </button>
             </div>
           ) : (
-            <ResultForm match={m} startFromSaved submitLabel="Save and resolve" onSubmit={async (input) => { if (!noteOk) throw new Error("Write what you decided first."); await resolveWith(input)(); }} onReload={reloadMatch} onCancel={() => setMode("view")} />
+            <ResultForm match={m} startFromSaved submitLabel="Save and resolve" onSubmit={async (input) => { if (!noteOk) throw new FormProblem("Write what you decided first."); await resolveWith(input)(); }} onReload={reloadMatch} onCancel={() => setMode("view")} />
           )}
         </section>
       ) : null}
@@ -247,8 +262,7 @@ function MatchBody({ t }: { t: TournamentDetail }) {
                     {p.shirtNumber !== null ? ` · ${p.shirtNumber}` : ""}
                     {p.clearance !== "cleared" ? <span className="ct-cell--secondary"> ({CLEARANCE_LABELS[p.clearance]})</span> : null}
                   </span>
-                  {/* A finished tournament holds no contacts (finishing deletes them), so the control is not offered. */}
-                  {closed ? null : <EmergencyContactReveal tournamentId={t.id} matchId={m.id} playerId={p.tournamentPlayerId} playerLabel={p.publicName} />}
+                  {revealServed && p.clearance === "cleared" ? <EmergencyContactReveal tournamentId={t.id} matchId={m.id} playerId={p.tournamentPlayerId} playerLabel={p.publicName} /> : null}
                 </div>
               ))}
             </div>
@@ -320,9 +334,21 @@ function MatchBody({ t }: { t: TournamentDetail }) {
               ? "The match goes back to scheduled."
               : "The result goes back to “Result in” and stops counting until it is confirmed again. If a later match already depends on it, the API says so and nothing changes."}
           </p>
+          {impact ? (
+            <div className="ct-callout" role="note" id="m-reopen-impact" data-testid="reopen-impact">
+              <span className="ct-callout__bar" aria-hidden />
+              <p>{impactText(impact)}</p>
+            </div>
+          ) : null}
           <div className="tf-actions">
             <button type="button" className="tf-btn tf-btn--outline" onClick={() => setDialog(null)} disabled={busy}>Keep as it is</button>
-            <button type="button" className="tf-btn tf-btn--primary" disabled={busy} onClick={() => void act(() => reopenMatch(t.id, m.id))}>{busy ? "Working…" : "Reopen"}</button>
+            <button
+              type="button"
+              className={`tf-btn tf-btn--primary${impact?.hasResult ? " tm-reopen-blocked" : ""}`}
+              disabled={busy || blocked}
+              aria-describedby={impact ? "m-reopen-impact" : undefined}
+              onClick={() => void act(() => reopenMatch(t.id, m.id))}
+            >{busy ? "Working…" : "Reopen"}</button>
           </div>
         </TwoFactorDialog>
       ) : null}

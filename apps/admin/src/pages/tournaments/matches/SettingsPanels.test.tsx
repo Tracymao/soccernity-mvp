@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import StageSettingsPanel from "./StageSettingsPanel";
@@ -147,6 +148,42 @@ describe("Stage settings", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save stage settings" }));
     expect(await screen.findByText("These settings cannot change now.")).not.toBeNull();
     expect(screen.getByRole("note").textContent).toContain("locked");
+  });
+
+  // The page hands the reloaded tournament back to the panel, as TournamentDetailPage does.
+  function Page({ start }: { start: ReturnType<typeof running> }) {
+    const [t, setT] = useState(start);
+    return <StageSettingsPanel tournament={t} onUpdated={setT} />;
+  }
+
+  it.each([
+    ["groups_knockout", "per_area", "Number of groups", "groupCount"],
+    ["round_robin", "overall", "Points for a win", "pointsWin"],
+    ["knockout", "per_area", "Go through from each area", "qualifiersPerArea"],
+    ["knockout", "overall", "Legs per tie", "legs"],
+  ] as const)("saves a %s (%s) stage and says Saved. with the stored value in the box", async (format, scope, label, key) => {
+    vi.mocked(updateStageSettings).mockResolvedValue({});
+    vi.mocked(getTournament).mockResolvedValue(running({ stages: [stage({ format, scope, settings: { ...stage().settings!, [key]: 2 } })] }));
+    render(<Page start={running({ stages: [stage({ format, scope })] })} />);
+    fireEvent.change(screen.getByLabelText(label), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save stage settings" }));
+    expect(await screen.findByText("Saved.")).not.toBeNull();
+    expect((screen.getByLabelText(label) as HTMLInputElement).value).toBe("2");
+    expect(updateStageSettings).toHaveBeenCalledWith("t1", "s1", { [key]: 2 });
+    // Typing again takes "Saved." away.
+    fireEvent.change(screen.getByLabelText(label), { target: { value: "1" } });
+    expect(screen.queryByText("Saved.")).toBeNull();
+  });
+
+  it("draws the new format's fields when the stage's format changes, without failing on save", async () => {
+    vi.mocked(updateStageSettings).mockResolvedValue({});
+    const view = render(<StageSettingsPanel tournament={running({ stages: [stage()] })} onUpdated={vi.fn()} />);
+    view.rerender(<StageSettingsPanel tournament={running({ stages: [stage({ format: "knockout" })] })} onUpdated={vi.fn()} />);
+    expect(screen.queryByLabelText("Number of groups")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Go through from each area"), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save stage settings" }));
+    await waitFor(() => expect(updateStageSettings).toHaveBeenCalledWith("t1", "s1", { qualifiersPerArea: 2 }));
+    expect(await screen.findByText("Saved.")).not.toBeNull();
   });
 
   it("draws a panel for each stage", () => {

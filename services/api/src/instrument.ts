@@ -13,6 +13,7 @@ import * as dotenv from 'dotenv';
 dotenv.config();
 
 import * as Sentry from '@sentry/nestjs';
+import { scrubBreadcrumb, scrubEvent, scrubTransaction } from './logging/sentry-scrub';
 
 const dsn = process.env.SENTRY_DSN?.trim();
 const isPlaceholder = !dsn || dsn === 'replace-me-with-real-dsn-once-account-exists';
@@ -24,10 +25,19 @@ if (isPlaceholder) {
   // rather than throwing or crashing startup.
   console.log('[sentry] SENTRY_DSN not set — error monitoring is wired but inactive.');
 } else {
+  // W1-B. Nothing that works as a credential or identifies a person is sent. sendDefaultPii stays false (no client
+  // address, no cookies, no request bodies from the SDK itself), and every event, transaction and breadcrumb also
+  // passes through the one tested scrubbing function in logging/sentry-scrub.ts (query strings, bodies, cookies and
+  // authorization headers, token path segments, email addresses, and fields named like dob, guardian*, token,
+  // password, code, secret, authorization). The scrub never returns null, so it cannot silently drop an error report.
   Sentry.init({
     dsn,
     environment: process.env.NODE_ENV ?? 'development',
-    tracesSampleRate: 1.0,
+    sendDefaultPii: false,
+    tracesSampleRate: 0.1,
+    beforeSend: (event) => scrubEvent(event),
+    beforeSendTransaction: (event) => scrubTransaction(event),
+    beforeBreadcrumb: (breadcrumb) => scrubBreadcrumb(breadcrumb),
   });
   console.log('[sentry] initialized.');
 }

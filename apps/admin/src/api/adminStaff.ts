@@ -18,6 +18,7 @@
 // precedent — see admin-staff-roles.controller.ts's own header comment
 // for why.
 import { adminFetch, AdminApiError } from "./adminClient";
+import { ADMIN_PASSWORD_MIN } from "./adminPassword";
 import { SUPERADMIN_ONLY_MESSAGE, mayActOnStaffRole, mayAssignStaffRole } from "../auth/adminRoles";
 
 // Mirrors services/api admin-staff-roles.constants.ts exactly (the order of ADMIN_USER_ROLES). apps/admin can't import from
@@ -126,11 +127,11 @@ export function listStaff(
 
 // POST /admin/staff (feat/admin-staff-create, PR #340, Decision Log #191) — superadmin-only. Mirrors
 // services/api CreateAdminStaffDto: email (valid, <= 254), fullName (1-120), role, and an OPTIONAL
-// temporaryPassword (8-128). Omitted -> the server generates one and returns it ONCE as `temporaryPassword`;
+// temporaryPassword (12-128). Omitted -> the server generates one and returns it ONCE as `temporaryPassword`;
 // supplied -> it is never returned. An "account created" email is sent to the new person (best effort) but never contains the password. 409 = an account with that email exists.
 export const ADMIN_STAFF_EMAIL_MAX = 254;
 export const ADMIN_STAFF_NAME_MAX = 120;
-export const ADMIN_STAFF_PASSWORD_MIN = 8;
+export const ADMIN_STAFF_PASSWORD_MIN = ADMIN_PASSWORD_MIN;
 export const ADMIN_STAFF_PASSWORD_MAX = 128;
 
 export interface CreateAdminStaffInput {
@@ -190,7 +191,12 @@ export function staffErrorCode(err: unknown): string | null {
   return typeof code === "string" ? code : null;
 }
 
-// There is no GET /admin/staff/:id anywhere in services/api —
+// GET /admin/staff/:id — one staff member's display name and nothing else, however many staff there are.
+export function getStaffDisplayName(id: string): Promise<{ id: string; displayName: string }> {
+  return adminFetch<{ id: string; displayName: string }>(`/admin/staff/${id}`);
+}
+
+// GET /admin/staff/:id answers a name only, not a whole row —
 // EditRolePage is reached from SettingsRolesPage's own row "Edit" link,
 // which passes the row's already-fetched AdminStaffListItem via router
 // `state` (see ReportDetailPage.tsx / api/moderation.ts's own identical
@@ -203,8 +209,7 @@ export function staffErrorCode(err: unknown): string | null {
 // found within that bound, the page shows an honest "open it from the
 // Roles list instead" state rather than fabricating one.
 //
-// A real GET /admin/staff/:id would remove this workaround entirely and
-// is the more correct long-term fix; recorded as a Decision Log
+// A by-id read of the whole row would remove this workaround entirely; recorded as a Decision Log
 // candidate in admin-staff-roles/README.md's own "Not built" section.
 const FIND_BY_ID_MAX_PAGES = 5;
 

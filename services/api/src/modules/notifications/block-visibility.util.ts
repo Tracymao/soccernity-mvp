@@ -11,9 +11,11 @@ import { PrismaService } from '../../prisma/prisma.service';
 // what payloadRefId points at:
 //   follow            payloadRefId IS the follower's userId
 //   message           the Conversation between the viewer and a blocked user
-//   fixture_scheduled / result_logged
+//   fixture_scheduled / fixture_accepted / fixture_cancelled / result_logged
 //                     a Fixture whose two teams are managed by the viewer and a
 //                     blocked user (the other team's organiser is the actor)
+//   fixture_declined  Notification.actorId (the organiser who declined; the fixture no longer exists)
+//   fixture_withdrawn Notification.actorId (the organiser who withdrew it; the fixture no longer exists)
 //   like / comment   Notification.actorId (Decision Log #412 item 1; payloadRefId is
 //                     the POST, so the actor needed its own column). Rows written
 //                     before that column existed have a NULL actorId and stay visible.
@@ -51,7 +53,7 @@ export async function notificationBlockHiddenFilter(
   ]);
 
   const hidden: Prisma.NotificationWhereInput[] = [
-    { type: 'follow', payloadRefId: { in: otherIds } },
+    { type: { in: ['follow', 'follow_request', 'follow_request_approved'] }, payloadRefId: { in: otherIds } },
     // `not: null` is load-bearing: the filter is wrapped in NOT(...), and in SQL
     // `NOT (type IN (...) AND actorId IN (...))` is NULL, not true, for a row whose actorId
     // is NULL -- which would silently hide every pre-column like/comment row. Requiring a
@@ -67,6 +69,10 @@ export async function notificationBlockHiddenFilter(
           'roster_request_approved',
           'roster_request_declined',
           'roster_removed',
+          // The decliner of a fixture. The fixture is deleted, so there is no row to derive the pair from.
+          'fixture_declined',
+          // The withdrawer of a fixture (same reason: the fixture is deleted).
+          'fixture_withdrawn',
           // TRN-3A: "you were added to a tournament squad" carries the organiser as its actor. The other tournament
           // notices come from staff or the system (no actor) and are never filtered.
           'tournament_player_added',
@@ -80,7 +86,7 @@ export async function notificationBlockHiddenFilter(
   }
   if (fixtures.length > 0) {
     hidden.push({
-      type: { in: ['fixture_scheduled', 'result_logged'] },
+      type: { in: ['fixture_scheduled', 'fixture_accepted', 'fixture_cancelled', 'result_logged'] },
       payloadRefId: { in: fixtures.map((f) => f.id) },
     });
   }

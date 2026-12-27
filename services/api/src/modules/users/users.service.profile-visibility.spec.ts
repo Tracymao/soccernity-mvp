@@ -13,12 +13,15 @@ function buildPrisma() {
     follow: { findUnique: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]) },
     block: { findMany: jest.fn().mockResolvedValue([]), findFirst: jest.fn().mockResolvedValue(null) },
     mute: { findUnique: jest.fn().mockResolvedValue(null) },
+    followRequest: { findUnique: jest.fn().mockResolvedValue(null) },
     guardian: { findUnique: jest.fn() },
   } as unknown as PrismaService;
 }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const p = (prisma: PrismaService) => prisma as any;
-const service = (prisma: PrismaService) => new UsersService(prisma, buildTestDobEncryption(), policyStub());
+// The two brakes on a guardian contact have their own spec (guardian-contact-gate.service.spec.ts); here they allow.
+const service = (prisma: PrismaService) =>
+  new UsersService(prisma, buildTestDobEncryption(), policyStub(), undefined, undefined, { mayShow: jest.fn().mockResolvedValue(true) } as never);
 
 const row = (over: Record<string, unknown> = {}) => ({
   id: 't1',
@@ -41,7 +44,7 @@ const row = (over: Record<string, unknown> = {}) => ({
 });
 
 describe('UsersService.getPublicProfile - Public profile toggle (B-060)', () => {
-  it('a stranger sees the minimal card for a private profile: name, avatar, isPrivate; bio, country, cover, guardian nulled', async () => {
+  it('a stranger sees the minimal card for a private profile: name, isPrivate and the approved picture (Decision Log #935); bio, country, cover, guardian nulled', async () => {
     const prisma = buildPrisma();
     p(prisma).user.findUnique.mockResolvedValue(row());
     const res = await service(prisma).getPublicProfile('t1', 'stranger');
@@ -51,9 +54,11 @@ describe('UsersService.getPublicProfile - Public profile toggle (B-060)', () => 
       guardianContact: null,
       bio: null,
       country: null,
+      // Decision Log #935 (founder reversal of #934's one change): the private card keeps the approved picture.
       avatarUrl: 'https://cdn/a.jpg',
       coverUrl: null,
       isFollowing: false,
+      followRequested: false,
       viewerFollows: false,
       viewerHasBlocked: false,
       viewerHasMuted: false,
@@ -65,11 +70,11 @@ describe('UsersService.getPublicProfile - Public profile toggle (B-060)', () => 
     const prisma = buildPrisma();
     p(prisma).user.findUnique.mockResolvedValue(row());
     const owner = await service(prisma).getPublicProfile('t1', 't1');
-    expect(owner).toMatchObject({ isPrivate: false, bio: 'Winger', country: 'NG', coverUrl: 'https://cdn/c.jpg' });
+    expect(owner).toMatchObject({ isPrivate: false, bio: 'Winger', country: 'NG', coverUrl: 'https://cdn/c.jpg', avatarUrl: 'https://cdn/a.jpg' });
 
     p(prisma).follow.findUnique.mockResolvedValue({ id: 'f1' });
     const follower = await service(prisma).getPublicProfile('t1', 'follower');
-    expect(follower).toMatchObject({ isPrivate: false, bio: 'Winger', isFollowing: true, viewerFollows: true });
+    expect(follower).toMatchObject({ isPrivate: false, bio: 'Winger', isFollowing: true, viewerFollows: true, avatarUrl: 'https://cdn/a.jpg' });
   });
 
   it('a public profile (column true, the default) is the full card for anyone', async () => {

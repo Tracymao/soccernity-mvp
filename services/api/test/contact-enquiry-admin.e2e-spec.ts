@@ -334,6 +334,51 @@ describe('Contact enquiry admin e2e (real Postgres)', () => {
     });
   });
 
+  describe('enquiries about a child (readable by vetted staff only)', () => {
+    async function childEnquiry() {
+      const child = await createUser('child', { isMinor: true, isUnder16: true, dateOfBirth: seedDob('2014-07-04') });
+      return seedEnquiry({ userId: child.id });
+    }
+
+    it('an unvetted admin does not see it in the list and gets the coded 403 on read, handled and escalate; a vetted admin sees it', async () => {
+      const unvetted = await createAdmin('unvetted-child', 'moderator', false);
+      const vetted = await createAdmin('vetted-child', 'moderator', true);
+      const child = await childEnquiry();
+      const guest = await seedEnquiry();
+
+      const hiddenList = await request(server()).get('/admin/contact-enquiries').set(auth(unvetted.token)).expect(200);
+      const ids = hiddenList.body.items.map((i: { id: string }) => i.id);
+      expect(ids).toContain(guest.id);
+      expect(ids).not.toContain(child.id);
+
+      const read = await request(server()).get(`/admin/contact-enquiries/${child.id}`).set(auth(unvetted.token)).expect(403);
+      expect(read.body.code).toBe('child_safety_vetting_required');
+      await request(server()).patch(`/admin/contact-enquiries/${child.id}/handled`).set(auth(unvetted.token)).send({ handled: true }).expect(403);
+      await request(server()).post(`/admin/contact-enquiries/${child.id}/escalate`).set(auth(unvetted.token)).send(escalateBody()).expect(403);
+      expect(await prisma().report.count()).toBe(0);
+      await request(server()).get('/admin/contact-enquiries/00000000-0000-4000-8000-000000000000').set(auth(unvetted.token)).expect(404);
+
+      const shownList = await request(server()).get('/admin/contact-enquiries').set(auth(vetted.token)).expect(200);
+      expect(shownList.body.items.map((i: { id: string }) => i.id)).toContain(child.id);
+      await request(server()).get(`/admin/contact-enquiries/${child.id}`).set(auth(vetted.token)).expect(200);
+    });
+
+    it('escalating it sets the concerns-a-minor flag even when the box is not ticked', async () => {
+      const vetted = await createAdmin('vetted-child-esc', 'moderator', true);
+      const child = await childEnquiry();
+      const res = await request(server()).post(`/admin/contact-enquiries/${child.id}/escalate`).set(auth(vetted.token)).send(escalateBody({ concernsMinor: false })).expect(201);
+      expect(res.body.report.concernsMinor).toBe(true);
+    });
+
+    it('a guest enquiry and an adult sender are unchanged for an unvetted admin', async () => {
+      const unvetted = await createAdmin('unvetted-adult', 'moderator', false);
+      const adult = await createUser('adult-sender');
+      const fromAdult = await seedEnquiry({ userId: adult.id });
+      await request(server()).get(`/admin/contact-enquiries/${fromAdult.id}`).set(auth(unvetted.token)).expect(200);
+      await request(server()).post(`/admin/contact-enquiries/${fromAdult.id}/escalate`).set(auth(unvetted.token)).send(escalateBody()).expect(201);
+    });
+  });
+
   describe('the report in the moderation queue and detail', () => {
     it('appears in the queue with source contact_enquiry and loads in detail with the enquiry, with no reported user and no holds', async () => {
       const mod = await createAdmin('mod', 'moderator');

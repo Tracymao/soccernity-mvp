@@ -11,6 +11,7 @@ import { StorageService } from '../src/storage/storage.service';
 import { InMemoryStorage } from './support/post-media-doubles';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // backend/w5-profile-block (B-035, B-038, B-039, B-082 backend leg, B-081), against the
 // real app and real Postgres. Two describes with their OWN app instance:
@@ -75,7 +76,7 @@ async function seedUser(app: INestApplication, o: SeedOptions) {
         name: 'Guardian Person',
         email: `guardian-${suffix}@example.com`,
         relationship: 'Parent',
-        consentToken: `consent-${suffix}`,
+        consentTokenHash: hashGuardianToken(`consent-${suffix}`),
         consentTokenExpiresAt: new Date(Date.now() + 48 * 3600 * 1000),
         consentStatus: o.minor,
       },
@@ -517,12 +518,15 @@ describe('Block + profile content e2e (real Postgres)', () => {
       // blocked pair: allowed (a Block does not stop Grassroots), but silent.
       const f1 = await request(http()).post('/fixtures').set(a.auth).send({ teamAId: teamA.id, teamBId: teamB.id, scheduledAt: when }).expect(201);
       expect(await prisma.notification.count({ where: { userId: b.id, type: 'fixture_scheduled' } })).toBe(0);
+      // a fixture against another organiser's team counts once that organiser has accepted it
+      await request(http()).post(`/fixtures/${f1.body.id}/accept`).set(b.auth).expect(200);
       await request(http()).post(`/fixtures/${f1.body.id}/result`).set(a.auth).send({ scoreA: 2, scoreB: 1 }).expect(200);
       expect(await prisma.notification.count({ where: { userId: b.id, type: 'result_logged' } })).toBe(0);
 
       // control: an unblocked pair still gets both.
       const f2 = await request(http()).post('/fixtures').set(a.auth).send({ teamAId: teamA.id, teamBId: teamC.id, scheduledAt: when }).expect(201);
       expect(await prisma.notification.count({ where: { userId: c.id, type: 'fixture_scheduled', payloadRefId: f2.body.id } })).toBe(1);
+      await request(http()).post(`/fixtures/${f2.body.id}/accept`).set(c.auth).expect(200);
       await request(http()).post(`/fixtures/${f2.body.id}/result`).set(a.auth).send({ scoreA: 0, scoreB: 0 }).expect(200);
       expect(await prisma.notification.count({ where: { userId: c.id, type: 'result_logged', payloadRefId: f2.body.id } })).toBe(1);
     });

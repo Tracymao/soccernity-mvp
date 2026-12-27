@@ -78,6 +78,21 @@ describe("GuardianConsentConfirmPage", () => {
     expect(confirmGuardianConsent).toHaveBeenCalledWith("real-token-123");
   });
 
+  // W1-C: new emails carry the token after "#", which no server ever receives; the page takes it from there once and
+  // removes it from the address bar.
+  it("takes the token from the URL fragment and removes it from the address bar", () => {
+    window.history.replaceState(null, "", "/guardian-consent/confirm#token=fragment-token-9");
+    vi.mocked(confirmGuardianConsent).mockResolvedValueOnce({ message: "Guardian consent confirmed." });
+
+    renderConfirmPage("#token=fragment-token-9");
+
+    expect(window.location.href).not.toContain("fragment-token-9");
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "I consent" }));
+    expect(confirmGuardianConsent).toHaveBeenCalledWith("fragment-token-9");
+    window.history.replaceState(null, "", "/");
+  });
+
   it("shows a missing-token state and never calls the API when ?token= is absent", () => {
     renderConfirmPage("");
 

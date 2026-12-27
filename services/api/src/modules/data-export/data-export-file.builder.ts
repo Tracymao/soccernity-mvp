@@ -5,7 +5,8 @@ import { DATA_EXPORT_FORMAT, DATA_EXPORT_FORMAT_VERSION, DATA_EXPORT_PAGE_SIZE }
 
 // backend/b060-data-export (B-060; Decision Log #472 (g)). Builds the JSON document for ONE account holder. The
 // scope is fixed by the founder: the person's own profile, posts, comments, follows and sent messages, and (R116,
-// founder decision 2026-12-01) their own competition entries and predictions. NOTHING else.
+// founder decision 2026-12-01) their own competition entries and predictions, and their own tournament registrations (the
+// registration, the consent record on it and the STATUS of their age proof). NOTHING else.
 //
 // HOW THE SCOPE IS ENFORCED, in three layers so a later edit cannot widen it by accident:
 //   1. every query below has an explicit `select` naming only the columns that go in the file (no `include`, no
@@ -18,7 +19,9 @@ import { DATA_EXPORT_FORMAT, DATA_EXPORT_FORMAT_VERSION, DATA_EXPORT_PAGE_SIZE }
 // NOT in the file (on purpose): the password hash, any token or secret, the two-factor secret and backup codes,
 // the guardian's name or email, the country used for safeguarding, other people's messages, reports about or by
 // the person, moderation records, admin notes, the original text of an edited message, and any message the sender
-// deleted for everyone.
+// deleted for everyone. For the tournament section in particular: never the age-proof file or its key, never the emergency
+// contact (a third person's details), the guardian's phone, a consent link or its hash, the guardian's address key, the
+// admin who decided a proof or a rejection reason, and never another person's registration.
 
 export interface DataExportFile {
   format: typeof DATA_EXPORT_FORMAT;
@@ -28,8 +31,10 @@ export interface DataExportFile {
   posts: Array<Record<string, unknown>>;
   comments: Array<Record<string, unknown>>;
   following: Array<{ id: string; publicName: string }>;
+  pendingFollowRequests: Array<{ id: string; publicName: string }>;
   sentMessages: Array<Record<string, unknown>>;
   competitionEntries: Array<Record<string, unknown>>;
+  tournaments: Array<Record<string, unknown>>;
 }
 
 // The columns that make up the profile, "as the owner sees them". Exported so the spec can assert the allowlist.
@@ -73,6 +78,13 @@ export const FOLLOWING_SELECT = {
   followee: { select: { id: true, username: true, displayName: true } },
 } as const;
 
+// Follow requests the person has sent that are still waiting. A declined or approved request is not listed: the person
+// is never told a decline, and an approved one is a follow, which `following` already shows.
+export const PENDING_FOLLOW_REQUEST_SELECT = {
+  id: true,
+  target: { select: { id: true, username: true, displayName: true } },
+} as const;
+
 export const MESSAGE_SELECT = {
   id: true,
   conversationId: true,
@@ -97,6 +109,24 @@ export const COMPETITION_ENTRY_SELECT = {
       fixture: { select: { matchExternalRef: true } },
     },
   },
+} as const;
+
+// The person's OWN tournament registrations: where they play, the consent record on the registration and the status of
+// their age proof. Dates and statuses only. Not here, on purpose: the proof file and its key, the emergency contact, the
+// guardian's phone, the consent link hashes, the guardian's address key, the admin who decided and the rejection reason.
+export const TOURNAMENT_REGISTRATION_SELECT = {
+  id: true,
+  createdAt: true,
+  removedAt: true,
+  consentBy: true,
+  consentStatus: true,
+  consentGivenAt: true,
+  consentWithdrawnAt: true,
+  ageProofStatus: true,
+  ageProofSubmittedAt: true,
+  ageProofDecidedAt: true,
+  tournament: { select: { id: true, name: true } },
+  entry: { select: { status: true, team: { select: { id: true, name: true } } } },
 } as const;
 
 /** Reads a table in pages of DATA_EXPORT_PAGE_SIZE by id cursor (the order each caller asks for is stable). */
@@ -124,7 +154,7 @@ export async function buildDataExportFile(
   const user = await prisma.user.findUnique({ where: { id: userId }, select: PROFILE_SELECT });
   if (!user) throw new Error('Account not found');
 
-  const [posts, comments, follows, messages, competitionEntries] = await Promise.all([
+  const [posts, comments, follows, pendingRequests, messages, competitionEntries, registrations] = await Promise.all([
     readAll((cursor, take) =>
       prisma.post.findMany({
         where: { authorId: userId },
@@ -152,6 +182,15 @@ export async function buildDataExportFile(
         ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       }),
     ),
+    readAll((cursor, take) =>
+      prisma.followRequest.findMany({
+        where: { requesterId: userId, status: 'pending' },
+        select: PENDING_FOLLOW_REQUEST_SELECT,
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        take,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      }),
+    ),
     // Messages the person SENT only. A message deleted for everyone is not exported (their own reads show a
     // placeholder for it). The text is the CURRENT text of an edited message; the original is never selected.
     readAll((cursor, take) =>
@@ -169,6 +208,16 @@ export async function buildDataExportFile(
         where: { userId },
         select: COMPETITION_ENTRY_SELECT,
         orderBy: [{ submittedAt: 'asc' }, { id: 'asc' }],
+        take,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      }),
+    ),
+    // The person's OWN registrations only (the where is the account id and nothing else).
+    readAll((cursor, take) =>
+      prisma.tournamentPlayer.findMany({
+        where: { userId },
+        select: TOURNAMENT_REGISTRATION_SELECT,
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         take,
         ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       }),
@@ -224,6 +273,10 @@ export async function buildDataExportFile(
       id: f.followee.id,
       publicName: resolvePublicName({ username: f.followee.username, displayName: f.followee.displayName }),
     })),
+    pendingFollowRequests: pendingRequests.map((r) => ({
+      id: r.target.id,
+      publicName: resolvePublicName({ username: r.target.username, displayName: r.target.displayName }),
+    })),
     sentMessages: messages.map((m) => ({
       id: m.id,
       conversationId: m.conversationId,
@@ -246,6 +299,27 @@ export async function buildDataExportFile(
         awayGoals: p.predictedAwayGoals,
         updatedAt: iso(p.updatedAt),
       })),
+    })),
+    tournaments: registrations.map((r) => ({
+      id: r.id,
+      tournamentId: r.tournament.id,
+      tournamentName: r.tournament.name,
+      teamId: r.entry.team.id,
+      teamName: r.entry.team.name,
+      teamEntryStatus: r.entry.status,
+      registeredAt: iso(r.createdAt),
+      removedAt: iso(r.removedAt),
+      consent: {
+        givenBy: r.consentBy,
+        status: r.consentStatus,
+        givenAt: iso(r.consentGivenAt),
+        withdrawnAt: iso(r.consentWithdrawnAt),
+      },
+      ageProof: {
+        status: r.ageProofStatus,
+        submittedAt: iso(r.ageProofSubmittedAt),
+        decidedAt: iso(r.ageProofDecidedAt),
+      },
     })),
   };
 }

@@ -13,7 +13,6 @@ function renderComposer(over: Parameters<typeof openContest>[0] = {}) {
     <MemoryRouter>
       <PostComposer
         accessToken="t"
-        authorName="Ada Player"
         initialMode="contest"
         onCreated={() => undefined}
         contest={openContest({ calendarState: UPLOAD, callerIsFinalist: true, isAcceptingEntries: true, ...over })}
@@ -85,7 +84,7 @@ describe("PostComposer after the final deadline (final_live)", () => {
   it("with no contest at all there is no tab row", () => {
     const { container } = render(
       <MemoryRouter>
-        <PostComposer accessToken="t" authorName="Ada Player" contest={null} onCreated={() => undefined} />
+        <PostComposer accessToken="t" contest={null} onCreated={() => undefined} />
       </MemoryRouter>,
     );
     expect(container.querySelector(".composer__tabs")).toBeNull();

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import InactiveAccountPage from "./InactiveAccountPage";
+import { holdSignInPassword } from "./inactiveSignIn";
 import { AuthApiError, type LoginResponse } from "../api/auth";
 
 const navigateMock = vi.fn();
@@ -15,13 +16,19 @@ vi.mock("react-router", async () => {
 
 vi.mock("../api/auth", async () => {
   const actual = await vi.importActual<typeof import("../api/auth")>("../api/auth");
-  return { ...actual, reactivateAccount: vi.fn(), completeTwoFactorLogin: vi.fn() };
+  return {
+    ...actual,
+    reactivateAccount: vi.fn(),
+    completeTwoFactorLogin: vi.fn(),
+    deleteInactiveAccount: vi.fn(),
+    completeInactiveDeletion: vi.fn(),
+  };
 });
 vi.mock("../api/twoFactorRecovery", async () => {
   const actual = await vi.importActual<typeof import("../api/twoFactorRecovery")>("../api/twoFactorRecovery");
   return { ...actual, requestRecovery: vi.fn() };
 });
-import { completeTwoFactorLogin, reactivateAccount } from "../api/auth";
+import { completeInactiveDeletion, completeTwoFactorLogin, deleteInactiveAccount, reactivateAccount } from "../api/auth";
 import { requestRecovery } from "../api/twoFactorRecovery";
 import { clearSession, heldAccessToken } from "../test/session";
 
@@ -38,13 +45,16 @@ beforeEach(() => {
   navigateMock.mockReset();
   vi.mocked(reactivateAccount).mockReset();
   vi.mocked(completeTwoFactorLogin).mockReset();
+  vi.mocked(deleteInactiveAccount).mockReset();
+  vi.mocked(completeInactiveDeletion).mockReset();
 });
 afterEach(cleanup);
 
 function renderPage() {
+  holdSignInPassword("hunter2");
   render(
     <MemoryRouter
-      initialEntries={[{ pathname: "/account/inactive", state: { email: "sam@example.com", password: "hunter2" } }]}
+      initialEntries={[{ pathname: "/account/inactive", state: { email: "sam@example.com" } }]}
     >
       <Routes>
         <Route path="/account/inactive" element={<InactiveAccountPage />} />
@@ -134,5 +144,61 @@ describe("Inactive Account, lost-device recovery", () => {
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "Activate account" }));
     expect(await screen.findByText("A recovery request is waiting")).not.toBeNull();
+  });
+});
+
+// W1-D: "Delete account" with two-factor on. POST /auth/delete-inactive-account answers a challenge; the deletion
+// starts only when POST /auth/delete-inactive-account/two-factor accepts a code. No session is ever stored.
+describe("Inactive Account, delete with two-factor on", () => {
+  async function toCodePrompt() {
+    vi.mocked(deleteInactiveAccount).mockResolvedValue(CHALLENGE);
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Delete account" }));
+    fireEvent.change(await screen.findByLabelText("Enter your password to confirm"), { target: { value: "hunter2" } });
+    fireEvent.click(screen.getAllByRole("button", { name: "Delete account" }).at(-1)!);
+    await screen.findByRole("heading", { name: "Enter the 6-digit code" });
+  }
+
+  it("a challenge shows the shared code prompt and nothing is deleted yet", async () => {
+    await toCodePrompt();
+    expect(deleteInactiveAccount).toHaveBeenCalledWith("sam@example.com", "hunter2");
+    expect(completeInactiveDeletion).not.toHaveBeenCalled();
+    expect(heldAccessToken()).toBeNull();
+    expect(screen.queryByText(/your request has been received/i)).toBeNull();
+  });
+
+  it("after a right code, someone who cannot cancel by signing in reads only when the account goes", async () => {
+    vi.mocked(completeInactiveDeletion).mockResolvedValue({ cancelBySignIn: false });
+    await toCodePrompt();
+    fireEvent.change(screen.getByLabelText("Digit 1 of 6"), { target: { value: "482017" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect((await screen.findByRole("status")).textContent).toBe("Your account is scheduled for deletion in 30 days.");
+    await waitFor(
+      () =>
+        expect(navigateMock).toHaveBeenCalledWith("/login", {
+          state: { deletionRequested: true, cancelBySignIn: false },
+        }),
+      { timeout: 3500 },
+    );
+  });
+
+  it("a right code finishes the deletion request: the received message shows, no session is stored", async () => {
+    vi.mocked(completeInactiveDeletion).mockResolvedValue({ cancelBySignIn: true });
+    await toCodePrompt();
+    fireEvent.change(screen.getByLabelText("Digit 1 of 6"), { target: { value: "482017" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByText(/your request has been received/i)).not.toBeNull();
+    expect(completeInactiveDeletion).toHaveBeenCalledWith("chal-r", "482017");
+    expect(completeTwoFactorLogin).not.toHaveBeenCalled();
+    expect(heldAccessToken()).toBeNull();
+  });
+
+  it("a wrong code keeps the prompt and says so", async () => {
+    vi.mocked(completeInactiveDeletion).mockRejectedValue(new AuthApiError("x", { status: 401, code: "two_factor_invalid_code" }));
+    await toCodePrompt();
+    fireEvent.change(screen.getByLabelText("Digit 1 of 6"), { target: { value: "111111" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/didn.t work/i);
+    expect(screen.queryByText(/your request has been received/i)).toBeNull();
   });
 });

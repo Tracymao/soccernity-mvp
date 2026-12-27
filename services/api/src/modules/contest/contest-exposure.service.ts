@@ -5,6 +5,7 @@ import { Prisma } from '@prisma/client';
 import { APP_CLOCK, Clock, systemClock } from '../../clock/clock';
 import { PrismaService } from '../../prisma/prisma.service';
 import { PUBLIC_NAME_SELECT, resolvePublicName } from '../users/public-name.util';
+import { ProfilePicture, loadProfilePictures } from '../users/profile-picture-visibility.util';
 import { blockedPairWhere } from '../block/block.util';
 import { CONTEST_ELIGIBLE_USER } from './contest-eligibility';
 import {
@@ -25,7 +26,9 @@ export const CONTEST_EXPOSURE_NOT_LIVE_CODE = 'contest_exposure_not_live';
 export interface FinalWeekCarouselItem {
   entryId: string;
   postId: string;
-  finalist: { userId: string; publicName: string };
+  // Decision Log #934: `picture` is `{ url }` only when the viewer may see the finalist's approved picture on their
+  // profile page (users/profile-picture-visibility.util.ts), else null. Still no club and no counts.
+  finalist: { userId: string; publicName: string; picture: ProfilePicture | null };
   // No club field, on purpose (founder decision 2026-11-14): a contest tile never shows anyone's club,
   // for any person. B-234 had returned `club` (null for a minor); it was removed so a public endpoint
   // does not carry a field no screen may show.
@@ -185,12 +188,14 @@ export class ContestExposureService {
 
     const byId = new Map(candidates.map((e) => [e.id, e]));
     const take = Math.min(Math.max(1, limit), CAROUSEL_MAX_LIMIT);
-    const items = order.slice(0, take).map((id): FinalWeekCarouselItem => {
-      const e = byId.get(id)!;
+    const shown = order.slice(0, take).map((id) => byId.get(id)!);
+    // The finalists' approved pictures for what THIS viewer may see: one batched query for the tiles returned.
+    const pictures = await loadProfilePictures(this.prisma, viewerId, shown.map((e) => e.userId));
+    const items = shown.map((e): FinalWeekCarouselItem => {
       return {
         entryId: e.id,
         postId: e.postId,
-        finalist: { userId: e.userId, publicName: resolvePublicName(e.user) },
+        finalist: { userId: e.userId, publicName: resolvePublicName(e.user), picture: pictures.get(e.userId) ?? null },
         post: e.post,
       };
     });

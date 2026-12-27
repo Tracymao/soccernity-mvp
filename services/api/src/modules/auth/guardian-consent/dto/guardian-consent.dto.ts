@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString } from 'class-validator';
+import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
 
 // Build Plan Section 4.1 (POST /auth/guardian-consent). Validated by
 // main.ts's global ValidationPipe (added in PR B6), matching every
@@ -7,5 +7,6 @@ import { IsNotEmpty, IsString } from 'class-validator';
 export class GuardianConsentDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(200)
   consentToken!: string;
 }

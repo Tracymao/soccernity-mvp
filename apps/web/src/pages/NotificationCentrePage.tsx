@@ -23,11 +23,18 @@
 //     gap. Rendered as "Someone liked/commented on your post", the
 //     established generic-fallback pattern this app already uses for
 //     missing identity data (NavDrawer's "Signed in" row, the ghost
-//     participant "?" initials) — not invented for this page.
+//     participant default avatar) — not invented for this page.
 //   - message: the real other participant's name (a Conversation is
 //     always exactly 2 people).
 //   - fixture_scheduled / result_logged: the real initiating team's name
 //     (+ the real score, once logged).
+//   - fixture_accepted: the second team's name (the creating organiser is told it accepted).
+//   - fixture_cancelled: the other organiser is told a fixture they had accepted or created was cancelled.
+//   - fixture_declined: "[team] declined your fixture", the second team's name. The fixture is gone, so the row opens
+//     the creating team's page. A fixture_scheduled row opens the second team's page while the fixture still waits
+//     for the reader (that is where Accept and Decline are), and the fixture page otherwise.
+//   - fixture_withdrawn: "[team] withdrew the fixture against your team.", the creating team's name. The fixture is gone, so
+//     the row opens the reader's own (opposing) team's page.
 //   - competition_opens / _results / _placed (R117, R119a): the competition's name, linking to its page.
 //   - contest_win: only the cycle's title is resolvable server-side (no
 //     round/position — the backend's own documented limitation), so this
@@ -84,19 +91,11 @@ import { USERNAME_REVIEW_APPROVED_REST, USERNAME_REVIEW_DECLINED_REST } from "./
 import { COMPETITION_NOTIFICATION_ROWS } from "./competitions/competitionCopy";
 import "./notifications/NotificationCentrePage.css";
 import LoadingState from "../components/loading/LoadingState";
+import DefaultAvatar from "../components/DefaultAvatar/DefaultAvatar";
+import FollowRequestActions from "./followRequests/FollowRequestActions";
 
 type LoadState = "loading" | "loaded" | "error" | "no-session";
 type Tab = "all" | "unread";
-
-// Same pattern as NavDrawer.tsx / PostCard.tsx / ProfilePage.tsx (a
-// fourth small local copy — extracting a shared util is a nice-to-have,
-// not done here).
-function initialsFor(displayName: string): string {
-  const parts = displayName.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0][0]?.toUpperCase() ?? "?";
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
-}
 
 // Absolute date/time, matching MessagesPage.tsx / ConversationPage.tsx's
 // own established convention — not the Figma sample's illustrative
@@ -124,10 +123,26 @@ function linkFor(n: Notification): string | null {
   if (!n.data) return null;
   if (isTournamentRow(n.type) && "tournamentPlayer" in n.data) return "/grassroots/my-tournaments";
   if (n.type === "message" && "conversationId" in n.data) return `/messages/${n.data.conversationId}`;
-  if ((n.type === "fixture_scheduled" || n.type === "result_logged") && "fixture" in n.data) {
+  // A scheduled fixture still waiting for the reader opens the second team's page, where Accept and Decline are. Once
+  // it is accepted (or nothing waits) it opens the fixture, as before.
+  if (n.type === "fixture_scheduled" && "fixture" in n.data && n.data.fixture.waitingTeamId) {
+    return `/grassroots/${encodeURIComponent(n.data.fixture.waitingTeamId)}`;
+  }
+  if ((n.type === "fixture_scheduled" || n.type === "fixture_accepted" || n.type === "fixture_cancelled" || n.type === "result_logged") && "fixture" in n.data) {
     return `/grassroots/fixtures/${n.data.fixture.id}`;
   }
+  // The fixture is gone, so a declined fixture opens the creating team's page.
+  if (n.type === "fixture_declined" && "fixtureDeclined" in n.data) {
+    return `/grassroots/${encodeURIComponent(n.data.fixtureDeclined.creatingTeam.id)}`;
+  }
+  // The fixture is gone, so a withdrawn fixture opens the opposing team's page (the reader's own team).
+  if (n.type === "fixture_withdrawn" && "fixtureWithdrawn" in n.data) {
+    return `/grassroots/${encodeURIComponent(n.data.fixtureWithdrawn.opposingTeam.id)}`;
+  }
   if (n.type === "contest_win") return "/contest";
+  // A follow request opens the list of requests; the person who said yes opens their profile.
+  if (n.type === "follow_request") return "/follow-requests";
+  if (n.type === "follow_request_approved" && "actor" in n.data) return `/users/${n.data.actor.id}`;
   // CH-H35: every roster row opens the team page, where the answer / leave controls are.
   if (n.type.startsWith("roster_") && "team" in n.data) return `/grassroots/${encodeURIComponent(n.data.team.id)}`;
   if (isCompetitionEventType(n.type) && "competition" in n.data) {
@@ -174,6 +189,16 @@ function bodyFor(n: Notification): { subject: string; rest: string } {
         subject: data && "actor" in data ? data.actor.publicName : "Someone",
         rest: " started following you",
       };
+    case "follow_request":
+      return {
+        subject: data && "actor" in data ? data.actor.publicName : "Someone",
+        rest: " asked to follow you",
+      };
+    case "follow_request_approved":
+      return {
+        subject: data && "actor" in data ? data.actor.publicName : "Someone",
+        rest: " approved your follow request",
+      };
     case "like":
       return { subject: "Someone", rest: " liked your post" };
     case "comment":
@@ -184,7 +209,25 @@ function bodyFor(n: Notification): { subject: string; rest: string } {
     }
     case "fixture_scheduled": {
       const fixture = data && "fixture" in data ? data.fixture : null;
-      return { subject: fixture?.teamAName ?? "A team", rest: " scheduled a fixture against your team" };
+      return { subject: fixture?.teamAName ?? "A team", rest: " scheduled a fixture against your team. Accept or decline it." };
+    }
+    case "fixture_accepted": {
+      const fixture = data && "fixture" in data ? data.fixture : null;
+      return { subject: fixture?.teamBName ?? "A team", rest: " accepted your fixture" };
+    }
+    case "fixture_cancelled": {
+      const fixture = data && "fixture" in data ? data.fixture : null;
+      // Either side's organiser can cancel and either side's organiser can be told, so name both teams.
+      if (!fixture) return { subject: "A fixture", rest: " was cancelled" };
+      return { subject: `${fixture.teamAName} v ${fixture.teamBName ?? "Opponent TBC"}`, rest: ": the fixture was cancelled" };
+    }
+    case "fixture_declined": {
+      const declined = data && "fixtureDeclined" in data ? data.fixtureDeclined : null;
+      return { subject: declined?.decliningTeam.name ?? "A team", rest: " declined your fixture" };
+    }
+    case "fixture_withdrawn": {
+      const withdrawn = data && "fixtureWithdrawn" in data ? data.fixtureWithdrawn : null;
+      return { subject: withdrawn?.creatingTeam.name ?? "A team", rest: " withdrew the fixture against your team." };
     }
     case "result_logged": {
       const fixture = data && "fixture" in data ? data.fixture : null;
@@ -304,10 +347,16 @@ function bodyFor(n: Notification): { subject: string; rest: string } {
 // Types this page has copy for. Any other type (a newer server) renders the generic row.
 const KNOWN_TYPES = new Set([
   "follow",
+  "follow_request",
+  "follow_request_approved",
   "like",
   "comment",
   "message",
   "fixture_scheduled",
+  "fixture_accepted",
+  "fixture_cancelled",
+  "fixture_declined",
+  "fixture_withdrawn",
   "result_logged",
   "contest_win",
   "match_kickoff",
@@ -334,10 +383,14 @@ function isKnownType(type: string): boolean {
 }
 
 function RowAvatar({ notification }: { notification: Notification }) {
-  const { type, data, read } = notification;
+  const { type, read } = notification;
   const usesIconDisc =
     type === "message" ||
     type === "fixture_scheduled" ||
+    type === "fixture_accepted" ||
+    type === "fixture_cancelled" ||
+    type === "fixture_declined" ||
+    type === "fixture_withdrawn" ||
     type === "result_logged" ||
     type === "contest_win" ||
     type.startsWith("roster_") ||
@@ -352,12 +405,14 @@ function RowAvatar({ notification }: { notification: Notification }) {
     ? "notif-row__avatar notif-row__avatar--icon"
     : `notif-row__avatar ${read ? "notif-row__avatar--read" : "notif-row__avatar--unread"}`;
 
-  if (type === "follow") {
-    const name = data && "actor" in data ? data.actor.publicName : null;
-    return <span className={className}>{name ? initialsFor(name) : "?"}</span>;
-  }
-  if (type === "like" || type === "comment") {
-    return <span className={className}>?</span>;
+  // follow / like / comment: a person, so the default avatar (Decision Log #932), whether or not the
+  // notification names them (like / comment never do).
+  if (type === "follow" || type === "follow_request" || type === "follow_request_approved" || type === "like" || type === "comment") {
+    return (
+      <span className={className}>
+        <DefaultAvatar />
+      </span>
+    );
   }
   if (type === "message") {
     return (
@@ -366,7 +421,7 @@ function RowAvatar({ notification }: { notification: Notification }) {
       </span>
     );
   }
-  if (type === "fixture_scheduled" || type.startsWith("roster_") || isTournamentRow(type)) {
+  if (type === "fixture_scheduled" || type === "fixture_accepted" || type === "fixture_declined" || type === "fixture_withdrawn" || type === "fixture_cancelled" || type.startsWith("roster_") || isTournamentRow(type)) {
     return (
       <span className={className}>
         <img src={navGrassroots} alt="" width={20} height={20} />
@@ -414,9 +469,10 @@ function RowAvatar({ notification }: { notification: Notification }) {
 interface RowProps {
   notification: Notification;
   onOpen: (n: Notification) => void;
+  accessToken?: string | null;
 }
 
-function NotificationRow({ notification, onOpen }: RowProps) {
+function NotificationRow({ notification, onOpen, accessToken }: RowProps) {
   const to = linkFor(notification);
   const { subject, rest } = bodyFor(notification);
 
@@ -439,6 +495,21 @@ function NotificationRow({ notification, onOpen }: RowProps) {
   );
 
   const rowClassName = `notif-row ${notification.read ? "notif-row--read" : "notif-row--unread"}`;
+
+  // A waiting follow request carries its own Approve and Decline buttons, so the row is not itself a link (a button
+  // inside a link is not valid): the text opens the list, the buttons answer.
+  const request = notification.data && "request" in notification.data ? notification.data.request : null;
+  if (notification.type === "follow_request" && request && request.status === "pending" && accessToken) {
+    const actor = notification.data && "actor" in notification.data ? notification.data.actor.publicName : "Someone";
+    return (
+      <div className={`${rowClassName} notif-row--with-actions`}>
+        <Link to="/follow-requests" className="notif-row__main" onClick={() => onOpen(notification)}>
+          {content}
+        </Link>
+        <FollowRequestActions accessToken={accessToken} requestId={request.id} requesterName={actor} />
+      </div>
+    );
+  }
 
   if (to) {
     return (
@@ -620,7 +691,7 @@ export default function NotificationCentrePage() {
           {tab === "all" && <p className="notif-group-label">NEW</p>}
           <div className="notif-list">
             {unreadGroup.map((n) => (
-              <NotificationRow key={n.id} notification={n} onOpen={handleOpen} />
+              <NotificationRow key={n.id} notification={n} onOpen={handleOpen} accessToken={token} />
             ))}
           </div>
         </>
@@ -631,7 +702,7 @@ export default function NotificationCentrePage() {
           <p className="notif-group-label">EARLIER</p>
           <div className="notif-list">
             {readGroup.map((n) => (
-              <NotificationRow key={n.id} notification={n} onOpen={handleOpen} />
+              <NotificationRow key={n.id} notification={n} onOpen={handleOpen} accessToken={token} />
             ))}
           </div>
         </>

@@ -2,11 +2,13 @@
 // Route: /guardian-consent/reinstate. No Figma frames exist for it yet (follow-up); it is built from the
 // existing guardian-consent card and button styles and the withdrawal page's field styles.
 //
-//   no ?token=   request a link (the minor's account email) -> one fixed "sent" answer
-//   ?token=      the emailed link: checked, then the SAME consent screen the first consent uses
+//   no token     request a link (the minor's account email) -> one fixed "sent" answer
+//   token        the emailed link (token after `#`, or ?token= on links already sent; read by useLinkToken):
+//                checked, then the SAME consent screen the first consent uses
 //                (GuardianConsentConfirmPage), or "link expired" / "can't be reinstated".
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
+import { useLinkToken } from "../../lib/useLinkToken";
 import {
   AuthApiError,
   checkGuardianReinstatement,
@@ -28,12 +30,18 @@ function errorText(error: unknown): string {
 }
 
 export default function GuardianReinstatementPage() {
-  const [searchParams] = useSearchParams();
-  const token = (searchParams.get("token") ?? "").trim();
-  return token ? <ReinstatementLink key={token} token={token} /> : <RequestLink />;
+  // W1-C: read once from the fragment (new emails) or ?token= (older ones), then removed from the address bar.
+  const token = useLinkToken();
+  // The dead link for which "Request a new link" was pressed. That link goes to this same route, so the token
+  // held above stays; this is what opens the request form.
+  const [requestingFor, setRequestingFor] = useState<string | null>(null);
+  if (token && requestingFor !== token) {
+    return <ReinstatementLink key={token} token={token} onRequestNew={() => setRequestingFor(token)} />;
+  }
+  return <RequestLink />;
 }
 
-function ReinstatementLink({ token }: { token: string }) {
+function ReinstatementLink({ token, onRequestNew }: { token: string; onRequestNew: () => void }) {
   const [state, setState] = useState<ReinstatementLinkState | "checking">("checking");
   const [error, setError] = useState<string | null>(null);
 
@@ -51,7 +59,7 @@ function ReinstatementLink({ token }: { token: string }) {
     };
   }, [token]);
 
-  if (state === "ready") return <GuardianConsentConfirmPage reinstatement />;
+  if (state === "ready") return <GuardianConsentConfirmPage reinstatement token={token} />;
 
   if (error) {
     return (
@@ -85,7 +93,9 @@ function ReinstatementLink({ token }: { token: string }) {
         This link may already have been used or replaced, or it may have expired. If 30 days have passed since the
         account was closed, it has been deleted and can&rsquo;t be reinstated.
       </p>
-      <Link to="/guardian-consent/reinstate">Request a new link</Link>
+      <Link to="/guardian-consent/reinstate" onClick={onRequestNew}>
+        Request a new link
+      </Link>
     </Shell>
   );
 }

@@ -21,6 +21,9 @@ function buildUsers(current: { isMinor: boolean; accountStatus: string }) {
     accountHold: { findFirst: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]) },
     // A suspension revokes the account's baseline points (backend/w12-points).
     pointsLedgerEntry: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
+    // The immediate delete checks for a set-aside item and an open report about a child first (none here).
+    suspectedIllegalMedia: { findFirst: jest.fn().mockResolvedValue(null) },
+    $queryRaw: jest.fn().mockResolvedValue([]),
   };
   const tokenService = { revokeAllSessionsForUser: jest.fn().mockResolvedValue(undefined) };
   const sweep = {
@@ -58,7 +61,7 @@ describe('AdminUsersService: guardian notices (B-279)', () => {
     expect(notices.notifyInBackground).toHaveBeenCalledWith('u-1', 'account_reinstated');
   });
 
-  it.each(['deactivated', 'pending_deletion', 'active'])(
+  it.each(['deactivated', 'active'])(
     'moving a %s user to active is not a safety action: no notice',
     async (from) => {
       const { service, notices } = buildUsers({ isMinor: true, accountStatus: from });
@@ -66,6 +69,12 @@ describe('AdminUsersService: guardian notices (B-279)', () => {
       expect(notices.notifyInBackground).not.toHaveBeenCalled();
     },
   );
+
+  it('a pending_deletion user is refused (409) when set to active: no notice', async () => {
+    const { service, notices } = buildUsers({ isMinor: true, accountStatus: 'pending_deletion' });
+    await expect(service.updateUserStatus('u-1', 'admin-1', { status: 'active' })).rejects.toThrow(/waiting to be deleted/);
+    expect(notices.notifyInBackground).not.toHaveBeenCalled();
+  });
 
   it('removing an account reads the recipient BEFORE the anonymisation deletes the Guardian row, and sends with it', async () => {
     const { service, notices, order } = buildUsers({ isMinor: true, accountStatus: 'active' });

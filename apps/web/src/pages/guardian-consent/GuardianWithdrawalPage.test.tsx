@@ -182,16 +182,37 @@ describe("GuardianWithdrawalPage", () => {
     });
   });
 
+  describe("W1-C: the token in the fragment", () => {
+    it("opens the confirm step with the code taken from the fragment and removes it from the address bar", () => {
+      window.history.replaceState(null, "", "/guardian-consent/withdraw#token=fragment-token");
+      renderPage("/guardian-consent/withdraw#token=fragment-token");
+      expect(step()).toBe("confirm");
+      expect(window.location.href).not.toContain("fragment-token");
+    });
+
+    it("sends the fragment code when the guardian confirms", async () => {
+      vi.mocked(withdrawGuardianConsent).mockResolvedValue({ message: "ok" });
+      window.history.replaceState(null, "", "/guardian-consent/withdraw#token=fragment-token");
+      renderPage("/guardian-consent/withdraw#token=fragment-token");
+      fireEvent.click(screen.getByRole("button", { name: "Withdraw consent" }));
+      await screen.findByRole("heading", { name: "Consent withdrawn" });
+      expect(withdrawGuardianConsent).toHaveBeenCalledWith("fragment-token");
+    });
+  });
+
   describe("frame 5 - link invalid or expired", () => {
     it("a 400 shows the generic frame, and 'Request a new link' returns to frame 1 with the code cleared", async () => {
       vi.mocked(withdrawGuardianConsent).mockRejectedValue(new AuthApiError("x", { status: 400 }));
+      // W1-C: the page removes the token from the real address bar as soon as it has read it.
+      window.history.replaceState(null, "", "/guardian-consent/withdraw?token=used-token");
       renderPage("/guardian-consent/withdraw?token=used-token");
+      expect(window.location.href).not.toContain("used-token");
       fireEvent.click(screen.getByRole("button", { name: "Withdraw consent" }));
       await screen.findByRole("heading", { name: "This withdrawal link can’t be used" });
       expect(step()).toBe("invalid");
       fireEvent.click(screen.getByRole("button", { name: "Request a new link" }));
       expect(step()).toBe("request");
-      expect(screen.getByTestId("location").textContent).toBe("/guardian-consent/withdraw");
+      expect(window.location.href).not.toContain("used-token");
       expect(screen.getByLabelText("Email address of the Soccernity account")).not.toBeNull();
     });
   });
@@ -209,14 +230,16 @@ describe("GuardianWithdrawalPage", () => {
       expect(screen.getByRole("heading", { name: "Withdraw your consent" })).not.toBeNull();
     });
 
-    it("a 429 on the confirm step shows it too, and Try again drops the token from the address", async () => {
+    it("a 429 on the confirm step shows it too, and Try again leaves no token in the address", async () => {
       vi.mocked(withdrawGuardianConsent).mockRejectedValue(new AuthApiError("x", { status: 429 }));
+      window.history.replaceState(null, "", "/guardian-consent/withdraw?token=abc");
       renderPage("/guardian-consent/withdraw?token=abc");
+      expect(window.location.search).toBe("");
       fireEvent.click(screen.getByRole("button", { name: "Withdraw consent" }));
       await screen.findByRole("heading", { name: "Too many attempts" });
       fireEvent.click(screen.getByRole("button", { name: "Try again" }));
       expect(step()).toBe("request");
-      expect(screen.getByTestId("location").textContent).toBe("/guardian-consent/withdraw");
+      expect(window.location.search).toBe("");
     });
 
     it("shows no count and no countdown", async () => {

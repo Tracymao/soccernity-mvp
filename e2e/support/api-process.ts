@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from 'child_process';
 import * as fs from 'fs';
 import * as net from 'net';
 import * as path from 'path';
-import { API_LOG, FAKE_MEDIA, PORTS, REPO, RUN_DIR, URLS } from './stack';
+import { API_LOG, EMAIL_LOG, FAKE_MEDIA, PORTS, REPO, RUN_DIR, URLS } from './stack';
 
 // The real API process, started and (for the Contest phase scenes of spec 17) RESTARTED on a new
 // test-clock instant. The API clock is environment-only (TEST_CLOCK_ISO, services/api/src/clock),
@@ -141,9 +141,10 @@ export function apiEnvironment(dbUrl: string, redisUrl: string, clock: ApiClock 
 export function spawnApi(env: NodeJS.ProcessEnv, truncateLog: boolean): ChildProcess {
   fs.mkdirSync(RUN_DIR, { recursive: true });
   const log = fs.openSync(API_LOG, truncateLog ? 'w' : 'a');
-  const child = spawn('node', ['dist/main.js'], {
+  if (truncateLog) fs.writeFileSync(EMAIL_LOG, '');
+  const child = spawn('node', ['-r', path.join(__dirname, 'email-capture.js'), 'dist/main.js'], {
     cwd: path.join(REPO, 'services', 'api'),
-    env,
+    env: { ...env, QA_EMAIL_LOG: EMAIL_LOG },
     stdio: ['ignore', log, log],
     detached: true,
     windowsHide: true,

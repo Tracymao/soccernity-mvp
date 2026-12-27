@@ -47,6 +47,27 @@ const ROW_TITLE_ID = "push-row-title";
 
 // Decorative icons for the three callouts (information, notifications off on this device, blocked).
 // The words next to them carry the meaning, so they are hidden from assistive technology.
+function isEndpointNotAccepted(err: unknown): boolean {
+  return err instanceof PushApiError && err.code === "push_endpoint_not_accepted";
+}
+
+// Subscribe this browser and save the subscription. If saving fails, the local subscription is removed again so
+// the browser and the server stay in step (no server row means no local subscription), then the error is thrown.
+async function subscribeAndSave(accessToken: string, publicKey: string): Promise<void> {
+  const subscription = await subscribeThisBrowser(publicKey);
+  const payload = toServerSubscription(subscription);
+  if (!payload) {
+    await subscription.unsubscribe().catch(() => undefined);
+    throw new Error("subscription without keys");
+  }
+  try {
+    await savePushSubscription(accessToken, payload);
+  } catch (err) {
+    await subscription.unsubscribe().catch(() => undefined);
+    throw err;
+  }
+}
+
 function CalloutIcon({ kind }: { kind: "info" | "off" | "alert" }) {
   return (
     <svg
@@ -148,25 +169,29 @@ export default function PushNotificationsPage() {
         setMessage("Notifications weren’t allowed, so push is still off. You can try again.");
         return;
       }
-      const subscription = await subscribeThisBrowser(publicKey);
-      const payload = toServerSubscription(subscription);
-      if (!payload) {
-        await subscription.unsubscribe().catch(() => undefined);
-        throw new Error("subscription without keys");
-      }
       try {
-        await savePushSubscription(accessToken, payload);
-      } catch (err) {
-        // Keep the browser and the server in step: no server row means no local subscription.
-        await subscription.unsubscribe().catch(() => undefined);
-        if (
-          err instanceof PushApiError &&
-          (err.code === "push_endpoint_not_accepted" || err.code === "push_not_configured")
-        ) {
-          if (alive.current) setView("unsupported");
-          return;
+        await subscribeAndSave(accessToken, publicKey);
+      } catch (first) {
+        let err = first;
+        // Shared browser: the address this browser reused is already stored under another account (the first
+        // person's session ended without signing out). subscribeAndSave has removed the local subscription, so
+        // ask the browser for a fresh address and save that, once. The old account's row goes when the push
+        // service answers 404 or 410 for the old address.
+        if (isEndpointNotAccepted(first)) {
+          try {
+            await subscribeAndSave(accessToken, publicKey);
+            err = null;
+          } catch (second) {
+            err = second;
+          }
         }
-        throw err;
+        if (err !== null) {
+          if (err instanceof PushApiError && (err.code === "push_endpoint_not_accepted" || err.code === "push_not_configured")) {
+            if (alive.current) setView("unsupported");
+            return;
+          }
+          throw err;
+        }
       }
       if (alive.current) setView("on");
     } catch {

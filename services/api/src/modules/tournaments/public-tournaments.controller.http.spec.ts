@@ -1,8 +1,9 @@
 import { GUARDS_METADATA, METHOD_METADATA } from '@nestjs/common/constants';
-import { RequestMethod, INestApplication, ValidationPipe } from '@nestjs/common';
+import { ExecutionContext, RequestMethod, INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
 import { SKIP_GLOBAL_WRITE_LIMIT_KEY } from '../../rate-limit/global-rate-limit.constants';
+import { OptionalJwtAuthGuard } from '../auth/guards/optional-jwt-auth.guard';
 import { AuthThrottlerGuard } from '../auth/rate-limit/auth-throttler.guard';
 import { PublicTournamentsController } from './public-tournaments.controller';
 import { PublicTournamentsService } from './public-tournaments.service';
@@ -26,6 +27,15 @@ describe('PublicTournamentsController (HTTP layer)', () => {
     })
       .overrideGuard(AuthThrottlerGuard)
       .useValue({ canActivate: () => true })
+      // Stand-in with the real guard's contract: never rejects, attaches the caller only when a bearer header is present.
+      .overrideGuard(OptionalJwtAuthGuard)
+      .useValue({
+        canActivate: (context: ExecutionContext) => {
+          const req = context.switchToHttp().getRequest();
+          if (req.headers.authorization) req.user = { sub: 'viewer-1' };
+          return true;
+        },
+      })
       .compile();
     app = moduleRef.createNestApplication();
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
@@ -44,7 +54,30 @@ describe('PublicTournamentsController (HTTP layer)', () => {
     await http().get('/public/tournaments/t1/areas/a1/teams').expect(200);
     expect(service.areaTeams).toHaveBeenCalledWith('t1', 'a1', {});
     await http().get('/public/tournaments/t1/teams/team-1/players').expect(200);
-    expect(service.teamPlayers).toHaveBeenCalledWith('t1', 'team-1');
+    expect(service.teamPlayers).toHaveBeenCalledWith('t1', 'team-1', undefined);
+  });
+
+  it('hands the signed-in visitor to the squad read, and to nobody else', async () => {
+    await http().get('/public/tournaments/t1/teams/team-1/players').set('Authorization', 'Bearer x').expect(200);
+    expect(service.teamPlayers).toHaveBeenCalledWith('t1', 'team-1', 'viewer-1');
+  });
+
+  it('caches the shared public pages, and keeps the squad read out of shared caches for a signed-in visitor', async () => {
+    for (const path of ['/public/tournaments', '/public/tournaments/t1', '/public/tournaments/t1/areas/a1/teams']) {
+      const res = await http().get(path).expect(200);
+      expect(res.headers['cache-control']).toBe('public, max-age=300');
+    }
+    const signedOut = await http().get('/public/tournaments/t1/teams/team-1/players').expect(200);
+    expect(signedOut.headers['cache-control']).toBe('public, max-age=300');
+    expect(signedOut.headers['vary']).toMatch(/Authorization/i);
+    const signedIn = await http().get('/public/tournaments/t1/teams/team-1/players').set('Authorization', 'Bearer x').expect(200);
+    expect(signedIn.headers['cache-control']).toMatch(/no-store/);
+    expect(signedIn.headers['vary']).toMatch(/Authorization/i);
+  });
+
+  it('does not cache a refused request', async () => {
+    const res = await http().get('/public/tournaments?status=draft').expect(400);
+    expect(res.headers['cache-control']).not.toBe('public, max-age=300');
   });
 
   it('filters by country (any case) and by a public status', async () => {

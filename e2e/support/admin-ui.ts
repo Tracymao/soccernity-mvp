@@ -1,6 +1,18 @@
 import { type Browser, type Page } from '@playwright/test';
-import { getAdminToken } from './helpers';
+import { adminPageAs, getAdminToken, type QaAdmin } from './helpers';
 import { URLS } from './stack';
+
+// Pre-launch QA Q1: opens the admin console as a GIVEN extra admin (createQaAdmin(...), vetted or not) instead of the
+// harness superadmin, using the same start-up stand-in as adminPage() below (helpers.ts adminPageAs: the console's boot
+// refresh is answered with that admin's real access token, and every later request goes through the API's real guards,
+// which re-read the admin row and the child-safety vetting flag from Postgres each time).
+//
+// Why it exists: since W3-L (b2b84541) a date-of-birth correction on a child needs a child-safety-vetted admin, and the
+// harness superadmin that adminPage() signs in as is deliberately NOT vetted (other specs depend on that). So a spec
+// that has to be a vetted asker or a second vetted approver opens its page with this.
+export async function adminPageFor(browser: Browser, admin: QaAdmin): Promise<Page> {
+  return adminPageAs(browser, admin.token);
+}
 
 // B-247 -- how every spec that is NOT about signing in gets an admin console page.
 //

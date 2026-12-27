@@ -180,7 +180,6 @@
   border-radius: 50%;
   background: var(--sn-green-tint-12);
   color: var(--sn-brand-navy);
-  font: 600 var(--sn-text-title-sm-size) / 1 var(--sn-font-ui);
   margin-bottom: 10px;
 }
 
@@ -236,13 +235,9 @@
   inset: -12px -8px;
 }
 
-/* The picture or initials come from the header's avatar face. Initials are drawn larger than the header's 12px. */
+/* The picture or the default avatar comes from the header's avatar face. */
 .banter-profile__avatar {
   overflow: hidden;
-}
-
-.banter-profile__avatar .sn-header__avatar-initials {
-  font: 600 var(--sn-text-title-sm-size) / 1 var(--sn-font-ui);
 }
 
 .banter-profile__avatar--skeleton {

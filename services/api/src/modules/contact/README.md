@@ -164,8 +164,13 @@ enquiry is the same 409.
 **It does not touch `Report.escalatedAt` / `escalatedByAdminId` / `escalationNotes` / `escalatedToAuthority`:**
 those mean escalation to a child-safety lead or an authority, a different act.
 
-Order of refusals (the moderation module's): reason 400, enquiry 404, then, **only when `concernsMinor` is true**,
-the child-safety-vetting gate (coded 403 `child_safety_vetting_required`, any role), then the 409.
+Order of refusals (the moderation module's): reason 400, enquiry 404, then, **only when the report concerns a minor**,
+the child-safety-vetting gate (coded 403 `child_safety_vetting_required`, any role), then the 409. The report is flagged
+concerns-a-minor when the admin ticks the box **or** the enquiry itself says so: its category is in
+`CONTACT_CATEGORIES_CONCERNING_A_MINOR` (empty today: no category says it), or the signed-in person it is linked to
+(`ContactEnquiry.userId`) is under 18 (`User.isMinor`), or it was already escalated into a report that concerns a minor.
+An admin who is not vetted is refused in each case, so leaving the box unticked never lets a child's enquiry through.
+The rule is one function, `moderation/enquiry-concerns-minor.util.ts`. What the sender typed in the message is never read.
 
 `'enquiry'` can be created ONLY here: it is deliberately not in `REPORT_TARGET_TYPES`, so `POST /reports` and
 `POST /reports/public` answer 400 for it.
@@ -192,7 +197,11 @@ the child-safety-vetting gate (coded 403 `child_safety_vetting_required`, any ro
   report's `targetType` is `'enquiry'`, for every action. The enquirer made no report and the address they typed
   may not be theirs. The acknowledgement and appeal emails cannot reach an enquiry report either (see the
   moderation README).
-* A non-vetted admin still sees an enquiry that was escalated with `concernsMinor: true` in this inbox (the
-  gate is on the Report, not on the enquiry). Whether it should be hidden is the open question the Figma pass
-  also records.
+* **Enquiries about a child are for child-safety-vetted admins only** (the fresh `AdminUser.childSafetyVetted` read,
+  any role). An enquiry concerns a child by the rule above. For an admin who is not vetted, `GET /admin/contact-enquiries`
+  leaves such enquiries out (the `ENQUIRY_NOT_ABOUT_A_CHILD_WHERE` filter, written as explicit positives so a guest or
+  an unescalated row is never dropped), the admin search leaves them out of the enquiry group, and `GET :id`,
+  `PATCH :id/handled` and `POST :id/escalate` answer the one coded 403 `child_safety_vetting_required` (404 stays for an
+  id that does not exist). A guest's enquiry has no linked person, so only its category, the escalated report's flag or
+  the admin's own tick at escalation can mark it.
 * The actions that make sense on an enquiry report (only "dismissed" is drawn) are not restricted server-side.

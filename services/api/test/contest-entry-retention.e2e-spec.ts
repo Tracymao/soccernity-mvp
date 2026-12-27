@@ -475,7 +475,13 @@ describe('Contest entry retention e2e (b307-contest-entry-retention-lift)', () =
     const rEscalated = await removePost(w.R, w.mod, escalated.postId);
     const rAppealed = await removePost(w.R, w.mod, appealed.postId);
     const rOtherOpen = await removePost(w.R, w.mod, otherOpen.postId);
-    const secondOpen = await report(w.R2, otherOpen.postId); // a second report on the same post, never actioned
+    // a second report on the same post, never actioned (written in the database: the route answers 404 for a post a
+    // moderator has already removed)
+    const secondOpen = (
+      await prisma().report.create({
+        data: { reporterId: w.R2.userId, targetType: 'post', targetId: otherOpen.postId, reasonCategory: 'spam_or_scam', reason: 'second' },
+      })
+    ).id;
     await finishCycle(w.cycle.id);
 
     await prisma().accountHold.create({

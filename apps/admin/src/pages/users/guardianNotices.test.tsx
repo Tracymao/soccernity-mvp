@@ -57,6 +57,7 @@ function summary(overrides: Partial<AdminUserSummary> = {}): AdminUserSummary {
     isUnder16: true,
     createdAt: "2026-09-14T10:00:00.000Z",
     pendingDeletionAt: null,
+    childDetailsRestricted: false,
     safeguardingCountry: { declared: "GB", derived: "GB", method: "geoip", derivedAt: null },
     guardian: {
       name: "Sarah Adeyemi",
@@ -445,13 +446,13 @@ describe("conflicts and refusals", () => {
     await waitFor(() => expect(screen.queryByRole("region", { name: "Guardian notices" })).toBeNull());
   });
 
-  it("404 on the load shows the page's error pattern with Retry", async () => {
+  it("404 on the load shows the page's error pattern with Try again", async () => {
     vi.mocked(getGuardianNotices).mockRejectedValueOnce(err(404, null, "User not found"));
     await openPage();
     const card = await notices();
     expect((await within(card).findByRole("alert")).textContent).toContain("User not found");
     vi.mocked(getGuardianNotices).mockResolvedValue({ withheld: false });
-    fireEvent.click(within(card).getByRole("button", { name: "Retry" }));
+    fireEvent.click(within(card).getByRole("button", { name: "Try again" }));
     await within(card).findByText("Sending normally");
   });
 

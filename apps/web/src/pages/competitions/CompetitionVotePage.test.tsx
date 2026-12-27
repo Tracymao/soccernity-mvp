@@ -224,10 +224,10 @@ describe("what is shown", () => {
     expect(screen.getAllByRole("link", { name: /Back to the competition/ }).length).toBeGreaterThan(0);
   });
 
-  it("shows an error with Retry", async () => {
+  it("shows an error with Try again", async () => {
     vi.mocked(listCompetitionEntries).mockRejectedValueOnce(new Error("down")).mockResolvedValue(page());
     show();
-    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
     expect(await ready()).toBeTruthy();
   });
 

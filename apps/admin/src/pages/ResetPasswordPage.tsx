@@ -11,13 +11,14 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { AdminApiError } from "../api/adminClient";
 import { resetAdminPassword } from "../api/adminAuth";
+import { ADMIN_PASSWORD_MIN } from "../api/adminPassword";
 import logoMark from "../assets/icons/logo-mark.svg";
 import "./AdminLoginPage.css";
 import "./ResetPasswordPage.css";
 
-export const RESET_PASSWORD_MIN = 8;
+export const RESET_PASSWORD_MIN = ADMIN_PASSWORD_MIN;
 // The same sentences as the Change Password panel (AdminProfilePage), so the two pages answer alike.
-export const TOO_SHORT_MESSAGE = "Your new password must be at least 8 characters.";
+export const TOO_SHORT_MESSAGE = `Your new password must be at least ${ADMIN_PASSWORD_MIN} characters.`;
 export const MISMATCH_MESSAGE = "The new passwords don’t match.";
 
 type Phase = "form" | "success" | "invalid";
@@ -155,7 +156,7 @@ export default function ResetPasswordPage() {
           </p>
         ) : null}
         <p id="rp-rules" className="rp-rules">
-          Use at least 8 characters.
+          Use at least {ADMIN_PASSWORD_MIN} characters.
         </p>
 
         <label className="admin-login__field rp-field">

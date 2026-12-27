@@ -3,7 +3,8 @@
 // (7786:168975), Registration closed (7786:169199), Cancelled (7786:169411), Cancel confirmation (7786:169643), the
 // large sample with 20 areas and 2 stages (7786:170022) and the moderator view (7786:170229).
 //
-// Who can do what mirrors the API: editor and superadmin act, a moderator only views. A control a role cannot use
+// Who can do what mirrors the API: editor, admin and superadmin act (cancelling is the admin's and superadmin's alone), a
+// moderator only views. A control a role cannot use
 // is NOT rendered (not disabled). Open is the one control drawn disabled, for everyone who may act, with the reasons
 // listed in a callout: the API refuses it until there is a start date after today, an area and a stage.
 //
@@ -44,6 +45,8 @@ export default function TournamentDetailPage() {
   const canManage = useCanManageTournaments();
   // Start (open -> running) names the same gate as the other lifecycle actions: editor, admin, superadmin. Never the coordinator.
   const canStart = useCan(can.startTournament);
+  // Cancel is admin and superadmin only, in every state the API accepts that is not already over.
+  const mayCancel = useCan(can.cancelTournament);
   const { data, loading, error, errorStatus, reload } = useAsyncData(() => getTournament(id), [id]);
   // What the last action returned; it replaces the loaded copy until the page is loaded again.
   const [fresh, setFresh] = useState<TournamentDetail | null>(null);
@@ -117,6 +120,7 @@ export default function TournamentDetailPage() {
 
   const editable = canManage && (t.status === "draft" || t.status === "open");
   const blockers = t.status === "draft" ? openBlockers(t) : [];
+  const cancellable = mayCancel && (t.status === "draft" || t.status === "open" || t.status === "running");
   const dateValue = dateDraft ?? t.startDate ?? "";
   const dateChanged = dateValue !== "" && dateValue !== (t.startDate ?? "");
 
@@ -143,7 +147,7 @@ export default function TournamentDetailPage() {
               <dd>{t.maxAgeYears}</dd>
             </dl>
           </div>
-          {canManage || canStart ? (
+          {canManage || canStart || cancellable ? (
             <div className="ct-form-actions">
               {canManage && t.status === "draft" ? (
                 <button
@@ -170,7 +174,7 @@ export default function TournamentDetailPage() {
                   Start tournament
                 </button>
               ) : null}
-              {canManage && (t.status === "draft" || t.status === "open") ? (
+              {cancellable ? (
                 <button type="button" className="ct-btn ct-btn--outline" disabled={busy} onClick={() => setConfirmCancel(true)}>
                   Cancel tournament
                 </button>

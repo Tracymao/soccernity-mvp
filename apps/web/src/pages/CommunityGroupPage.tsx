@@ -31,11 +31,12 @@
 // A missing / 404 group renders an honest "Group not found" state with a
 // link back to /groups. GET /community-groups/:id is JwtAuthGuard-only; a
 // no-session visit shows a "log in" prompt and never calls the API.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import {
   getCommunityGroupById,
   getCommunityGroupMembers,
+  isGroupMembersOnly,
   dimensionBadges,
   CommunityGroupsApiError,
   type CommunityGroup,
@@ -50,6 +51,8 @@ import LoadingState from "../components/loading/LoadingState";
 
 type LoadState = "loading" | "loaded" | "error" | "not-found" | "no-session";
 type SectionState = "loading" | "loaded" | "error";
+// The roster is for members: someone who has not joined (or has just left) sees one quiet line instead of the list.
+type MembersState = SectionState | "members-only";
 
 // The first 8 roster rows fade and rise on the first load of the page only
 // (#709); see CommunityGroupsPage.tsx for the same three states.
@@ -72,7 +75,7 @@ export default function CommunityGroupPage() {
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [group, setGroup] = useState<CommunityGroup | null>(null);
 
-  const [membersState, setMembersState] = useState<SectionState>("loading");
+  const [membersState, setMembersState] = useState<MembersState>("loading");
   const [members, setMembers] = useState<CommunityGroupMember[]>([]);
   const [membersCursor, setMembersCursor] = useState<string | null>(null);
   const [membersLoadingMore, setMembersLoadingMore] = useState(false);
@@ -80,6 +83,7 @@ export default function CommunityGroupPage() {
   const [retryingGroup, setRetryingGroup] = useState(false);
   const [retryingMembers, setRetryingMembers] = useState(false);
   const [rosterIntro, setRosterIntro] = useState<Intro>(rosterIntroPlayed ? "done" : "idle");
+  const membersRefreshRun = useRef(0);
 
   useEffect(() => {
     if (rosterIntro === "play") rosterIntroPlayed = true;
@@ -96,8 +100,14 @@ export default function CommunityGroupPage() {
         setMembersCursor(page.nextCursor);
         setRosterIntro((prev) => (prev === "idle" ? "play" : "done"));
         setMembersState("loaded");
-      } catch {
-        setMembersState("error");
+      } catch (err) {
+        if (isGroupMembersOnly(err)) {
+          setMembers([]);
+          setMembersCursor(null);
+          setMembersState("members-only");
+        } else {
+          setMembersState("error");
+        }
       }
     },
     [token, groupId],
@@ -141,6 +151,30 @@ export default function CommunityGroupPage() {
       await load(true);
     } finally {
       setRetryingGroup(false);
+    }
+  }
+
+  // After a successful Join or Leave the roster is read again from its first page: a join replaces the quiet line with
+  // the list, a leave (the members-only answer) clears the list and brings the line back. It replaces the list in place
+  // (no "Loading members…" flash); any other failure leaves the roster as it was. A newer refresh wins over an older one
+  // still in flight.
+  async function refreshMembers() {
+    if (!token || !groupId) return;
+    const run = ++membersRefreshRun.current;
+    try {
+      const page = await getCommunityGroupMembers(token, groupId);
+      if (run !== membersRefreshRun.current) return;
+      setMembers(page.items);
+      setMembersCursor(page.nextCursor);
+      setRosterIntro((prev) => (prev === "idle" ? "play" : "done"));
+      setMembersState("loaded");
+    } catch (err) {
+      if (run === membersRefreshRun.current && isGroupMembersOnly(err)) {
+        setMembers([]);
+        setMembersCursor(null);
+        setMembersState("members-only");
+      }
+      /* any other failure: keep the roster as it was */
     }
   }
 
@@ -243,9 +277,10 @@ export default function CommunityGroupPage() {
           accessToken={token}
           groupId={group.id}
           joined={group.joined}
-          onToggled={(next) =>
-            setGroup((prev) => (prev ? { ...prev, joined: next.joined, memberCount: next.memberCount } : prev))
-          }
+          onToggled={(next) => {
+            setGroup((prev) => (prev ? { ...prev, joined: next.joined, memberCount: next.memberCount } : prev));
+            void refreshMembers();
+          }}
         />
       )}
 
@@ -272,6 +307,11 @@ export default function CommunityGroupPage() {
               Try again
             </button>
           </div>
+        )}
+        {membersState === "members-only" && (
+          <p className="groups-status" role="status">
+            Join this group to see its members.
+          </p>
         )}
         {membersState === "loaded" && members.length === 0 && (
           <p className="groups-status" role="status">

@@ -20,6 +20,9 @@ import { InvalidRefreshTokenError, RefreshTokenReuseDetectedError } from './toke
 export interface RefreshTokenRedisClient {
   set(key: string, value: string, mode: 'PX', ttlMs: number): Promise<unknown>;
   get(key: string): Promise<string | null>;
+  // GETDEL (Redis 6.2+): read and delete in ONE step. The only way a token is consumed, so of N parallel uses exactly
+  // one gets the record back.
+  getdel(key: string): Promise<string | null>;
   del(...keys: string[]): Promise<number>;
   sadd(key: string, member: string): Promise<number>;
   smembers(key: string): Promise<string[]>;
@@ -52,6 +55,8 @@ export interface ConsumedRefreshToken {
 const tokenKey = (id: string) => `auth:refresh:token:${id}`;
 const usedTombstoneKey = (id: string) => `auth:refresh:used:${id}`;
 const familyKey = (familyId: string) => `auth:refresh:family:${familyId}`;
+// Set when a sign-in is signed out, so a rotation still in flight cannot add a token to it (see issue()).
+const endedFamilyKey = (familyId: string) => `auth:refresh:ended-family:${familyId}`;
 const userSessionsKey = (userId: string) => `auth:refresh:user:${userId}`;
 // B-305: per-user "sessions revoked at" marker (whole seconds). See session-revocation.ts.
 const userRevokedAtKey = (userId: string) => `auth:revoked-at:user:${userId}`;
@@ -107,6 +112,8 @@ export class RefreshTokenStore {
     await this.redis.expire(familyKey(resolvedFamilyId), ttlSeconds);
     await this.redis.sadd(userSessionsKey(userId), id);
     await this.redis.expire(userSessionsKey(userId), ttlSeconds);
+    // A rotation that overlapped a sign-out gets a token that is already dead.
+    if (familyId && (await this.redis.get(endedFamilyKey(familyId)))) await this.redis.del(tokenKey(id));
 
     return {
       token: `${id}.${secret}`,
@@ -121,6 +128,12 @@ export class RefreshTokenStore {
   // already-consumed token — a signal the token was stolen and both the
   // legitimate client and an attacker are now racing to use it — revokes
   // the whole family rather than just failing this one call.
+  //
+  // W1-D: (1) the SECRET is checked before anything is changed or revoked, for a live token and for a consumed one
+  // alike (the id alone is not a credential, so knowing an id must not be enough to revoke a family). The compare is
+  // constant-time (timingSafeEqual over the two digests). (2) The retire is ONE atomic GETDEL, so of two parallel
+  // uses exactly one gets the record back. The tombstone is written BEFORE that GETDEL: whichever request loses it
+  // finds the tombstone (its own write, or the winner's) and is treated as reuse, exactly as a later replay is.
   async verifyAndConsume(rawToken: string): Promise<ConsumedRefreshToken> {
     const parsed = parseRawToken(rawToken);
     if (!parsed) throw new InvalidRefreshTokenError('Malformed refresh token');
@@ -131,6 +144,9 @@ export class RefreshTokenStore {
       const tombstone = await this.redis.get(usedTombstoneKey(id));
       if (tombstone) {
         const used = JSON.parse(tombstone) as StoredRefreshToken;
+        if (!secretMatchesHash(secret, used.secretHash)) {
+          throw new InvalidRefreshTokenError('Refresh token secret mismatch');
+        }
         await this.revokeFamily(used.familyId);
         throw new RefreshTokenReuseDetectedError();
       }
@@ -143,7 +159,12 @@ export class RefreshTokenStore {
     }
 
     await this.redis.set(usedTombstoneKey(id), raw, 'PX', REFRESH_TOKEN_REUSE_DETECTION_WINDOW_MS);
-    await this.redis.del(tokenKey(id));
+    const taken = await this.redis.getdel(tokenKey(id));
+    if (taken === null) {
+      // Another request consumed it between our read and our delete: same as a replay.
+      await this.revokeFamily(record.familyId);
+      throw new RefreshTokenReuseDetectedError();
+    }
 
     return {
       userId: record.userId,
@@ -168,11 +189,20 @@ export class RefreshTokenStore {
     return record.persistent === true;
   }
 
-  // Single-session logout.
+  // Single-session logout: ends the whole sign-in the token belongs to, that is every token rotated from the same
+  // login. The token may already have been rotated away (its tombstone still names the sign-in). The secret is
+  // checked first, as in verifyAndConsume. Other sign-ins of the same account are not touched.
   async revokeToken(rawToken: string): Promise<void> {
     const parsed = parseRawToken(rawToken);
     if (!parsed) return;
-    await this.redis.del(tokenKey(parsed.id));
+    // Live record first: a rotation writes the tombstone BEFORE it removes the live record.
+    const raw = (await this.redis.get(tokenKey(parsed.id))) ?? (await this.redis.get(usedTombstoneKey(parsed.id)));
+    if (!raw) return;
+    const record = JSON.parse(raw) as StoredRefreshToken;
+    if (!secretMatchesHash(parsed.secret, record.secretHash)) return;
+    // Marker BEFORE the family is read, so a token issued at the same moment is caught by one side or the other.
+    await this.redis.set(endedFamilyKey(record.familyId), '1', 'PX', REFRESH_TOKEN_REUSE_DETECTION_WINDOW_MS);
+    await this.revokeFamily(record.familyId);
   }
 
   // Revokes every token descended from one login (used on detected reuse,

@@ -1,7 +1,7 @@
 // Figma week editor 7501:101776 (community), 7501:102170 (contest), states
 // 7501:102568 to 7501:103400 and dialogs 7501:103519 to 7501:103780. The server
 // enforces every rule; its message is shown as it is.
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
 import { AdminApiError } from "../../api/adminClient";
@@ -27,6 +27,7 @@ import {
   type TalentWeek,
 } from "../../api/talents";
 import { SOURCE_LABELS, STATUS_LABELS, statusPill, weekLabel } from "./talentsShared";
+import { useDialogFocus } from "../moderation/HoldDialog";
 import "../content/content.css";
 import "./talents.css";
 
@@ -44,10 +45,33 @@ function qualifiesCallout({ published, canEdit, ended }: { published: boolean; c
 
 type Dialog = { kind: "publish" } | { kind: "discard" } | { kind: "end" } | { kind: "pull"; slot: TalentSlot } | null;
 
-function Modal({ title, children }: { title: string; children: ReactNode }) {
+// Focus goes into the dialog, Tab stays inside it, Escape closes it and focus goes back to the button that opened it
+// (`returnFocusTo`, because some browsers do not focus a button when it is clicked).
+function Modal({
+  title,
+  onClose,
+  returnFocusTo,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  returnFocusTo: RefObject<HTMLElement | null>;
+  children: ReactNode;
+}) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, onClose);
+
+  // Declared after useDialogFocus so it runs last on close and wins over the opener it remembered.
+  useEffect(() => {
+    return () => {
+      const target = returnFocusTo.current;
+      if (target && document.contains(target)) target.focus();
+    };
+  }, [returnFocusTo]);
+
   return (
     <div className="tl-scrim">
-      <div className="tl-dialog" role="dialog" aria-modal="true" aria-label={title}>
+      <div ref={dialogRef} className="tl-dialog" role="dialog" aria-modal="true" aria-label={title}>
         <h2>{title}</h2>
         {children}
       </div>
@@ -76,7 +100,7 @@ function SlotRow({
   onSave: (body: { headline?: string; slotType?: SlotType; sponsorName?: string }) => void;
   onMove: (direction: "up" | "down") => void;
   onRemove: () => void;
-  onPull: () => void;
+  onPull: (opener: HTMLElement) => void;
 }) {
   const [headline, setHeadline] = useState(slot.headline);
   const [slotType, setSlotType] = useState<SlotType>(slot.slotType);
@@ -156,7 +180,7 @@ function SlotRow({
           </button>
           {published ? (
             // A moderator may pull; so may anyone on an ended week still on show.
-            <button type="button" className="ac-btn ac-btn--outline ac-btn--sm" disabled={busy} onClick={onPull}>
+            <button type="button" className="ac-btn ac-btn--outline ac-btn--sm" disabled={busy} onClick={(e) => onPull(e.currentTarget)}>
               Pull clip
             </button>
           ) : (
@@ -224,6 +248,17 @@ export default function TalentWeekPage() {
   const [busy, setBusy] = useState(false);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [checked, setChecked] = useState(false);
+  const openerRef = useRef<HTMLElement | null>(null);
+
+  function openDialog(next: Dialog, opener: HTMLElement) {
+    openerRef.current = opener;
+    setDialog(next);
+  }
+
+  // Escape does nothing while the action is being sent.
+  function closeDialog() {
+    if (!busy) setDialog(null);
+  }
 
   const loadShortlist = useCallback(async () => {
     if (!canEdit) return;
@@ -333,7 +368,7 @@ export default function TalentWeekPage() {
           <span className={statusPill(week.status)}>{STATUS_LABELS[week.status]}</span>
           <span className="tl-meta__actions">
             {canEdit && !week.published && count > 0 && (
-              <button type="button" className="ac-btn ac-btn--outline" onClick={() => setDialog({ kind: "discard" })}>
+              <button type="button" className="ac-btn ac-btn--outline" onClick={(e) => openDialog({ kind: "discard" }, e.currentTarget)}>
                 Discard draft
               </button>
             )}
@@ -342,16 +377,16 @@ export default function TalentWeekPage() {
                 type="button"
                 className="ac-btn ac-btn--primary"
                 disabled={count === 0 || busy}
-                onClick={() => {
+                onClick={(e) => {
                   setChecked(false);
-                  setDialog({ kind: "publish" });
+                  openDialog({ kind: "publish" }, e.currentTarget);
                 }}
               >
                 Publish week
               </button>
             )}
             {week.published && !ended && (
-              <button type="button" className="ac-btn ac-btn--outline" onClick={() => setDialog({ kind: "end" })}>
+              <button type="button" className="ac-btn ac-btn--outline" onClick={(e) => openDialog({ kind: "end" }, e.currentTarget)}>
                 End week
               </button>
             )}
@@ -389,7 +424,7 @@ export default function TalentWeekPage() {
                   onSave={(body) => void run(() => updateSlot(weekStart, slot.id, body))}
                   onMove={(direction) => void run(() => moveSlot(weekStart, slot.id, direction))}
                   onRemove={() => void run(() => removeSlot(weekStart, slot.id))}
-                  onPull={() => setDialog({ kind: "pull", slot })}
+                  onPull={(opener) => openDialog({ kind: "pull", slot }, opener)}
                 />
               ))}
             </ol>
@@ -434,7 +469,7 @@ export default function TalentWeekPage() {
       </div>
 
       {dialog?.kind === "publish" && (
-        <Modal title={`Publish week ${week.weekNumber}?`}>
+        <Modal title={`Publish week ${week.weekNumber}?`} onClose={closeDialog} returnFocusTo={openerRef}>
           <ol>
             {week.items.map((slot) => (
               <li key={slot.id}>
@@ -444,7 +479,7 @@ export default function TalentWeekPage() {
             ))}
           </ol>
           <label>
-            <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} /> I have checked every
+            <input type="checkbox" data-autofocus checked={checked} onChange={(e) => setChecked(e.target.checked)} /> I have checked every
             clip
           </label>
           <div className="tl-controls">
@@ -463,10 +498,10 @@ export default function TalentWeekPage() {
         </Modal>
       )}
       {dialog?.kind === "pull" && (
-        <Modal title="Pull this clip?">
+        <Modal title="Pull this clip?" onClose={closeDialog} returnFocusTo={openerRef}>
           <p>It leaves the homepage within seconds. A pulled clip cannot be added to this week again.</p>
           <div className="tl-controls">
-            <button type="button" className="ac-btn ac-btn--outline" onClick={() => setDialog(null)}>
+            <button type="button" className="ac-btn ac-btn--outline" data-autofocus onClick={() => setDialog(null)}>
               Cancel
             </button>
             <button
@@ -481,10 +516,10 @@ export default function TalentWeekPage() {
         </Modal>
       )}
       {dialog?.kind === "end" && (
-        <Modal title="End this week?">
+        <Modal title="End this week?" onClose={closeDialog} returnFocusTo={openerRef}>
           <p>It stays on the homepage until the next week is published. To take a clip down, pull it.</p>
           <div className="tl-controls">
-            <button type="button" className="ac-btn ac-btn--outline" onClick={() => setDialog(null)}>
+            <button type="button" className="ac-btn ac-btn--outline" data-autofocus onClick={() => setDialog(null)}>
               Cancel
             </button>
             <button
@@ -499,10 +534,10 @@ export default function TalentWeekPage() {
         </Modal>
       )}
       {dialog?.kind === "discard" && (
-        <Modal title="Discard this draft?">
+        <Modal title="Discard this draft?" onClose={closeDialog} returnFocusTo={openerRef}>
           <p>The slots and headlines in this draft will be removed. Published weeks are not affected.</p>
           <div className="tl-controls">
-            <button type="button" className="ac-btn ac-btn--outline" onClick={() => setDialog(null)}>
+            <button type="button" className="ac-btn ac-btn--outline" data-autofocus onClick={() => setDialog(null)}>
               Cancel
             </button>
             <button

@@ -37,13 +37,14 @@ describe("requests", () => {
     expect(Object.keys(init.headers)).toEqual(["Content-Type"]);
   });
 
-  it("GET /link/:token is the only GET and encodes the token", async () => {
+  it("POST /link reads a link with the token in the body: there is no GET and no token in any URL (W1-B)", async () => {
     fetchMock.mockResolvedValue(json(200, { state: "valid", kind: "adult" }));
     await getRecoveryLink("a/b c");
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe(`${BASE}/link/a%2Fb%20c`);
-    expect(init.method).toBe("GET");
-    expect(init.body).toBeUndefined();
+    expect(url).toBe(`${BASE}/link`);
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body)).toEqual({ token: "a/b c" });
+    expect(String(url)).not.toContain("a/b");
   });
 
   it.each([

@@ -121,7 +121,7 @@
 > |---|---|
 > | `User` | `email` -> `deleted-<id>@deleted.soccernity.internal` (deterministic, unique); `phone` -> null; `displayName` -> `"[deleted user]"`; `passwordHash` -> `"!anonymized"` (not a valid argon2 string, `PasswordService.verify` returns false — defence in depth); `dateOfBirth` -> null (column is now nullable); `clubAffiliationId` -> null; `pendingDeletionAt` -> null; `accountStatus` -> `'deleted'`. `role`/`isMinor` untouched. |
 > | `GrassrootsTeam.createdById` (now nullable) | set to `null` for every team they organised. The existing `createdById !== caller -> 403` checks then make the team read-only with no new guard code (proven by e2e). |
-> | `Follow` (both directions), `Like`, `SavedPost`, `Notification` | deleted outright (ephemeral signal). `Post.likeCount` is decremented for each removed like so the denormalized cache never drifts. |
+> | `Follow` and `FollowRequest` (both directions), `Like`, `SavedPost`, `Notification` | deleted outright (ephemeral signal). `Post.likeCount` is decremented for each removed like so the denormalized cache never drifts. |
 > | `Guardian` (minors) | unchanged from #42: snapshot into `ConsentAuditRecord`, then delete the `Guardian` row. The audit record keeps its own 6-month purge clock, measured from anonymization time. |
 > | `Post`, `Comment`, `Message`, `Result` | **untouched** — their FKs keep pointing at the now-anonymized row, which is the point. |
 > |  | *(B-287: direct `Message` rows are removed 12 months after `sentAt` by `MessageRetentionService`, independent of the account; see messaging/README.md "Retention".)* |
@@ -130,7 +130,9 @@
 > **`'deleted'` vs `'pending_deletion'`.** `pending_deletion` = the 30-day grace
 > period, or held pending investigation. `'deleted'` = anonymization has run;
 > terminal. Both block login identically (generic "Invalid credentials";
-> `reactivateAccount` also rejects `deleted`). Feed read-visibility
+> `reactivateAccount` also rejects `deleted`). *(Since Decision Log #944 a person's own
+> sign-in inside the 30 days cancels the wait: see "Status update -- cancelling the wait"
+> at the end of this file.)* Feed read-visibility
 > (`ACTIVE_AUTHOR_POST_FILTER`) allows `'active'` **and** `'deleted'` authors so
 > an anonymized user's posts keep showing as "[deleted user]"; every other
 > surface (rosters, follow graph, leaderboard, new DMs) still requires
@@ -580,3 +582,20 @@ already chosen "delete" in the Users console).
 `anonymizeUser` also deletes every `PostMedia` row the user uploaded, removes those files' URLs from the `Post.mediaUrls` of posts
 that survive anonymisation (#341 keeps the post), and, after the transaction commits, removes the stored objects (public and
 quarantine) best effort. A storage failure never fails the anonymisation; the key is logged for manual cleanup.
+
+---
+
+## Status update -- cancelling the wait (Decision Log #944, 2026-12-18)
+
+The sweep is unchanged: it still anonymises a `pending_deletion` account `GRACE_PERIOD_DAYS` (30) days after `pendingDeletionAt`,
+with its existing holds. What changed is who can end the wait before then:
+
+- **The person, by signing in** with the correct password inside the 30 days (`AuthService.login`; see `auth/README.md`). Never for a
+  child whose guardian refused consent or did not answer; that stays the guardian's reinstatement link. The cancel is one guarded
+  write on the User row (`pending_deletion` and the date that was read and still inside the grace period); `claimDueAccount` in
+  the sweep is a write on the same row, so the two cannot both win.
+- **An admin cannot set `active`** on a `pending_deletion` account any more (409 `account_deletion_pending`). An admin can still
+  suspend it (the date is kept) and delete it at once.
+- **A suspended account that was waiting goes back to waiting** with the same `pendingDeletionAt` when its suspension is lifted by an
+  admin or by an overturned appeal. If that date is already more than 30 days old, the next sweep run anonymises it (the sweep is
+  not changed).

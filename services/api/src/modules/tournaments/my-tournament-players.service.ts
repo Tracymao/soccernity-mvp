@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { APP_CLOCK, Clock, systemClock } from '../../clock/clock';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../../storage/storage.service';
-import { CLEARANCE_SELECT, TournamentPlayerClearanceService } from './tournament-player-clearance.service';
+import { CLEARANCE_SELECT, hasContactOnFile, TournamentPlayerClearanceService } from './tournament-player-clearance.service';
 import { ageProofKey, checkAgeProofFile, deleteAgeProofObjects, isDecodableAgeProofImage } from './tournament-age-proof-file.util';
 import { bornOnOrAfter } from './tournament-eligibility.util';
 import {
@@ -81,7 +81,10 @@ export class MyTournamentPlayersService {
         const consentFrom = r.user.isMinor ? ('guardian' as const) : ('self' as const);
         // Consent is the guardian's for a minor and the player's own for an adult. A guardian who said no, or withdrew, is
         // not asked again from here (the organiser removes and adds the player to ask again); an adult always can.
-        const consentGiven = r.consentStatus === 'given' && r.consentBy === consentFrom;
+        // An adult's own yes counts only while the details that came with it are still held: once they are deleted (a lost
+        // place, then the team entered again) the adult is asked again.
+        const consentGiven =
+          r.consentStatus === 'given' && r.consentBy === consentFrom && (consentFrom === 'guardian' || hasContactOnFile(tournament.status, r));
         const consentNeeded =
           inPlay && !consentGiven && (consentFrom === 'self' || r.consentStatus === 'none' || r.consentStatus === 'pending');
         const rejected = r.ageProofStatus === 'rejected' && isRejectReason(r.ageProofRejectReason);
@@ -134,7 +137,9 @@ export class MyTournamentPlayersService {
           id: playerId,
           userId,
           removedAt: null,
-          ageProofStatus: { in: ['none', 'rejected', 'submitted'] },
+          // Compare-and-swap on the exact state that was read (its status and its file): of two simultaneous uploads, or an
+          // upload and a decision, one wins and the other gets the 409 below. The loser's new file is deleted again.
+          ageProofStatus: row.ageProofStatus as 'none' | 'rejected' | 'submitted',
           ageProofKey: row.ageProofKey,
         },
         data: {

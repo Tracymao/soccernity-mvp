@@ -57,7 +57,7 @@ describe('GuardianSecurityNoticeService: safety events (B-279)', () => {
   });
   afterEach(() => jest.restoreAllMocks());
 
-  it('registers exactly the safety events decided in B-279, plus the two review outcomes added by B-139 (Decision Log #467)', () => {
+  it('registers exactly the safety events decided in B-279, plus the two review outcomes added by B-139 (Decision Log #467), plus the date-of-birth correction', () => {
     expect([...SAFETY_KEYS].sort()).toEqual(
       [
         'account_reinstated',
@@ -66,6 +66,7 @@ describe('GuardianSecurityNoticeService: safety events (B-279)', () => {
         'appeal_overturned',
         'appeal_upheld',
         'content_removed',
+        'date_of_birth_corrected',
         'media_not_approved',
         'profile_image_not_approved',
         'room_deactivated',

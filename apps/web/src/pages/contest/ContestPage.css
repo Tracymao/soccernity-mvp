@@ -109,7 +109,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 var(--sn-text-body-sm-size) var(--sn-font-ui);
   flex-shrink: 0;
 }
 
@@ -118,6 +117,8 @@
   color: var(--sn-text-primary);
   flex: 1;
   min-width: 0;
+  /* A long username has no spaces: break it rather than let it run into the label. */
+  overflow-wrap: anywhere;
 }
 
 .contest-winner__round {

@@ -2,6 +2,7 @@ import { test, expect, type Browser, type Page } from '@playwright/test';
 import {
   GUARDIAN,
   clearBrowserSession,
+  confirmSignupViaApi,
   api,
   db,
   dobForAge,
@@ -12,12 +13,15 @@ import {
   loginViaUi,
   me,
   registerViaApi,
+  registerUnverifiedViaApi,
   signUpViaUi,
   uniqueEmail,
   uniqueUsername,
   userByEmail,
   verifyEmailViaApi,
   waitForEmail,
+  linkToken,
+  assignUsername,
 } from '../support/helpers';
 
 async function guardianPage(browser: Browser): Promise<Page> {
@@ -37,16 +41,17 @@ test.describe('email verification edge cases', () => {
   });
 
   test('an expired verification link is refused', async ({ page }) => {
-    const a = await registerViaApi({ age: 30, label: 'vexp' });
+    // An unverified account is a legacy one since #1327 (a sign-up always ends verified).
+    const a = await registerUnverifiedViaApi({ age: 30, label: 'vexp' });
     const mail = await waitForEmail(a.email, 'verify-email');
-    await expireEmailVerifyToken(new URL(mail.data.link).searchParams.get('token')!);
+    await expireEmailVerifyToken(linkToken(mail.data.link));
     await page.goto(linkPath(mail.data.link));
     await expect(page.getByRole('heading', { name: /no longer valid/ })).toBeVisible();
     expect((await userByEmail(a.email)).verificationStatus).not.toBe('verified');
   });
 
   test('POST /auth/resend-verification-email answers identically for known, unknown and verified addresses and sends a working link', async () => {
-    const unverified = await registerViaApi({ age: 30, label: 'rsv1' });
+    const unverified = await registerUnverifiedViaApi({ age: 30, label: 'rsv1' });
     const verified = await registerViaApi({ age: 30, label: 'rsv2' });
     await verifyEmailViaApi(verified);
     const known = await api('POST', '/auth/resend-verification-email', { body: { email: unverified.email } });
@@ -56,13 +61,15 @@ test.describe('email verification edge cases', () => {
     expect(known.status).toBe(already.status);
     expect(JSON.stringify(known.body)).toBe(JSON.stringify(unknown.body));
     expect(JSON.stringify(known.body)).toBe(JSON.stringify(already.body));
+    // The helper's own resend made the first mail; this answer made the second. A verified account gets none: its sign-up
+    // mail is a signup-confirm one, and the resend route sends nothing for it.
     await waitForEmail(unverified.email, 'verify-email', 2);
-    expect(emailsFor(verified.email, 'verify-email')).toHaveLength(1);
+    expect(emailsFor(verified.email, 'verify-email')).toHaveLength(0);
   });
 
   // D-08 (fixed, FC3a): the prompt page now has a "Resend verification email" control.
   test('D-08: the verify-email prompt page has a "resend the email" action and it mails a new working link', async ({ page }) => {
-    const a = await registerViaApi({ age: 30, label: 'rsv3' });
+    const a = await registerUnverifiedViaApi({ age: 30, label: 'rsv3' });
     await waitForEmail(a.email, 'verify-email', 1);
     await loginViaUi(page, a.email);
     await expect(page).toHaveURL(/\/verify-email\/prompt$/);
@@ -81,11 +88,10 @@ test.describe('guardian link edge cases', () => {
     await expect(page.getByRole('button', { name: 'I consent' })).toHaveCount(0);
   });
 
-  test('made-up token: the page loads, consent attempt gives the generic invalid-link message', async ({ page }) => {
+  test("made-up token: the whole page says the link can't be used, with no form", async ({ page }) => {
     await page.goto('/guardian-consent/confirm?token=00000000-0000-4000-8000-000000000000');
-    await page.getByLabel(/I confirm I am this account holder/).check();
-    await page.getByRole('button', { name: 'I consent' }).click();
-    await expect(page.getByRole('alert')).toContainText(/invalid or has expired/i);
+    await expect(page.getByRole('heading', { name: 'This approval link can’t be used' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'I consent' })).toHaveCount(0);
   });
 
   test('an expired consent link is refused on both approve and decline; the minor can then resend', async ({ browser }) => {
@@ -97,12 +103,14 @@ test.describe('guardian link edge cases', () => {
     });
     const page = await guardianPage(browser);
     await page.goto(linkPath(mail.data.link));
-    await page.getByLabel(/I confirm I am this account holder/).check();
-    await page.getByRole('button', { name: 'I consent' }).click();
-    await expect(page.getByRole('alert')).toContainText(/invalid or has expired/i);
-    await page.getByRole('button', { name: 'I do not consent' }).click();
-    await expect(page.getByRole('alert')).toContainText(/invalid or has expired/i);
+    await expect(page.getByRole('heading', { name: 'This approval link can’t be used' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'I consent' })).toHaveCount(0);
     await page.context().close();
+    // The page has no form for a dead link, so the refusal of both answers is checked at the server.
+    for (const path of ['/auth/guardian-consent', '/auth/guardian-consent/decline']) {
+      const refused = await api('POST', path, { body: { consentToken: linkToken(mail.data.link) } });
+      expect(refused.status, path).toBe(400);
+    }
     expect((await userByEmail(a.email)).guardian.consentStatus).toBe('pending');
     expect((await userByEmail(a.email)).guardian.declineCount).toBe(0);
 
@@ -149,13 +157,17 @@ test.describe('guardian link edge cases', () => {
 });
 
 test.describe('registration via the UI', () => {
-  test('registering with an email that already exists shows an error and keeps the form', async ({ page }) => {
+  // CH-H58: since #1327 the sign-up answers the same for every address, so the form cannot be used to find out who has an
+  // account: an address that already has one gets the same "Check your email" screen, and no confirmation email. (The owner
+  // is sent a short notice instead, but the API only sends it when the web base URL is https, which the local harness is not.)
+  test('registering with an email that already exists shows the same "Check your email" screen and creates nothing', async ({ page }) => {
     const first = await registerViaApi({ age: 30, label: 'dupui' });
-    await signUpViaUi(page, { email: first.email, age: 30 });
-    await expect(page.getByRole('alert')).toBeVisible();
-    await expect(page).toHaveURL(/\/signup$/);
-    // The message must not read like a server crash.
-    await expect(page.getByRole('alert')).not.toContainText(/Couldn.t reach|went wrong|500/);
+    await signUpViaUi(page, { email: first.email, age: 30, expectUrl: /\/verify-email\/prompt$/ });
+    await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    // No second account, and no second confirmation email to that address.
+    expect(await db().user.count({ where: { email: first.email.toLowerCase() } })).toBe(1);
+    expect(emailsFor(first.email, 'signup-confirm')).toHaveLength(1);
   });
 
   test('Terms and Privacy links on Register open the legal pages (new tab) with the draft banner', async ({ page, context }) => {
@@ -198,19 +210,30 @@ test.describe('Club Picker after Create Profile', () => {
 
 // Decision Log #363 / #371: a minor's public profile card and the guardian contact.
 test.describe('public profile of a minor', () => {
-  test('approved minor: another member sees publicName + guardian contact, never email/DOB; pending minor is invisible (404)', async () => {
+  test('approved minor: a verified, profile-complete viewer sees publicName + guardian contact, never email/DOB; pending minor is invisible (404); an incomplete viewer gets guardianContact null', async () => {
     const minor = await registerViaApi({ age: 15, label: 'pubm', displayName: 'Riley Winger' });
     const viewer = await registerViaApi({ age: 30, label: 'pubv' });
     await verifyEmailViaApi(viewer);
     const vt = (await me(viewer)).token;
+    // A second adult who is verified but has no username yet: the guardian contact is shown only to a signed-in viewer whose
+    // email is verified AND whose profile is complete (status log 2026-12-17 search-and-guardian-contact; 2026-12-20 "Member
+    // lists are for members"; users/guardian-contact-gate.service.ts). The rest of the body is unchanged and nothing says why.
+    const incomplete = await registerViaApi({ age: 30, label: 'pubi' });
+    await verifyEmailViaApi(incomplete);
+    const it = (await me(incomplete)).token;
 
     const pending = await api('GET', `/users/${minor.userId}/public-profile`, { token: vt });
     expect(pending.status).toBe(404);
 
     await guardianConfirmViaApi(minor);
+    const unfinished = await api('GET', `/users/${minor.userId}/public-profile`, { token: it });
+    expect(unfinished.status).toBe(200);
+    expect(unfinished.body.guardianContact).toBeNull();
+    // The viewer finishes their profile (a username): now the contact is shown.
+    await assignUsername(viewer, vt, 'pubv');
     const approved = await api('GET', `/users/${minor.userId}/public-profile`, { token: vt });
     expect(approved.status).toBe(200);
-    expect(approved.body.guardianContact.email).toBe(minor.guardianEmail!.toLowerCase());
+    expect(approved.body.guardianContact).toEqual({ label: 'Guardian contact', email: minor.guardianEmail!.toLowerCase() });
     const text = JSON.stringify(approved.body);
     expect(text).not.toContain(minor.email);
     expect(text).not.toContain(dobForAge(15).year);
@@ -244,7 +267,7 @@ test.describe('390px mobile: no horizontal scroll on onboarding pages', () => {
   }
 
   test('D-12: signed-in onboarding pages (verify prompt, create profile, guardian status) fit 390px', async ({ page }) => {
-    const a = await registerViaApi({ age: 30, label: 'mob' });
+    const a = await registerUnverifiedViaApi({ age: 30, label: 'mob' });
     await loginViaUi(page, a.email);
     await expect(page).toHaveURL(/\/verify-email\/prompt$/);
     const measure = () =>
@@ -277,7 +300,8 @@ test.describe.serial('under 13 end to end (card requirement lifted by SQL workar
     page,
     browser,
   }) => {
-    await signUpViaUi(page, { email, age: 9, guardian, expectUrl: /\/guardian-consent$/ });
+    await signUpViaUi(page, { email, age: 9, guardian, expectUrl: /\/verify-email\/prompt$/ });
+    await confirmSignupViaApi(email);
     const consent = await waitForEmail(guardian.email, 'guardian-consent');
     link = consent.data.link;
     const gp = await guardianPage(browser);
@@ -304,9 +328,10 @@ test.describe.serial('under 13 end to end (card requirement lifted by SQL workar
     expect(g.consentVerificationMethod).toBe('email_link');
   });
 
-  test('the approved 9-year-old continues to verify email and Create Profile like any other minor', async ({ page }) => {
+  test('the approved 9-year-old continues to Create Profile like any other minor (email already verified by the sign-up link)', async ({ page }) => {
+    // The email was verified by opening the sign-up link (#1327), so the approved child goes straight to Create Profile.
     await loginViaUi(page, email);
-    await expect(page).toHaveURL(/\/verify-email\/prompt$/);
+    await expect(page).toHaveURL(/\/create-profile$/);
     const user = await userByEmail(email);
     expect(user.isUnder16).toBe(true);
   });

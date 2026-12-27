@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString } from 'class-validator';
+import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
 
 // sprint-1/guardian-consent-decline-withdraw-expiry
 // (POST /auth/guardian-consent/withdraw). Carries the freshly-issued
@@ -10,5 +10,6 @@ import { IsNotEmpty, IsString } from 'class-validator';
 export class WithdrawGuardianConsentDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(200)
   withdrawalToken!: string;
 }

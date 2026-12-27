@@ -1,15 +1,22 @@
+import { openCursor, sealCursor } from '../../signed-cursor/signed-cursor';
 import { buildTestDobEncryption } from '../../crypto/test-dob-encryption';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { encodeFeedSequenceCursor } from '../feed/cursor.util';
 import { UsersService } from './users.service';
+import { visibleAuthorWhere } from './visible-author';
 import { policyStub } from './test-username-policy';
+import { fakeMinorsSeenGate, viewerReadRow } from './test-support/minors-seen-fakes';
 
 function buildPrismaMock() {
+  // The follow routes look the other person up with ONE findFirst (the visibility rule is in its filter); tests set
+  // the row through user.findUnique, so both names share one mock.
+  const userLookup = jest.fn();
   const prisma = {
     user: {
-      findUnique: jest.fn(),
+      findUnique: userLookup,
+      findFirst: userLookup,
       update: jest.fn(),
       updateMany: jest.fn(),
       findMany: jest.fn().mockResolvedValue([]),
@@ -37,6 +44,14 @@ function buildPrismaMock() {
     },
     notification: {
       create: jest.fn(),
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
+    // W2-B: follow requests (an adult asking to follow an account under 18).
+    followRequest: {
+      findUnique: jest.fn().mockResolvedValue(null),
+      create: jest.fn(),
+      update: jest.fn(),
+      deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
     },
     // sprint-2/contest-data-model-backend (Decision Log #219): followUser
     // now writes a baseline-engagement PointsLedgerEntry for the follower
@@ -254,7 +269,8 @@ describe('UsersService', () => {
     const run = async (r: unknown) => {
       const prisma = buildPrismaMock();
       (prisma.user.findUnique as jest.Mock).mockResolvedValue(r);
-      return new UsersService(prisma, dobEnc, policyStub()).getPublicProfile('minor-1', 'viewer-1');
+      // The two brakes on a guardian contact have their own spec (guardian-contact-gate.service.spec.ts); here they allow.
+      return new UsersService(prisma, dobEnc, policyStub(), undefined, undefined, { mayShow: jest.fn().mockResolvedValue(true) } as never).getPublicProfile('minor-1', 'viewer-1');
     };
 
     it('shows a minor guardianContact to any viewer, and nothing else about them', async () => {
@@ -268,6 +284,7 @@ describe('UsersService', () => {
         avatarUrl: null,
         coverUrl: null,
         isFollowing: false,
+        followRequested: false,
         viewerHasBlocked: false,
         viewerHasMuted: false,
         // B-060: a public (here: under-18) profile is the full card.
@@ -502,6 +519,28 @@ describe('UsersService', () => {
       expect(result).toEqual({ following: true });
     });
 
+    it('writes no second Notification when the same person follows the same account again within 24 hours (follow, unfollow, follow)', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({ id: 'followee-1' });
+      (prisma.follow.create as jest.Mock).mockResolvedValue({ id: 'follow-1' });
+      (prisma.notification.findFirst as jest.Mock).mockResolvedValue({ id: 'earlier' });
+      const service = new UsersService(prisma, buildTestDobEncryption(), policyStub());
+
+      await service.followUser('follower-1', 'followee-1');
+
+      expect(prisma.notification.findFirst).toHaveBeenCalledWith({
+        where: {
+          userId: 'followee-1',
+          type: 'follow',
+          payloadRefId: 'follower-1',
+          createdAt: { gte: expect.any(Date) },
+        },
+        select: { id: true },
+      });
+      expect(prisma.notification.create).not.toHaveBeenCalled();
+      expect(prisma.follow.create).toHaveBeenCalledTimes(1);
+    });
+
     it('creates exactly one Notification row across a follow followed by a duplicate (idempotent) follow', async () => {
       const prisma = buildPrismaMock();
       (prisma.user.findUnique as jest.Mock).mockResolvedValue({ id: 'followee-1' });
@@ -626,11 +665,11 @@ describe('UsersService', () => {
       await service.getFollowers('user-1', {});
 
       const callArgs = (prisma.follow.findMany as jest.Mock).mock.calls[0][0];
-      expect(callArgs.where).toEqual({ followeeId: 'user-1', follower: { is: { accountStatus: 'active' } } });
+      expect(callArgs.where).toEqual({ followeeId: 'user-1', follower: { is: visibleAuthorWhere() } });
       expect(callArgs.orderBy).toEqual([{ createdAt: 'desc' }, { sequence: 'desc' }]);
     });
 
-    it('returns the embedded follower as the minimal {id, displayName} shape, no passwordHash/isMinor', async () => {
+    it('returns the embedded follower as the minimal {id, publicName} shape, no passwordHash, and never isMinor', async () => {
       const prisma = buildPrismaMock();
       (prisma.user.findUnique as jest.Mock).mockResolvedValue({ id: 'user-1', accountStatus: 'active' });
       (prisma.follow.findMany as jest.Mock).mockResolvedValue([buildFollowRow()]);
@@ -640,9 +679,10 @@ describe('UsersService', () => {
 
       expect(page.items).toEqual([{ id: 'follower-1', publicName: 'Soccernity member' }]);
 
+      // isMinor is read (internally) only to apply the daily under-18 count; it is never part of the response.
       const callArgs = (prisma.follow.findMany as jest.Mock).mock.calls[0][0];
       expect(callArgs.select.follower.select).not.toHaveProperty('passwordHash');
-      expect(callArgs.select.follower.select).not.toHaveProperty('isMinor');
+      expect(page.items[0]).not.toHaveProperty('isMinor');
     });
 
     it('paginates getFollowers with a nextCursor when more rows exist than the limit', async () => {
@@ -659,7 +699,7 @@ describe('UsersService', () => {
       const page = await service.getFollowers('user-1', { limit: 2 });
 
       expect(page.items).toHaveLength(2);
-      expect(page.nextCursor).toBe(
+      expect(openCursor(page.nextCursor as string, 'users:followers', true).inner).toBe(
         encodeFeedSequenceCursor({ createdAt: new Date('2026-08-02T00:00:00.000Z'), sequence: 2 }),
       );
     });
@@ -681,14 +721,18 @@ describe('UsersService', () => {
       (prisma.user.findUnique as jest.Mock).mockResolvedValue({ id: 'user-1', accountStatus: 'active' });
       (prisma.follow.findMany as jest.Mock).mockResolvedValue([]);
       const service = new UsersService(prisma, buildTestDobEncryption(), policyStub());
-      const cursor = encodeFeedSequenceCursor({ createdAt: new Date('2026-08-02T00:00:00.000Z'), sequence: 2 });
+      const cursor = sealCursor(
+        encodeFeedSequenceCursor({ createdAt: new Date('2026-08-02T00:00:00.000Z'), sequence: 2 }),
+        'users:followers',
+        1,
+      ) as string;
 
       await service.getFollowers('user-1', { cursor });
 
       const callArgs = (prisma.follow.findMany as jest.Mock).mock.calls[0][0];
       expect(callArgs.where).toEqual({
         followeeId: 'user-1',
-        follower: { is: { accountStatus: 'active' } },
+        follower: { is: visibleAuthorWhere() },
         OR: [
           { createdAt: { lt: new Date('2026-08-02T00:00:00.000Z') } },
           { createdAt: new Date('2026-08-02T00:00:00.000Z'), sequence: { lt: 2 } },
@@ -714,9 +758,102 @@ describe('UsersService', () => {
       const page = await service.getFollowing('user-1', {});
 
       const callArgs = (prisma.follow.findMany as jest.Mock).mock.calls[0][0];
-      expect(callArgs.where).toEqual({ followerId: 'user-1', followee: { is: { accountStatus: 'active' } } });
+      expect(callArgs.where).toEqual({ followerId: 'user-1', followee: { is: visibleAuthorWhere() } });
       expect(page.items).toEqual([{ id: 'followee-1', publicName: 'Soccernity member' }]);
     });
+
+  // Daily limit on how many DIFFERENT under-18 people one adult is shown (minors-seen-gate.service.ts), applied to
+  // someone else's followers and following lists after the page is read.
+  describe.each([
+    ['getFollowers', 'follower'],
+    ['getFollowing', 'followee'],
+  ] as const)('%s: daily limit on different under-18 people shown to an adult', (method, side) => {
+    const row = (id: string, isMinor: boolean, sequence: number) => ({
+      sequence,
+      createdAt: new Date(`2026-08-${String(10 - sequence).padStart(2, '0')}T00:00:00.000Z`),
+      [side]: { id, username: id, displayName: id, isMinor },
+    });
+
+    function setup(opts: {
+      rows: unknown[];
+      allowed?: readonly string[] | 'all';
+      viewer?: { isMinor?: boolean };
+      followed?: string[];
+    }) {
+      const prisma = buildPrismaMock();
+      (prisma.user.findUnique as jest.Mock).mockImplementation(async (args: { where: { id: string } }) =>
+        args.where.id === 'owner-1' ? { id: 'owner-1', isMinor: false, accountStatus: 'active', isProfilePublic: true } : viewerReadRow(opts.viewer ?? {}),
+      );
+      (prisma.follow.findMany as jest.Mock).mockImplementation(async (args: { select: Record<string, unknown>; where: { followeeId?: unknown } }) => {
+        // the page read selects `sequence`; the "who do I follow" lookup selects only followeeId
+        if ('sequence' in args.select) return opts.rows;
+        const asked = (args.where.followeeId as { in: string[] }).in;
+        return (opts.followed ?? []).filter((id) => asked.includes(id)).map((followeeId) => ({ followeeId }));
+      });
+      const { gate, allowedAmong } = fakeMinorsSeenGate(opts.allowed);
+      const service = new UsersService(prisma, buildTestDobEncryption(), policyStub(), undefined, undefined, undefined, gate);
+      return { service, allowedAmong, prisma };
+    }
+    const read = (service: UsersService, userId: string, viewerId: string | undefined, query = {}) => service[method](userId, query, viewerId);
+
+    it("an adult at the ceiling still gets every adult and only the allowed under-18 people on someone else's list, with the same nextCursor", async () => {
+      const rows = [row('a-1', false, 5), row('m-1', true, 4), row('m-2', true, 3), row('a-2', false, 2), row('lookahead', false, 1)];
+      const { service, allowedAmong } = setup({ rows, allowed: ['m-2'] });
+      const page = await read(service, 'owner-1', 'viewer-1', { limit: 4 });
+      expect(page.items.map((i) => i.id)).toEqual(['a-1', 'm-2', 'a-2']);
+      expect(openCursor(page.nextCursor as string, method === 'getFollowers' ? 'users:followers' : 'users:following', true).inner).toBe(
+        encodeFeedSequenceCursor({ createdAt: rows[3].createdAt, sequence: 2 }),
+      );
+      expect(allowedAmong).toHaveBeenCalledTimes(1);
+      expect(allowedAmong.mock.calls[0][1]).toEqual(['m-1', 'm-2']);
+    });
+
+    it('an adult below the ceiling gets everyone', async () => {
+      const { service } = setup({ rows: [row('a-1', false, 2), row('m-1', true, 1)], allowed: 'all' });
+      const page = await read(service, 'owner-1', 'viewer-1');
+      expect(page.items.map((i) => i.id)).toEqual(['a-1', 'm-1']);
+    });
+
+    it('a child viewer gets everyone, and the gate is not asked', async () => {
+      const { service, allowedAmong } = setup({ rows: [row('a-1', false, 2), row('m-1', true, 1)], allowed: [], viewer: { isMinor: true } });
+      const page = await read(service, 'owner-1', 'viewer-1');
+      expect(page.items.map((i) => i.id)).toEqual(['a-1', 'm-1']);
+      expect(allowedAmong).not.toHaveBeenCalled();
+    });
+
+    it('an under-18 person the viewer follows is shown and is not counted', async () => {
+      const { service, allowedAmong } = setup({ rows: [row('m-1', true, 2), row('m-2', true, 1)], allowed: [], followed: ['m-1'] });
+      const page = await read(service, 'owner-1', 'viewer-1');
+      expect(page.items.map((i) => i.id)).toEqual(['m-1']);
+      expect(allowedAmong.mock.calls[0][1]).toEqual(['m-2']);
+    });
+
+    it("the viewer's own list is not limited: no gate, no viewer read", async () => {
+      const prisma = buildPrismaMock();
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({ id: 'viewer-1', isMinor: false, accountStatus: 'active', isProfilePublic: true });
+      (prisma.follow.findMany as jest.Mock).mockResolvedValue([row('m-1', true, 2), row('m-2', true, 1)]);
+      const { gate, allowedAmong } = fakeMinorsSeenGate([]);
+      const service = new UsersService(prisma, buildTestDobEncryption(), policyStub(), undefined, undefined, undefined, gate);
+      const page = await read(service, 'viewer-1', 'viewer-1');
+      expect(page.items.map((i) => i.id)).toEqual(['m-1', 'm-2']);
+      expect(allowedAmong).not.toHaveBeenCalled();
+    });
+
+    it('a page with no under-18 row never asks the gate and never reads the viewer', async () => {
+      const { service, allowedAmong, prisma } = setup({ rows: [row('a-1', false, 2), row('a-2', false, 1)], allowed: [] });
+      const page = await read(service, 'owner-1', 'viewer-1');
+      expect(page.items).toHaveLength(2);
+      expect(allowedAmong).not.toHaveBeenCalled();
+      expect((prisma.user.findUnique as jest.Mock).mock.calls.map((c) => c[0].where.id)).toEqual(['owner-1']);
+    });
+
+    it('never returns isMinor on an item', async () => {
+      const { service } = setup({ rows: [row('m-1', true, 1)], allowed: 'all' });
+      const page = await read(service, 'owner-1', 'viewer-1');
+      expect(page.items[0]).toEqual({ id: 'm-1', publicName: 'm-1' });
+    });
+  });
+
   });
 
   // sprint-2/followers-scope-fix -- revisits Decision Log #31 (see
@@ -867,13 +1004,13 @@ describe('UsersService', () => {
       await service.getFollowers('user-1', {});
 
       const callArgs = (prisma.follow.findMany as jest.Mock).mock.calls[0][0];
-      expect(callArgs.where.follower).toEqual({ is: { accountStatus: 'active' } });
+      expect(callArgs.where.follower).toEqual({ is: visibleAuthorWhere() });
     });
   });
 
   describe('getSuggestedUsers', () => {
     function suggestedRow(overrides: Partial<Record<string, unknown>> = {}) {
-      return { id: 'user-2', displayName: 'Suggested Person', ...overrides };
+      return { id: 'user-2', username: 'named_person', displayName: 'Suggested Person', ...overrides };
     }
 
     it('excludes the caller themselves, restricted-pending minors excluded/deactivated accounts, and already-followed users, ordered most-recently-joined-first', async () => {
@@ -884,10 +1021,12 @@ describe('UsersService', () => {
       await service.getSuggestedUsers('caller-1', 10);
 
       const callArgs = (prisma.user.findMany as jest.Mock).mock.calls[0][0];
+      // (this mock leaves the caller unreadable, which counts as an adult: isMinor: false is added)
       expect(callArgs.where).toEqual({
         id: { not: 'caller-1' },
-        accountStatus: 'active',
-        OR: [{ isMinor: false }, { guardian: { consentStatus: 'confirmed' } }],
+        username: { not: null },
+        isMinor: false,
+        AND: [visibleAuthorWhere()],
         followedBy: { none: { followerId: 'caller-1' } },
         // B-039: nobody the caller has blocked, or who has blocked the caller.
         blockedBy: { none: { blockerId: 'caller-1' } },
@@ -897,6 +1036,79 @@ describe('UsersService', () => {
       expect(callArgs.take).toBe(10);
     });
 
+    // Founder decision 2026-12-26: only finished profiles. The rule is part of the query (not a filter on the rows read),
+    // so `take` still counts named people and the list fills up to its limit.
+    it.each([
+      ['an adult', { isMinor: false }],
+      ['a child', { isMinor: true }],
+      ['a caller who cannot be read', null],
+    ])('leaves accounts with no username out in the query for %s, with the limit unchanged', async (_who, caller) => {
+      const prisma = buildPrismaMock();
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(caller);
+      (prisma.user.findMany as jest.Mock).mockResolvedValue([]);
+      const service = new UsersService(prisma, buildTestDobEncryption(), policyStub());
+
+      await service.getSuggestedUsers('caller-1', 3);
+
+      const callArgs = (prisma.user.findMany as jest.Mock).mock.calls[0][0];
+      expect(callArgs.where.username).toEqual({ not: null });
+      expect(callArgs.take).toBe(3);
+    });
+
+    // Founder decision 2026-12-19: an adult is never shown an under-18 in Suggested.
+    it('an adult caller never gets a minor: the query adds isMinor: false and reads the caller fresh', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({ isMinor: false });
+      (prisma.user.findMany as jest.Mock).mockResolvedValue([]);
+      const service = new UsersService(prisma, buildTestDobEncryption(), policyStub());
+
+      await service.getSuggestedUsers('caller-1', 10);
+
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({ where: { id: 'caller-1' }, select: { isMinor: true } });
+      const callArgs = (prisma.user.findMany as jest.Mock).mock.calls[0][0];
+      expect(callArgs.where.isMinor).toBe(false);
+      // every existing exclusion still holds
+      expect(callArgs.where).toMatchObject({
+        id: { not: 'caller-1' },
+        AND: [visibleAuthorWhere()],
+        followedBy: { none: { followerId: 'caller-1' } },
+        blockedBy: { none: { blockerId: 'caller-1' } },
+        blocksMade: { none: { blockedId: 'caller-1' } },
+      });
+    });
+
+    it('a minor caller still gets visible minors and adults: the query adds no age rule', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({ isMinor: true });
+      (prisma.user.findMany as jest.Mock).mockResolvedValue([suggestedRow()]);
+      const service = new UsersService(prisma, buildTestDobEncryption(), policyStub());
+
+      const result = await service.getSuggestedUsers('caller-1', 10);
+
+      const callArgs = (prisma.user.findMany as jest.Mock).mock.calls[0][0];
+      expect(callArgs.where).toEqual({
+        id: { not: 'caller-1' },
+        username: { not: null },
+        AND: [visibleAuthorWhere()],
+        followedBy: { none: { followerId: 'caller-1' } },
+        blockedBy: { none: { blockerId: 'caller-1' } },
+        blocksMade: { none: { blockedId: 'caller-1' } },
+      });
+      expect(callArgs.where).not.toHaveProperty('isMinor');
+      expect(result.items).toHaveLength(1);
+    });
+
+    it('a caller who cannot be read is treated as an adult, so children are hidden', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
+      (prisma.user.findMany as jest.Mock).mockResolvedValue([]);
+      const service = new UsersService(prisma, buildTestDobEncryption(), policyStub());
+
+      await service.getSuggestedUsers('caller-1', 10);
+
+      expect((prisma.user.findMany as jest.Mock).mock.calls[0][0].where.isMinor).toBe(false);
+    });
+
     it('returns the minimal {id, displayName} shape, no passwordHash/isMinor/email', async () => {
       const prisma = buildPrismaMock();
       (prisma.user.findMany as jest.Mock).mockResolvedValue([suggestedRow()]);
@@ -904,7 +1116,7 @@ describe('UsersService', () => {
 
       const result = await service.getSuggestedUsers('caller-1', 10);
 
-      expect(result.items).toEqual([{ id: 'user-2', publicName: 'Soccernity member' }]);
+      expect(result.items).toEqual([{ id: 'user-2', publicName: 'named_person' }]);
 
       const callArgs = (prisma.user.findMany as jest.Mock).mock.calls[0][0];
       expect(callArgs.select).not.toHaveProperty('passwordHash');
@@ -915,7 +1127,7 @@ describe('UsersService', () => {
 
     it('passes limit straight through as a plain top-N cut — no nextCursor/pagination shape', async () => {
       const prisma = buildPrismaMock();
-      const rows = [suggestedRow({ id: 'user-2' }), suggestedRow({ id: 'user-3' })];
+      const rows = [suggestedRow({ id: 'user-2', username: 'named_two' }), suggestedRow({ id: 'user-3', username: 'named_three' })];
       (prisma.user.findMany as jest.Mock).mockResolvedValue(rows);
       const service = new UsersService(prisma, buildTestDobEncryption(), policyStub());
 
@@ -923,8 +1135,8 @@ describe('UsersService', () => {
 
       expect(result).toEqual({
         items: [
-          { id: 'user-2', publicName: 'Soccernity member' },
-          { id: 'user-3', publicName: 'Soccernity member' },
+          { id: 'user-2', publicName: 'named_two' },
+          { id: 'user-3', publicName: 'named_three' },
         ],
       });
       expect(result).not.toHaveProperty('nextCursor');

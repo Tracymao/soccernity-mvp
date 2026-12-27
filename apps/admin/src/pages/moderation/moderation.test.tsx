@@ -140,6 +140,72 @@ describe("ModerationQueuePage", () => {
     expect(screen.getByText("open")).not.toBeNull();
   });
 
+  const pageWords = () => (document.body.textContent ?? "").replace(/\s+/g, " ");
+  const APPEALS_PARAGRAPH =
+    "Appeals are reviewed by a different admin or moderator than the one who made the original decision. The reported person is emailed the outcome of an appeal and gets a notice in the app. If they are under 18, their guardian is emailed too, unless guardian notices are switched off for the account. The person who reported is not told.";
+  const OPEN_PARAGRAPHS = [
+    "Remove Content hides the reported post, comment or message from everyone but the moderators. Suspend User suspends the account behind a user, post, comment or message report, after you confirm. Warn User and Dismiss Report record the decision and change nothing on the reported account or content.",
+    "The person who reported is emailed the outcome and gets a notice in the app. Deactivating a room sends them no email, and someone who reported without an account gets only the email.",
+    "The reported person gets a notice in the app that does not say what was decided, even when the report is dismissed. When Suspend User suspends their account, they are also emailed. If they are under 18, their guardian is emailed about every decision except a dismissal, unless guardian notices are switched off for the account.",
+    "Reports made from Contact enquiries tell nobody.",
+  ];
+  const BY_ID_NOTE = "Reported content and the reporter are shown by id. Names and a content preview are not shown in the queue.";
+
+  it("Open Reports says what a decision does and who is told, and nothing about appeals", async () => {
+    vi.mocked(listReports).mockResolvedValueOnce({ items: [openReport()], nextCursor: null });
+
+    render(
+      <MemoryRouter>
+        <ModerationQueuePage />
+      </MemoryRouter>,
+    );
+
+    await screen.findByText("Harassment or bullying");
+    const words = pageWords();
+    for (const paragraph of OPEN_PARAGRAPHS) expect(words).toContain(paragraph);
+    expect(words).toContain(BY_ID_NOTE);
+    expect(words).not.toContain("Appeals are reviewed");
+    expect(words).not.toContain("The person who reported is not told.");
+    expect(words).not.toMatch(/both parties|Both the reporter/);
+  });
+
+  it("Appeals says who is told after an appeal, and none of the open-report text", async () => {
+    vi.mocked(listReports).mockResolvedValueOnce({ items: [actionedReportWithAppeal()], nextCursor: null });
+
+    render(
+      <MemoryRouter initialEntries={["/?tab=appeals"]}>
+        <ModerationQueuePage />
+      </MemoryRouter>,
+    );
+
+    await screen.findByText("Harassment or bullying");
+    const words = pageWords();
+    expect(words).toContain(APPEALS_PARAGRAPH);
+    expect(words).toContain(BY_ID_NOTE);
+    for (const paragraph of OPEN_PARAGRAPHS) expect(words).not.toContain(paragraph);
+    expect(words).not.toContain("Warn User");
+  });
+
+  it("swaps the text when the tab is changed", async () => {
+    vi.mocked(listReports).mockResolvedValue({ items: [], nextCursor: null });
+
+    render(
+      <MemoryRouter>
+        <ModerationQueuePage />
+      </MemoryRouter>,
+    );
+
+    await screen.findByText("No open reports");
+    fireEvent.click(screen.getByRole("button", { name: "Appeals" }));
+    await screen.findByText("No pending appeals");
+    expect(pageWords()).toContain(APPEALS_PARAGRAPH);
+    expect(pageWords()).not.toContain("Reports made from Contact enquiries tell nobody.");
+    fireEvent.click(screen.getByRole("button", { name: "Open Reports" }));
+    await screen.findByText("No open reports");
+    expect(pageWords()).not.toContain("Appeals are reviewed");
+    expect(pageWords()).toContain("Reports made from Contact enquiries tell nobody.");
+  });
+
   it("switches to the Appeals tab and filters to appealStatus === 'pending' only", async () => {
     const pendingAppeal = actionedReportWithAppeal();
     const decidedAppeal = actionedReportWithAppeal({
@@ -179,7 +245,7 @@ describe("ModerationQueuePage", () => {
     expect(await screen.findByText("No open reports")).not.toBeNull();
   });
 
-  it("says which actions are enforced and which only record the decision", async () => {
+  it("says which actions are enforced and which change nothing", async () => {
     vi.mocked(listReports).mockResolvedValueOnce({ items: [openReport()], nextCursor: null });
 
     render(
@@ -189,8 +255,9 @@ describe("ModerationQueuePage", () => {
     );
 
     expect(
-      await screen.findByText(/only record the decision/i),
+      await screen.findByText(/Warn User and Dismiss Report record the decision and change nothing on the reported account or content\./),
     ).not.toBeNull();
+    expect(screen.queryByText(/only record the decision/i)).toBeNull();
   });
 
   it("shows severity and a 'Concerns a minor' flag on a row that carries them", async () => {
@@ -266,6 +333,28 @@ describe("ReportDetailPage", () => {
     await waitFor(() => expect(getReportById).toHaveBeenCalledWith(report.id));
   });
 
+  it.each([
+    [
+      "a post reported by an account holder",
+      {},
+      "The person who reported is emailed the outcome and gets a notice in the app. The reported person gets a notice in the app that does not say what was decided, even when the report is dismissed. When Suspend User suspends their account, they are also emailed. If they are under 18, their guardian is emailed about every decision except a dismissal, unless guardian notices are switched off for the account.",
+    ],
+    [
+      "a Banter Room reported by someone without an account",
+      { targetType: "banter_room", reporterId: null, reporterContactEmail: "someone@example.com" },
+      "The person who reported has no account and is emailed the outcome. Deactivating the room sends them no email. The reported person gets a notice in the app that does not say what was decided, even when the report is dismissed. If they are under 18, their guardian is emailed about every decision except a dismissal, unless guardian notices are switched off for the account.",
+    ],
+  ] as const)("says who is told: %s", async (_name, overrides, words) => {
+    const report = openReport(overrides);
+    renderAt(<ReportDetailPage />, "/moderation/reports/:id", {
+      pathname: `/moderation/reports/${report.id}`,
+      state: { report },
+    });
+
+    expect(await screen.findByText(words)).not.toBeNull();
+    expect(document.body.textContent).not.toMatch(/both the reporter|notified of the outcome/);
+  });
+
   it("actions the report and navigates back to the queue on success", async () => {
     const report = openReport();
     vi.mocked(actionReport).mockResolvedValueOnce({ ...report, status: "reviewed", actionTaken: "dismissed" });
@@ -280,6 +369,31 @@ describe("ReportDetailPage", () => {
 
     await waitFor(() => expect(actionReport).toHaveBeenCalledWith(report.id, "dismissed"));
     await waitFor(() => expect(screen.getByTestId("loc").textContent).toBe("/moderation"));
+  });
+
+  it("sends the optional reason, trimmed, with Dismiss Report", async () => {
+    const report = openReport();
+    vi.mocked(actionReport).mockResolvedValueOnce({ ...report, status: "reviewed", actionTaken: "dismissed" });
+    renderAt(<ReportDetailPage />, "/moderation/reports/:id", { pathname: `/moderation/reports/${report.id}`, state: { report } });
+
+    const box = (await screen.findByLabelText("Reason (optional)")) as HTMLTextAreaElement;
+    expect(box.maxLength).toBe(500);
+    fireEvent.change(box, { target: { value: "  Not against the rules.  " } });
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss Report" }));
+
+    await waitFor(() => expect(actionReport).toHaveBeenCalledWith(report.id, "dismissed", "Not against the rules."));
+  });
+
+  it("does not send the dismiss reason with any other action", async () => {
+    const report = openReport();
+    vi.mocked(actionReport).mockResolvedValueOnce({ ...report, status: "actioned", actionTaken: "warning_issued" });
+    renderAt(<ReportDetailPage />, "/moderation/reports/:id", { pathname: `/moderation/reports/${report.id}`, state: { report } });
+
+    fireEvent.change(await screen.findByLabelText("Reason (optional)"), { target: { value: "Typed then changed mind" } });
+    fireEvent.click(screen.getByRole("button", { name: "Warn User" }));
+
+    await waitFor(() => expect(actionReport).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(actionReport).mock.calls[0]).toHaveLength(2);
   });
 
   it("surfaces a real backend error inline without navigating away", async () => {

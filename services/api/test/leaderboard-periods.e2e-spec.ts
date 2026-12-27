@@ -1,4 +1,5 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
@@ -67,6 +68,20 @@ describe('Leaderboard all-time, club and 7-day change e2e (B-053)', () => {
         representedClubId: over.representedClubId ?? null,
       },
     });
+    if (over.isMinor) {
+      // A minor appears on a board once the guardian has confirmed consent.
+      await prisma.guardian.create({
+          data: {
+            minorUserId: user.id,
+            name: 'Guardian Person',
+            email: `guardian-${label}@example.com`,
+            relationship: 'Parent',
+            consentTokenHash: hashGuardianToken(`consent-${label}`),
+            consentTokenExpiresAt: new Date(Date.now() + 48 * 3600 * 1000),
+            consentStatus: 'confirmed',
+          },
+        });
+    }
     const { accessToken } = await app.get(TokenService).issueTokenPair(user.id, user.role);
     return { userId: user.id, accessToken: accessToken.token };
   }

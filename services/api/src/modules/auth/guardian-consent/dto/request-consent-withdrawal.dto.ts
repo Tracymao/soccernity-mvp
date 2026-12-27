@@ -1,4 +1,5 @@
-import { IsEmail } from 'class-validator';
+import {  } from 'class-validator';
+import { IsSafeEmail } from '../../../../email-address/safe-email';
 
 // sprint-1/guardian-consent-decline-withdraw-expiry
 // (POST /auth/guardian-consent/withdraw/request). Takes the MINOR's
@@ -9,6 +10,6 @@ import { IsEmail } from 'class-validator';
 // alone. See GuardianConsentService.requestWithdrawal() for the full
 // reasoning. Validated by main.ts's global ValidationPipe.
 export class RequestConsentWithdrawalDto {
-  @IsEmail()
+  @IsSafeEmail()
   email!: string;
 }

@@ -157,9 +157,10 @@ export class AdminTournamentsController {
     return this.service.reopenRegistration(admin.sub, id);
   }
 
+  // Cancelling a tournament is admin and superadmin only (the finish rule); an editor can still open, start and close it.
   @Post(':id/cancel')
   @HttpCode(200)
-  @AdminRoles(...MANAGERS)
+  @AdminRoles(...FINISHERS)
   cancel(@CurrentAdmin() admin: AdminAccessTokenPayload, @Param('id') id: string) {
     return this.service.cancel(admin.sub, id);
   }

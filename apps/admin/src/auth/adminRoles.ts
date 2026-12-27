@@ -24,6 +24,10 @@ export const MODERATOR_ROLE = "moderator";
 
 /** The roles that existed before TRN-4A. A route the API gives to these three is open to the admin too (admin passes `superadmin`). */
 export const ESTABLISHED_ROLES = [EDITOR_ROLE, MODERATOR_ROLE, SUPERADMIN_ROLE] as const;
+/** The content routes (admin/articles, admin/categories, admin/media) and creating a competition: `editor` and `superadmin`. */
+export const CONTENT_GATE = [EDITOR_ROLE, SUPERADMIN_ROLE] as const;
+/** The people and safeguarding routes (admin/users, admin/moderation and its queues, username reviews, age proofs): `moderator` and `superadmin`. */
+export const MODERATION_GATE = [MODERATOR_ROLE, SUPERADMIN_ROLE] as const;
 
 // ---- The gates, copied from the API controllers. Each says which role list the route behind a screen names. ----
 
@@ -83,10 +87,12 @@ export const can = {
   reopenMatch: (role: string | undefined | null) => roleMeetsGate(role, SUPERADMIN_GATE),
   /** Finish a running tournament (GET finish-check, POST finish): `admin` and `superadmin` named exactly. Never an editor, moderator or coordinator. */
   finishTournament: (role: string | undefined | null) => roleMeetsGate(role, FINISH_TOURNAMENT_GATE),
+  /** Cancel a tournament (POST cancel): the same two roles as finishing (the API's FINISHERS). Never an editor. */
+  cancelTournament: (role: string | undefined | null) => roleMeetsGate(role, FINISH_TOURNAMENT_GATE),
   /** The full tournament shape (organiser, creator, decision note): everyone but the coordinator. */
   seeFullTournamentShape: (role: string | undefined | null) => !!role && !isCoordinator(role),
   /** Age proofs: moderator and superadmin gates (TRN-3A routes), the admin passes. A vetted check is per person, the server's. */
-  reviewAgeProofs: (role: string | undefined | null) => roleMeetsGate(role, [MODERATOR_ROLE, SUPERADMIN_ROLE]),
+  reviewAgeProofs: (role: string | undefined | null) => roleMeetsGate(role, MODERATION_GATE),
   /** Players list of an entry: editor, moderator, superadmin (the admin passes). */
   seeEntryPlayers: (role: string | undefined | null) => roleMeetsGate(role, ESTABLISHED_ROLES),
   /** The staff pages (Settings, Roles): the `superadmin` gate, so the admin too. What a row allows is the API's actionsAllowed hint. */

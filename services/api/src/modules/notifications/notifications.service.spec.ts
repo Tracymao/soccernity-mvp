@@ -32,6 +32,9 @@ function buildPrismaMock() {
     fixture: {
       findMany: jest.fn().mockResolvedValue([]),
     },
+    grassrootsTeam: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
     contestCycle: {
       findMany: jest.fn().mockResolvedValue([]),
     },
@@ -39,6 +42,9 @@ function buildPrismaMock() {
       findMany: jest.fn().mockResolvedValue([]),
     },
     postMedia: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+    followRequest: {
       findMany: jest.fn().mockResolvedValue([]),
     },
     matchData: {
@@ -141,6 +147,46 @@ describe('NotificationsService', () => {
       );
     });
 
+    it('resolves a follow_request to the requester and to the request the Approve and Decline buttons act on', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.notification.findMany as jest.Mock).mockResolvedValue([
+        row({ id: 'n-req', type: 'follow_request', payloadRefId: 'actor-1' }),
+        row({ id: 'n-req2', type: 'follow_request', payloadRefId: 'actor-2' }),
+      ]);
+      (prisma.user.findMany as jest.Mock).mockResolvedValue([
+        { id: 'actor-1', username: 'coach_amy', displayName: 'Amy Real' },
+        { id: 'actor-2', username: 'coach_bo', displayName: 'Bo Real' },
+      ]);
+      (prisma.followRequest.findMany as jest.Mock).mockResolvedValue([
+        { id: 'req-1', requesterId: 'actor-1', targetId: CALLER, status: 'pending' },
+      ]);
+      const service = new NotificationsService(prisma);
+
+      const page = await service.listNotifications(CALLER, {});
+
+      // One batched request lookup for the page.
+      expect(prisma.followRequest.findMany).toHaveBeenCalledTimes(1);
+      expect(page.items[0].data).toEqual({
+        actor: { id: 'actor-1', publicName: 'coach_amy' },
+        request: { id: 'req-1', status: 'pending' },
+      });
+      // A request that is gone (blocked, closed account) has no buttons to show.
+      expect(page.items[1].data).toEqual({ actor: { id: 'actor-2', publicName: 'coach_bo' }, request: null });
+    });
+
+    it('resolves follow_request_approved to the person who said yes', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.notification.findMany as jest.Mock).mockResolvedValue([
+        row({ type: 'follow_request_approved', payloadRefId: 'minor-1' }),
+      ]);
+      (prisma.user.findMany as jest.Mock).mockResolvedValue([{ id: 'minor-1', username: 'young_star', displayName: 'X' }]);
+      const service = new NotificationsService(prisma);
+
+      const page = await service.listNotifications(CALLER, {});
+
+      expect(page.items[0].data).toEqual({ actor: { id: 'minor-1', publicName: 'young_star' } });
+    });
+
     it('resolves like/comment notifications to the post, with no actor (documented gap)', async () => {
       const prisma = buildPrismaMock();
       (prisma.notification.findMany as jest.Mock).mockResolvedValue([
@@ -228,6 +274,36 @@ describe('NotificationsService', () => {
       );
     });
 
+    it.each(['fixture_accepted', 'fixture_cancelled'])('resolves %s to the fixture (the other organiser is told)', async (type) => {
+      const prisma = buildPrismaMock();
+      (prisma.notification.findMany as jest.Mock).mockResolvedValue([
+        row({ id: 'n-1', type, payloadRefId: 'fix-1' }),
+      ]);
+      (prisma.fixture.findMany as jest.Mock).mockResolvedValue([
+        {
+          id: 'fix-1',
+          scheduledAt: new Date('2026-10-01T14:00:00Z'),
+          status: 'scheduled',
+          teamA: { name: 'Riverside FC' },
+          teamB: { name: 'Ikorodu Rangers' },
+          opponentName: null,
+          result: null,
+        },
+      ]);
+      const page = await new NotificationsService(prisma).listNotifications(CALLER, {});
+      expect(page.items[0].data).toEqual({
+        fixture: {
+          id: 'fix-1',
+          teamAName: 'Riverside FC',
+          teamBName: 'Ikorodu Rangers',
+          scheduledAt: new Date('2026-10-01T14:00:00Z'),
+          status: 'scheduled',
+          result: null,
+          waitingTeamId: null,
+        },
+      });
+    });
+
     it('resolves fixture_scheduled/result_logged to the fixture, with a free-text opponent name falling back correctly', async () => {
       const prisma = buildPrismaMock();
       (prisma.notification.findMany as jest.Mock).mockResolvedValue([
@@ -266,6 +342,7 @@ describe('NotificationsService', () => {
           scheduledAt: new Date('2026-10-01T14:00:00Z'),
           status: 'scheduled',
           result: null,
+          waitingTeamId: null,
         },
       });
       expect(page.items[1].data).toEqual({
@@ -276,7 +353,113 @@ describe('NotificationsService', () => {
           scheduledAt: new Date('2026-10-08T14:00:00Z'),
           status: 'full_time',
           result: { scoreA: 2, scoreB: 1 },
+          waitingTeamId: null,
         },
+      });
+    });
+
+    describe('fixture_scheduled: waitingTeamId (where the recipient accepts)', () => {
+      const FIXTURE = {
+        id: 'fix-1',
+        scheduledAt: new Date('2026-10-01T14:00:00Z'),
+        status: 'scheduled',
+        teamBId: 'team-b',
+        teamBAcceptedAt: null,
+        teamA: { name: 'Riverside FC' },
+        teamB: { name: 'Ikorodu Rangers', createdById: CALLER },
+        opponentName: null,
+        result: null,
+      };
+      const resolve = async (fixture: Record<string, unknown>) => {
+        const prisma = buildPrismaMock();
+        (prisma.notification.findMany as jest.Mock).mockResolvedValue([
+          row({ id: 'n-1', type: 'fixture_scheduled', payloadRefId: 'fix-1' }),
+        ]);
+        (prisma.fixture.findMany as jest.Mock).mockResolvedValue([fixture]);
+        const page = await new NotificationsService(prisma).listNotifications(CALLER, {});
+        return (page.items[0].data as { fixture: { waitingTeamId: string | null } }).fixture.waitingTeamId;
+      };
+
+      it('names the second team while the fixture still waits for the recipient', async () => {
+        expect(await resolve(FIXTURE)).toBe('team-b');
+      });
+
+      it('is null once the fixture is accepted', async () => {
+        expect(await resolve({ ...FIXTURE, teamBAcceptedAt: new Date('2026-10-02T10:00:00Z') })).toBeNull();
+      });
+
+      it('is null for a free-text or TBC opponent', async () => {
+        expect(await resolve({ ...FIXTURE, teamBId: null, teamB: null, opponentName: 'Some Local Side' })).toBeNull();
+      });
+
+      it('is null when the recipient is not the second team\'s organiser', async () => {
+        expect(await resolve({ ...FIXTURE, teamB: { name: 'Ikorodu Rangers', createdById: 'someone-else' } })).toBeNull();
+      });
+    });
+
+    describe('fixture_declined', () => {
+      const declinedRow = row({ id: 'n-1', type: 'fixture_declined', payloadRefId: 'team-a:team-b' });
+
+      it('resolves to the declining team (named) and the creating team (linked), without any fixture lookup', async () => {
+        const prisma = buildPrismaMock();
+        (prisma.notification.findMany as jest.Mock).mockResolvedValue([declinedRow]);
+        (prisma.grassrootsTeam.findMany as jest.Mock).mockResolvedValue([
+          { id: 'team-a', name: 'Riverside FC' },
+          { id: 'team-b', name: 'Ikorodu Rangers' },
+        ]);
+        const page = await new NotificationsService(prisma).listNotifications(CALLER, {});
+        expect(page.items[0].data).toEqual({
+          fixtureDeclined: {
+            decliningTeam: { id: 'team-b', name: 'Ikorodu Rangers' },
+            creatingTeam: { id: 'team-a', name: 'Riverside FC' },
+          },
+        });
+        expect(prisma.fixture.findMany).not.toHaveBeenCalled();
+        expect(prisma.grassrootsTeam.findMany).toHaveBeenCalledTimes(1);
+        expect(prisma.grassrootsTeam.findMany).toHaveBeenCalledWith(
+          expect.objectContaining({ where: { id: { in: ['team-a', 'team-b'] } } }),
+        );
+      });
+
+      it('degrades to data: null when either team is gone', async () => {
+        const prisma = buildPrismaMock();
+        (prisma.notification.findMany as jest.Mock).mockResolvedValue([declinedRow]);
+        (prisma.grassrootsTeam.findMany as jest.Mock).mockResolvedValue([{ id: 'team-a', name: 'Riverside FC' }]);
+        const page = await new NotificationsService(prisma).listNotifications(CALLER, {});
+        expect(page.items[0].data).toBeNull();
+      });
+    });
+
+    describe('fixture_withdrawn (A33-A)', () => {
+      const withdrawnRow = row({ id: 'n-2', type: 'fixture_withdrawn', payloadRefId: 'team-a:team-b' });
+
+      it('resolves to the creating team (named) and the opposing team (linked), with one team lookup and no fixture lookup', async () => {
+        const prisma = buildPrismaMock();
+        (prisma.notification.findMany as jest.Mock).mockResolvedValue([withdrawnRow]);
+        (prisma.grassrootsTeam.findMany as jest.Mock).mockResolvedValue([
+          { id: 'team-a', name: 'Riverside FC' },
+          { id: 'team-b', name: 'Ikorodu Rangers' },
+        ]);
+        const page = await new NotificationsService(prisma).listNotifications(CALLER, {});
+        expect(page.items[0].data).toEqual({
+          fixtureWithdrawn: {
+            creatingTeam: { id: 'team-a', name: 'Riverside FC' },
+            opposingTeam: { id: 'team-b', name: 'Ikorodu Rangers' },
+          },
+        });
+        expect(prisma.fixture.findMany).not.toHaveBeenCalled();
+        expect(prisma.grassrootsTeam.findMany).toHaveBeenCalledTimes(1);
+        expect(prisma.grassrootsTeam.findMany).toHaveBeenCalledWith(
+          expect.objectContaining({ where: { id: { in: ['team-a', 'team-b'] } } }),
+        );
+      });
+
+      it('degrades to data: null when either team is gone', async () => {
+        const prisma = buildPrismaMock();
+        (prisma.notification.findMany as jest.Mock).mockResolvedValue([withdrawnRow]);
+        (prisma.grassrootsTeam.findMany as jest.Mock).mockResolvedValue([{ id: 'team-b', name: 'Ikorodu Rangers' }]);
+        const page = await new NotificationsService(prisma).listNotifications(CALLER, {});
+        expect(page.items[0].data).toBeNull();
       });
     });
 
@@ -662,10 +845,10 @@ describe('NotificationsService', () => {
         type: { not: 'post_media_approved' },
         NOT: {
           OR: [
-            { type: 'follow', payloadRefId: { in: ['b-1', 'b-2'] } },
-            { type: { in: ['like', 'comment', 'roster_invited', 'roster_request_received', 'roster_request_approved', 'roster_request_declined', 'roster_removed', 'tournament_player_added'] }, actorId: { not: null, in: ['b-1', 'b-2'] } },
+            { type: { in: ['follow', 'follow_request', 'follow_request_approved'] }, payloadRefId: { in: ['b-1', 'b-2'] } },
+            { type: { in: ['like', 'comment', 'roster_invited', 'roster_request_received', 'roster_request_approved', 'roster_request_declined', 'roster_removed', 'fixture_declined', 'fixture_withdrawn', 'tournament_player_added'] }, actorId: { not: null, in: ['b-1', 'b-2'] } },
             { type: 'message', payloadRefId: { in: ['conv-9'] } },
-            { type: { in: ['fixture_scheduled', 'result_logged'] }, payloadRefId: { in: ['fix-7'] } },
+            { type: { in: ['fixture_scheduled', 'fixture_accepted', 'fixture_cancelled', 'result_logged'] }, payloadRefId: { in: ['fix-7'] } },
           ],
         },
       });
@@ -688,7 +871,7 @@ describe('NotificationsService', () => {
 
       expect(prisma.block.findMany).toHaveBeenCalledTimes(1);
       const countWhere = (prisma.notification.count as jest.Mock).mock.calls[0][0].where;
-      expect(countWhere).toMatchObject({ userId: CALLER, read: false, NOT: { OR: [{ type: 'follow', payloadRefId: { in: ['b-1'] } }, { type: { in: ['like', 'comment', 'roster_invited', 'roster_request_received', 'roster_request_approved', 'roster_request_declined', 'roster_removed', 'tournament_player_added'] }, actorId: { not: null, in: ['b-1'] } }] } });
+      expect(countWhere).toMatchObject({ userId: CALLER, read: false, NOT: { OR: [{ type: { in: ['follow', 'follow_request', 'follow_request_approved'] }, payloadRefId: { in: ['b-1'] } }, { type: { in: ['like', 'comment', 'roster_invited', 'roster_request_received', 'roster_request_approved', 'roster_request_declined', 'roster_removed', 'fixture_declined', 'fixture_withdrawn', 'tournament_player_added'] }, actorId: { not: null, in: ['b-1'] } }] } });
     });
 
     it('getUnreadCount alone excludes the hidden rows', async () => {
@@ -707,7 +890,7 @@ describe('NotificationsService', () => {
       expect((prisma.notification.updateMany as jest.Mock).mock.calls[0][0].where).toMatchObject({
         userId: CALLER,
         read: false,
-        NOT: { OR: [{ type: 'follow', payloadRefId: { in: ['b-1'] } }, { type: { in: ['like', 'comment', 'roster_invited', 'roster_request_received', 'roster_request_approved', 'roster_request_declined', 'roster_removed', 'tournament_player_added'] }, actorId: { not: null, in: ['b-1'] } }] },
+        NOT: { OR: [{ type: { in: ['follow', 'follow_request', 'follow_request_approved'] }, payloadRefId: { in: ['b-1'] } }, { type: { in: ['like', 'comment', 'roster_invited', 'roster_request_received', 'roster_request_approved', 'roster_request_declined', 'roster_removed', 'fixture_declined', 'fixture_withdrawn', 'tournament_player_added'] }, actorId: { not: null, in: ['b-1'] } }] },
       });
     });
 

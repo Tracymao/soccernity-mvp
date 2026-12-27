@@ -191,14 +191,16 @@ describe('reads on a finished tournament are unchanged', () => {
 });
 
 describe('the emergency-contact reveal on a finished tournament', () => {
-  it('answers the plain "none held" for a player on the sheet, writes no audit row and reads no contact field', async () => {
+  it('answers the plain "none held" for a player on the sheet, logs the refused attempt and reads no contact field', async () => {
     const b = await build();
     b.world.matchPlayers.push({ id: 'mp-1', matchId: b.played.id, tournamentPlayerId: 'p-1', entryId: b.managerEntry });
     b.finish();
     b.prisma.tournamentPlayer.findUnique.mockClear();
     const out = await refusal(b.contact.reveal('admin-1', b.l.tournamentId, b.played.id, 'p-1', 'a player is hurt'));
     expect(out).toMatchObject({ status: 404, body: { code: 'tournament_match_contact_not_held', message: 'No emergency contact is held for this player.' } });
-    expect(b.world.logs).toEqual([]);
+    expect(b.world.logs).toEqual([
+      expect.objectContaining({ action: 'tournament.match_contact_refused', targetId: b.played.id, notes: 'player=p-1 refused=tournament_match_contact_not_held reason=a player is hurt' }),
+    ]);
     expect(b.prisma.tournamentPlayer.findUnique).not.toHaveBeenCalled();
   });
 

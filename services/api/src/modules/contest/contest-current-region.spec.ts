@@ -40,7 +40,7 @@ describe('ContestService.getCurrentContest continent and region', () => {
   const prisma = {
     user: {
       findMany: jest.fn(async ({ where }: any) =>
-        users.filter((u) => where.id.in.includes(u.id) && u.accountStatus === where.accountStatus),
+        users.filter((u) => where.id.in.includes(u.id) && (where.AND ? u.accountStatus === 'active' : u.accountStatus === where.accountStatus)) // AND = the shared visible-author rule; the fixtures here are all adults,
       ),
     },
   };

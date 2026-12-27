@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { DobEncryptionService } from '../../../crypto/dob-encryption.service';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { parseStoredGuardianRelationship } from '../registration/constants/guardian-relationship.util';
+import { hashGuardianToken } from './consent-token.constants';
 import { isReinstatable, isStillUnder18 } from './reinstatement.util';
 
 // B-021 (Decision Log #372): what the guardian is shown, on the consent page,
@@ -64,7 +65,7 @@ export class GuardianConsentSummaryService {
     if (!token || token.length > MAX_TOKEN_LENGTH) throw reject();
 
     let guardian = await this.prisma.guardian.findUnique({
-      where: { consentToken: token },
+      where: { consentTokenHash: hashGuardianToken(token) },
       select: {
         name: true,
         relationship: true,
@@ -81,7 +82,7 @@ export class GuardianConsentSummaryService {
     let reinstating = false;
     if (!guardian) {
       const found = await this.prisma.guardian.findUnique({
-        where: { reinstatementToken: token },
+        where: { reinstatementTokenHash: hashGuardianToken(token) },
         select: {
           name: true,
           relationship: true,

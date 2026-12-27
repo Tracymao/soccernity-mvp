@@ -6,6 +6,7 @@ import * as request from 'supertest';
 import { PrismaService } from '../../../../prisma/prisma.service';
 import { RedisService } from '../../../../redis/redis.service';
 import { GuardianSecurityNoticeService } from '../../../guardian-security-notice/guardian-security-notice.service';
+import { ResetTokenStore } from '../../password-reset/reset-token.store';
 import { RegistrationEmailService } from '../../registration/email/registration-email.service';
 import { AuthLimit } from './auth-limits.interceptor';
 import { AuthLimitsModule } from './auth-limits.module';
@@ -66,6 +67,11 @@ class FakeRedis {
     this.counts.set(k, n);
     return n;
   }
+  async get(k: string) {
+    this.guard();
+    const n = this.counts.get(k);
+    return n === undefined ? null : String(n);
+  }
   async decr(k: string) {
     this.guard();
     const n = (this.counts.get(k) ?? 0) - 1;
@@ -106,10 +112,19 @@ function makeFakes() {
       ),
     },
   };
-  const email = { sendLoginLockoutNoticeEmail: jest.fn(async (_to: string) => true) };
+  // W1-D: the email now carries a reset token (issued by the real ResetTokenStore in production; its own behaviour is in
+  // reset-token.store.spec.ts, so here it is a recording fake).
+  const email = { sendLoginLockoutNoticeEmail: jest.fn(async (_to: string, _token: string) => true) };
+  const resetTokens = {
+    issueLockoutLink: jest.fn(async (_userId: string, kind: string, ttlSeconds: number) => ({
+      token: `lock-${kind}.secret`,
+      expiresAt: new Date(Date.now() + ttlSeconds * 1000),
+    })),
+    revokeLockoutLink: jest.fn(async () => undefined),
+  };
   // B-275: the guardian security notice service is faked here; its own behaviour is in its spec.
   const guardianNotices = { notify: jest.fn(async () => 'sent'), notifyInBackground: jest.fn() };
-  return { prisma, email, guardianNotices };
+  return { prisma, email, guardianNotices, resetTokens };
 }
 
 async function buildApp(
@@ -129,6 +144,8 @@ async function buildApp(
     .useValue(fakes.email)
     .overrideProvider(GuardianSecurityNoticeService)
     .useValue(fakes.guardianNotices)
+    .overrideProvider(ResetTokenStore)
+    .useValue(fakes.resetTokens)
     .compile();
   const app = moduleRef.createNestApplication();
   // Take the client address from X-Forwarded-For so one test process can play many IPs.
@@ -293,13 +310,43 @@ describe('auth limits for shared networks (B-256) and per-account-and-IP lockout
     });
   });
 
-  describe('lockout notice email', () => {
-    it('sends exactly one notice to the registered address when the pair budget is first spent', async () => {
+  describe('lockout email with a password reset link (W1-D, M1)', () => {
+    it('sends exactly one email to the registered address when the pair budget is first spent, carrying the reset link token', async () => {
       for (let i = 0; i < 5; i++) await post(app, 'login', '10.40.0.1', { email: 'Victim@x.com', password: 'wrong' }).expect(401);
       await flush();
       expect(fakes.email.sendLoginLockoutNoticeEmail).toHaveBeenCalledTimes(1);
-      // The address the account is registered under, normalised; nothing else is passed (no IP, no times).
-      expect(fakes.email.sendLoginLockoutNoticeEmail).toHaveBeenCalledWith('victim@x.com');
+      // The address the account is registered under, normalised, and the link's token; nothing else (no IP, no times).
+      expect(fakes.email.sendLoginLockoutNoticeEmail).toHaveBeenCalledWith('victim@x.com', 'lock-pair.secret');
+    });
+
+    it('issues the link for the account, valid for at least the whole lock window and never shorter than a normal reset link', async () => {
+      for (let i = 0; i < 5; i++) await post(app, 'login', '10.40.1.1', { email: 'victim@x.com', password: 'wrong' }).expect(401);
+      await flush();
+      expect(fakes.resetTokens.issueLockoutLink).toHaveBeenCalledTimes(1);
+      // The pair lock lasts 15 minutes; a normal reset link lives 60, so the link gets the longer of the two.
+      expect(fakes.resetTokens.issueLockoutLink).toHaveBeenCalledWith('id-of-victim@x.com', 'pair', 60 * 60);
+    });
+
+    it('the account-wide ceiling is a lock too: the 20th failure (any IPs) sends ONE email, valid for the 24-hour window', async () => {
+      for (let i = 1; i <= 19; i++) await post(app, 'login', `10.40.2.${i}`, { email: 'victim@x.com', password: 'wrong' }).expect(401);
+      await flush();
+      expect(fakes.email.sendLoginLockoutNoticeEmail).not.toHaveBeenCalled();
+      await post(app, 'login', '10.40.2.20', { email: 'victim@x.com', password: 'wrong' }).expect(401);
+      // Refused from here on: nothing more is sent.
+      await post(app, 'login', '10.40.2.21', { email: 'victim@x.com', password: 'wrong' }).expect(429);
+      await flush();
+      expect(fakes.email.sendLoginLockoutNoticeEmail).toHaveBeenCalledTimes(1);
+      expect(fakes.email.sendLoginLockoutNoticeEmail).toHaveBeenCalledWith('victim@x.com', 'lock-ceiling.secret');
+      expect(fakes.resetTokens.issueLockoutLink).toHaveBeenCalledWith('id-of-victim@x.com', 'ceiling', 24 * 60 * 60);
+    });
+
+    it('one attempt that spends BOTH the pair and the ceiling sends one email (the ceiling\'s)', async () => {
+      // 15 failures from other IPs, then 5 from one IP: its 5th is the pair's 5th AND the account's 20th.
+      for (let i = 1; i <= 15; i++) await post(app, 'login', `10.40.3.${i}`, { email: 'victim@x.com', password: 'wrong' }).expect(401);
+      for (let i = 0; i < 5; i++) await post(app, 'login', '10.40.3.200', { email: 'victim@x.com', password: 'wrong' }).expect(401);
+      await flush();
+      expect(fakes.email.sendLoginLockoutNoticeEmail).toHaveBeenCalledTimes(1);
+      expect(fakes.email.sendLoginLockoutNoticeEmail).toHaveBeenCalledWith('victim@x.com', 'lock-ceiling.secret');
     });
 
     // B-275 (Decision Log #456): the same lock also asks for a notice to a minor's confirmed guardian. The notifier
@@ -330,34 +377,38 @@ describe('auth limits for shared networks (B-256) and per-account-and-IP lockout
       await post(app, 'login', '10.41.0.2', { email: 'victim@x.com', password: 'right' }).expect(200);
       await flush();
       expect(fakes.email.sendLoginLockoutNoticeEmail).not.toHaveBeenCalled();
+      expect(fakes.resetTokens.issueLockoutLink).not.toHaveBeenCalled();
       for (let i = 0; i < 5; i++) await post(app, 'login', '10.41.0.1', { email: 'victim@x.com', password: 'wrong' });
       await flush();
       expect(fakes.email.sendLoginLockoutNoticeEmail).toHaveBeenCalledTimes(1);
     });
 
-    it('sends at most one notice per account per 24 hours, however many pairs are spent', async () => {
+    it('issues ONCE per lock: however many pairs are spent while the link is live, one link and one email; the claim lives as long as the link', async () => {
       for (const ip of ['10.42.0.1', '10.42.0.2', '10.42.0.3']) {
         for (let i = 0; i < 5; i++) await post(app, 'login', ip, { email: 'victim@x.com', password: 'wrong' }).expect(401);
       }
       await flush();
       expect(fakes.email.sendLoginLockoutNoticeEmail).toHaveBeenCalledTimes(1);
-      const noticeKeys = [...redis.counts.keys()].filter((k) => k.includes('login-lockout-notice'));
-      expect(noticeKeys).toHaveLength(1);
-      expect(redis.ttls.get(noticeKeys[0])).toBe(24 * 60 * 60);
+      expect(fakes.resetTokens.issueLockoutLink).toHaveBeenCalledTimes(1);
+      const claimKeys = [...redis.counts.keys()].filter((k) => k.startsWith('auth-limit:lockout-link-pair:'));
+      expect(claimKeys).toHaveLength(1);
+      expect(redis.ttls.get(claimKeys[0])).toBe(60 * 60);
     });
 
-    it('sends nothing, and stores no claim, for an address with no account', async () => {
+    it('sends nothing, issues no link and stores no claim for an address with no account', async () => {
       for (let i = 0; i < 5; i++) await post(app, 'login', '10.43.0.1', { email: 'ghost@x.com', password: 'wrong' }).expect(401);
       await flush();
       expect(fakes.email.sendLoginLockoutNoticeEmail).not.toHaveBeenCalled();
-      expect([...redis.counts.keys()].some((k) => k.includes('login-lockout-notice'))).toBe(false);
+      expect(fakes.resetTokens.issueLockoutLink).not.toHaveBeenCalled();
+      expect([...redis.counts.keys()].some((k) => k.includes('lockout-link'))).toBe(false);
     });
 
-    it('gives the claim back when nothing could be sent, so a later lockout can try again', async () => {
+    it('gives the claim back and withdraws the link when nothing could be sent, so a later lockout can try again', async () => {
       fakes.email.sendLoginLockoutNoticeEmail.mockResolvedValueOnce(false);
       for (let i = 0; i < 5; i++) await post(app, 'login', '10.44.0.1', { email: 'victim@x.com', password: 'wrong' }).expect(401);
       await flush();
-      expect([...redis.counts.keys()].some((k) => k.includes('login-lockout-notice'))).toBe(false);
+      expect([...redis.counts.keys()].some((k) => k.includes('lockout-link'))).toBe(false);
+      expect(fakes.resetTokens.revokeLockoutLink).toHaveBeenCalledWith('id-of-victim@x.com', 'pair');
       for (let i = 0; i < 5; i++) await post(app, 'login', '10.44.0.2', { email: 'victim@x.com', password: 'wrong' }).expect(401);
       await flush();
       expect(fakes.email.sendLoginLockoutNoticeEmail).toHaveBeenCalledTimes(2);
@@ -372,6 +423,16 @@ describe('auth limits for shared networks (B-256) and per-account-and-IP lockout
       expect(fakes.email.sendLoginLockoutNoticeEmail).toHaveBeenCalledTimes(1);
     });
 
+    it('never changes the login response when issuing the link fails (and gives the claim back)', async () => {
+      fakes.resetTokens.issueLockoutLink.mockRejectedValueOnce(new Error('redis down'));
+      const statuses: number[] = [];
+      for (let i = 0; i < 6; i++) statuses.push((await post(app, 'login', '10.45.1.1', { email: 'victim@x.com', password: 'wrong' })).status);
+      expect(statuses).toEqual([401, 401, 401, 401, 401, 429]);
+      await flush();
+      expect(fakes.email.sendLoginLockoutNoticeEmail).not.toHaveBeenCalled();
+      expect([...redis.counts.keys()].some((k) => k.includes('lockout-link'))).toBe(false);
+    });
+
     it('never waits for a slow email send: the response arrives while the send is still pending', async () => {
       fakes.email.sendLoginLockoutNoticeEmail.mockImplementation(() => new Promise<boolean>(() => undefined));
       for (let i = 0; i < 4; i++) await post(app, 'login', '10.46.0.1', { email: 'victim@x.com', password: 'wrong' }).expect(401);
@@ -382,6 +443,75 @@ describe('auth limits for shared networks (B-256) and per-account-and-IP lockout
       expect(Date.now() - started).toBeLessThan(2000);
       await flush();
       expect(fakes.email.sendLoginLockoutNoticeEmail).toHaveBeenCalledTimes(1);
+    });
+
+    it('an unknown and a known address behave identically for the caller (same statuses, same Retry-After shape)', async () => {
+      const run = async (email: string, ip: string) => {
+        const out: Array<[number, boolean]> = [];
+        for (let i = 0; i < 6; i++) {
+          const res = await post(app, 'login', ip, { email, password: 'wrong' });
+          out.push([res.status, res.headers['retry-after'] !== undefined]);
+        }
+        return out;
+      };
+      expect(await run('victim@x.com', '10.49.0.1')).toEqual(await run('ghost@x.com', '10.49.0.2'));
+    });
+  });
+
+  // W1-D (M1, item d): setting a new password with the lockout link clears the failed-attempt counters and the lock.
+  describe('clearing the lock (clearLoginLocks)', () => {
+    const limits = () => app.get(AuthLimitsService);
+
+    it('lifts the pair lock of EVERY IP at once, and the account ceiling', async () => {
+      for (let i = 0; i < 5; i++) await post(app, 'login', '10.60.0.1', { email: 'victim@x.com', password: 'wrong' }).expect(401);
+      for (let i = 0; i < 5; i++) await post(app, 'login', '10.60.0.2', { email: 'victim@x.com', password: 'wrong' }).expect(401);
+      await post(app, 'login', '10.60.0.1', { email: 'victim@x.com', password: 'right' }).expect(429);
+      await post(app, 'login', '10.60.0.2', { email: 'victim@x.com', password: 'right' }).expect(429);
+
+      await limits().clearLoginLocks(' Victim@X.com ');
+
+      await post(app, 'login', '10.60.0.1', { email: 'victim@x.com', password: 'right' }).expect(200);
+      await post(app, 'login', '10.60.0.2', { email: 'victim@x.com', password: 'right' }).expect(200);
+    });
+
+    it('lifts the account-wide ceiling lock', async () => {
+      for (let i = 1; i <= 20; i++) await post(app, 'login', `10.61.0.${i}`, { email: 'victim@x.com', password: 'wrong' }).expect(401);
+      await post(app, 'login', '10.61.0.100', { email: 'victim@x.com', password: 'right' }).expect(429);
+
+      await limits().clearLoginLocks('victim@x.com');
+
+      await post(app, 'login', '10.61.0.100', { email: 'victim@x.com', password: 'right' }).expect(200);
+    });
+
+    it('starts the failed-attempt count from zero: five more failures are needed to lock again', async () => {
+      for (let i = 0; i < 4; i++) await post(app, 'login', '10.62.0.1', { email: 'victim@x.com', password: 'wrong' }).expect(401);
+      await limits().clearLoginLocks('victim@x.com');
+      for (let i = 0; i < 4; i++) await post(app, 'login', '10.62.0.1', { email: 'victim@x.com', password: 'wrong' }).expect(401);
+      await post(app, 'login', '10.62.0.1', { email: 'victim@x.com', password: 'right' }).expect(200);
+    });
+
+    it('gives the "email already sent" claims back, so a LATER lock gets its own email', async () => {
+      for (let i = 0; i < 5; i++) await post(app, 'login', '10.63.0.1', { email: 'victim@x.com', password: 'wrong' }).expect(401);
+      await flush();
+      expect(fakes.email.sendLoginLockoutNoticeEmail).toHaveBeenCalledTimes(1);
+
+      await limits().clearLoginLocks('victim@x.com');
+      for (let i = 0; i < 5; i++) await post(app, 'login', '10.63.0.1', { email: 'victim@x.com', password: 'wrong' }).expect(401);
+      await flush();
+      expect(fakes.email.sendLoginLockoutNoticeEmail).toHaveBeenCalledTimes(2);
+    });
+
+    it('touches only that account', async () => {
+      for (let i = 0; i < 5; i++) await post(app, 'login', '10.64.0.1', { email: 'real@x.com', password: 'wrong' }).expect(401);
+      await limits().clearLoginLocks('victim@x.com');
+      await post(app, 'login', '10.64.0.1', { email: 'real@x.com', password: 'right' }).expect(429);
+    });
+
+    it('keeps no raw address in the generation key', async () => {
+      await limits().clearLoginLocks('secret.person@school.example');
+      const keys = [...redis.counts.keys()].filter((k) => k.startsWith('auth-limit:login-generation:'));
+      expect(keys).toHaveLength(1);
+      expect(keys[0]).not.toContain('secret.person');
     });
   });
 
@@ -436,7 +566,7 @@ describe('auth limits for shared networks (B-256) and per-account-and-IP lockout
     await post(app, 'register', '203.0.113.77', { email: 'secret.person@school.example' }).expect(201);
     await flush();
     const keys = [...redis.counts.keys()];
-    for (const scope of ['login-ip', 'login-failed', 'login-account', 'login-lockout-notice', 'forgot-email', 'signup-ip']) {
+    for (const scope of ['login-ip', 'login-failed', 'login-account', 'lockout-link-pair', 'forgot-email', 'signup-ip']) {
       expect(keys.some((k) => k.startsWith(`auth-limit:${scope}:`))).toBe(true);
     }
     for (const k of keys) {

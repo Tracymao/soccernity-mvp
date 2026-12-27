@@ -26,7 +26,7 @@ import { Link } from "react-router";
 import type { ContestFinalRankingRow, CurrentContestResponse } from "../../api/contest";
 import { formatPoints } from "../../lib/points";
 import { londonClock, londonDayOfMonth, londonLongDate, ordinalPlace } from "../contest/contestTime";
-import { initialsFor } from "./leaderboardData";
+import DefaultAvatar from "../../components/DefaultAvatar/DefaultAvatar";
 
 function medalClass(rank: number): string | null {
   if (rank === 1) return "lb-medal lb-medal--1";
@@ -49,7 +49,7 @@ function Player({
   return (
     <div className="lb-player">
       <span className="lb-avatar" aria-hidden="true">
-        {initialsFor(name)}
+        <DefaultAvatar />
       </span>
       <span className="lb-player__text">
         <Link to={`/users/${userId}`} className="lb-player__name lb-player__name--link">

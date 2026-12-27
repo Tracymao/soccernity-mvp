@@ -9,6 +9,7 @@ import { Link } from "react-router";
 import { getMyTournamentPlayers, isKnownClearance, type Clearance, type MyTournamentPlayer } from "../../../api/tournamentPlayers";
 import "./tournaments.css";
 import type { LoadState } from "./tournamentShared";
+import DefaultAvatar from "../../../components/DefaultAvatar/DefaultAvatar";
 
 // Players can be added only while a tournament is a draft or open (the API's rule). Once it has started, finished or been
 // cancelled they cannot be changed, and each says so in its own words.
@@ -59,11 +60,11 @@ export function ClearanceChip({ clearance }: { clearance: string }) {
   return <Chip kind={CHIP_KIND[clearance]}>{CLEARANCE_LABELS[clearance]}</Chip>;
 }
 
-/** The first letter of a username, in the round avatar the roster rows use. */
-export function Initial({ name }: { name: string }) {
+/** The default avatar, in the round avatar the roster rows use (Decision Log #932). */
+export function PlayerAvatar() {
   return (
     <span className="roster-person__avatar" aria-hidden="true">
-      {name.trim()[0]?.toUpperCase() ?? "?"}
+      <DefaultAvatar />
     </span>
   );
 }

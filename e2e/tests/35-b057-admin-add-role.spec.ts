@@ -163,7 +163,7 @@ test.describe.serial('admin Add Role', () => {
     await page.context().close();
   });
 
-  test('a moderator sees "not allowed" and no form, and the real endpoint refuses them too', async ({ browser }) => {
+  test('a moderator sees the no-access page and no form, and the real endpoint refuses them too', async ({ browser }) => {
     const email = emailFor('generated');
     const modRow = await db().adminUser.findUnique({ where: { email } }); // the moderator made two tests ago
     expect(modRow.role).toBe('moderator');
@@ -182,7 +182,8 @@ test.describe.serial('admin Add Role', () => {
 
     const page = await adminPageAs(browser, token);
     await page.goto(`${URLS.admin}/settings/roles/new`);
-    await expect(page.getByText("You aren't allowed to add accounts. Only a Super Admin can.")).toBeVisible();
+    await expect(page.getByTestId('no-access').getByRole('heading', { name: 'You don’t have access to this page.', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
     await expect(page.getByLabel('Email', { exact: true })).toHaveCount(0);
     await shot(page, '07-not-allowed');
     await page.context().close();

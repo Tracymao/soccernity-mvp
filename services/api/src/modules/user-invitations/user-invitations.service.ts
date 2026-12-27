@@ -19,6 +19,7 @@ import { decodeInvitationCursor, encodeInvitationCursor } from './cursor.util';
 import { CreateInvitationsDto, ListInvitationsQueryDto } from './dto/create-invitations.dto';
 import { hashInvitationToken, newInvitationToken, signOptOutToken, verifyOptOutToken } from './invitation-token.util';
 import { InvitationConfig, readInvitationConfig } from './user-invitations.config';
+import { isSafeEmailAddress } from '../../email-address/safe-email';
 import {
   INVITATION_EMAIL_MAX,
   INVITATION_NOT_VALID_MESSAGE,
@@ -29,7 +30,6 @@ import {
   InviteResult,
 } from './user-invitations.constants';
 
-const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export interface InviteRowResult {
   email: string;
@@ -94,7 +94,7 @@ export class UserInvitationsService {
     let duplicatesRemoved = 0;
     for (const raw of dto.emails) {
       const email = normalise(raw);
-      if (email.length === 0 || email.length > INVITATION_EMAIL_MAX || !EMAIL_SHAPE.test(email)) {
+      if (email.length === 0 || email.length > INVITATION_EMAIL_MAX || !isSafeEmailAddress(email)) {
         results.push({ email: raw.trim().slice(0, INVITATION_EMAIL_MAX), result: 'invalid' });
         continue;
       }
@@ -186,7 +186,8 @@ export class UserInvitationsService {
     ) as Record<InviteResult, number>;
     for (const r of results) counts[r.result] += 1;
 
-    // One audit entry per batch: counts and the batch id, never an address.
+    // One audit entry per batch: counts and the batch id, never an address. NOT in a transaction with the batch: the
+    // batch is made of emails sent through an outside service, which a database transaction cannot hold.
     await this.adminActionLog.record(
       adminId,
       ADMIN_ACTION_LOG_ACTIONS.USER_INVITATIONS_SENT,
@@ -301,14 +302,19 @@ export class UserInvitationsService {
     const row = await this.prisma.userInvitation.findUnique({ where: { id } });
     if (!row) throw new NotFoundException('Invitation not found');
     if (row.status !== 'pending') throw new ConflictException('Only a pending invitation can be cancelled.');
-    const result = await this.prisma.userInvitation.updateMany({ where: { id, status: 'pending' }, data: { status: 'cancelled' } });
-    if (result.count === 0) throw new ConflictException('This invitation changed just now. Reload and try again.');
-    await this.adminActionLog.record(
-      adminId,
-      ADMIN_ACTION_LOG_ACTIONS.USER_INVITATION_CANCELLED,
-      ADMIN_ACTION_LOG_TARGET_TYPES.USER_INVITATION,
-      id,
-    );
+    // The audit row is written in the same transaction as the change.
+    await this.prisma.$transaction(async (tx) => {
+      const result = await tx.userInvitation.updateMany({ where: { id, status: 'pending' }, data: { status: 'cancelled' } });
+      if (result.count === 0) throw new ConflictException('This invitation changed just now. Reload and try again.');
+      await this.adminActionLog.record(
+        adminId,
+        ADMIN_ACTION_LOG_ACTIONS.USER_INVITATION_CANCELLED,
+        ADMIN_ACTION_LOG_TARGET_TYPES.USER_INVITATION,
+        id,
+        undefined,
+        tx,
+      );
+    });
     return this.toItem({ ...row, status: 'cancelled' }, now);
   }
 
@@ -359,8 +365,16 @@ export class UserInvitationsService {
   }
 
   private optOutSecret(): string {
-    // A dedicated secret if set, else the user access-token secret: either way a server secret that is not in the link.
-    return this.config.get<string>('INVITATION_OPT_OUT_SECRET') || this.config.get<string>('JWT_SECRET') || 'dev-invitation-opt-out-secret';
+    // W1-B. The opt-out link is signed with its OWN secret. In production there is no fallback: assertProductionEnv
+    // (validate-runtime-env.ts) refuses to start without it, and this refuses to sign or verify if it somehow is not there,
+    // rather than quietly signing with the user access-token secret. Outside production (local development, tests) the old
+    // fallback chain is kept so a developer does not need a third secret.
+    const dedicated = this.config.get<string>('INVITATION_OPT_OUT_SECRET')?.trim();
+    if (dedicated) return dedicated;
+    if (this.config.get<string>('NODE_ENV') === 'production') {
+      throw new Error('INVITATION_OPT_OUT_SECRET is not set (it has no fallback in production).');
+    }
+    return this.config.get<string>('JWT_SECRET') || 'dev-invitation-opt-out-secret';
   }
 
   private optOutToken(email: string): string {

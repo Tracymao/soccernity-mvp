@@ -14,6 +14,8 @@ import {
   withdrawGuardianConsent,
 } from "./tournamentPlayers";
 import { getPublicAreaTeams, TournamentsApiError } from "./tournaments";
+import { storeSession } from "../lib/session";
+import { clearSession } from "../test/session";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const fetchMock = vi.fn();
@@ -22,7 +24,10 @@ beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  clearSession();
+});
 
 const PERSON_FIELDS = { realName: "Dana Whitfield", email: "dana@example.com", dateOfBirth: "2011-05-02", age: 14, phone: "+44 7700 900123" };
 
@@ -94,7 +99,9 @@ describe("guardian routes (no sign-in)", () => {
     );
     const view = await getGuardianConsent("pid.secret");
     expect(fetchMock.mock.calls[0][1].headers.Authorization).toBeUndefined();
-    expect(fetchMock.mock.calls[0][0]).toContain("/public/tournament-consent?token=pid.secret");
+    // The token travels in the X-Consent-Token header, never in the URL.
+    expect(fetchMock.mock.calls[0][0]).toMatch(/\/public\/tournament-consent$/);
+    expect(fetchMock.mock.calls[0][1].headers["X-Consent-Token"]).toBe("pid.secret");
     expect(view).toEqual({ tournamentName: "Cup", teamName: "Team", playerName: "@kai_9", statements: ["a", "b"] });
   });
 
@@ -102,7 +109,8 @@ describe("guardian routes (no sign-in)", () => {
     fetchMock.mockResolvedValue(json({ tournamentName: "Cup", teamName: "Team", playerName: "@kai_9", childRealName: "Kai Adeyemi", ...PERSON_FIELDS }));
     const view = await getGuardianWithdraw("pid.w");
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toContain("/public/tournament-consent/withdraw?token=pid.w");
+    expect(url).toMatch(/\/public\/tournament-consent\/withdraw$/);
+    expect(init.headers["X-Consent-Token"]).toBe("pid.w");
     expect(init.method ?? "GET").toBe("GET");
     expect(init.cache).toBe("no-store");
     expect(init.headers.Authorization).toBeUndefined();
@@ -135,6 +143,16 @@ describe("public squad and area teams", () => {
     fetchMock.mockResolvedValue(json({ players: [{ publicName: "kai_9", ...PERSON_FIELDS, id: "p1" }, { publicName: "" }, { ...PERSON_FIELDS }] }));
     const squad = await getPublicSquad("t1", "team-1");
     expect(squad).toEqual([{ publicName: "kai_9" }]);
+  });
+
+  it("sends the signed-in session when there is one, and nothing when signed out", async () => {
+    const authorization = () => (fetchMock.mock.calls.at(-1)?.[1]?.headers as Record<string, string> | undefined)?.Authorization;
+    fetchMock.mockResolvedValueOnce(json({ players: [] })).mockResolvedValueOnce(json({ players: [] }));
+    await getPublicSquad("t1", "team-1");
+    expect(authorization()).toBeUndefined();
+    storeSession({ accessToken: "session-token" });
+    await getPublicSquad("t1", "team-1");
+    expect(authorization()).toBe("Bearer session-token");
   });
 
   it("keeps a team's id and players-shown flag and nothing else about a team", async () => {

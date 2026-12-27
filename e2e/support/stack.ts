@@ -25,6 +25,8 @@ export const URLS = {
 } as const;
 
 export const API_LOG = path.join(RUN_DIR, 'api.log');
+// What the API would have emailed, written by support/email-capture.js (the API itself logs none of it).
+export const EMAIL_LOG = path.join(RUN_DIR, 'emails.log');
 
 // A dedicated database + Redis logical DB so a QA run never touches the
 // developer's own `soccernity` data.

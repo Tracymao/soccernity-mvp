@@ -40,6 +40,7 @@ export function matches(row: any, where: any): boolean {
     if (cond instanceof Date || typeof cond !== 'object') return same(value, cond);
     if ('is' in cond) return cond.is === null ? value == null : !!value && matches(value, cond.is);
     if ('in' in cond) return cond.in.includes(value);
+    if ('notIn' in cond) return !cond.notIn.includes(value);
     if ('none' in cond) return !((value ?? []) as any[]).some((v) => matches(v, cond.none));
     if ('some' in cond) return ((value ?? []) as any[]).some((v) => matches(v, cond.some));
     if ('not' in cond) return cond.not === null ? value != null : !same(value, cond.not);
@@ -103,6 +104,8 @@ export class TournamentWorld {
   memberships: Row[] = [];
   blocks: Row[] = [];
   notifications: Row[] = [];
+  // The guardian consent history (append only).
+  consentEvents: Row[] = [];
   // TRN-3D1: the evidence rule's two tables (a set-aside record, a deferred deletion).
   suspected: Row[] = [];
   deferred: Row[] = [];
@@ -335,6 +338,7 @@ export class TournamentWorld {
       teams: this.teams,
       players: this.players,
       notifications: this.notifications,
+      consentEvents: this.consentEvents,
       admins: this.admins,
       suspected: this.suspected,
       deferred: this.deferred,
@@ -424,6 +428,7 @@ export class TournamentWorld {
       user: table('users', (u) => this.user(u), 'user'),
       block: table('blocks', (b) => b, 'block'),
       notification: table('notifications', (n) => n, 'notification'),
+      guardianConsentEvent: table('consentEvents', (e) => e, 'event'),
       tournamentPlayer: table('players', (p) => this.player(p), 'player', () => ({
         removedAt: null,
         ageProofStatus: 'none',

@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { hashGuardianToken } from './consent-token.constants';
 import { GuardianConsentService } from './guardian-consent.service';
 
 // safeguarding/guardian-email-change-endpoint (Decision Log #60 / #365).
@@ -14,7 +15,7 @@ type FakeGuardian = {
   email: string;
   relationship: string;
   consentStatus: string;
-  consentToken: string;
+  consentTokenHash: string;
   consentTokenExpiresAt: Date;
   consentAutoResentAt: Date | null;
   consentTimestamp: Date | null;
@@ -32,7 +33,7 @@ function guardianRow(over: Partial<FakeGuardian> = {}): FakeGuardian {
     email: 'old-guardian@example.com',
     relationship: 'Parent',
     consentStatus: 'pending',
-    consentToken: 'old-token',
+    consentTokenHash: hashGuardianToken('old-token'),
     consentTokenExpiresAt: new Date(Date.now() + ONE_HOUR_MS),
     consentAutoResentAt: null,
     consentTimestamp: null,
@@ -68,7 +69,7 @@ function build(
           const matches =
             guardian.id === where.id &&
             guardian.consentStatus === where.consentStatus &&
-            guardian.consentToken === where.consentToken &&
+            guardian.consentTokenHash === where.consentTokenHash &&
             guardian.cardVerifiedAt === where.cardVerifiedAt &&
             guardian.cardRefundedAt === where.cardRefundedAt &&
             (where.minorUser as { isMinor: boolean }).isMinor === (minor?.isMinor ?? false);
@@ -84,7 +85,7 @@ function build(
     sendGuardianEmailReplacedEmail: jest.fn().mockResolvedValue(undefined),
   };
   const config = { get: () => undefined } as never;
-  const authService = { startPendingDeletion: jest.fn() };
+  const authService = { startPendingDeletion: jest.fn(), endSessions: jest.fn() };
   const service = new GuardianConsentService(prisma as never, config, emailService as never, authService as never);
   return { service, prisma, emailService, authService, guardian };
 }
@@ -92,7 +93,7 @@ function build(
 describe('GuardianConsentService.changeGuardianEmail', () => {
   it('restarts the flow: new email, fresh token (old link dead), fresh expiry, auto-resend marker cleared', async () => {
     const g = guardianRow({
-      consentToken: 'old-token',
+      consentTokenHash: hashGuardianToken('old-token'),
       consentTokenExpiresAt: new Date(Date.now() - ONE_HOUR_MS), // lapsed, mid-chase
       consentAutoResentAt: new Date(Date.now() - 2 * ONE_HOUR_MS),
     });
@@ -101,7 +102,7 @@ describe('GuardianConsentService.changeGuardianEmail', () => {
     await service.changeGuardianEmail('minor-1', det('new-guardian@example.com'));
 
     expect(g.email).toBe('new-guardian@example.com');
-    expect(g.consentToken).not.toBe('old-token');
+    expect(g.consentTokenHash).not.toBe(hashGuardianToken('old-token'));
     expect(g.consentTokenExpiresAt.getTime()).toBeGreaterThan(Date.now());
     expect(g.consentAutoResentAt).toBeNull();
     expect(g.consentStatus).toBe('pending');
@@ -116,10 +117,13 @@ describe('GuardianConsentService.changeGuardianEmail', () => {
     expect(emailService.sendGuardianConsentEmail).toHaveBeenCalledTimes(1);
     expect(emailService.sendGuardianConsentEmail).toHaveBeenCalledWith(
       'new-guardian@example.com',
-      guardian!.consentToken,
+      expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
       'Minor Name',
     );
-    expect(guardian!.consentToken).not.toBe('old-token');
+    // Only the hash of the emailed token is stored (W1-C), and the old link is dead.
+    const emailedToken = emailService.sendGuardianConsentEmail.mock.calls[0][1];
+    expect(guardian!.consentTokenHash).toBe(hashGuardianToken(emailedToken));
+    expect(guardian!.consentTokenHash).not.toBe(hashGuardianToken('old-token'));
   });
 
   it('wipes the old guardian\'s card-verification progress but keeps cardVerificationRequired frozen', async () => {
@@ -153,7 +157,7 @@ describe('GuardianConsentService.changeGuardianEmail', () => {
     expect(prisma.guardian.updateMany).not.toHaveBeenCalled();
     expect(emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
     expect(g.email).toBe('old-guardian@example.com');
-    expect(g.consentToken).toBe('old-token');
+    expect(g.consentTokenHash).toBe(hashGuardianToken('old-token'));
     expect(g.consentStatus).toBe('confirmed');
     expect(g.consentTimestamp).toBe(confirmedAt);
   });
@@ -197,6 +201,16 @@ describe('GuardianConsentService.changeGuardianEmail', () => {
     expect(prisma.guardian.updateMany).not.toHaveBeenCalled();
   });
 
+  // W2-A: the same canonical mailbox rule as sign-up (lower case, +tag dropped, Gmail dots ignored, googlemail = gmail).
+  it.each(['minor+guardian@example.com', 'MINOR+x@Example.com'])(
+    "rejects a +tag version of the minor's own address (%s)",
+    async (address) => {
+      const { service, prisma } = build();
+      await expect(service.changeGuardianEmail('minor-1', det(address))).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.guardian.updateMany).not.toHaveBeenCalled();
+    },
+  );
+
   it('refuses while a completed card charge is still awaiting refund (would orphan the charge)', async () => {
     const g = guardianRow({
       cardVerificationRequired: true,
@@ -220,7 +234,7 @@ describe('GuardianConsentService.changeGuardianEmail', () => {
     // Simulate a concurrent token rotation (e.g. a resend) landing after our read.
     (prisma.guardian.findUnique as jest.Mock).mockImplementationOnce(async () => {
       const snapshot = { ...g };
-      g.consentToken = 'rotated-by-someone-else';
+      g.consentTokenHash = hashGuardianToken('rotated-by-someone-else');
       return snapshot;
     });
 

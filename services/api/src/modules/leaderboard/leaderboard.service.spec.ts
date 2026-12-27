@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { visibleAuthorWhere } from '../users/visible-author';
 import { usersInContinent } from '../../continents/continent-filter';
 import { PrismaService } from '../../prisma/prisma.service';
 import { encodeLeaderboardCursor } from './cursor.util';
@@ -68,7 +69,7 @@ describe('LeaderboardService', () => {
       await new LeaderboardService(prisma).getLeaderboard({ period: '2026-W33' });
 
       const call = (prisma.leaderboardEntry.findMany as jest.Mock).mock.calls[0][0];
-      expect(call.where.user).toEqual({ accountStatus: 'active' });
+      expect(call.where.user).toEqual({ AND: [visibleAuthorWhere()] });
     });
 
     it('orders by rank ascending then userId ascending', async () => {
@@ -198,7 +199,7 @@ describe('LeaderboardService competition results filters', () => {
     await new LeaderboardService(prisma).getCompetitionResults({ clubId: 'club-a', region: 'Asia', cursor: 3 });
 
     expect(findMany.mock.calls[0][0].where.user).toEqual({
-      is: { accountStatus: 'active', representedClubId: 'club-a', ...usersInContinent('Asia') },
+      is: { AND: [visibleAuthorWhere()], representedClubId: 'club-a', ...usersInContinent('Asia') },
     });
     expect(findMany.mock.calls[0][0].where.rank).toEqual({ gt: 3 });
   });
@@ -216,19 +217,19 @@ describe('LeaderboardService club and region filters (Decision Log #662)', () =>
   it('always reads the main board, so ranks are the unfiltered ones', async () => {
     const where = await whereFor({ period: '2026-W33' });
     expect(where.clubId).toBe('');
-    expect(where.user).toEqual({ accountStatus: 'active' });
+    expect(where.user).toEqual({ AND: [visibleAuthorWhere()] });
   });
 
   it('matches any club on the represented club, with no membership check and no age filter', async () => {
     const where = await whereFor({ period: '2026-W33', clubId: 'any-club' });
     expect(where.clubId).toBe('');
-    expect(where.user).toEqual({ accountStatus: 'active', representedClubId: 'any-club' });
+    expect(where.user).toEqual({ AND: [visibleAuthorWhere()], representedClubId: 'any-club' });
   });
 
   it('combines club and region in the database query, beside the paging cursor', async () => {
     const cursor = encodeLeaderboardCursor({ rank: 4, userId: 'u-4' });
     const where = await whereFor({ period: '2026-W33', clubId: 'club-a', region: 'Africa', cursor });
-    expect(where.user).toEqual({ accountStatus: 'active', representedClubId: 'club-a', ...usersInContinent('Africa') });
+    expect(where.user).toEqual({ AND: [visibleAuthorWhere()], representedClubId: 'club-a', ...usersInContinent('Africa') });
     expect(where.OR).toEqual([{ rank: { gt: 4 } }, { rank: 4, userId: { gt: 'u-4' } }]);
   });
 });

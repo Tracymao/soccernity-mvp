@@ -1,12 +1,14 @@
 import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
+import { AccountStatusGate } from './account-status.gate';
 import { RefreshTokenStore } from './refresh-token.store';
 import {
   DEFAULT_ACCESS_TOKEN_TTL_SECONDS,
   DEFAULT_REFRESH_TOKEN_TTL_DAYS,
 } from './token.constants';
 import { AccessTokenPayload, AccessTokenResult, TokenPair } from './token.types';
+import { JWT_VERIFY_OPTIONS, USER_JWT_SIGN_OPTIONS, USER_TOKEN_AUDIENCE, USER_TOKEN_ISSUER, claimsMatch } from './jwt-claims';
 import {
   isIssuedBeforeRevocation,
   parseRevocationMarker,
@@ -29,6 +31,7 @@ export class TokenService {
     private readonly jwtService: JwtService,
     private readonly refreshTokenStore: RefreshTokenStore,
     @Inject(ConfigService) configService: ConfigService,
+    private readonly accountStatusGate: AccountStatusGate,
   ) {
     this.accessTokenTtlSeconds =
       Number(configService.get('JWT_ACCESS_TTL_SECONDS')) || DEFAULT_ACCESS_TOKEN_TTL_SECONDS;
@@ -40,6 +43,7 @@ export class TokenService {
   // Issues a brand-new session (e.g. on login/register) — starts a new
   // refresh-token family.
   async issueTokenPair(userId: string, role: string, persistent = false): Promise<TokenPair> {
+    await this.accountStatusGate.forget(userId);
     const accessToken = this.signAccessToken(userId, role);
     const refreshToken = await this.refreshTokenStore.issue(
       userId,
@@ -80,7 +84,8 @@ export class TokenService {
   // refuses it when the user's sessions were revoked after it was issued (the Redis marker written by
   // revokeAllSessionsForUser; compared with the token's standard `iat`). The refusal is the same 401 as an invalid
   // token. If Redis cannot be read the token is accepted (fail open): the failure is logged and sent to Sentry
-  // (tag session_revocation=user) and never thrown. Still returns only { sub, role }.
+  // (tag session_revocation=user) and never thrown. After that it also refuses a suspended account and one with a
+  // deletion request open (AccountStatusGate). Still returns only { sub, role }.
   async verifyActiveAccessToken(token: string): Promise<AccessTokenPayload> {
     const { payload, issuedAt } = this.verifyWithIssuedAt(token);
     let marker: number | null = null;
@@ -88,9 +93,13 @@ export class TokenService {
       marker = parseRevocationMarker(await this.refreshTokenStore.getSessionsRevokedAt(payload.sub));
     } catch (err) {
       reportRevocationCheckFailure('user', err);
-      return payload;
     }
     if (isIssuedBeforeRevocation(issuedAt, marker)) {
+      throw new UnauthorizedException('Invalid or expired access token');
+    }
+    // Then the account itself: a suspended account, or one with a deletion request open, is refused even with a token
+    // that is still within its lifetime (AccountStatusGate: cached for at most 30 seconds, database when Redis is down).
+    if (await this.accountStatusGate.isBlocked(payload.sub)) {
       throw new UnauthorizedException('Invalid or expired access token');
     }
     return payload;
@@ -98,7 +107,11 @@ export class TokenService {
 
   private verifyWithIssuedAt(token: string): { payload: AccessTokenPayload; issuedAt: number | undefined } {
     try {
-      const decoded = this.jwtService.verify<AccessTokenPayload & { iat?: number }>(token);
+      // W1-B: HS256 only; a WRONG issuer or audience is refused, an ABSENT one is accepted until the date in jwt-claims.ts.
+      const decoded = this.jwtService.verify<AccessTokenPayload & { iat?: number; iss?: unknown; aud?: unknown }>(token, JWT_VERIFY_OPTIONS);
+      if (!claimsMatch(decoded, { issuer: USER_TOKEN_ISSUER, audience: USER_TOKEN_AUDIENCE })) {
+        throw new Error('Token was not issued for this audience');
+      }
       return { payload: { sub: decoded.sub, role: decoded.role }, issuedAt: decoded.iat };
     } catch {
       throw new UnauthorizedException('Invalid or expired access token');
@@ -123,6 +136,7 @@ export class TokenService {
   // revocation is not reported as done).
   async revokeAllSessionsForUser(userId: string): Promise<void> {
     await this.refreshTokenStore.revokeAllForUser(userId);
+    await this.accountStatusGate.forget(userId);
     await this.refreshTokenStore.markSessionsRevoked(
       userId,
       wholeSecondsNow(),
@@ -132,7 +146,7 @@ export class TokenService {
 
   private signAccessToken(userId: string, role: string): AccessTokenResult {
     const payload: AccessTokenPayload = { sub: userId, role };
-    const token = this.jwtService.sign(payload, { expiresIn: this.accessTokenTtlSeconds });
+    const token = this.jwtService.sign(payload, { ...USER_JWT_SIGN_OPTIONS, expiresIn: this.accessTokenTtlSeconds });
     return { token, expiresIn: this.accessTokenTtlSeconds };
   }
 }

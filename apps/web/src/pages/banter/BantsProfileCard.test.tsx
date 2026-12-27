@@ -53,7 +53,7 @@ describe("BantsProfileCard", () => {
     expect(screen.getByRole("link", { name: "View profile" }).getAttribute("href")).toBe("/profile");
   });
 
-  it("shows the approved picture, and initials when there is none", () => {
+  it("shows the approved picture, and the default avatar when there is none", () => {
     const { container, rerender } = renderCard({
       profile: profile({ avatar: { url: "https://img.test/a.jpg", status: "approved", rejectionReason: null } as UserProfile["avatar"] }),
     });
@@ -64,7 +64,7 @@ describe("BantsProfileCard", () => {
       </MemoryRouter>,
     );
     expect(container.querySelector("img")).toBeNull();
-    expect(container.querySelector(".sn-header__avatar-initials")?.textContent).toBe("TT");
+    expect(container.querySelector("svg.sn-default-avatar")).not.toBeNull();
   });
 
   it("loading: a skeleton, never the word You", () => {

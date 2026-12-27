@@ -21,6 +21,8 @@ function build(row: Record<string, unknown> | null) {
       calls.push('copyToPublic');
     }),
     discardUnrecordedCopy: jest.fn().mockResolvedValue(undefined),
+    // sprint-6/remove-keeps-hash (#916): a no-op here (nothing in these specs is a removed upload)
+    finalizeRemoved: jest.fn().mockResolvedValue('noop'),
     finishPublish: jest.fn(async () => {
       calls.push('finishPublish');
     }),
@@ -62,7 +64,7 @@ describe('PostMediaDecisionService.approve', () => {
     expect(await service.approve('m1', 'admin-1')).toEqual({ id: 'm1', outcome: 'approved', status: 'approved' });
     // B-296: the write that records publication also requires that the post is not removed by moderation.
     expect(prisma.postMedia.updateMany).toHaveBeenCalledWith({
-      where: { id: 'm1', status: 'pending', decisionSource: null, ...POST_NOT_REMOVED_BY_MODERATION },
+      where: { id: 'm1', status: 'pending', decisionSource: null, ...POST_NOT_REMOVED_BY_MODERATION, removedByUserAt: null },
       data: {
         status: 'approved',
         decisionSource: 'moderator',
@@ -190,7 +192,7 @@ describe('PostMediaDecisionService.approve', () => {
       // [0] the publishing write matches nothing (the post is now removed); [1] the fallback write succeeds.
       prisma.postMedia.updateMany.mockResolvedValueOnce({ count: 0 }).mockResolvedValueOnce({ count: 1 });
       expect(await service.approve('m1', 'admin-1')).toEqual({ id: 'm1', outcome: 'approved', status: 'approved' });
-      expect(prisma.postMedia.updateMany.mock.calls[0][0].where).toEqual({ id: 'm1', status: 'pending', decisionSource: null, ...POST_NOT_REMOVED_BY_MODERATION });
+      expect(prisma.postMedia.updateMany.mock.calls[0][0].where).toEqual({ id: 'm1', status: 'pending', decisionSource: null, ...POST_NOT_REMOVED_BY_MODERATION, removedByUserAt: null });
       expect(prisma.postMedia.updateMany.mock.calls[1][0].data.publishedAt).toBeUndefined();
       expect(objects.finishPublish).not.toHaveBeenCalled();
       expect(objects.discardUnrecordedCopy).toHaveBeenCalledWith('m1', 'post-media/u1/m1.jpg');
@@ -287,6 +289,38 @@ describe('PostMediaDecisionService.reject', () => {
     expect(prisma.postMedia.updateMany).not.toHaveBeenCalled();
     expect(prisma.notification.create).not.toHaveBeenCalled();
     expect(objects.withdraw).not.toHaveBeenCalled();
+  });
+});
+
+// The audit step runs inside the decision's own transaction, after its writes, with the decision's result.
+describe('PostMediaDecisionService: the audit step', () => {
+  it('approve, keep and reject each run it once, with the transaction client and the result, after the writes', async () => {
+    const approved = build(row());
+    const audit = jest.fn().mockResolvedValue(undefined);
+    await approved.service.approve('m1', 'admin-1', audit);
+    expect(audit).toHaveBeenCalledTimes(1);
+    expect(audit).toHaveBeenCalledWith(approved.prisma, { id: 'm1', outcome: 'approved', status: 'approved' });
+    expect(approved.prisma.postMedia.updateMany.mock.invocationCallOrder[0]).toBeLessThan(audit.mock.invocationCallOrder[0]);
+
+    const kept = build(row({ status: 'approved', reportCount: 3 }));
+    const keptAudit = jest.fn().mockResolvedValue(undefined);
+    await kept.service.approve('m1', 'admin-1', keptAudit);
+    expect(keptAudit).toHaveBeenCalledWith(kept.prisma, { id: 'm1', outcome: 'kept', status: 'approved' });
+
+    const rejected = build(row());
+    const rejectAudit = jest.fn().mockResolvedValue(undefined);
+    await rejected.service.reject('m1', 'admin-1', 'Shows a private address', rejectAudit);
+    expect(rejectAudit).toHaveBeenCalledWith(rejected.prisma, { id: 'm1', outcome: 'rejected', status: 'rejected' });
+  });
+
+  it('a refused decision runs no audit step, and a failing step fails the decision', async () => {
+    const refused = build(row({ status: 'rejected' }));
+    const audit = jest.fn();
+    await expect(refused.service.reject('m1', 'admin-1', 'x', audit)).rejects.toMatchObject({ status: 409 });
+    expect(audit).not.toHaveBeenCalled();
+
+    const failing = build(row());
+    await expect(failing.service.reject('m1', 'admin-1', 'x', jest.fn().mockRejectedValue(new Error('audit down')))).rejects.toThrow('audit down');
   });
 });
 

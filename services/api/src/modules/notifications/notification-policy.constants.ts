@@ -8,6 +8,9 @@ export const SUPPRESSIBLE_NOTIFICATION_TYPES = [
   'like',
   'comment',
   'follow',
+  // W2-B: an adult asking to follow an account under 18. Unsolicited, so the recipient's options apply. The
+  // outcome ('follow_request_approved') is about the requester's own request and is always delivered.
+  'follow_request',
   'roster_invited',
   'roster_request_received',
 ] as const;

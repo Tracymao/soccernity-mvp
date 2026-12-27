@@ -7,6 +7,7 @@ import { StorageModule } from '../../storage/storage.module';
 import { AuthFoundationModule } from '../auth/auth-foundation.module';
 import { AuthRateLimitModule } from '../auth/rate-limit/rate-limit.module';
 import { RegistrationEmailService } from '../auth/registration/email/registration-email.service';
+import { GuardianRequestBudget } from '../guardian-consent-history/guardian-request-budget.service';
 import { MyTournamentPlayersController } from './my-tournament-players.controller';
 import { MyTournamentPlayersService } from './my-tournament-players.service';
 import { PublicTournamentConsentController } from './public-tournament-consent.controller';
@@ -23,7 +24,9 @@ import { TournamentStandingsService } from './tournament-standings.service';
 import { TournamentMatchesController } from './tournament-matches.controller';
 import { TournamentMatchesService } from './tournament-matches.service';
 import { TournamentTeamSheetService } from './tournament-team-sheet.service';
+import { TournamentAgeProofSweepService } from './tournament-age-proof-sweep.service';
 import { TournamentConsentService } from './tournament-consent.service';
+import { TournamentWithdrawLinkResendService } from './tournament-withdraw-link-resend.service';
 import { TournamentPlayerClearanceService } from './tournament-player-clearance.service';
 import { TournamentPlayersController } from './tournament-players.controller';
 import { TournamentPlayersService } from './tournament-players.service';
@@ -49,10 +52,12 @@ import { TournamentPlayersService } from './tournament-players.service';
   providers: [
     TournamentEntriesService,
     TournamentEntryLimiter,
+    GuardianRequestBudget,
     PublicTournamentsService,
     TournamentPlayerClearanceService,
     TournamentPlayersService,
     TournamentConsentService,
+    TournamentWithdrawLinkResendService,
     MyTournamentPlayersService,
     RegistrationEmailService,
     TournamentMatchesService,
@@ -60,6 +65,8 @@ import { TournamentPlayersService } from './tournament-players.service';
     TournamentTeamSheetService,
     TournamentStandingsService,
     PublicTournamentStandingsService,
+    // The daily clean-up of the private age-proof documents (files nothing points at, deletes that failed once).
+    TournamentAgeProofSweepService,
   ],
   exports: [TournamentPlayerClearanceService, TournamentTeamSheetService, TournamentStandingsService],
 })

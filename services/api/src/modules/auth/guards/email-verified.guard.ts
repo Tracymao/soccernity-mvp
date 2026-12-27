@@ -33,6 +33,12 @@ import { AuthenticatedRequest } from './authenticated-request';
 // read why they are blocked. Extending it is a one-line @UseGuards.
 export const EMAIL_VERIFICATION_REQUIRED_CODE = 'email_verification_required';
 
+// The one test for "this account's email is verified". The guard below and the guardian-contact display rule
+// (users/guardian-contact-gate.service.ts) both read it, so they cannot drift apart.
+export function isEmailVerified(user: { verificationStatus?: string | null } | null | undefined): boolean {
+  return user?.verificationStatus === 'verified';
+}
+
 @Injectable()
 export class EmailVerifiedGuard implements CanActivate {
   constructor(private readonly prisma: PrismaService) {}
@@ -46,7 +52,7 @@ export class EmailVerifiedGuard implements CanActivate {
       select: { verificationStatus: true },
     });
 
-    if (user?.verificationStatus === 'verified') {
+    if (isEmailVerified(user)) {
       return true;
     }
 

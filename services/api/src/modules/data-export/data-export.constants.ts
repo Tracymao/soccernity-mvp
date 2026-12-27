@@ -31,6 +31,10 @@ export const DATA_EXPORT_FORMAT_VERSION = 1;
 
 // Coded errors (the web client branches on `code`, never on the message).
 export const DATA_EXPORT_WRONG_PASSWORD_CODE = 'wrong_password';
+// Two-factor on the account: a missing code and a wrong code are both a 403 (not a 401, for the reason the wrong password is
+// not: a 401 makes the web client refresh the session and replay the request, which would be a second wrong attempt).
+export const DATA_EXPORT_TWO_FACTOR_REQUIRED_CODE = 'two_factor_required';
+export const DATA_EXPORT_TWO_FACTOR_INVALID_CODE = 'two_factor_invalid';
 export const DATA_EXPORT_TOO_MANY_REQUESTS_CODE = 'too_many_requests';
 export const DATA_EXPORT_NOT_FOUND_CODE = 'data_export_not_found';
 export const DATA_EXPORT_NOT_READY_CODE = 'data_export_not_ready';

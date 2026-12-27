@@ -20,6 +20,7 @@ describe('AccountEmailService', () => {
       sendPasswordResetCompletedEmail: jest.fn().mockResolvedValue(true),
       sendWelcomeEmail: jest.fn().mockResolvedValue(true),
       sendAccountDeletionRequestedEmail: jest.fn().mockResolvedValue(undefined),
+      sendAccountDeletionCancelledEmail: jest.fn().mockResolvedValue(undefined),
     };
     return { prisma, email, svc: new AccountEmailService(prisma as never, email as never) };
   }
@@ -95,23 +96,61 @@ describe('AccountEmailService', () => {
       const { svc, email } = build({ email: 'ada@x.com', displayName: 'Ada Lovelace', accountStatus: 'active' });
       await svc.passwordChanged('u1');
       await svc.passwordResetCompleted('u1');
-      await svc.deletionRequested('u1');
+      await svc.deletionRequested('u1', true);
       expect(email.sendPasswordChangedEmail).toHaveBeenCalledWith('ada@x.com', 'Ada');
       expect(email.sendPasswordResetCompletedEmail).toHaveBeenCalledWith('ada@x.com', 'Ada');
-      expect(email.sendAccountDeletionRequestedEmail).toHaveBeenCalledWith('ada@x.com', 'Ada', 30);
+      expect(email.sendAccountDeletionRequestedEmail).toHaveBeenCalledWith('ada@x.com', 'Ada', 30, true);
       expect(email.sendPasswordChangedEmail).toHaveBeenCalledTimes(1);
       expect(email.sendPasswordResetCompletedEmail).toHaveBeenCalledTimes(1);
       expect(email.sendAccountDeletionRequestedEmail).toHaveBeenCalledTimes(1);
+    });
+
+    it('passes on that signing in would not cancel the deletion', async () => {
+      const { svc, email } = build({ email: 'ada@x.com', displayName: 'Ada Lovelace', accountStatus: 'active' });
+      await svc.deletionRequested('u1', false);
+      expect(email.sendAccountDeletionRequestedEmail).toHaveBeenCalledWith('ada@x.com', 'Ada', 30, false);
     });
 
     it('an anonymised account (made-up address) is never emailed', async () => {
       const { svc, email } = build({ email: 'deleted-x@deleted.soccernity.internal', displayName: '[deleted user]', accountStatus: 'deleted' });
       await svc.passwordChanged('u1');
       await svc.passwordResetCompleted('u1');
-      await svc.deletionRequested('u1');
+      await svc.deletionRequested('u1', true);
       expect(email.sendPasswordChangedEmail).not.toHaveBeenCalled();
       expect(email.sendPasswordResetCompletedEmail).not.toHaveBeenCalled();
       expect(email.sendAccountDeletionRequestedEmail).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('A33-A: deletion cancelled', () => {
+    it('writes to the account address with the first name, once', async () => {
+      const { svc, email } = build({ email: 'ada@x.com', displayName: 'Ada Lovelace', accountStatus: 'active' });
+      await svc.deletionCancelled('u1');
+      expect(email.sendAccountDeletionCancelledEmail).toHaveBeenCalledTimes(1);
+      expect(email.sendAccountDeletionCancelledEmail).toHaveBeenCalledWith('ada@x.com', 'Ada');
+    });
+
+    it("goes to the account's own address for a child's account too, as the deletion-requested email does", async () => {
+      const { svc, email } = build({ ...MINOR, accountStatus: 'active' });
+      await svc.deletionCancelled('m1');
+      expect(email.sendAccountDeletionCancelledEmail).toHaveBeenCalledWith('kid@x.com', 'Kid');
+    });
+
+    it('never goes to an anonymised account', async () => {
+      const { svc, email } = build({ email: 'deleted-x@deleted.soccernity.internal', displayName: '[deleted user]', accountStatus: 'deleted' });
+      await svc.deletionCancelled('u1');
+      expect(email.sendAccountDeletionCancelledEmail).not.toHaveBeenCalled();
+    });
+
+    it('a failed lookup or send is only logged, never thrown (so it cannot fail a sign-in), also in the background form', async () => {
+      const { svc, prisma, email } = build(ADULT);
+      prisma.user.findUnique.mockRejectedValueOnce(new Error('db down'));
+      await expect(svc.deletionCancelled('u1')).resolves.toBeUndefined();
+      email.sendAccountDeletionCancelledEmail.mockRejectedValueOnce(new Error('postmark down'));
+      await expect(svc.deletionCancelled('u1')).resolves.toBeUndefined();
+      email.sendAccountDeletionCancelledEmail.mockRejectedValueOnce(new Error('postmark down'));
+      expect(() => svc.deletionCancelledInBackground('u1')).not.toThrow();
+      await flush();
     });
   });
 
@@ -184,11 +223,13 @@ describe('B-069 send points', () => {
       expect(accountEmails.passwordChangedInBackground).not.toHaveBeenCalled();
     });
 
-    it('deleteAccount sends "deletion requested" once', async () => {
-      const { svc, accountEmails } = buildAuth(ACTIVE);
-      await svc.deleteAccount('u1', 'pw');
+    it('deleteAccount sends "deletion requested" once, and answers with the deletion date (30 days on)', async () => {
+      const { svc, accountEmails, prisma } = buildAuth(ACTIVE);
+      const answer = await svc.deleteAccount('u1', 'pw');
+      const written = (prisma.user.update.mock.calls[0][0] as { data: { pendingDeletionAt: Date } }).data.pendingDeletionAt;
+      expect(answer).toEqual({ deletesOn: new Date(written.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString(), cancelBySignIn: true });
       expect(accountEmails.deletionRequestedInBackground).toHaveBeenCalledTimes(1);
-      expect(accountEmails.deletionRequestedInBackground).toHaveBeenCalledWith('u1');
+      expect(accountEmails.deletionRequestedInBackground).toHaveBeenCalledWith('u1', true);
     });
 
     it('deleteAccount with a wrong password, or for a suspended account, sends nothing', async () => {
@@ -275,12 +316,12 @@ describe('B-069 send points', () => {
       const svc = new RegistrationService(
         prisma as never,
         {} as never,
-        {} as never,
         { verifyAndConsume: jest.fn().mockResolvedValue(userId) } as never,
         {} as never,
         {} as never,
         {} as never,
         { getConsentStatusForUser: jest.fn().mockResolvedValue(null) } as never,
+        {} as never,
         {} as never,
         {} as never,
         accountEmails as never,
@@ -351,9 +392,12 @@ describe('B-069 send points', () => {
   describe('AdminStaffRolesService.createStaff', () => {
     function buildStaff(emailService: unknown, baseUrl: string | undefined = 'https://admin.soccernity.com') {
       const created = { id: 'a1', email: 'new@soccernity.com', fullName: 'Sam Newadmin', role: 'moderator', accountStatus: 'active', createdAt: new Date(), childSafetyVetted: false, vettedAt: null, vettedByAdminId: null, totpEnabledAt: null };
-      const prisma = {
+      const prisma: Record<string, unknown> = {
         adminUser: { findUnique: jest.fn().mockResolvedValue(null), create: jest.fn().mockResolvedValue(created) },
+        // The caller as the database holds them: an active superadmin.
+        $queryRaw: jest.fn().mockResolvedValue([{ id: 'boss', role: 'superadmin', accountStatus: 'active' }]),
       };
+      prisma.$transaction = jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma));
       const twoFactor = { isAdminEnforced: jest.fn().mockReturnValue(true) };
       const svc = new AdminStaffRolesService(
         prisma as never,

@@ -16,6 +16,7 @@ function buildPrisma() {
     like: { findUnique: jest.fn() },
     savedPost: { findUnique: jest.fn() },
     follow: { findUnique: jest.fn() },
+    user: { findMany: jest.fn().mockResolvedValue([]) },
   } as unknown as PrismaService;
 }
 

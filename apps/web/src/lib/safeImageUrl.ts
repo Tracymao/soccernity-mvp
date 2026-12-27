@@ -3,7 +3,7 @@
 // video thumbnail) is drawn only when it points at this app's own origin, is a
 // data: or blob: URL (the CSP allows both), or lives on the configured public
 // media host (VITE_MEDIA_BASE_URL, the same host the CSP img-src allows).
-// Anything else returns null so the caller shows its fallback (initials or
+// Anything else returns null so the caller shows its fallback (the default avatar or
 // monogram) and the browser never makes the request.
 
 function mediaOrigin(): string | null {

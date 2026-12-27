@@ -122,8 +122,18 @@ export interface MatchHistoryRow {
   notes: string | null;
 }
 
+/** What reopening a confirmed knockout result does to the next match that holds its winner. Null when it does nothing to any. */
+export interface ReopenImpact {
+  matchNumber: number | null;
+  roundLabel: string | null;
+  winnerName: string;
+  /** True when that match already has a result: the API refuses the reopen (`dependent_has_result`) until that match is reopened first. */
+  hasResult: boolean;
+}
+
 export interface MatchDetail extends StaffMatch {
   timezone: string | null;
+  reopenImpact: ReopenImpact | null;
   teamSheets: { home: SheetPlayer[]; away: SheetPlayer[] };
   goals: MatchGoalView[];
   dispute: { disputedAt: string; note: string | null; resolvedAt: string | null; resolutionNote: string | null } | null;

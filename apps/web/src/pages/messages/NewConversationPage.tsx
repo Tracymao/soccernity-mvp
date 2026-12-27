@@ -12,10 +12,11 @@
 // exists (services/api/src/modules/search/), so the client-side filter
 // over the caller's own follow list this page used to fall back to is
 // gone -- the search field is a genuine site-wide people search,
-// server-side, debounced (300ms), not a local filter. GET /search is
-// genuinely public (no Authorization header sent) -- the LOGIN REQUIRED
-// gate above is about which screen a logged-out visitor may reach, same
-// distinction SearchTrendingPage.tsx's own header comment draws.
+// server-side, debounced (300ms), not a local filter. GET /search is open
+// to everyone -- the LOGIN REQUIRED gate above is about which screen a
+// logged-out visitor may reach, same distinction SearchTrendingPage.tsx's
+// own header comment draws. The search carries the signed-in session
+// (api/search.ts).
 //
 // There is no default/browse listing any more -- GET /search requires a
 // real `q` (>= 2 trimmed chars, SearchQueryDto), so an empty field shows
@@ -46,15 +47,9 @@ import { getStoredAccessToken } from "../../lib/session";
 import "../../styles/socialControls.css";
 import "./MessagesPage.css";
 import LoadingState from "../../components/loading/LoadingState";
+import DefaultAvatar from "../../components/DefaultAvatar/DefaultAvatar";
 
 type SearchState = "idle" | "loading" | "loaded" | "error";
-
-function initialsFor(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0][0]?.toUpperCase() ?? "?";
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
-}
 
 export default function NewConversationPage() {
   const token = getStoredAccessToken();
@@ -219,7 +214,7 @@ export default function NewConversationPage() {
           {people.map((person) => (
             <li key={person.id} className="messages-recipient">
               <span className="messages-recipient__avatar" aria-hidden="true">
-                {initialsFor(person.publicName)}
+                <DefaultAvatar />
               </span>
               <span className="messages-recipient__name">{person.publicName}</span>
               <button

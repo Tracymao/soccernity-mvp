@@ -27,7 +27,10 @@ function build(opts: { sendResult?: boolean | Error; accountStatus?: string | nu
       findUnique: jest.fn().mockResolvedValue(opts.accountStatus === null ? null : { id: TARGET.id, accountStatus: opts.accountStatus ?? 'active' }),
       update: jest.fn().mockResolvedValue({}),
     },
+    $transaction: jest.fn(),
   };
+  // The new password and its audit row run in one interactive transaction; the stand-in hands its own client to the callback.
+  prisma.$transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => fn(prisma));
   const passwords = { hash: jest.fn(async (p: string) => `hashed:${p.length}`) };
   const tokens = { revokeAllSessionsForAdmin: jest.fn().mockResolvedValue(undefined) };
   const limits = { enforceStaffPasswordResetRequest: jest.fn().mockResolvedValue(undefined) };
@@ -63,14 +66,11 @@ describe('AdminPasswordResetService.sendLink', () => {
     expect(url.searchParams.get('token')).toMatch(/^[0-9a-f-]{36}\./);
   });
 
-  it('returns nothing (no token, no link) and records one audit row with no notes', async () => {
-    const { service, actionLog, sent } = build();
+  it('returns nothing (no token, no link) and writes no audit row itself (the caller writes it inside its transaction)', async () => {
+    const { service, actionLog } = build();
     const result = await service.sendLink('super-1', TARGET);
     expect(result).toBeUndefined();
-    expect(actionLog.record).toHaveBeenCalledTimes(1);
-    expect(actionLog.record).toHaveBeenCalledWith('super-1', 'admin.staff_password_reset_requested', 'admin_user', 'staff-1');
-    expect(JSON.stringify(actionLog.record.mock.calls)).not.toContain('ada@club.test');
-    expect(JSON.stringify(actionLog.record.mock.calls)).not.toContain(new URL(sent[0].link as string).searchParams.get('token') as string);
+    expect(actionLog.record).not.toHaveBeenCalled();
   });
 
   it('stores only a hash: the raw secret appears nowhere in the Redis store', async () => {
@@ -99,7 +99,7 @@ describe('AdminPasswordResetService.sendLink', () => {
     await expect(attempt).rejects.toMatchObject({ response: { message: STAFF_RESET_EMAIL_FAILED_MESSAGE } });
     // The link that was handed to the (failed) email cannot be used...
     await expect(store.verifyAndConsume(tokenFromLink(sent[0].link))).rejects.toThrow();
-    // ...and nothing was recorded as sent.
+    // ...and this service wrote no audit row.
     expect(actionLog.record).not.toHaveBeenCalled();
   });
 
@@ -153,10 +153,17 @@ describe('AdminPasswordResetService.completeReset', () => {
     expect(passwords.hash).toHaveBeenCalledWith('a-new-password');
     expect(prisma.adminUser.update).toHaveBeenCalledWith({ where: { id: 'staff-1' }, data: { passwordHash: 'hashed:14' } });
     expect(tokens.revokeAllSessionsForAdmin).toHaveBeenCalledWith('staff-1');
-    expect(actionLog.record).toHaveBeenLastCalledWith('staff-1', 'admin.staff_password_reset_completed', 'admin_user', 'staff-1');
+    expect(actionLog.record).toHaveBeenLastCalledWith('staff-1', 'admin.staff_password_reset_completed', 'admin_user', 'staff-1', undefined, prisma);
     const logged = JSON.stringify(actionLog.record.mock.calls);
     expect(logged).not.toContain(token);
     expect(logged).not.toContain('a-new-password');
+  });
+
+  it('a failed audit write fails the reset: no new password is kept and no session is ended', async () => {
+    const { service, actionLog, tokens, token } = await issued();
+    actionLog.record.mockRejectedValueOnce(new Error('audit down'));
+    await expect(service.completeReset(token, 'a-new-password')).rejects.toThrow('audit down');
+    expect(tokens.revokeAllSessionsForAdmin).not.toHaveBeenCalled();
   });
 
   it('writes the password hash and nothing else: two-factor columns are not in the update', async () => {

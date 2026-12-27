@@ -1,5 +1,6 @@
 import { Transform } from 'class-transformer';
-import { IsEmail, IsIn, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsIn, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsSafeEmail } from '../../../../email-address/safe-email';
 import {
   GUARDIAN_RELATIONSHIPS,
   GuardianRelationship,
@@ -24,7 +25,7 @@ export class ChangeGuardianEmailDto {
   @MaxLength(200)
   name!: string;
 
-  @IsEmail()
+  @IsSafeEmail()
   @MaxLength(254)
   email!: string;
 

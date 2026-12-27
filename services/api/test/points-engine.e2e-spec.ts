@@ -14,6 +14,7 @@ import { RedisService } from '../src/redis/redis.service';
 import { seedDob } from './dob-seed';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedContestVideoPost } from './support/contest-entry-post';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // backend/w12-points (B-093; Decision Log #382-#385; docs/contest-spec.md sections 9a-9d, 13).
 // The leaderboard points engine against REAL Postgres and REAL Redis, on a FAKE CLOCK (APP_CLOCK is
@@ -366,7 +367,7 @@ describe('Points engine e2e: giver/receiver, caps, revocation, view heartbeats',
           email: `g-${rand()}@example.com`,
           relationship: 'Parent',
           consentStatus: 'pending',
-          consentToken: `t-${rand()}`,
+          consentTokenHash: hashGuardianToken(`t-${rand()}`),
           consentTokenExpiresAt: new Date(Date.now() + 3600_000),
         },
       });
@@ -385,7 +386,7 @@ describe('Points engine e2e: giver/receiver, caps, revocation, view heartbeats',
           email: `g-${rand()}@example.com`,
           relationship: 'Parent',
           consentStatus: 'confirmed',
-          consentToken: `t-${rand()}`,
+          consentTokenHash: hashGuardianToken(`t-${rand()}`),
           consentTokenExpiresAt: new Date(Date.now() + 3600_000),
           consentTimestamp: new Date(),
         },
@@ -406,7 +407,7 @@ describe('Points engine e2e: giver/receiver, caps, revocation, view heartbeats',
           email: `g-${rand()}@example.com`,
           relationship: 'Parent',
           consentStatus: 'confirmed',
-          consentToken: `t-${rand()}`,
+          consentTokenHash: hashGuardianToken(`t-${rand()}`),
           consentTokenExpiresAt: new Date(Date.now() + 3600_000),
           consentTimestamp: new Date(),
         },

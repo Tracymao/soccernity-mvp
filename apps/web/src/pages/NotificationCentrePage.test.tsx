@@ -17,7 +17,13 @@ vi.mock("../api/notifications", async () => {
   };
 });
 
+vi.mock("../api/users", async () => {
+  const actual = await vi.importActual<typeof import("../api/users")>("../api/users");
+  return { ...actual, answerFollowRequest: vi.fn() };
+});
+
 import { listNotifications, markNotificationRead, markAllNotificationsRead } from "../api/notifications";
+import { answerFollowRequest } from "../api/users";
 import { seedSession, clearSession } from "../test/session";
 
 const FOLLOW: Notification = {
@@ -99,6 +105,15 @@ function renderPage() {
   );
 }
 
+const FOLLOW_REQUEST: Notification = {
+  id: "n-req",
+  type: "follow_request",
+  read: false,
+  createdAt: "2026-12-17T10:00:00.000Z",
+  payloadRefId: "adult-1",
+  data: { actor: { id: "adult-1", publicName: "coach_amy" }, request: { id: "req-1", status: "pending" } },
+};
+
 describe("NotificationCentrePage tournament player rows (TRN-3C)", () => {
   const row = (type: string, data: object): Notification =>
     ({ id: `n-${type}`, type, read: false, createdAt: "2026-12-01T10:00:00.000Z", payloadRefId: "p1", data }) as unknown as Notification;
@@ -149,6 +164,56 @@ describe("NotificationCentrePage", () => {
       screen.getByText(/more notification types, such as mentions and deeper bants and contest activity/i),
     ).not.toBeNull();
     expect(screen.getByRole("button", { name: "Go to your feed" })).not.toBeNull();
+  });
+
+  it("shows a waiting follow request with Approve and Decline, and a link to the list of requests", async () => {
+    seedSession("test-token");
+    vi.mocked(listNotifications).mockResolvedValueOnce({ items: [FOLLOW_REQUEST], nextCursor: null, unreadCount: 1 });
+    vi.mocked(answerFollowRequest).mockResolvedValueOnce({ id: "req-1", status: "approved" });
+
+    renderPage();
+
+    expect(await screen.findByText(/asked to follow you/)).not.toBeNull();
+    expect(screen.getByText("coach_amy")).not.toBeNull();
+    const link = screen.getByRole("link", { name: /coach_amy asked to follow you/ });
+    expect(link.getAttribute("href")).toBe("/follow-requests");
+    expect(screen.getByRole("button", { name: "Decline follow request from coach_amy" })).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Approve follow request from coach_amy" }));
+    await screen.findByText("coach_amy now follows you.");
+    expect(answerFollowRequest).toHaveBeenCalledWith("test-token", "req-1", "approve");
+  });
+
+  it("shows an answered or gone follow request as a plain row that opens the list, without buttons", async () => {
+    seedSession("test-token");
+    const answered: Notification = {
+      ...FOLLOW_REQUEST,
+      data: { actor: { id: "adult-1", publicName: "coach_amy" }, request: { id: "req-1", status: "approved" } },
+    };
+    vi.mocked(listNotifications).mockResolvedValueOnce({ items: [answered], nextCursor: null, unreadCount: 0 });
+
+    renderPage();
+
+    await screen.findByText(/asked to follow you/);
+    expect(screen.queryByRole("button", { name: /Approve follow request/ })).toBeNull();
+  });
+
+  it("tells a person their follow request was approved, and opens that profile", async () => {
+    seedSession("test-token");
+    const approved: Notification = {
+      id: "n-ok",
+      type: "follow_request_approved",
+      read: false,
+      createdAt: "2026-12-17T11:00:00.000Z",
+      payloadRefId: "minor-1",
+      data: { actor: { id: "minor-1", publicName: "young_star" } },
+    };
+    vi.mocked(listNotifications).mockResolvedValueOnce({ items: [approved], nextCursor: null, unreadCount: 1 });
+
+    renderPage();
+
+    await screen.findByText(/approved your follow request/);
+    expect(screen.getByRole("link", { name: /young_star approved your follow request/ }).getAttribute("href")).toBe("/users/minor-1");
   });
 
   it("renders a real follow notification with the actor's name", async () => {
@@ -240,6 +305,186 @@ describe("NotificationCentrePage", () => {
     const row = await screen.findByText(/kicks off soon/i);
     expect(row.textContent).toContain("Arsenal vs Chelsea");
     expect(row.closest("a")!.getAttribute("href")).toBe("/sports-hub/matches/ext-123");
+  });
+
+  const scheduled = (over: Record<string, unknown> = {}) => ({
+    id: "n-sch",
+    type: "fixture_scheduled" as const,
+    read: false,
+    createdAt: "2026-10-03T14:00:00.000Z",
+    payloadRefId: "fx-5",
+    data: {
+      fixture: {
+        id: "fx-5",
+        teamAName: "Ikorodu Rangers",
+        teamBName: "Surulere United",
+        scheduledAt: "2026-10-10T14:00:00.000Z",
+        status: "scheduled",
+        result: null,
+        ...over,
+      },
+    },
+  });
+
+  it("a fixture_scheduled notification that still waits for the reader opens the second team's page, with the same words", async () => {
+    seedSession("test-token");
+    vi.mocked(listNotifications).mockResolvedValueOnce({
+      items: [scheduled({ waitingTeamId: "team-s" })],
+      nextCursor: null,
+      unreadCount: 1,
+    });
+
+    renderPage();
+
+    const row = await screen.findByText(/scheduled a fixture against your team/i);
+    expect(row.textContent).toContain("Ikorodu Rangers");
+    // A33-A: it says what to do with it.
+    expect(row.textContent).toBe("Ikorodu Rangers scheduled a fixture against your team. Accept or decline it.");
+    expect(row.closest("a")!.getAttribute("href")).toBe("/grassroots/team-s");
+  });
+
+  it("a fixture_scheduled notification opens the fixture once it is accepted (or nothing waits)", async () => {
+    seedSession("test-token");
+    vi.mocked(listNotifications).mockResolvedValueOnce({
+      items: [scheduled({ waitingTeamId: null })],
+      nextCursor: null,
+      unreadCount: 1,
+    });
+    renderPage();
+    const row = await screen.findByText(/scheduled a fixture against your team/i);
+    expect(row.closest("a")!.getAttribute("href")).toBe("/grassroots/fixtures/fx-5");
+  });
+
+  it("a fixture_scheduled notification from a server that does not say what waits still opens the fixture", async () => {
+    seedSession("test-token");
+    vi.mocked(listNotifications).mockResolvedValueOnce({ items: [scheduled()], nextCursor: null, unreadCount: 1 });
+    renderPage();
+    const row = await screen.findByText(/scheduled a fixture against your team/i);
+    expect(row.closest("a")!.getAttribute("href")).toBe("/grassroots/fixtures/fx-5");
+  });
+
+  it("renders a fixture_declined notification as \"[team] declined your fixture\", opening the creating team's page", async () => {
+    seedSession("test-token");
+    vi.mocked(listNotifications).mockResolvedValueOnce({
+      items: [
+        {
+          id: "n-dec",
+          type: "fixture_declined",
+          read: false,
+          createdAt: "2026-10-03T14:00:00.000Z",
+          payloadRefId: "team-ik:team-s",
+          data: {
+            fixtureDeclined: {
+              decliningTeam: { id: "team-s", name: "Surulere United" },
+              creatingTeam: { id: "team-ik", name: "Ikorodu Rangers" },
+            },
+          },
+        },
+      ],
+      nextCursor: null,
+      unreadCount: 1,
+    });
+
+    renderPage();
+
+    const row = await screen.findByText(/declined your fixture/i);
+    expect(row.textContent).toBe("Surulere United declined your fixture");
+    expect(row.closest("a")!.getAttribute("href")).toBe("/grassroots/team-ik");
+  });
+
+  it("A33-A: renders a fixture_withdrawn notification as \"[team] withdrew the fixture against your team.\", opening the opposing team's page", async () => {
+    seedSession("test-token");
+    vi.mocked(listNotifications).mockResolvedValueOnce({
+      items: [
+        {
+          id: "n-wd",
+          type: "fixture_withdrawn",
+          read: false,
+          createdAt: "2026-10-03T14:00:00.000Z",
+          payloadRefId: "team-ik:team-s",
+          data: {
+            fixtureWithdrawn: {
+              creatingTeam: { id: "team-ik", name: "Ikorodu Rangers" },
+              opposingTeam: { id: "team-s", name: "Surulere United" },
+            },
+          },
+        },
+      ],
+      nextCursor: null,
+      unreadCount: 1,
+    });
+
+    renderPage();
+
+    const row = await screen.findByText(/withdrew the fixture against your team/i);
+    expect(row.textContent).toBe("Ikorodu Rangers withdrew the fixture against your team.");
+    expect(row.closest("a")!.getAttribute("href")).toBe("/grassroots/team-s");
+  });
+
+  it("renders a fixture_cancelled notification naming both teams, linking to the fixture", async () => {
+    seedSession("test-token");
+    vi.mocked(listNotifications).mockResolvedValueOnce({
+      items: [
+        {
+          id: "n-can",
+          type: "fixture_cancelled",
+          read: false,
+          createdAt: "2026-10-03T14:00:00.000Z",
+          payloadRefId: "fx-9",
+          data: {
+            fixture: {
+              id: "fx-9",
+              teamAName: "Surulere United",
+              teamBName: "Ikorodu Rangers",
+              scheduledAt: "2026-10-10T14:00:00.000Z",
+              status: "cancelled",
+              result: null,
+            },
+          },
+        },
+      ],
+      nextCursor: null,
+      unreadCount: 1,
+    });
+
+    renderPage();
+
+    const row = await screen.findByText(/the fixture was cancelled/i);
+    expect(row.textContent).toContain("Surulere United v Ikorodu Rangers");
+    expect(row.closest("a")!.getAttribute("href")).toBe("/grassroots/fixtures/fx-9");
+  });
+
+  it("renders a fixture_accepted notification naming the team that accepted, linking to the fixture", async () => {
+    seedSession("test-token");
+    vi.mocked(listNotifications).mockResolvedValueOnce({
+      items: [
+        {
+          id: "n-acc",
+          type: "fixture_accepted",
+          read: false,
+          createdAt: "2026-10-03T14:00:00.000Z",
+          payloadRefId: "fx-9",
+          data: {
+            fixture: {
+              id: "fx-9",
+              teamAName: "Surulere United",
+              teamBName: "Ikorodu Rangers",
+              scheduledAt: "2026-10-10T14:00:00.000Z",
+              status: "scheduled",
+              result: null,
+            },
+          },
+        },
+      ],
+      nextCursor: null,
+      unreadCount: 1,
+    });
+
+    renderPage();
+
+    const row = await screen.findByText(/accepted your fixture/i);
+    expect(row.textContent).toContain("Ikorodu Rangers");
+    expect(row.closest("a")!.getAttribute("href")).toBe("/grassroots/fixtures/fx-9");
   });
 
   it("falls back to the known side's name when a match_kickoff team is still TBD", async () => {

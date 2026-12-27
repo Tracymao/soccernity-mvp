@@ -1,5 +1,6 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AdminActionLogService } from '../admin-action-log/admin-action-log.service';
 import { AdminStaffRolesService } from './admin-staff-roles.service';
 import { FORMER_STAFF_NAME } from './admin-staff-roles.constants';
 
@@ -9,8 +10,14 @@ const adminTokenServiceMock = { revokeAllSessionsForAdmin: jest.fn().mockResolve
 const passwordServiceMock = { hash: jest.fn() };
 const twoFactorMock = { resetAdmin: jest.fn() };
 
-function build(target: { id: string; role: string; accountStatus: string } | null, otherActiveSupers = 1) {
+function build(
+  target: { id: string; role: string; accountStatus: string } | null,
+  otherActiveSupers = 1,
+  // The caller as the database holds them right now (read inside the transaction, under the row lock).
+  caller: { id: string; role: string; accountStatus: string } | null = { id: 'super-1', role: 'superadmin', accountStatus: 'active' },
+) {
   const tx = {
+    $queryRaw: jest.fn().mockResolvedValue(caller ? [caller] : []),
     adminUser: {
       findUnique: jest.fn().mockResolvedValue(target),
       update: jest.fn().mockResolvedValue({}),
@@ -27,7 +34,8 @@ function build(target: { id: string; role: string; accountStatus: string } | nul
   (prisma as unknown as { $transaction: jest.Mock }).$transaction = jest.fn(async (fn: (t: unknown) => unknown) => fn(tx));
   const service = new AdminStaffRolesService(
     prisma,
-    { record: jest.fn() } as never,
+    // The real audit service: its row is written through the transaction client, so `tx.adminActionLog.create` shows it.
+    new AdminActionLogService(prisma),
     passwordServiceMock as never,
     adminTokenServiceMock as never,
     twoFactorMock as never,
@@ -98,10 +106,39 @@ describe('AdminStaffRolesService.removeStaff', () => {
   });
 
   it('refuses the last active superadmin with no side effect', async () => {
-    const { service, tx } = build({ id: 'super-2', role: 'superadmin', accountStatus: 'active' }, 0);
+    const { service, tx } = build({ id: 'super-2', role: 'superadmin', accountStatus: 'active' }, 0, { id: 'admin-9', role: 'superadmin', accountStatus: 'active' });
     await expect(service.removeStaff('super-2', 'admin-9', 'superadmin')).rejects.toThrow(/last active super admin/);
     expect(tx.adminUser.update).not.toHaveBeenCalled();
     expect(tx.adminActionLog.create).not.toHaveBeenCalled();
+    expect(adminTokenServiceMock.revokeAllSessionsForAdmin).not.toHaveBeenCalled();
+  });
+
+  it('takes the superadmin row lock before it counts the remaining superadmins', async () => {
+    const { service, tx } = build({ id: 'super-2', role: 'superadmin', accountStatus: 'active' }, 1);
+    await service.removeStaff('super-2', 'super-1', 'superadmin');
+    expect(tx.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(tx.adminUser.count.mock.invocationCallOrder[0]);
+  });
+
+  it('judges the caller on the role the database holds now: a demoted caller who still sends "superadmin" changes nothing', async () => {
+    const { service, tx } = build({ id: 'ed-1', role: 'editor', accountStatus: 'active' }, 1, { id: 'super-1', role: 'admin', accountStatus: 'active' });
+    await expect(service.removeStaff('ed-1', 'super-1', 'superadmin')).rejects.toMatchObject({ status: 403 });
+    expect(tx.adminUser.update).not.toHaveBeenCalled();
+    expect(tx.adminActionLog.create).not.toHaveBeenCalled();
+    expect(adminTokenServiceMock.revokeAllSessionsForAdmin).not.toHaveBeenCalled();
+  });
+
+  it('a caller who is no longer active gets the invalid-token 401', async () => {
+    for (const caller of [null, { id: 'super-1', role: 'superadmin', accountStatus: 'deactivated' }]) {
+      const { service, tx } = build({ id: 'ed-1', role: 'editor', accountStatus: 'active' }, 1, caller);
+      await expect(service.removeStaff('ed-1', 'super-1', 'superadmin')).rejects.toMatchObject({ status: 401 });
+      expect(tx.adminUser.update).not.toHaveBeenCalled();
+    }
+  });
+
+  it('an audit-row failure undoes nothing it should keep: the error reaches the caller and no sessions are ended', async () => {
+    const { service, tx } = build({ id: 'ed-1', role: 'editor', accountStatus: 'active' });
+    tx.adminActionLog.create.mockRejectedValueOnce(new Error('audit unavailable'));
+    await expect(service.removeStaff('ed-1', 'super-1', 'superadmin')).rejects.toThrow('audit unavailable');
     expect(adminTokenServiceMock.revokeAllSessionsForAdmin).not.toHaveBeenCalled();
   });
 

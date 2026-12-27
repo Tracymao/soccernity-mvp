@@ -17,6 +17,7 @@ import { StorageService } from '../src/storage/storage.service';
 import { seedDob } from './dob-seed';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { FakeModerationClient, InMemoryStorage, TestMediaProcessor, makeJpeg } from './support/post-media-doubles';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // ---------------------------------------------------------------------------------------------------------------
 // B-279 (Decision Log #456 A, B and C): guardian SAFETY notices, against the REAL app, real Postgres and real Redis.
@@ -147,7 +148,7 @@ describe('Guardian safety notices (B-279) -- real Postgres + real Redis', () => 
           name: 'Guardian Person',
           email: guardianEmail,
           relationship: 'Parent',
-          consentToken: `consent-${rand()}`,
+          consentTokenHash: hashGuardianToken(`consent-${rand()}`),
           consentTokenExpiresAt: new Date(Date.now() + 48 * 3600 * 1000),
           consentStatus: consent,
         },
@@ -183,12 +184,12 @@ describe('Guardian safety notices (B-279) -- real Postgres + real Redis', () => 
   /** A report by `reporter` about `minor`'s post, ready for an admin. */
   async function reportAbout(reporter: U, minor: U): Promise<{ reportId: string; postId: string }> {
     const postId = await seedPost(minor.id);
-    const res = await http()
-      .post('/reports')
-      .set(reporter.auth)
-      .send({ targetType: 'post', targetId: postId, reasonCategory: 'harassment_or_bullying', reason: SECRET_REASON })
-      .expect(201);
-    return { reportId: res.body.id as string, postId };
+    // Written directly: the reporter cannot see a post by a minor whose guardian has not yet agreed, so the route
+    // would not take this report.
+    const row = await prisma().report.create({
+      data: { reporterId: reporter.id, targetType: 'post', targetId: postId, reasonCategory: 'harassment_or_bullying', reason: SECRET_REASON },
+    });
+    return { reportId: row.id, postId };
   }
 
   const everythingSent = () => JSON.stringify(sent.map((c) => c.args));
@@ -328,15 +329,20 @@ describe('Guardian safety notices (B-279) -- real Postgres + real Redis', () => 
       expect(safetyNotices().every((c) => noticeArgs(c)[0] === minor.guardianEmail)).toBe(true);
     });
 
-    it('undoing a self-requested deletion is not a safety action: no notice', async () => {
+    it('setting an account that is waiting to be deleted to active is refused: nothing changes and no notice', async () => {
       const minor = await seedUser();
-      await prisma().user.update({ where: { id: minor.id }, data: { accountStatus: 'pending_deletion', pendingDeletionAt: new Date() } });
+      const startedAt = new Date();
+      await prisma().user.update({ where: { id: minor.id }, data: { accountStatus: 'pending_deletion', pendingDeletionAt: startedAt } });
       const admin = await seedAdmin();
 
-      await http().patch(`/admin/users/${minor.id}`).set(admin.auth).send({ status: 'active' }).expect(200);
+      const res = await http().patch(`/admin/users/${minor.id}`).set(admin.auth).send({ status: 'active' }).expect(409);
+      expect(res.body.code).toBe('account_deletion_pending');
       await settle();
 
       expect(safetyNotices()).toHaveLength(0);
+      const after = await prisma().user.findUniqueOrThrow({ where: { id: minor.id } });
+      expect(after.accountStatus).toBe('pending_deletion');
+      expect(after.pendingDeletionAt?.getTime()).toBe(startedAt.getTime());
     });
 
     it('removing an account still reaches the guardian although the same request deletes the Guardian row', async () => {

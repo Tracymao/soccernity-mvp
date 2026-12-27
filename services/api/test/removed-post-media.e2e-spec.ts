@@ -166,12 +166,11 @@ describe('Removed post media e2e (B-290)', () => {
   /** The reporter files a report on the post and the moderator removes the content. */
   async function removeContent(postId: string, moderator: { auth: object }) {
     const reporter = await seedUser(`rep-${rand()}`);
-    const created = await request(http())
-      .post('/reports')
-      .set(reporter.auth)
-      .send({ targetType: 'post', targetId: postId, reasonCategory: 'harassment_or_bullying', reason: 'e2e' })
-      .expect(201);
-    const reportId = created.body.id as string;
+    // The report row is written directly: a post whose file is still being checked is not visible to the reporter.
+    const created = await prisma().report.create({
+      data: { reporterId: reporter.id, targetType: 'post', targetId: postId, reasonCategory: 'harassment_or_bullying', reason: 'e2e' },
+    });
+    const reportId = created.id;
     await request(http()).patch(`/admin/moderation/reports/${reportId}`).set(moderator.auth as never).send({ action: 'content_removed' }).expect(200);
     return reportId;
   }
@@ -286,8 +285,13 @@ describe('Removed post media e2e (B-290)', () => {
       const u = await seedUser('a');
       const m = await seedPublishedPost(u);
       storage.failCopy = true;
+      const withdrawal = jest.spyOn(objects(), 'withdrawForPost');
       await removeContent(m.postId, await seedAdmin('m'));
-      expect(await objects().withdrawForPost(m.postId)).toMatchObject({ withdrawn: 0, failed: 1 });
+      // The PATCH started a withdrawal in the background. It must have finished (and failed) before the copy works again,
+      // or it could succeed late and leave the reconciler nothing to repair.
+      expect(withdrawal).toHaveBeenCalledTimes(1);
+      expect(await withdrawal.mock.results[0].value).toMatchObject({ withdrawn: 0, failed: 1 });
+      withdrawal.mockRestore();
       expect(storage.has(m.pub)).toBe(true);
       expect(await row(m.mediaId)).toMatchObject({ publishedAt: expect.any(Date) });
 
@@ -302,7 +306,7 @@ describe('Removed post media e2e (B-290)', () => {
       const m = await seedPublishedPost(u);
       await removeContent(m.postId, await seedAdmin('m'));
       await waitFor(() => !storage.has(m.pub), 'withdraw');
-      expect(await objects().reconcile()).toEqual({ withdrawn: 0, published: 0, cleaned: 0 });
+      expect(await objects().reconcile()).toEqual({ withdrawn: 0, published: 0, cleaned: 0, removedFinalised: 0 });
       expect(storage.has(m.pub)).toBe(false);
     });
   });
@@ -441,7 +445,7 @@ describe('Removed post media e2e (B-290)', () => {
       // idempotent
       expect(await sweep().confirmModerationRemovals(at)).toMatchObject({ deleted: 0, waiting: 0 });
       // and the reconciler does not bring it back
-      expect(await objects().reconcile()).toEqual({ withdrawn: 0, published: 0, cleaned: 0 });
+      expect(await objects().reconcile()).toEqual({ withdrawn: 0, published: 0, cleaned: 0, removedFinalised: 0 });
     });
 
     it('deletes it when the appeal was UPHELD (closure = the appeal decision)', async () => {

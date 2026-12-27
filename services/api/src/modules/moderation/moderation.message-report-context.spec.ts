@@ -61,6 +61,8 @@ function buildPrisma(opts: { window?: string[]; candidates?: CandidateRow[]; exi
     report: {
       create: jest.fn().mockImplementation(({ data }: { data: Record<string, unknown> }) => Promise.resolve({ id: 'new-report', ...data })),
       findFirst: jest.fn().mockResolvedValue(null),
+      count: jest.fn().mockResolvedValue(0),
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       findUnique: jest.fn(),
     },
     reportContextMessage: {
@@ -72,7 +74,7 @@ function buildPrisma(opts: { window?: string[]; candidates?: CandidateRow[]; exi
   } as unknown as PrismaService & {
     message: { findUnique: jest.Mock; findMany: jest.Mock };
     conversationHide: { findUnique: jest.Mock };
-    report: { create: jest.Mock; findFirst: jest.Mock; findUnique: jest.Mock };
+    report: { create: jest.Mock; findFirst: jest.Mock; count: jest.Mock; updateMany: jest.Mock; findUnique: jest.Mock };
     reportContextMessage: { findMany: jest.Mock; createMany: jest.Mock };
     adminUser: { findUnique: jest.Mock };
     $executeRaw: jest.Mock;
@@ -298,7 +300,7 @@ describe('message report context (b286-message-report-context)', () => {
       const prisma = buildPrisma({ window: win, candidates: [candidate(uuid(1)), candidate(uuid(2))], existingContext: [uuid(1)] });
       prisma.report.findFirst.mockResolvedValue(existing);
       const result = await build(prisma).service.createReport(RECIPIENT, dto({ contextMessageIds: [uuid(1), uuid(2)] }));
-      expect(result).toBe(existing);
+      expect(result).toEqual({ id: existing.id, status: 'received' });
       expect(prisma.report.create).not.toHaveBeenCalled();
       expect(prisma.reportContextMessage.createMany).toHaveBeenCalledWith({
         data: [{ reportId: 'existing-report', messageId: uuid(2) }],
@@ -310,7 +312,7 @@ describe('message report context (b286-message-report-context)', () => {
       const have = Array.from({ length: 19 }, (_, i) => uuid(100 + i));
       const prisma = buildPrisma({ window: win, candidates: [candidate(uuid(1)), candidate(uuid(2)), candidate(uuid(3))], existingContext: have });
       prisma.report.findFirst.mockResolvedValue(existing);
-      await expect(build(prisma).service.createReport(RECIPIENT, dto({ contextMessageIds: [uuid(1), uuid(2), uuid(3)] }))).resolves.toBe(existing);
+      await expect(build(prisma).service.createReport(RECIPIENT, dto({ contextMessageIds: [uuid(1), uuid(2), uuid(3)] }))).resolves.toEqual({ id: existing.id, status: 'received' });
       expect(prisma.reportContextMessage.createMany).toHaveBeenCalledWith({
         data: [{ reportId: 'existing-report', messageId: uuid(1) }],
         skipDuplicates: true,
@@ -321,7 +323,7 @@ describe('message report context (b286-message-report-context)', () => {
       const have = Array.from({ length: 20 }, (_, i) => uuid(100 + i));
       const prisma = buildPrisma({ window: win, candidates: [candidate(uuid(1))], existingContext: have });
       prisma.report.findFirst.mockResolvedValue(existing);
-      await expect(build(prisma).service.createReport(RECIPIENT, dto({ contextMessageIds: [uuid(1)] }))).resolves.toBe(existing);
+      await expect(build(prisma).service.createReport(RECIPIENT, dto({ contextMessageIds: [uuid(1)] }))).resolves.toEqual({ id: existing.id, status: 'received' });
       expect(prisma.reportContextMessage.createMany).not.toHaveBeenCalled();
     });
 

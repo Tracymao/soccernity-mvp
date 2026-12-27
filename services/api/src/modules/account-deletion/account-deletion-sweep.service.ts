@@ -273,6 +273,9 @@ export class AccountDeletionSweepService {
     // account must not keep receiving pushes, and the keys are credential-like data.
     await tx.pushSubscription.deleteMany({ where: { userId } });
     await tx.follow.deleteMany({ where: { OR: [{ followerId: userId }, { followeeId: userId }] } });
+    // Follow requests (pending, approved or declined) in both directions: the same personal-relationship record as a
+    // Follow, with RESTRICT foreign keys.
+    await tx.followRequest.deleteMany({ where: { OR: [{ requesterId: userId }, { targetId: userId }] } });
     // B-039: a Block is a personal-relationship record in BOTH directions (the
     // ones this user made, and the ones made against them); like Follow it is
     // not content other users depend on, and its FKs are RESTRICT.
@@ -476,7 +479,15 @@ export class AccountDeletionSweepService {
   // already-anonymized row rewrites the same values.
   // `dueBefore` is passed by the scheduled sweep only: the account must STILL be due when the transaction runs.
   // Returns false (nothing touched) if it is not.
-  async anonymizeUser(userId: string, isMinor: boolean, now: Date = new Date(), dueBefore?: Date): Promise<boolean> {
+  // `inTransaction`, when given, runs as the last step of the same transaction (an admin's audit row goes here, so the
+  // anonymisation and its record commit or roll back together).
+  async anonymizeUser(
+    userId: string,
+    isMinor: boolean,
+    now: Date = new Date(),
+    dueBefore?: Date,
+    inTransaction?: (tx: Prisma.TransactionClient) => Promise<void>,
+  ): Promise<boolean> {
     const stored: { avatarKey: string | null; coverKey: string | null } = { avatarKey: null, coverKey: null };
     let postMediaKeys: string[] = [];
     let dataExportKeys: string[] = [];
@@ -555,6 +566,10 @@ export class AccountDeletionSweepService {
       // transaction. Deliberately NOT in deleteBehaviouralRows: a report-held account is minimised, not erased,
       // and keeps its flag (the guardian notices stay off for it). The flag's history lives in AdminActionLog.
       await tx.guardianNoticeWithhold.deleteMany({ where: { userId } });
+      // A pending date-of-birth correction holds an encrypted date of birth and guardian details; it goes with the
+      // account, in this same transaction. Deliberately NOT in deleteBehaviouralRows (a report-held account is
+      // minimised, not erased).
+      await tx.dobCorrectionRequest.deleteMany({ where: { userId } });
       // backend/w14-post-media-pipeline (Decision Log #419 item 9): the files this user uploaded for posts
       // and contest entries go with the account. The rows are deleted here, their URLs are removed from
       // the (surviving, #341) posts, and the stored objects are removed after the commit below.
@@ -638,6 +653,7 @@ export class AccountDeletionSweepService {
           anonymizedAt: before?.anonymizedAt ?? now,
         },
       });
+      if (inTransaction) await inTransaction(tx);
     });
 
     // Best effort, AFTER the commit: the row is already anonymized, so a storage

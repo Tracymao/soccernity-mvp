@@ -33,7 +33,8 @@ export type GuardianSafetyEventKey =
   | 'media_not_approved'
   | 'profile_image_not_approved'
   | 'appeal_upheld'
-  | 'appeal_overturned';
+  | 'appeal_overturned'
+  | 'date_of_birth_corrected';
 
 export type GuardianSecurityEventKey = GuardianSecurityOnlyEventKey | GuardianSafetyEventKey;
 
@@ -165,6 +166,16 @@ const GUARDIAN_SAFETY_EVENTS: Record<GuardianSafetyEventKey, GuardianSecurityEve
     kind: 'safety',
     subject: safetySubject,
     summary: (name) => `A review of an earlier decision on ${name}'s account is finished. The earlier decision was overturned.`,
+    throttleSeconds: SAFETY_THROTTLE_SECONDS,
+  },
+  // A date-of-birth correction that moved the account across an age line (under 13, under 16, under 18, adult) and was
+  // approved by a second admin. Says THAT the date was corrected: never the old or the new date, never the age band,
+  // never the reason, never who approved it. Goes through the same checks as every other notice (confirmed guardian
+  // only, and not when the notices are withheld for the account).
+  date_of_birth_corrected: {
+    kind: 'safety',
+    subject: safetySubject,
+    summary: (name) => `The date of birth on ${name}'s Soccernity account was corrected by Soccernity.`,
     throttleSeconds: SAFETY_THROTTLE_SECONDS,
   },
 };

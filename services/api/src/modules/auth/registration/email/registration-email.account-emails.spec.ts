@@ -153,21 +153,103 @@ describe('RegistrationEmailService, B-069 account emails', () => {
   });
 
   describe('account deletion requested (Figma 5439:7074)', () => {
-    it('says what the code does, and repeats neither the frame\'s cancel promise nor its erasure claim', async () => {
-      await new RegistrationEmailService(buildConfig(LIVE)).sendAccountDeletionRequestedEmail('a@b.com', 'Ada', 30);
+    it('says what the code does: closed and signed out, signing back in within the wait cancels it, and the frame\'s erasure claim is not repeated', async () => {
+      await new RegistrationEmailService(buildConfig(LIVE)).sendAccountDeletionRequestedEmail('a@b.com', 'Ada', 30, true);
       const m = sent();
       expect(m.Subject).toBe('Your Soccernity account deletion request');
       for (const body of [m.TextBody, m.HtmlBody]) {
         expect(body).toContain('Hi Ada,');
+        expect(body).toContain(
+          'Your account is now closed and you have been signed out everywhere. If you change your mind, sign back in with your password within 30 days and the deletion is cancelled.',
+        );
         expect(body).toContain('After 30 days');
         expect(body).toContain('[deleted user]');
-        expect(body).toContain('can no longer sign in');
-        expect(body).not.toMatch(/sign back in/i);
-        expect(body).not.toMatch(/cancel/i);
+        // A33-A: signing in during the wait cancels the deletion, so the email no longer says the person cannot sign in.
+        expect(body).not.toContain('can no longer sign in');
+        // It does not say signing in is the only way to cancel, name a date or mention two-factor.
+        expect(body).not.toMatch(/only way/i);
+        expect(body).not.toMatch(/\b(on|by|until)\s+\d{1,2}\s+[A-Z][a-z]+/);
+        expect(body).not.toMatch(/two-factor|2fa/i);
         expect(body).not.toMatch(/permanently/i);
         expect(body).not.toMatch(/unsubscribe/i);
         expect(body).not.toMatch(/https?:\/\//);
       }
+    });
+
+    it('takes the number of days from graceDays in both places, not a fixed 30', async () => {
+      await new RegistrationEmailService(buildConfig(LIVE)).sendAccountDeletionRequestedEmail('a@b.com', 'Ada', 14, true);
+      const m = sent();
+      for (const body of [m.TextBody, m.HtmlBody]) {
+        expect(body).toContain('sign back in with your password within 14 days and the deletion is cancelled.');
+        expect(body).toContain('After 14 days');
+        expect(body).not.toContain('30 days');
+      }
+    });
+  });
+
+  describe('account deletion requested by someone who cannot cancel by signing in', () => {
+    it('leaves the sign-in line out and adds nothing in its place', async () => {
+      const service = new RegistrationEmailService(buildConfig(LIVE));
+      await service.sendAccountDeletionRequestedEmail('a@b.com', 'Ada', 30, false);
+      const m = sent();
+      for (const body of [m.TextBody, m.HtmlBody]) {
+        expect(body).not.toMatch(/change your mind|sign back in|cancel/i);
+        expect(body).toContain('After 30 days');
+      }
+      expect(m.TextBody).toContain('you have been signed out everywhere.\n\nAfter 30 days your account is anonymised.');
+    });
+  });
+
+  describe('account deletion cancelled (A33-A)', () => {
+    it('says the deletion is cancelled, carries the forgot-password link and only the first name', async () => {
+      await new RegistrationEmailService(buildConfig(LIVE)).sendAccountDeletionCancelledEmail('a@b.com', 'Ada');
+      expect(mockSendEmail).toHaveBeenCalledTimes(1);
+      const m = sent();
+      expect(m.To).toBe('a@b.com');
+      expect(m.Subject).toBe('Your Soccernity account deletion was cancelled');
+      for (const body of [m.TextBody, m.HtmlBody]) {
+        expect(body).toContain('Hi Ada,');
+        expect(body).toContain(
+          'You signed in to your Soccernity account while it was waiting to be deleted, so the deletion is cancelled. Your account and everything in it are as you left them.',
+        );
+        expect(body).toContain("If this wasn't you, reset your password now");
+        expect(body).toContain('https://app.soccernity.com/forgot-password');
+        expect(body).toContain('support@soccernity.com');
+        expect(body).not.toMatch(/token/i);
+        expect(body).not.toMatch(/unsubscribe/i);
+      }
+      // The only address in either body is the forgot-password page: no sign-in link, no account id, no address of the person.
+      expect((m.TextBody.match(/https:\/\/\S+/g) ?? [])).toEqual(['https://app.soccernity.com/forgot-password']);
+      expect(m.TextBody).not.toContain('a@b.com');
+      expect(m.HtmlBody).not.toContain('a@b.com');
+    });
+
+    it('escapes the name in the HTML body', async () => {
+      await new RegistrationEmailService(buildConfig(LIVE)).sendAccountDeletionCancelledEmail('a@b.com', '<b>Ada</b>');
+      expect(sent().HtmlBody).toContain('Hi &lt;b&gt;Ada&lt;/b&gt;,');
+    });
+
+    it('sends nothing, and logs an error, when the web address is not usable (no email with a dead link)', async () => {
+      const error = jest.spyOn(Logger.prototype, 'error').mockImplementation();
+      await new RegistrationEmailService(buildConfig({ ...LIVE, WEB_APP_BASE_URL: undefined })).sendAccountDeletionCancelledEmail('a@b.com', 'Ada');
+      expect(mockSendEmail).not.toHaveBeenCalled();
+      expect(error).toHaveBeenCalled();
+      error.mockRestore();
+    });
+
+    it('does not throw when the provider fails, and writes no address or name to the log', async () => {
+      mockSendEmail.mockRejectedValueOnce(new Error('postmark down'));
+      const error = jest.spyOn(Logger.prototype, 'error').mockImplementation();
+      const log = jest.spyOn(Logger.prototype, 'log').mockImplementation();
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+      await expect(
+        new RegistrationEmailService(buildConfig(LIVE)).sendAccountDeletionCancelledEmail('secret.person@b.com', 'Zed'),
+      ).resolves.toBeUndefined();
+      const lines = [...error.mock.calls, ...log.mock.calls, ...warn.mock.calls].map((c) => String(c[0]));
+      expect(lines.join(' ')).not.toMatch(/secret\.person|Zed/);
+      error.mockRestore();
+      log.mockRestore();
+      warn.mockRestore();
     });
   });
 

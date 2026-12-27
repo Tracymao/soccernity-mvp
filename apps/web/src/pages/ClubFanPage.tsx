@@ -36,12 +36,13 @@
 // link back to /clubs. GET /clubs/:id is JwtAuthGuard-only; a no-session
 // visit shows a "log in" prompt and never calls the API.
 import { safeImageUrl } from "../lib/safeImageUrl";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import {
   getClubById,
   getClubFeed,
   getClubMembers,
+  isClubMembersOnly,
   ClubsApiError,
   type ClubMember,
   type ClubSummary,
@@ -57,6 +58,8 @@ import LoadingState from "../components/loading/LoadingState";
 
 type LoadState = "loading" | "loaded" | "error" | "not-found" | "no-session";
 type SectionState = "loading" | "loaded" | "error";
+// The roster is for members: someone who has not joined (or has just left) sees one quiet line instead of the list.
+type MembersState = SectionState | "members-only";
 
 function initialFor(name: string): string {
   return name.trim()[0]?.toUpperCase() ?? "?";
@@ -84,10 +87,11 @@ export default function ClubFanPage() {
   const [feedCursor, setFeedCursor] = useState<string | null>(null);
   const [feedLoadingMore, setFeedLoadingMore] = useState(false);
 
-  const [membersState, setMembersState] = useState<SectionState>("loading");
+  const [membersState, setMembersState] = useState<MembersState>("loading");
   const [members, setMembers] = useState<ClubMember[]>([]);
   const [membersCursor, setMembersCursor] = useState<string | null>(null);
   const [membersLoadingMore, setMembersLoadingMore] = useState(false);
+  const membersRefreshRun = useRef(0);
 
   const load = useCallback(async () => {
     if (!token) {
@@ -130,8 +134,14 @@ export default function ClubFanPage() {
           setMembers(page.items);
           setMembersCursor(page.nextCursor);
           setMembersState("loaded");
-        } catch {
-          setMembersState("error");
+        } catch (err) {
+          if (isClubMembersOnly(err)) {
+            setMembers([]);
+            setMembersCursor(null);
+            setMembersState("members-only");
+          } else {
+            setMembersState("error");
+          }
         }
       })(),
     ]);
@@ -152,6 +162,29 @@ export default function ClubFanPage() {
       /* keep what we have; the button stays and can be retried */
     } finally {
       setFeedLoadingMore(false);
+    }
+  }
+
+  // CH-H59: after a successful Join or Leave the roster is read again from its first page, so the person's own entry
+  // appears or goes without a reload. It replaces the list in place (no "Loading members…" flash) and starts the
+  // cursor over; if the read fails the roster stays as it was. A newer refresh wins over an older one still in flight.
+  // The one exception is the members-only answer (the person has left): the list is cleared and the quiet line returns.
+  async function refreshMembers() {
+    if (!token || !id) return;
+    const run = ++membersRefreshRun.current;
+    try {
+      const page = await getClubMembers(token, id);
+      if (run !== membersRefreshRun.current) return;
+      setMembers(page.items);
+      setMembersCursor(page.nextCursor);
+      setMembersState("loaded");
+    } catch (err) {
+      if (run === membersRefreshRun.current && isClubMembersOnly(err)) {
+        setMembers([]);
+        setMembersCursor(null);
+        setMembersState("members-only");
+      }
+      /* any other failure: keep the roster as it was */
     }
   }
 
@@ -230,14 +263,23 @@ export default function ClubFanPage() {
         </div>
       </div>
 
-      {token && (
+      {/* CH-H58: a person who is not a member of a disabled club cannot join it, so the button gives way to a line.
+          A member keeps the button (Leave still works). */}
+      {token && club.disabled && !club.joined && (
+        <p className="clubs-fan__unavailable" role="status">
+          This club isn&rsquo;t available right now.
+        </p>
+      )}
+
+      {token && !(club.disabled && !club.joined) && (
         <ClubJoinButton
           accessToken={token}
           clubId={club.id}
           joined={club.joined}
-          onToggled={(next) =>
-            setClub((prev) => (prev ? { ...prev, joined: next.joined, memberCount: next.memberCount } : prev))
-          }
+          onToggled={(next) => {
+            setClub((prev) => (prev ? { ...prev, joined: next.joined, memberCount: next.memberCount } : prev));
+            void refreshMembers();
+          }}
           className="clubs-join--block"
         />
       )}
@@ -294,6 +336,11 @@ export default function ClubFanPage() {
         {membersState === "error" && (
           <p className="clubs-status clubs-status--error" role="alert">
             Couldn&rsquo;t load this club&rsquo;s members.
+          </p>
+        )}
+        {membersState === "members-only" && (
+          <p className="clubs-status" role="status">
+            Join this club to see its members.
           </p>
         )}
         {membersState === "loaded" && members.length === 0 && (

@@ -9,6 +9,9 @@ import { PasswordService } from '../src/modules/auth/password/password.service';
 import { TokenService } from '../src/modules/auth/token/token.service';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { clearGuardianLinkBudget } from './support/guardian-links';
+import { RegistrationEmailService } from '../src/modules/auth/registration/email/registration-email.service';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // B-110 / B-102 (Decision Log #389, #395 B2, #402, #403 items 2 and 15) against
 // real Postgres, Redis and the really-bootstrapped app.
@@ -32,6 +35,15 @@ const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const PASSWORD = 'Sup3rSecret!';
 
+// W1-C: only the hash of a consent token is stored, so a spec learns the live token the way a guardian does: from the
+// email. Every consent email in this file is captured here instead of being sent.
+let consentEmailSpy: jest.SpyInstance;
+beforeEach(() => {
+  consentEmailSpy = jest.spyOn(RegistrationEmailService.prototype, 'sendGuardianConsentEmail').mockResolvedValue(undefined);
+});
+afterEach(() => consentEmailSpy.mockRestore());
+const emailedConsentToken = (): string => consentEmailSpy.mock.calls.at(-1)![1];
+
 async function createApp(): Promise<INestApplication> {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
   const app = moduleRef.createNestApplication();
@@ -41,6 +53,8 @@ async function createApp(): Promise<INestApplication> {
 }
 
 interface Seeded {
+  // The raw token the seeded row's hash was made from (the first emailed link).
+  consentToken: string;
   userId: string;
   email: string;
   guardianId: string;
@@ -73,6 +87,7 @@ async function seedMinor(
       isUnder16: true,
     },
   });
+  const consentToken = `cap-${label}-${suffix}`;
   const g = await prisma.guardian.create({
     data: {
       minorUserId: user.id,
@@ -84,12 +99,13 @@ async function seedMinor(
       declineCount: guardian.declineCount ?? 0,
       consentTimestamp: guardian.consentTimestamp ?? null,
       consentAutoResentAt: guardian.consentAutoResentAt ?? null,
-      consentToken: `cap-${label}-${suffix}`,
+      consentTokenHash: hashGuardianToken(consentToken),
       consentTokenExpiresAt: guardian.consentTokenExpiresAt ?? new Date(Date.now() + 48 * HOUR),
     },
   });
   const pair = await app.get(TokenService).issueTokenPair(user.id, user.role);
   return {
+    consentToken,
     userId: user.id,
     email,
     guardianId: g.id,
@@ -121,7 +137,7 @@ describe('Guardian decline cap e2e: declines 1 and 2 keep the account open (B-11
     // rate-limited call 1
     await request(app.getHttpServer())
       .post('/auth/guardian-consent/decline')
-      .send({ consentToken: (await row())!.consentToken })
+      .send({ consentToken: s.consentToken })
       .expect(200);
 
     const g = await row();
@@ -158,27 +174,34 @@ describe('Guardian decline cap e2e: declines 1 and 2 keep the account open (B-11
     expect(res.body.code).toBe('guardian_consent_pending');
   });
 
-  it('resend after decline 1 reopens the request as pending with a new token; counter kept', async () => {
+  it('reopen after decline 1 (signed in) makes the request pending with a new emailed token; counter kept', async () => {
     const prisma = getTestPrismaClient();
     const s = await seedMinor(app, 'resend', { consentStatus: 'declined', consentDeclineSource: 'guardian_explicit', declineCount: 1 });
     const before = (await prisma.guardian.findUnique({ where: { id: s.guardianId } }))!;
 
-    // rate-limited call 1
+    // The anonymous resend can no longer reopen a declined request: it answers the same and changes nothing.
     await request(app.getHttpServer()).post('/auth/guardian-consent/resend').send({ email: s.email }).expect(200);
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect((await prisma.guardian.findUnique({ where: { id: s.guardianId } }))!.consentStatus).toBe('declined');
+    expect(consentEmailSpy).not.toHaveBeenCalled();
+
+    // rate-limited call 2: the signed-in minor reopens it.
+    await request(app.getHttpServer()).post('/auth/guardian-consent/reopen').set(bearer(s.accessToken)).expect(200);
 
     const after = (await prisma.guardian.findUnique({ where: { id: s.guardianId } }))!;
     expect(after.consentStatus).toBe('pending');
     expect(after.consentDeclineSource).toBeNull();
-    expect(after.consentToken).not.toBe(before.consentToken);
+    expect(after.consentTokenHash).not.toBe(before.consentTokenHash);
+    expect(after.consentTokenHash).toBe(hashGuardianToken(emailedConsentToken()));
     expect(after.declineCount).toBe(1);
     expect(after.consentTokenExpiresAt.getTime()).toBeGreaterThan(Date.now());
     // The old link no longer resolves.
-    expect(await prisma.guardian.findUnique({ where: { consentToken: before.consentToken } })).toBeNull();
+    expect(await prisma.guardian.findUnique({ where: { consentTokenHash: before.consentTokenHash } })).toBeNull();
 
-    // rate-limited call 2: the second decline (on the NEW token) is decline 2.
+    // rate-limited call 3: the second decline (on the NEW token) is decline 2.
     await request(app.getHttpServer())
       .post('/auth/guardian-consent/decline')
-      .send({ consentToken: after.consentToken })
+      .send({ consentToken: emailedConsentToken() })
       .expect(200);
     const second = (await prisma.guardian.findUnique({ where: { id: s.guardianId } }))!;
     expect(second.declineCount).toBe(2);
@@ -206,7 +229,7 @@ describe('Guardian decline cap e2e: declines 1 and 2 keep the account open (B-11
   it('two concurrent declines of the same request count once', async () => {
     const prisma = getTestPrismaClient();
     const s = await seedMinor(app, 'race');
-    const token = (await prisma.guardian.findUnique({ where: { id: s.guardianId } }))!.consentToken;
+    const token = s.consentToken;
     const service = app.get(GuardianConsentService);
 
     await Promise.all([service.declineConsent(token), service.declineConsent(token)]);
@@ -236,15 +259,16 @@ describe('Guardian decline cap e2e: the third decline closes the account (B-102)
     const consent = app.get(GuardianConsentService);
     const row = () => prisma.guardian.findUnique({ where: { id: s.guardianId } });
 
-    await consent.declineConsent((await row())!.consentToken);
-    await consent.resendConsent(s.email);
-    await consent.declineConsent((await row())!.consentToken);
-    await consent.resendConsent(s.email);
+    await consent.declineConsent(s.consentToken);
+    await consent.reopenConsent(s.userId);
+    await clearGuardianLinkBudget(app); // a real second reopen would be 15 minutes later
+    await consent.declineConsent(emailedConsentToken());
+    await consent.reopenConsent(s.userId);
     expect((await prisma.user.findUnique({ where: { id: s.userId } }))?.accountStatus).toBe('active');
     // The third decline, over HTTP (rate-limited call 1).
     await request(app.getHttpServer())
       .post('/auth/guardian-consent/decline')
-      .send({ consentToken: (await row())!.consentToken })
+      .send({ consentToken: emailedConsentToken() })
       .expect(200);
 
     const g = (await row())!;
@@ -259,8 +283,9 @@ describe('Guardian decline cap e2e: the third decline closes the account (B-102)
     // Login blocked at once (rate-limited call 2): the generic rejection.
     await request(app.getHttpServer()).post('/auth/login').send({ email: s.email, password: PASSWORD }).expect(401);
 
-    // Not reopenable: resend does nothing, the row stays declined at 3.
+    // Not reopenable: neither the anonymous resend nor a signed-in reopen changes it; the row stays declined at 3.
     await consent.resendConsent(s.email);
+    await expect(consent.reopenConsent(s.userId)).rejects.toThrow();
     expect((await row())!.consentStatus).toBe('declined');
 
     // The existing deletion sweep applies on its normal terms: the grace is NOT skipped.
@@ -275,7 +300,7 @@ describe('Guardian decline cap e2e: the third decline closes the account (B-102)
     const prisma = getTestPrismaClient();
     const s = await seedMinor(app, 'final-twice', { declineCount: 2 });
     const consent = app.get(GuardianConsentService);
-    const token = (await prisma.guardian.findUnique({ where: { id: s.guardianId } }))!.consentToken;
+    const token = s.consentToken;
 
     await consent.declineConsent(token);
     const first = (await prisma.user.findUnique({ where: { id: s.userId } }))!.pendingDeletionAt;
@@ -325,8 +350,10 @@ describe('Guardian decline cap e2e: other refusal routes do not count (B-102)', 
     const s = await seedMinor(app, 'withdraw', { consentStatus: 'confirmed', consentTimestamp: new Date(), declineCount: 1 });
     const consent = app.get(GuardianConsentService);
 
+    const withdrawalSpy = jest.spyOn(RegistrationEmailService.prototype, 'sendGuardianWithdrawalRequestEmail').mockResolvedValue(undefined);
     await consent.requestWithdrawal(s.email);
-    const token = (await prisma.guardian.findUnique({ where: { id: s.guardianId } }))!.withdrawalToken!;
+    const token: string = withdrawalSpy.mock.calls.at(-1)![1];
+    withdrawalSpy.mockRestore();
     await consent.withdrawConsent(token);
 
     const g = (await prisma.guardian.findUnique({ where: { id: s.guardianId } }))!;

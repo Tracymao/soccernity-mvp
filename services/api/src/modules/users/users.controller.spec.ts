@@ -15,7 +15,7 @@ describe('UsersController', () => {
       getFollowing: jest.fn().mockResolvedValue({ items: [], nextCursor: null }),
       getSuggestedUsers: jest.fn().mockResolvedValue({ items: [] }),
     } as unknown as UsersService;
-    const controller = new UsersController(usersService);
+    const controller = new UsersController(usersService, {} as never);
     return { controller, usersService };
   }
 

@@ -49,14 +49,21 @@ describe("settings endpoints", () => {
 
   it("enrol/start returns the secret and the otpauth URI", async () => {
     fetchMock.mockResolvedValue(json(200, { secret: "S", otpauthUri: "otpauth://totp/x" }));
-    await expect(startTwoFactorEnrolment("tok")).resolves.toEqual({ secret: "S", otpauthUri: "otpauth://totp/x" });
+    await expect(startTwoFactorEnrolment("tok", "pw-1")).resolves.toEqual({ secret: "S", otpauthUri: "otpauth://totp/x" });
     expect(lastCall().url).toBe(`${API}/auth/two-factor/enrol/start`);
     expect(lastCall().init.method).toBe("POST");
+    // W1-D: starting setup sends the current password.
+    expect(JSON.parse(String(lastCall().init.body))).toEqual({ password: "pw-1" });
+  });
+
+  it("enrol/start with a wrong password is the coded incorrect-password 401", async () => {
+    fetchMock.mockResolvedValue(json(401, { code: "two_factor_incorrect_password", message: "x" }));
+    await expect(startTwoFactorEnrolment("tok", "nope")).rejects.toMatchObject({ code: "two_factor_incorrect_password", status: 401 });
   });
 
   it("enrol/start on an already-on account is the coded 409", async () => {
     fetchMock.mockResolvedValue(json(409, { code: "two_factor_already_enabled", message: "x" }));
-    await expect(startTwoFactorEnrolment("tok")).rejects.toMatchObject({ code: "two_factor_already_enabled", status: 409 });
+    await expect(startTwoFactorEnrolment("tok", "pw-1")).rejects.toMatchObject({ code: "two_factor_already_enabled", status: 409 });
   });
 
   it("enrol/confirm sends { code } and returns the backup codes", async () => {
@@ -102,7 +109,7 @@ describe("settings endpoints", () => {
   it("never logs a response body", async () => {
     const spies = (["log", "info", "warn", "error", "debug"] as const).map((m) => vi.spyOn(console, m));
     fetchMock.mockResolvedValue(json(200, { secret: "TOPSECRETVALUE", otpauthUri: "otpauth://x?secret=TOPSECRETVALUE" }));
-    await startTwoFactorEnrolment("tok");
+    await startTwoFactorEnrolment("tok", "pw-1");
     expect(JSON.stringify(spies.flatMap((s) => s.mock.calls))).not.toContain("TOPSECRETVALUE");
     vi.restoreAllMocks();
   });

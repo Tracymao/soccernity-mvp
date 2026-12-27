@@ -12,6 +12,7 @@ import { ContestLifecycleService } from '../src/modules/contest/contest-lifecycl
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
 import { seedContestVideoPost } from './support/contest-entry-post';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // backend/w7-contest (B-091). The self-running Contest, driven against REAL Postgres through a whole
 // month on a FAKE CLOCK (APP_CLOCK is overridden; the crons are stopped so only the explicit
@@ -273,7 +274,7 @@ describe('Contest e2e: the self-running month', () => {
         email: `g-${rand()}@example.com`,
         relationship: 'Parent',
         consentStatus: 'pending',
-        consentToken: `tok-${rand()}`,
+        consentTokenHash: hashGuardianToken(`tok-${rand()}`),
         consentTokenExpiresAt: new Date('2027-01-01T00:00:00Z'),
       },
     });

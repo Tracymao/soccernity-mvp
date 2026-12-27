@@ -6,6 +6,7 @@ import { GuardianConsentGuard } from '../auth/guards/guardian-consent.guard';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PrismaService } from '../../prisma/prisma.service';
 import { UsersController } from './users.controller';
+import { FollowRequestService } from './follow-request.service';
 import { UsersService } from './users.service';
 
 // B-026 (Decision Log #370) SUPERSEDES the PR B7 scope decision this spec used
@@ -39,6 +40,7 @@ describe('UsersController (HTTP layer) — restricted-pending write block (B-026
       controllers: [UsersController],
       providers: [
         { provide: UsersService, useValue: usersService },
+        { provide: FollowRequestService, useValue: {} },
         { provide: PrismaService, useValue: prisma },
         GuardianConsentGuard,
       ],

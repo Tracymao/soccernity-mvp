@@ -2,7 +2,7 @@
 // account. Reuses the guardian consent page styles. Loading the page changes nothing; only a button press does.
 // An expired, used or unknown link all get the one "no longer works" state, because the server answers them alike.
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useLinkToken } from "../../lib/useLinkToken";
 import { GrassrootsApiError } from "../../api/grassroots";
 import {
   decideGuardianRosterRequest,
@@ -17,8 +17,8 @@ import "./Roster.css";
 type State = "loading" | "ask" | "approved" | "declined" | "dead" | "error";
 
 export default function GuardianTeamPage() {
-  const [params] = useSearchParams();
-  const token = params.get("token") ?? "";
+  // The token is in the link's fragment (new emails) or ?token= (links already sent); it is read once and removed from the address bar.
+  const token = useLinkToken();
   const [state, setState] = useState<State>("loading");
   const [view, setView] = useState<GuardianRosterView | null>(null);
   const [busy, setBusy] = useState(false);

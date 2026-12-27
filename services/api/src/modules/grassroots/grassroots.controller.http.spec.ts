@@ -39,6 +39,11 @@ describe('Grassroots controllers (HTTP layer)', () => {
     getFixtureById: jest.fn(),
     logResult: jest.fn(),
     updateFixtureStatus: jest.fn(),
+    acceptFixture: jest.fn(),
+    declineFixture: jest.fn(),
+    withdrawFixture: jest.fn(),
+    listFixturesWaitingForMe: jest.fn(),
+    cancelFixture: jest.fn(),
   };
 
   beforeAll(async () => {
@@ -59,8 +64,9 @@ describe('Grassroots controllers (HTTP layer)', () => {
       })
       .overrideGuard(AdminJwtAuthGuard)
       .useValue({
-        canActivate: () => {
+        canActivate: (context: ExecutionContext) => {
           adminGuardCalls += 1;
+          context.switchToHttp().getRequest().admin = { sub: 'admin-1', role: 'admin', aud: 'admin-console' };
           return true;
         },
       })
@@ -141,7 +147,7 @@ describe('Grassroots controllers (HTTP layer)', () => {
 
       await request(app.getHttpServer()).delete('/teams/t-1').expect(204);
 
-      expect(grassroots.deleteDormantTeam).toHaveBeenCalledWith('t-1');
+      expect(grassroots.deleteDormantTeam).toHaveBeenCalledWith('t-1', 'admin-1');
       expect(adminGuardCalls).toBe(1);
       expect(consentGuardCalls).toBe(consentBefore);
     });
@@ -338,6 +344,77 @@ describe('Grassroots controllers (HTTP layer)', () => {
     it('propagates a 409 from the service (illegal transition)', async () => {
       grassroots.updateFixtureStatus.mockRejectedValue(new ConflictException('cannot move'));
       await request(app.getHttpServer()).patch('/fixtures/f-1/status').send({ status: 'full_time' }).expect(409);
+    });
+  });
+
+  describe('POST /fixtures/:id/accept', () => {
+    it('passes the token subject and the fixture id to the service and answers 200', async () => {
+      grassroots.acceptFixture.mockResolvedValue({ id: 'f-1' });
+      await request(app.getHttpServer()).post('/fixtures/f-1/accept').expect(200, { id: 'f-1' });
+      expect(grassroots.acceptFixture).toHaveBeenCalledWith('user-1', 'f-1');
+    });
+  });
+
+  describe('POST /fixtures/:id/decline', () => {
+    it('passes the token subject and the fixture id to the service and answers 204 with no body', async () => {
+      grassroots.declineFixture.mockResolvedValue(undefined);
+      const res = await request(app.getHttpServer()).post('/fixtures/f-1/decline').expect(204);
+      expect(res.body).toEqual({});
+      expect(grassroots.declineFixture).toHaveBeenCalledWith('user-1', 'f-1');
+    });
+
+    it('propagates the service refusals: 403, 404 and 409', async () => {
+      grassroots.declineFixture.mockRejectedValueOnce(new ForbiddenException('no'));
+      await request(app.getHttpServer()).post('/fixtures/f-1/decline').expect(403);
+      grassroots.declineFixture.mockRejectedValueOnce(new NotFoundException('gone'));
+      await request(app.getHttpServer()).post('/fixtures/f-1/decline').expect(404);
+      grassroots.declineFixture.mockRejectedValueOnce(new ConflictException('accepted'));
+      await request(app.getHttpServer()).post('/fixtures/f-1/decline').expect(409);
+    });
+  });
+
+  describe('POST /fixtures/:id/withdraw (A33-A)', () => {
+    it('passes the token subject and the fixture id to the service and answers 204 with no body', async () => {
+      grassroots.withdrawFixture.mockResolvedValue(undefined);
+      const res = await request(app.getHttpServer()).post('/fixtures/f-1/withdraw').expect(204);
+      expect(res.body).toEqual({});
+      expect(grassroots.withdrawFixture).toHaveBeenCalledWith('user-1', 'f-1');
+    });
+
+    it('propagates the service refusals: 403, 404 and 409', async () => {
+      grassroots.withdrawFixture.mockRejectedValueOnce(new ForbiddenException('no'));
+      await request(app.getHttpServer()).post('/fixtures/f-1/withdraw').expect(403);
+      grassroots.withdrawFixture.mockRejectedValueOnce(new NotFoundException('gone'));
+      await request(app.getHttpServer()).post('/fixtures/f-1/withdraw').expect(404);
+      grassroots.withdrawFixture.mockRejectedValueOnce(new ConflictException('accepted'));
+      await request(app.getHttpServer()).post('/fixtures/f-1/withdraw').expect(409);
+    });
+  });
+
+  describe('GET /fixtures/waiting', () => {
+    it('is routed to the waiting list, not read as a fixture id, with the caller and the page query', async () => {
+      grassroots.listFixturesWaitingForMe.mockResolvedValue({ items: [], nextCursor: null });
+      await request(app.getHttpServer()).get('/fixtures/waiting?limit=5').expect(200, { items: [], nextCursor: null });
+      expect(grassroots.listFixturesWaitingForMe).toHaveBeenCalledWith('user-1', { limit: 5 });
+      expect(grassroots.getFixtureById).not.toHaveBeenCalled();
+    });
+
+    it('rejects a limit above the page maximum with 400', async () => {
+      await request(app.getHttpServer()).get('/fixtures/waiting?limit=500').expect(400);
+    });
+  });
+
+  describe('POST /fixtures/:id/cancel', () => {
+    it('passes the token subject and the fixture id to the service and answers 200', async () => {
+      grassroots.cancelFixture.mockResolvedValue({ id: 'f-1', status: 'cancelled' });
+      await request(app.getHttpServer()).post('/fixtures/f-1/cancel').expect(200, { id: 'f-1', status: 'cancelled' });
+      expect(grassroots.cancelFixture).toHaveBeenCalledWith('user-1', 'f-1');
+      expect(consentGuardCalls).toBeGreaterThan(0);
+    });
+
+    it('propagates a 409 from the service', async () => {
+      grassroots.cancelFixture.mockRejectedValue(new ConflictException('started'));
+      await request(app.getHttpServer()).post('/fixtures/f-1/cancel').expect(409);
     });
   });
 });

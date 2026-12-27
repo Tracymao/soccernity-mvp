@@ -307,6 +307,17 @@ describe("correct, confirm, resolve, reopen and the other actions", () => {
     await waitFor(() => expect(api.resolveDispute).toHaveBeenCalledWith("t1", "m1", { resolutionNote: "Away goal was offside.", result: expect.objectContaining({ homeScore: 1, awayScore: 1 }) }));
   });
 
+  it("says to write the decision first when a corrected result is saved with an empty note, and sends nothing", async () => {
+    show({ status: "disputed", result: RESULT, dispute: { disputedAt: "2027-03-14T14:00:00.000Z", note: null, resolvedAt: null, resolutionNote: null } });
+    open();
+    await screen.findByTestId("dispute");
+    fireEvent.click(button("Correct the result")!);
+    await screen.findByLabelText("Team 1 score");
+    fireEvent.click(button("Save and resolve")!);
+    expect((await screen.findByTestId("result-refusal")).textContent).toContain("Write what you decided first.");
+    expect(api.resolveDispute).not.toHaveBeenCalled();
+  });
+
   it("reopens a confirmed result for an admin, and shows the API's refusal when a later match depends on it", async () => {
     as("admin");
     show({ status: "confirmed", result: RESULT });
@@ -317,6 +328,60 @@ describe("correct, confirm, resolve, reopen and the other actions", () => {
     fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Reopen" }));
     expect(await screen.findByText("A later match already depends on this result.")).not.toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  describe("the Reopen dialog says what reopening does to the next match", () => {
+    const openReopen = async (reopenImpact: MatchDetail["reopenImpact"]) => {
+      as("superadmin");
+      show({ status: "confirmed", result: RESULT, reopenImpact });
+      open();
+      await screen.findByTestId("match-result");
+      fireEvent.click(button("Reopen")!);
+      return within(await screen.findByRole("dialog"));
+    };
+
+    it("says nothing extra when no later match holds the winner", async () => {
+      const dialog = await openReopen(null);
+      expect(screen.queryByTestId("reopen-impact")).toBeNull();
+      expect((dialog.getByRole("button", { name: "Reopen" }) as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    it("names the match that already has the winner in it, and keeps Reopen enabled", async () => {
+      const dialog = await openReopen({ matchNumber: 36, roundLabel: "Semi-final", winnerName: "Northgate Rovers", hasResult: false });
+      expect(screen.getByTestId("reopen-impact").textContent).toBe(
+        "Match 36, Semi-final already has Northgate Rovers in it. Reopening takes them out of that match until this result is confirmed again.",
+      );
+      expect((dialog.getByRole("button", { name: "Reopen" }) as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    it("says \"The next match\" when the later match has no number, and leaves the round out when it has none", async () => {
+      await openReopen({ matchNumber: null, roundLabel: null, winnerName: "Northgate Rovers", hasResult: false });
+      expect(screen.getByTestId("reopen-impact").textContent).toMatch(/^The next match already has Northgate Rovers in it\./);
+      cleanup();
+      await openReopen({ matchNumber: 36, roundLabel: null, winnerName: "Northgate Rovers", hasResult: false });
+      expect(screen.getByTestId("reopen-impact").textContent).toMatch(/^Match 36 already has Northgate Rovers in it\./);
+    });
+
+    it("says the API will refuse when the later match has a result, and disables Reopen", async () => {
+      const dialog = await openReopen({ matchNumber: 36, roundLabel: "Semi-final", winnerName: "Northgate Rovers", hasResult: true });
+      expect(screen.getByTestId("reopen-impact").textContent).toBe("Match 36, Semi-final already has a result of its own. Reopen that match first.");
+      const reopen = dialog.getByRole("button", { name: "Reopen" }) as HTMLButtonElement;
+      expect(reopen.disabled).toBe(true);
+      fireEvent.click(reopen);
+      expect(api.reopenMatch).not.toHaveBeenCalled();
+      expect((dialog.getByRole("button", { name: "Keep as it is" }) as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    it("a result entered after the dialog opened is still refused by the API, and the refusal shows as before", async () => {
+      as("superadmin");
+      show({ status: "confirmed", result: RESULT, reopenImpact: { matchNumber: 36, roundLabel: "Semi-final", winnerName: "Northgate Rovers", hasResult: false } });
+      vi.mocked(api.reopenMatch).mockRejectedValue(new AdminApiError(409, "Match 36 follows from this result and already has a result of its own. Reopen that match first."));
+      open();
+      await screen.findByTestId("match-result");
+      fireEvent.click(button("Reopen")!);
+      fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Reopen" }));
+      expect(await screen.findByText(/follows from this result and already has a result of its own/)).not.toBeNull();
+    });
   });
 
   it("postpones, cancels with a note, and reschedules in the tournament's zone", async () => {
@@ -391,6 +456,27 @@ describe("TRN-4J2: History wording and the closed tournament", () => {
     expect(screen.getAllByRole("button", { name: /Show emergency contact/ }).length).toBeGreaterThan(0);
     cleanup();
     vi.mocked(getTournament).mockResolvedValue({ ...running(), status: "finished" });
+    open();
+    await screen.findByRole("heading", { name: "Team 1 v Team 2" });
+    expect(screen.queryByRole("button", { name: /Show emergency contact/ })).toBeNull();
+  });
+
+  it("draws the reveal button only for players on the sheet who are cleared", async () => {
+    open();
+    await screen.findByRole("heading", { name: "Team 1 v Team 2" });
+    const names = screen.getAllByRole("button", { name: /Show emergency contact/ }).map((b) => b.getAttribute("aria-label") ?? b.textContent);
+    expect(names).toEqual(["Show emergency contact for Skipper_9", "Show emergency contact for Wing_Back", "Show emergency contact for Keeper_1"]);
+    expect(button("Show emergency contact for Late_Joiner")).toBeNull();
+  });
+
+  it.each([
+    ["a cancelled match", "cancelled", "running"],
+    ["a draft tournament", "scheduled", "draft"],
+    ["a cancelled tournament", "scheduled", "cancelled"],
+    ["a finished tournament", "confirmed", "finished"],
+  ] as const)("draws no reveal button on %s", async (_name, matchStatus, tournamentStatus) => {
+    vi.mocked(getTournament).mockResolvedValue({ ...running(), status: tournamentStatus });
+    show({ status: matchStatus });
     open();
     await screen.findByRole("heading", { name: "Team 1 v Team 2" });
     expect(screen.queryByRole("button", { name: /Show emergency contact/ })).toBeNull();

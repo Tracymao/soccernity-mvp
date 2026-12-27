@@ -36,6 +36,7 @@ describe('AdminModerationController: staff-recorded appeal (HTTP layer)', () => 
     report: { findUnique: jest.fn(), updateMany: jest.fn() },
     adminUser: { findUnique: jest.fn().mockResolvedValue({ childSafetyVetted: false }) },
     user: { findUnique: jest.fn() },
+    $transaction: jest.fn(),
   };
   const record = jest.fn();
 
@@ -75,13 +76,19 @@ describe('AdminModerationController: staff-recorded appeal (HTTP layer)', () => 
   beforeEach(() => {
     role = 'moderator';
     record.mockReset();
+    prisma.$transaction.mockReset().mockImplementation((fn: (tx: unknown) => unknown) => fn(prisma));
     prisma.report.updateMany.mockReset().mockResolvedValue({ count: 1 });
     prisma.report.findUnique
       .mockReset()
       .mockResolvedValueOnce(actioned)
       .mockResolvedValueOnce({ ...actioned, appealStatus: 'pending', appealRecordedByAdminId: 'admin-recorder' });
-    // resolveReportedUserId, then the status lookup
-    prisma.user.findUnique.mockReset().mockResolvedValueOnce({ id: 'u-target' }).mockResolvedValueOnce({ accountStatus: 'suspended' });
+    // Answered by what is selected, not by call order: the vetting gate reads the target (resolveReportedUserId, then
+    // whether that person is a minor), then the appeal path resolves the reported person and reads the account status.
+    prisma.user.findUnique.mockReset().mockImplementation(async ({ select }: { select: Record<string, boolean> }) => {
+      if (select.isMinor) return { isMinor: false };
+      if (select.accountStatus) return { accountStatus: 'suspended' };
+      return { id: 'u-target' };
+    });
   });
 
   it('201 with the pending appeal and appealRecordedByStaff', async () => {

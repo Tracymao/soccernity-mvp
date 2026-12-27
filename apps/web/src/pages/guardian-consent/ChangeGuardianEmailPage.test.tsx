@@ -63,14 +63,17 @@ describe("ChangeGuardianEmailPage", () => {
     expect(getGuardianConsentStatus).not.toHaveBeenCalled();
   });
 
-  it("shows the current guardian email and the restarts-from-scratch notice before submitting", async () => {
+  it("shows the current guardian email and the notice before submitting", async () => {
     seedSession(fakeToken());
     vi.mocked(getGuardianConsentStatus).mockResolvedValueOnce(PENDING);
     renderPage();
 
     await waitFor(() => expect(screen.getByTestId("change-guardian-email")).not.toBeNull());
     expect(screen.getByText("sarah.bello@example.com")).not.toBeNull();
-    expect(screen.getByText(/restarts approval from scratch/i)).not.toBeNull();
+    expect(
+      screen.getByText("Sending a new email asks the new guardian to approve. Earlier declines still count."),
+    ).not.toBeNull();
+    expect(screen.queryByText(/from scratch/i)).toBeNull();
     expect(screen.getByText(/current approval link stops working/i)).not.toBeNull();
   });
 

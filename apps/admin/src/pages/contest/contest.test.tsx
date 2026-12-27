@@ -732,6 +732,14 @@ describe("ContestFormPage — edit and locking", () => {
     expect((screen.getByPlaceholderText("Enter points") as HTMLInputElement).value).toBe("99");
   });
 
+  it("a load that failed offers Try again, and Try again opens the form", async () => {
+    vi.mocked(getContestCycle).mockRejectedValueOnce(new AdminApiError(500, "Server error")).mockResolvedValue(detail());
+    renderAt(<ContestFormPage mode="edit" />, "/contest/cycles/:id/edit", "/contest/cycles/c1/edit");
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("button", { name: "Save changes" })).not.toBeNull();
+    expect(screen.queryByText("Server error")).toBeNull();
+  });
+
   it("a 404 load shows an error, not a form", async () => {
     vi.mocked(getContestCycle).mockRejectedValue(new AdminApiError(404, "Contest not found"));
     renderAt(<ContestFormPage mode="edit" />, "/contest/cycles/:id/edit", "/contest/cycles/zzz/edit");

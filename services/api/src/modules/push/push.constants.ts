@@ -17,6 +17,9 @@ export const PUSH_TTL_SECONDS = 10 * 60;
 /** DEFAULT: at most this many unpushed notification rows are read per run (the rest wait for the next minute). */
 export const PUSH_MAX_ROWS_PER_RUN = 5000;
 
+/** DEFAULT, founder-veto-able: the most browsers one account can have subscribed; a new one beyond this replaces the oldest. */
+export const PUSH_MAX_SUBSCRIPTIONS_PER_USER = 10;
+
 /** Browser limits for the subscription body: a real endpoint is well under 1 KB; p256dh is 87 characters, auth 22. */
 export const PUSH_ENDPOINT_MAX_LENGTH = 2048;
 export const PUSH_KEY_MAX_LENGTH = 256;

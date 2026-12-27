@@ -1,5 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
-import { buildCorsConfig, isOriginAllowed } from '../cors-options';
+import { buildCorsConfig, isOriginAllowed, originFromBaseUrl } from '../cors-options';
 import { parse, serialize } from './cookie-lib';
 
 // B-245 / B-248 / Decision Log "Token storage" (Build Plan 5.7 stands; supersedes the
@@ -99,6 +99,34 @@ export function assertAllowedCookieOrigin(
   const origin = originHeader(req);
   if (!origin || !isOriginAllowed(origin, buildCorsConfig(env))) {
     throw new ForbiddenException('Origin not allowed');
+  }
+}
+
+// The ADMIN cookie routes (refresh, logout, change-password in cookie mode) are narrower: the Origin must be the admin
+// app's own. The shared CORS list above also holds the public web app's origin, and the admin cookie must never be
+// usable from a page on that origin. Allowed: the origin of ADMIN_APP_BASE_URL (the same variable the CORS layer reads;
+// unset, unparseable, a placeholder host or, in production, not https contributes nothing, so everything is refused) and,
+// outside production only, any http(s) localhost origin. Missing or any other origin -> the same 403.
+export function assertAllowedAdminCookieOrigin(
+  req: HeaderReq,
+  env: EnvLike = process.env,
+): void {
+  const origin = originHeader(req);
+  if (!origin || !isAdminAppOrigin(origin, env)) {
+    throw new ForbiddenException('Origin not allowed');
+  }
+}
+
+function isAdminAppOrigin(origin: string, env: EnvLike): boolean {
+  const production = env.NODE_ENV === 'production';
+  const adminOrigin = originFromBaseUrl(env.ADMIN_APP_BASE_URL, production);
+  if (adminOrigin !== null && origin === adminOrigin) return true;
+  if (production) return false;
+  try {
+    const url = new URL(origin);
+    return (url.protocol === 'http:' || url.protocol === 'https:') && LOCAL_HOSTS.has(url.hostname.toLowerCase());
+  } catch {
+    return false;
   }
 }
 

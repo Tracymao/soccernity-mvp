@@ -114,7 +114,7 @@
 .ac-table {
   background-color: var(--sn-background-surface);
   border-radius: var(--sn-radius-lg);
-  overflow: hidden;
+  overflow-x: auto;
 }
 
 .ac-table__row {
@@ -483,4 +483,15 @@
 
 .ac-create .ac-attach p {
   margin: 0;
+}
+
+/* Phones and narrow windows (below the 1024px shell break): the frame scrolls sideways and the rows keep a readable width, so no column is cut off and the page itself never scrolls. */
+@media (max-width: 1023px) {
+  .ac-table__row--articles {
+    min-width: 720px;
+  }
+
+  .ac-table__row--categories {
+    min-width: 600px;
+  }
 }

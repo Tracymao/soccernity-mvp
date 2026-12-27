@@ -5,6 +5,7 @@ import { AppModule } from '../src/app.module';
 import { decryptDob, parseDobKey } from '../src/crypto/dob-crypto';
 import { runBackfill } from '../src/scripts/backfill-dob-encryption';
 import { AgeReclassificationSweepService } from '../src/modules/age-reclassification/age-reclassification-sweep.service';
+import { registerVerified } from './support/register-verified';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
 
@@ -37,10 +38,14 @@ describe('DOB encryption e2e', () => {
 
   it('registration stores NO plaintext DOB (raw SQL) and the API still returns the real DOB', async () => {
     const email = `dob-enc-${Date.now()}@example.com`;
-    const res = await request(app.getHttpServer())
-      .post('/auth/register')
-      .send({ countryCode: 'GB', email, password: 'a-real-password-123', displayName: 'Enc Test', dateOfBirth: '1990-06-15' })
-      .expect(201);
+    // Sign-up, the emailed link, then sign-in: the account (and its encrypted DOB) exists once the link is used.
+    const res = await registerVerified(app, {
+      countryCode: 'GB',
+      email,
+      password: 'a-real-password-123',
+      displayName: 'Enc Test',
+      dateOfBirth: '1990-06-15',
+    });
 
     const stored = await rawDob(email);
     expect(stored).toMatch(/^v1:/);
@@ -49,10 +54,10 @@ describe('DOB encryption e2e', () => {
     expect(decryptDob(stored!, key()).toISOString()).toBe('1990-06-15T00:00:00.000Z');
 
     // Register response, own-profile read and login all decrypt transparently.
-    expect(new Date(res.body.user.dateOfBirth).toISOString()).toBe('1990-06-15T00:00:00.000Z');
+    expect(new Date(res.user.dateOfBirth as string).toISOString()).toBe('1990-06-15T00:00:00.000Z');
     const profile = await request(app.getHttpServer())
-      .get(`/users/${res.body.user.id}`)
-      .set('Authorization', `Bearer ${res.body.accessToken}`)
+      .get(`/users/${res.user.id}`)
+      .set('Authorization', `Bearer ${res.accessToken}`)
       .expect(200);
     expect(new Date(profile.body.dateOfBirth).toISOString()).toBe('1990-06-15T00:00:00.000Z');
     const login = await request(app.getHttpServer())
@@ -65,19 +70,16 @@ describe('DOB encryption e2e', () => {
   it('a minor registers: classification + guardian record still correct with the encrypted DOB', async () => {
     const email = `dob-minor-${Date.now()}@example.com`;
     const y = new Date().getFullYear() - 12;
-    const res = await request(app.getHttpServer())
-      .post('/auth/register')
-      .send({
-        email,
-        password: 'a-real-password-123',
-        displayName: 'Minor Enc',
-        dateOfBirth: `${y}-01-01`,
-        guardian: { name: 'G', email: `g-${Date.now()}@example.com`, relationship: 'Parent' },
-        countryCode: 'GB',
-      })
-      .expect(201);
-    expect(res.body.user.isMinor).toBe(true);
-    expect(res.body.guardian).toBeTruthy();
+    const res = await registerVerified(app, {
+      email,
+      password: 'a-real-password-123',
+      displayName: 'Minor Enc',
+      dateOfBirth: `${y}-01-01`,
+      guardian: { name: 'G', email: `g-${Date.now()}@example.com`, relationship: 'Parent' },
+      countryCode: 'GB',
+    });
+    expect(res.user.isMinor).toBe(true);
+    expect(res.guardian).toBeTruthy();
     expect(await rawDob(email)).toMatch(/^v1:/);
   });
 

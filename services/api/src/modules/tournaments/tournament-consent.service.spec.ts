@@ -9,7 +9,7 @@ import { DEAD_CONSENT_LINK_MESSAGE, GUARDIAN_APPROVAL_STATEMENTS } from './tourn
 
 function setup() {
   const w = playerWorld();
-  const players = new TournamentPlayersService(w.prisma, w.email as never, w.storage as never, w.clearance, w.world.dobEncryption() as never, w.world.clock);
+  const players = new TournamentPlayersService(w.prisma, w.email as never, w.storage as never, w.clearance, w.world.dobEncryption() as never, w.world.clock, w.budget);
   const consent = new TournamentConsentService(w.prisma, w.email as never, w.storage as never, w.world.clock);
   return { ...w, players, consent };
 }
@@ -340,6 +340,33 @@ describe('an adult’s own consent', () => {
     const { id } = await addedAdult(s);
     expect((await refusal(s.consent.selfWithdraw('ad', id))).status).toBe(403);
     await s.consent.selfConsent('ad', id, CONTACT);
+    expect((await refusal(s.consent.selfConsent('ad', id, CONTACT))).status).toBe(403);
+  });
+
+  it('consents again after the team left and entered again: the details were deleted, so the player is asked once more', async () => {
+    const s = setup();
+    const { id, row } = await addedAdult(s);
+    await s.consent.selfConsent('ad', id, CONTACT);
+    const entry = s.world.entries.find((e) => e.id === s.e30)!;
+    entry.status = 'withdrawn';
+    await releaseTournamentPlayers(s.prisma, { entryId: s.e30 });
+    entry.status = 'approved';
+    row.ageProofStatus = 'approved';
+    expect(row).toMatchObject({ consentStatus: 'given', consentBy: 'self', emergencyName: null });
+    expect(await s.clearance.clearanceOfId(id)).toBe('awaiting_player_consent');
+    await expect(s.consent.selfConsent('ad', id, CONTACT)).resolves.toEqual({ status: 'given' });
+    expect(row).toMatchObject({ emergencyName: 'Pat Parent', emergencyPhone: '+44 7000 000001' });
+    expect(await s.clearance.clearanceOfId(id)).toBe('cleared');
+    // With the details back on file it is once only again.
+    expect((await refusal(s.consent.selfConsent('ad', id, CONTACT))).status).toBe(403);
+  });
+
+  it('a finished tournament holds no contact by design, so consent is not asked for again', async () => {
+    const s = setup();
+    const { id } = await addedAdult(s);
+    await s.consent.selfConsent('ad', id, CONTACT);
+    await releaseTournamentPlayers(s.prisma, { entryId: s.e30 });
+    s.world.tournaments.find((t) => t.id === 't30')!.status = 'finished';
     expect((await refusal(s.consent.selfConsent('ad', id, CONTACT))).status).toBe(403);
   });
 

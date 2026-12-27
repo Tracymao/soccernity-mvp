@@ -65,7 +65,8 @@ TRN-3C rules:
   needs a winner, scorers no more than the score). A two-legged tie's aggregate is only known to the API, so the form leaves it to
   the API; every refusal (409, 403, `match_result_*`) is shown as it comes.
 - **The emergency-contact reveal** keeps the value in component state only: never in the URL, the page title, any browser storage,
-  analytics, an error message or a log line. It is cleared on Hide, after 60 seconds, on a route change and on unmount.
+  analytics, an error message or a log line. It is cleared on Hide, after 60 seconds, on a route change and on unmount. The button is
+  drawn only for a cleared player on the team sheet, in a match that is not cancelled, in an open or running tournament.
 - **Tabs.** The frames' Stages and Areas tabs are the existing panels on Details; the tab bar is Details, Entries, Matches and
   Standings, and Progression is a page reached from Standings.
 - **Specs** are named for what they cover: `*ByRole.test.tsx` run the same screen as each of the five roles; `navByRole` and

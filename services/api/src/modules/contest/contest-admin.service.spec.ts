@@ -105,7 +105,7 @@ describe('ContestAdminService.createCycle', () => {
     expect(rounds[0]).toMatchObject({ opensAt: WEEK_1_OPENS, closesAt: new Date('2026-11-07T20:00:00Z'), task: 'Juggling', viewWatchLimitSeconds: 10 });
     expect(rounds[2]).toMatchObject({ task: 'Finishing', viewWatchLimitSeconds: 30 });
     expect(rounds[3]).toMatchObject({ opensAt: WEEK_4_OPENS, closesAt: new Date('2026-11-25T00:00:00Z'), task: 'Best goal', viewWatchLimitSeconds: null });
-    expect(audit.record).toHaveBeenCalledWith('admin-1', 'contest_cycle.created', 'contest_cycle', 'c1', expect.not.stringMatching(/\b5\b/));
+    expect(audit.record).toHaveBeenCalledWith('admin-1', 'contest_cycle.created', 'contest_cycle', 'c1', expect.not.stringMatching(/\b5\b/), expect.anything());
   });
 
   it('takes the admin\'s placement points and week-4 settings when given', async () => {
@@ -162,7 +162,7 @@ describe('ContestAdminService.createCycle', () => {
       expect(rounds[0]).toMatchObject({ opensAt: WEEK_1_OPENS, closesAt: new Date('2026-11-07T20:00:00Z'), task: null, viewWatchLimitSeconds: null });
       expect(rounds[1]).toMatchObject({ opensAt: WEEK_2_OPENS, task: 'Task 2', viewWatchLimitSeconds: 10 });
       expect(rounds[3]).toMatchObject({ opensAt: WEEK_4_OPENS, closesAt: new Date('2026-11-25T00:00:00Z') });
-      expect(audit.record).toHaveBeenCalledWith('a', 'contest_cycle.created', 'contest_cycle', 'c1', expect.stringContaining('first week 2'));
+      expect(audit.record).toHaveBeenCalledWith('a', 'contest_cycle.created', 'contest_cycle', 'c1', expect.stringContaining('first week 2'), expect.anything());
       // the last millisecond before 08:00 on day 8 is still the same window
       await service.createCycle('a', lateDto([2, 3]), new Date(WEEK_2_OPENS.getTime() - 1));
       expect(prisma.contestCycle.create).toHaveBeenCalledTimes(2);
@@ -397,5 +397,14 @@ describe('ContestAdminService.updateCycle: the locking rules of spec section 4a'
     await expect(
       update(service, { weeks: [{ weekNumber: 1, task: 'a' }, { weekNumber: 1, task: 'b' }] }, BEFORE_LAUNCH),
     ).rejects.toBeInstanceOf(BadRequestException);
+  });
+});
+
+describe('ContestAdminService: the audit row shares the change\'s transaction', () => {
+  it('a failed audit write on create fails the whole create', async () => {
+    const { service, audit, prisma } = build();
+    audit.record.mockRejectedValueOnce(new Error('audit down'));
+    await expect(service.createCycle('a', dto(), new Date(WEEK_1_OPENS.getTime() - 60_000))).rejects.toThrow('audit down');
+    expect(prisma.$transaction).toHaveBeenCalled();
   });
 });

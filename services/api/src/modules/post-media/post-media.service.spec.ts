@@ -48,6 +48,12 @@ describe('PostMediaService.createUpload', () => {
   it('validates the declaration BEFORE touching storage or the database', async () => {
     const { service, prisma, storage } = build();
     await expect(service.createUpload('u1', { contentType: 'image/gif', size: 10 })).rejects.toMatchObject({ response: { code: 'unsupported_file' } });
+    // Decision Log #925: a PDF, a Word file or an empty type get the SAME coded refusal (the DTO lets them through).
+    for (const contentType of ['application/pdf', 'application/msword', '']) {
+      await expect(service.createUpload('u1', { contentType, size: 10 })).rejects.toMatchObject({
+        response: { statusCode: 400, code: 'unsupported_file' },
+      });
+    }
     await expect(service.createUpload('u1', { contentType: 'image/png', size: 10 * 1024 * 1024 + 1 })).rejects.toMatchObject({ response: { code: 'file_too_large' } });
     await expect(service.createUpload('u1', { contentType: 'video/webm', size: 100 * 1024 * 1024 + 1 })).rejects.toMatchObject({ response: { code: 'file_too_large' } });
     expect(storage.createUploadUrl).not.toHaveBeenCalled();
@@ -82,14 +88,10 @@ describe('PostMediaService.createUpload', () => {
     expect(processor.assertVideoToolsAvailable).not.toHaveBeenCalled();
   });
 
-  it('throttles per user from configuration: the window start comes from the clock, and it counts only that user', async () => {
-    const { service, prisma } = build({ POST_MEDIA_UPLOAD_RATE_LIMIT_MAX: '3', POST_MEDIA_UPLOAD_RATE_LIMIT_WINDOW_SECONDS: '600' }, { count: 3 });
-    await expect(service.createUpload('u1', { contentType: 'image/png', size: 10 })).rejects.toMatchObject({
-      status: 429,
-      response: { code: 'upload_rate_limited' },
-    });
-    expect(prisma.postMedia.count).toHaveBeenCalledWith({ where: { uploaderId: 'u1', createdAt: { gte: new Date('2026-11-05T09:50:00Z') } } });
-    expect(prisma.postMedia.create).not.toHaveBeenCalled();
+  it('no longer throttles by counting upload rows (the attempt count is kept apart from the rows: see post-media-limits.spec.ts)', async () => {
+    const { service, prisma } = build({}, { count: 99 });
+    await expect(service.createUpload('u1', { contentType: 'image/png', size: 10 })).resolves.toMatchObject({ uploadMethod: 'PUT' });
+    expect(prisma.postMedia.count).not.toHaveBeenCalled();
   });
 
   it('turns the storage layer\'s 503 (which names the S3 variables) into a friendly one and writes no row', async () => {
@@ -116,7 +118,7 @@ describe('PostMediaService own-upload routes', () => {
     await expect(service.getOwnUpload('u1', 'x')).rejects.toBeInstanceOf(NotFoundException);
     await expect(service.confirmUpload('u1', 'x')).rejects.toBeInstanceOf(NotFoundException);
     await expect(service.deleteOwnUpload('u1', 'x')).rejects.toBeInstanceOf(NotFoundException);
-    for (const call of prisma.postMedia.findFirst.mock.calls) expect(call[0].where).toEqual({ id: 'x', uploaderId: 'u1' });
+    for (const call of prisma.postMedia.findFirst.mock.calls) expect(call[0].where).toEqual({ id: 'x', uploaderId: 'u1', removedByUserAt: null });
   });
 
   it('never returns the file URL of an upload that is not ready, nor the check labels', async () => {

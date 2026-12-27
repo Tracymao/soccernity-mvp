@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import TalentWeekPage from "./TalentWeekPage";
 import * as api from "../../api/talents";
@@ -10,6 +10,8 @@ vi.mock("../../api/talents", async (original) => ({
   ...(await original<typeof import("../../api/talents")>()),
   getTalentWeek: vi.fn(),
   getShortlist: vi.fn(),
+  endWeek: vi.fn(),
+  discardWeek: vi.fn(),
 }));
 
 const week: api.TalentWeek = {
@@ -196,5 +198,48 @@ describe("TalentWeekPage pills keep their own casing", () => {
     const notPlain = Array.from(container.querySelectorAll(".ac-pill:not(.ac-pill--plain)")).map((el) => el.textContent);
     expect(notPlain.length).toBe(pillTexts.length - plain.length);
     expect(notPlain).not.toContain("Guardian approved");
+  });
+});
+
+describe("TalentWeekPage dialogs keep the keyboard", () => {
+  const slot: api.TalentSlot = {
+    id: "s1",
+    postId: "p1",
+    position: 1,
+    headline: "Top corner",
+    slotType: "organic",
+    sponsorName: null,
+    username: "ada",
+    mediaUrl: null,
+    qualifies: true,
+    guardianApproved: true,
+    contestName: null,
+  };
+
+  beforeEach(() => {
+    vi.mocked(useAdminAuth).mockReturnValue({ admin: { role: "editor" } } as ReturnType<typeof useAdminAuth>);
+  });
+
+  it.each([
+    ["End week", "End this week?", { status: "live" as const, published: true, items: [slot] }],
+    ["Pull clip", "Pull this clip?", { status: "live" as const, published: true, items: [slot] }],
+    ["Publish week", "Publish week 49?", { items: [slot] }],
+    ["Discard draft", "Discard this draft?", { items: [slot] }],
+  ])("%s: focus moves in, Escape and Cancel close it and give focus back", async (button, title, over) => {
+    vi.mocked(api.getTalentWeek).mockResolvedValue({ ...week, ...over });
+    renderPage();
+    const opener = await screen.findByRole("button", { name: button });
+
+    for (const close of ["Escape", "Cancel"]) {
+      fireEvent.click(opener);
+      const dialog = screen.getByRole("dialog", { name: title });
+      expect(dialog.contains(document.activeElement)).toBe(true);
+      if (close === "Escape") fireEvent.keyDown(document, { key: "Escape" });
+      else fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(document.activeElement).toBe(opener);
+    }
+    expect(api.endWeek).not.toHaveBeenCalled();
+    expect(api.discardWeek).not.toHaveBeenCalled();
   });
 });

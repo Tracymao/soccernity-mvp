@@ -136,6 +136,21 @@ describe("SportsHubPage", () => {
     expect(await screen.findByRole("alert")).not.toBeNull();
   });
 
+  it("offers Try again under the list error and reads the list again", async () => {
+    vi.mocked(listLiveScores)
+      .mockRejectedValueOnce(new SportsApiError("boom", { status: 500 }))
+      .mockResolvedValueOnce(page([match({ id: "m1" })]));
+
+    renderPage();
+
+    expect((await screen.findByRole("alert")).textContent).toBe("Couldn't load this right now. Please try again.");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText("Liverpool")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(vi.mocked(listLiveScores)).toHaveBeenCalledTimes(2);
+  });
+
   it("lists leagues from GET /sports/leagues and filters by clicking one", async () => {
     vi.mocked(listLeagues).mockResolvedValue([lg("39", "Premier League", 1, "England"), lg("61", "Ligue 1", 6, "France")]);
     vi.mocked(listLiveScores)

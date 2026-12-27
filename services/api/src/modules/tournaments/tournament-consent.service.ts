@@ -6,7 +6,7 @@ import { StorageService } from '../../storage/storage.service';
 import { RegistrationEmailService } from '../auth/registration/email/registration-email.service';
 import { EmergencyContactDto, GuardianApproveDto } from './dto/tournament-player.dto';
 import { ageProofFieldsAfterRelease, RELEASED_PERSONAL_DATA } from './tournament-player-release';
-import { guardianAddressKey } from './tournament-player-clearance.service';
+import { guardianAddressKey, hasContactOnFile } from './tournament-player-clearance.service';
 import {
   CONSENT_NOT_AVAILABLE_MESSAGE,
   DEFAULT_CHILD_NAME,
@@ -23,7 +23,8 @@ import {
   splitToken,
   withdrawLinkHash,
 } from './tournament-consent.util';
-import { deleteAgeProofObjects } from './tournament-age-proof-file.util';
+import { recordConsentEvent } from '../guardian-consent-history/guardian-consent-history';
+import { removeAgeProofFiles } from './tournament-age-proof-file.util';
 import { lockTournament } from './tournament-lock';
 import { createTournamentNotice } from './tournament-notice';
 
@@ -58,6 +59,8 @@ const CONSENT_SELECT = {
   removedAt: true,
   consentBy: true,
   consentStatus: true,
+  emergencyName: true,
+  emergencyPhone: true,
   consentTokenHash: true,
   consentTokenExpiresAt: true,
   withdrawTokenHash: true,
@@ -144,6 +147,7 @@ export class TournamentConsentService {
         },
       });
       if (moved.count === 0) throw deadLink();
+      await recordConsentEvent(tx, { kind: 'tournament_player', subjectId: row.id, event: 'given', token: dto.token, at: now });
       return { withdrawToken: `${row.id}.${withdrawSecret}`, mail: mailOf(row, guardian.email) };
     });
     await this.email.sendTournamentConsentGivenEmail(outcome.mail.to, outcome.withdrawToken, outcome.mail);
@@ -152,15 +156,28 @@ export class TournamentConsentService {
 
   async guardianDecline(token: string): Promise<{ status: 'declined' }> {
     const first = await this.byConsentToken(this.prisma, token);
-    await this.prisma.$transaction(async (tx) => {
+    const keys = await this.prisma.$transaction(async (tx) => {
       await lockTournament(tx, first.row.entry.tournamentId);
       const { row, hash } = await this.byConsentToken(tx, token);
+      const now = this.clock.now();
+      // A guardian's no also releases the child's age-proof file, through the same release the withdrawal and a removal
+      // use (tournament-player-release.ts): the file is deleted after the commit and the key is cleared once it is gone, and a proof
+      // that was waiting for a decision goes back to "none" so the registration leaves the age-proof queue. Everything
+      // else on the registration stays as it was.
       const moved = await tx.tournamentPlayer.updateMany({
         where: { id: row.id, removedAt: null, consentStatus: 'pending', consentTokenHash: hash },
-        data: { consentStatus: 'declined', consentTokenHash: null, consentTokenExpiresAt: null },
+        data: {
+          consentStatus: 'declined',
+          consentTokenHash: null,
+          consentTokenExpiresAt: null,
+          ...ageProofFieldsAfterRelease(row.ageProofStatus),
+        },
       });
       if (moved.count === 0) throw deadLink();
+      await recordConsentEvent(tx, { kind: 'tournament_player', subjectId: row.id, event: 'declined', token, at: now });
+      return [row.ageProofKey];
     });
+    await removeAgeProofFiles(this.storage, this.logger, keys, { db: this.prisma, now: this.clock.now() });
     return { status: 'declined' };
   }
 
@@ -208,9 +225,10 @@ export class TournamentConsentService {
       if (!sameHash(hash, row.withdrawTokenHash)) throw deadLink();
 
       const keys = await this.withdraw(tx, row, { withdrawTokenHash: hash });
+      await recordConsentEvent(tx, { kind: 'tournament_player', subjectId: row.id, event: 'withdrawn', token, at: this.clock.now() });
       return { keys, mail: mailOf(row, email) };
     });
-    await deleteAgeProofObjects(this.storage, this.logger, result.keys, { db: this.prisma, now: this.clock.now() });
+    await removeAgeProofFiles(this.storage, this.logger, result.keys, { db: this.prisma, now: this.clock.now() });
     await this.email.sendTournamentConsentWithdrawnEmail(result.mail.to, result.mail);
     return { status: 'withdrawn' };
   }
@@ -223,9 +241,10 @@ export class TournamentConsentService {
       if (row.removedAt !== null || row.entry.status !== 'approved' || !OPEN_STATUSES.includes(row.entry.tournament.status)) {
         throw new ForbiddenException(CONSENT_NOT_AVAILABLE_MESSAGE);
       }
-      // Already given by this player: nothing to do. A guardian's earlier consent (the person has since become an
+      // Already given by this player and the details are still held: nothing to do. They are asked again when the details were
+      // deleted (a lost place, then the team entered again). A guardian's earlier consent (the person has since become an
       // adult) is NOT the player's own, so they give it again.
-      if (row.consentStatus === 'given' && row.consentBy === 'self') {
+      if (row.consentStatus === 'given' && row.consentBy === 'self' && hasContactOnFile(row.entry.tournament.status, row)) {
         throw new ForbiddenException(CONSENT_NOT_AVAILABLE_MESSAGE);
       }
       const now = this.clock.now();
@@ -256,7 +275,7 @@ export class TournamentConsentService {
       }
       return this.withdraw(tx, row, {});
     });
-    await deleteAgeProofObjects(this.storage, this.logger, keys, { db: this.prisma, now: this.clock.now() });
+    await removeAgeProofFiles(this.storage, this.logger, keys, { db: this.prisma, now: this.clock.now() });
     return { status: 'withdrawn' };
   }
 

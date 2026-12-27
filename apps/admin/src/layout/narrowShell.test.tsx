@@ -2,6 +2,7 @@
 // the 260px sidebar, the signed-in name and role sit under the bar, and the nav opens as a panel under it. Same rows, same role rule.
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
 import { Link, MemoryRouter, Route, Routes } from "react-router";
 import AdminShell from "./AdminShell";
 import { useAdminChrome } from "./adminChrome";
@@ -23,7 +24,22 @@ function Probe() {
   );
 }
 
-function renderShell(role: string, fullName = "Sam Taylor") {
+// A page with local state, like a list with a filter and an open dialog: used to prove the page is NOT rebuilt on a resize.
+function StatefulPage() {
+  const [filter, setFilter] = useState("");
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <input aria-label="Filter" value={filter} onChange={(e) => setFilter(e.target.value)} />
+      <button type="button" onClick={() => setOpen(true)}>
+        Open dialog
+      </button>
+      {open ? <div role="dialog">A DIALOG</div> : null}
+    </div>
+  );
+}
+
+function renderShell(role: string, fullName = "Sam Taylor", page: "probe" | "stateful" = "probe") {
   (useAdminAuth as unknown as Mock).mockReturnValue({
     status: "authenticated",
     admin: { id: "a1", email: "a@b.com", phone: null, accountStatus: "active", createdAt: "", updatedAt: "", fullName, role },
@@ -34,7 +50,7 @@ function renderShell(role: string, fullName = "Sam Taylor") {
     <MemoryRouter initialEntries={["/dashboard"]}>
       <Routes>
         <Route element={<AdminShell />}>
-          <Route path="/dashboard" element={<Probe />} />
+          <Route path="/dashboard" element={page === "stateful" ? <StatefulPage /> : <Probe />} />
           <Route path="/tournaments" element={<div>TOURNAMENTS PAGE</div>} />
         </Route>
         <Route path="/login" element={<div>BACK AT LOGIN</div>} />
@@ -167,5 +183,27 @@ describe("a narrow window", () => {
       expect(screen.queryByRole("button", { name: "Menu" })).toBeNull();
       expect(screen.getByRole("navigation", { name: "Admin sections" })).not.toBeNull();
     });
+  });
+
+  // CH-H58: resizing across 1023px used to rebuild the page (two different element trees): an open dialog closed and the
+  // filters were reset. The page now keeps its place in one tree, so its own state survives, both ways.
+  it.each([
+    ["narrow to wide", true, false],
+    ["wide to narrow", false, true],
+  ])("%s: the page under the shell is not rebuilt (an open dialog stays open, a typed filter stays typed)", async (_label, from, to) => {
+    const width = widthIs(from);
+    renderShell("superadmin", "Sam Taylor", "stateful");
+    fireEvent.change(screen.getByLabelText("Filter"), { target: { value: "lagos" } });
+    fireEvent.click(screen.getByRole("button", { name: "Open dialog" }));
+    const input = screen.getByLabelText("Filter");
+    expect(screen.getByRole("dialog")).not.toBeNull();
+
+    width.resize(to);
+
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Menu" }) !== null).toBe(to));
+    expect(screen.getByRole("dialog").textContent).toBe("A DIALOG");
+    expect((screen.getByLabelText("Filter") as HTMLInputElement).value).toBe("lagos");
+    // The very same element, not a look-alike built again.
+    expect(screen.getByLabelText("Filter")).toBe(input);
   });
 });

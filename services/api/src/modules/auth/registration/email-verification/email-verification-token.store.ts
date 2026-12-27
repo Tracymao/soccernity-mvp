@@ -17,8 +17,8 @@ import { RedisService } from '../../../../redis/redis.service';
 // would need to happen.
 export interface EmailVerificationRedisClient {
   set(key: string, value: string, mode: 'PX', ttlMs: number): Promise<unknown>;
-  get(key: string): Promise<string | null>;
-  del(...keys: string[]): Promise<number>;
+  // GETDEL (Redis 6.2+): read and delete in ONE step, so two parallel uses of one link cannot both pass.
+  getdel(key: string): Promise<string | null>;
 }
 
 const tokenKey = (token: string) => `auth:email-verify:${token}`;
@@ -40,14 +40,12 @@ export class EmailVerificationTokenStore {
   }
 
   // Single-use: consuming a valid token deletes it, so replaying the same
-  // link twice fails the second time. Returns null (rather than throwing)
+  // link twice fails the second time. W1-D: the read and the delete are ONE atomic GETDEL, so two parallel uses of
+  // the same link cannot both succeed (the old read-then-delete let both pass). Returns null (rather than throwing)
   // for "invalid, expired, or already used" — the controller maps that to
   // a 400, matching how RefreshTokenStore's analogous cases surface as
   // typed errors for its own caller.
   async verifyAndConsume(token: string): Promise<string | null> {
-    const userId = await this.redis.get(tokenKey(token));
-    if (!userId) return null;
-    await this.redis.del(tokenKey(token));
-    return userId;
+    return this.redis.getdel(tokenKey(token));
   }
 }

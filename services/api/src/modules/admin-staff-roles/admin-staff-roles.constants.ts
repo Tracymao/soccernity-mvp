@@ -19,7 +19,9 @@ export const TOURNAMENT_COORDINATOR_ROLE = 'tournament_coordinator' as const;
 // staff accounts for editors, moderators and tournament coordinators ONLY. An admin and a superadmin are equals, so only a
 // superadmin may create, promote to, change, deactivate, reactivate or reset the two-factor of an admin or a superadmin
 // account (the staff service refuses with 403 `superadmin_only`; the rule is admin-staff-roles.rules.ts). The few routes
-// marked @SuperadminOnly() (recording child-safety vetting) stay with the superadmin alone.
+// marked @SuperadminOnly() (recording child-safety vetting) stay with the superadmin alone. Every role named in this file is
+// judged on the role the database holds at the moment of the request (the token's role claim is not what decides), and a role
+// change ends the account's sessions.
 export const ADMIN_ROLE = 'admin' as const;
 
 // The three roles that existed before TRN-4A. Used where a route had NO role restriction (dashboard, search, the audit
@@ -38,7 +40,8 @@ export const TOURNAMENT_WORK_ROLES: readonly string[] = [TOURNAMENT_COORDINATOR_
 // the email uses and ONE sentence of what that role can do, read from the role gates in the admin controllers
 // (@AdminRoles(...)): editor = articles, categories, media; moderator = reports and appeals, platform user
 // accounts, uploaded-media review, Contact Us enquiries; superadmin passes every editor and moderator gate and
-// alone manages admin and superadmin accounts (this module). TRN-4A2: an admin manages editor, moderator and tournament coordinator accounts only Wording is DEFAULT, founder-veto-able.
+// alone manages admin and superadmin accounts (this module). TRN-4A2: an admin manages editor, moderator and tournament
+// coordinator accounts only. Wording is DEFAULT, founder-veto-able.
 export const ADMIN_ROLE_EMAIL_DETAILS: Record<AdminUserRole, { label: string; sentence: string }> = {
   editor: {
     label: 'editor',
@@ -67,13 +70,10 @@ export const ADMIN_ROLE_EMAIL_DETAILS: Record<AdminUserRole, { label: string; se
   },
 };
 
-// AdminUser.accountStatus's real value set (schema.prisma's own comment:
-// "active" | "deactivated" — mirrors User.accountStatus's string-enum
-// convention, but only two values: there is no admin-side equivalent of
-// User's "pending_deletion"/"deleted" states, since PATCH
-// /admin/staff/:id/status (feat/admin-staff-status) only ever suspends or
-// restores login access, never deletes the row — see
-// AdminStaffRolesService.updateAdminStatus's own comment).
+// AdminUser.accountStatus's value set as the staff status route writes it: "active" | "deactivated". (The column also holds
+// "removed", which only DELETE /admin/staff/:id sets, Decision Log #864: a removed row is kept for the history that points
+// at it, is anonymised, and is never offered again by the list, the role route or the status route.) A deactivated account
+// cannot sign in, any session it holds stops working at its next request, and its child-safety vetting is cleared.
 export const ADMIN_STAFF_ACCOUNT_STATUSES = ['active', 'deactivated'] as const;
 export type AdminStaffAccountStatus = (typeof ADMIN_STAFF_ACCOUNT_STATUSES)[number];
 

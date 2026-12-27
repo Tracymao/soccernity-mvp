@@ -331,6 +331,22 @@
   border-top: none;
 }
 
+/* A33-A: the decline question is a full sentence now, so it takes its own line and the two buttons sit under it. */
+.grassroots-fixture--confirming {
+  flex-wrap: wrap;
+}
+
+.grassroots-fixture--confirming > .grassroots-fixture__name {
+  flex: 1 1 100%;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.grassroots-fixture--confirming .grassroots-btn {
+  white-space: nowrap;
+}
+
 .grassroots-fixture__date {
   flex-shrink: 0;
   width: 96px;
@@ -362,7 +378,7 @@
   flex-shrink: 0;
   width: 32px;
   height: 32px;
-  border-radius: 7px;
+  border-radius: var(--sn-radius-md);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -566,7 +582,7 @@
   flex-direction: column;
   gap: 6px;
   padding: 18px;
-  border-radius: 10px;
+  border-radius: var(--sn-radius-lg);
   background: var(--sn-green-tint-12);
 }
 
@@ -767,7 +783,7 @@
   flex-shrink: 0;
   width: 44px;
   height: 44px;
-  border-radius: 10px;
+  border-radius: var(--sn-radius-lg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -820,7 +836,7 @@
 .grassroots-scorer__mono {
   width: 48px;
   height: 48px;
-  border-radius: 10px;
+  border-radius: var(--sn-radius-lg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -860,7 +876,7 @@
 .grassroots-stepper__value {
   min-width: 68px;
   padding: 10px 0;
-  border-radius: 10px;
+  border-radius: var(--sn-radius-lg);
   background: var(--sn-green-tint-12);
   font: 700 34px "Inter", sans-serif;
   color: var(--sn-text-primary);

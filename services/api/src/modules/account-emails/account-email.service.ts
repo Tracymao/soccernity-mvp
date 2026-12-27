@@ -67,15 +67,34 @@ export class AccountEmailService {
   // After a SELF-SERVICE deletion request (AuthService.deleteAccount / deleteInactiveAccount). Deliberately not
   // called for a deletion that starts because a guardian declined, withdrew or let a request lapse: that person
   // did not ask for it, and the minor is already told through the guardian-consent emails.
-  deletionRequestedInBackground(userId: string): void {
-    void this.deletionRequested(userId);
+  deletionRequestedInBackground(userId: string, cancelBySignIn: boolean): void {
+    void this.deletionRequested(userId, cancelBySignIn);
   }
 
-  async deletionRequested(userId: string): Promise<void> {
+  async deletionRequested(userId: string, cancelBySignIn: boolean): Promise<void> {
     await this.run('account-deletion-requested', userId, async () => {
       const user = await this.recipient(userId);
       if (!user) return;
-      await this.email.sendAccountDeletionRequestedEmail(user.email, firstNameOf(user.displayName), GRACE_PERIOD_DAYS);
+      await this.email.sendAccountDeletionRequestedEmail(
+        user.email,
+        firstNameOf(user.displayName),
+        GRACE_PERIOD_DAYS,
+        cancelBySignIn,
+      );
+    });
+  }
+
+  // After a sign-in cancelled the account's deletion wait (AuthService.cancelDeletionWait), once the row has changed. It goes
+  // to the account's own address, as the deletion-requested email does, also for a child's account.
+  deletionCancelledInBackground(userId: string): void {
+    void this.deletionCancelled(userId);
+  }
+
+  async deletionCancelled(userId: string): Promise<void> {
+    await this.run('account-deletion-cancelled', userId, async () => {
+      const user = await this.recipient(userId);
+      if (!user) return;
+      await this.email.sendAccountDeletionCancelledEmail(user.email, firstNameOf(user.displayName));
     });
   }
 

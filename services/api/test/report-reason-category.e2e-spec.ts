@@ -88,8 +88,9 @@ describe('Report reason category e2e', () => {
         .send({ targetType: 'post', targetId: postId, reasonCategory: 'spam_or_scam', reason: 'link farm' })
         .expect(201);
 
-      expect(res.body).toMatchObject({ reasonCategory: 'spam_or_scam', reason: 'link farm', severity: 'medium', concernsMinor: false });
+      expect(Object.keys(res.body).sort()).toEqual(['id', 'status']);
       const row = await prisma().report.findUniqueOrThrow({ where: { id: res.body.id } });
+      expect(row).toMatchObject({ severity: 'medium', concernsMinor: false });
       expect(row.reasonCategory).toBe('spam_or_scam');
       expect(row.reason).toBe('link farm');
     });
@@ -187,10 +188,12 @@ describe('Report reason category e2e', () => {
         'privacy_or_image_misuse',
         'other',
       ];
-      for (const reasonCategory of others) {
+      for (const [index, reasonCategory] of others.entries()) {
+        // One open report per person per target: each category comes from its own reporter.
+        const each = index === 0 ? reporter : await createUser(`reporter-others-${index}`);
         const res = await request(server())
           .post('/reports')
-          .set(auth(reporter.accessToken))
+          .set(auth(each.accessToken))
           .send({ targetType: 'post', targetId: postId, reasonCategory, reason: 'details' })
           .expect(201);
         const row = await prisma().report.findUniqueOrThrow({ where: { id: res.body.id } });
@@ -399,9 +402,11 @@ describe('Report reason category e2e', () => {
         .set(auth(reporter.accessToken))
         .send({ targetType: 'post', targetId: postId, reasonCategory: 'harassment_or_bullying', reason: 'UNIQUE-DESCRIPTION-TEXT' })
         .expect(201);
+      // One open report per person per target: the second report comes from a second person.
+      const secondReporter = await createUser('reporter-search-2');
       await request(server())
         .post('/reports')
-        .set(auth(reporter.accessToken))
+        .set(auth(secondReporter.accessToken))
         .send({ targetType: 'post', targetId: postId, reasonCategory: 'spam_or_scam' })
         .expect(201);
 

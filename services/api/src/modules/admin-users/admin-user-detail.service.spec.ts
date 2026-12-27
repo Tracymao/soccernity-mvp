@@ -42,10 +42,13 @@ function row(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function build(found: unknown) {
+// `vetted` is the viewing admin's child-safety vetting (read fresh from AdminUser); the existing tests are written for a
+// vetted admin, so that is the default.
+function build(found: unknown, vetted = true) {
   const order: string[] = [];
   const prisma = {
     user: { findUnique: jest.fn(async () => found) },
+    adminUser: { findUnique: jest.fn(async () => ({ childSafetyVetted: vetted })) },
     revokedUsername: { findMany: jest.fn(async () => [] as unknown[]) },
   };
   const audit = {
@@ -53,6 +56,7 @@ function build(found: unknown) {
       order.push('audit');
       return {} as never;
     }),
+    recordReads: jest.fn(async () => undefined),
   };
   const service = new AdminUserDetailService(prisma as never, dobEncryption, audit as never);
   return { service, prisma, audit, order };
@@ -88,7 +92,7 @@ describe('AdminUserDetailService.getUserDetail', () => {
     const base = row();
     const { service } = build({ ...base, guardian: { ...base.guardian, relationship: stored } });
     expect((await service.getUserDetail('user-1', 'admin-1')).guardian?.relationship).toBe(shown);
-    expect((await service.getUserSummary('user-1')).guardian?.relationship).toBe(shown);
+    expect((await service.getUserSummary('user-1', 'admin-1')).guardian?.relationship).toBe(shown);
   });
 
   it('has an empty revocation list for a user with none', async () => {
@@ -152,13 +156,16 @@ describe('AdminUserDetailService.getUserDetail', () => {
     for (const forbidden of [
       'consentToken',
       'withdrawalToken',
+      'consentTokenHash',
+      'withdrawalTokenHash',
+      'reinstatementTokenHash',
       'withdrawalTokenExpiresAt',
       'stripePaymentIntentId',
       'declineCount',
     ]) {
       expect(guardianSelect).not.toHaveProperty(forbidden);
     }
-    expect(JSON.stringify(detail)).not.toMatch(/"(passwordHash|consentToken|withdrawalToken|withdrawalTokenExpiresAt|stripePaymentIntentId|declineCount)"/);
+    expect(JSON.stringify(detail)).not.toMatch(/"(passwordHash|consentToken|withdrawalToken|consentTokenHash|withdrawalTokenHash|reinstatementTokenHash|withdrawalTokenExpiresAt|stripePaymentIntentId|declineCount)"/);
   });
 
   it('shows the safeguarding country to support', async () => {
@@ -176,12 +183,27 @@ describe('AdminUserDetailService.getUserDetail', () => {
 describe('AdminUserDetailService.getUserSummary (B-129)', () => {
   it('404s for an unknown user', async () => {
     const { service } = build(null);
-    await expect(service.getUserSummary('nope')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.getUserSummary('nope', 'admin-1')).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('A33-A: an account in its deletion wait carries deletesOn (pendingDeletionAt plus the 30-day grace period); any other status carries null', async () => {
+    const since = new Date('2026-12-20T10:00:00Z');
+    const waiting = await build(row({ accountStatus: 'pending_deletion', pendingDeletionAt: since })).service.getUserSummary('user-1', 'admin-1');
+    expect(waiting.pendingDeletionAt).toEqual(since);
+    expect(waiting.deletesOn).toEqual(new Date('2027-01-19T10:00:00Z'));
+
+    for (const status of ['active', 'deactivated', 'suspended']) {
+      const other = await build(row({ accountStatus: status, pendingDeletionAt: status === 'suspended' ? since : null })).service.getUserSummary('user-1', 'admin-1');
+      expect(other.deletesOn).toBeNull();
+    }
+    // A waiting status with no date (should not happen) shows no date rather than a made-up one.
+    const noDate = await build(row({ accountStatus: 'pending_deletion', pendingDeletionAt: null })).service.getUserSummary('user-1', 'admin-1');
+    expect(noDate.deletesOn).toBeNull();
   });
 
   it('returns the user with NO date of birth and NO age tier', async () => {
     const { service } = build(row());
-    const summary = await service.getUserSummary('user-1');
+    const summary = await service.getUserSummary('user-1', 'admin-1');
     expect(summary).not.toHaveProperty('dateOfBirth');
     expect(summary).not.toHaveProperty('ageTier');
     // Nothing derived from the DOB leaks in another key or form either.
@@ -205,21 +227,21 @@ describe('AdminUserDetailService.getUserSummary (B-129)', () => {
 
   it('does not select the DOB column at all', async () => {
     const { service, prisma } = build(row());
-    await service.getUserSummary('user-1');
+    await service.getUserSummary('user-1', 'admin-1');
     const call = prisma.user.findUnique.mock.calls[0] as unknown as [{ select: Record<string, unknown> }];
     expect(call[0].select).not.toHaveProperty('dateOfBirth');
   });
 
   it('writes NO user.dob_viewed audit row, however many times it is read', async () => {
     const { service, audit } = build(row());
-    await service.getUserSummary('user-1');
-    await service.getUserSummary('user-1');
+    await service.getUserSummary('user-1', 'admin-1');
+    await service.getUserSummary('user-1', 'admin-1');
     expect(audit.record).not.toHaveBeenCalled();
   });
 
   it('works for an anonymised account (no DOB to omit) without error', async () => {
     const { service } = build(row({ accountStatus: 'deleted', dateOfBirth: null, username: null }));
-    await expect(service.getUserSummary('user-1')).resolves.toEqual(
+    await expect(service.getUserSummary('user-1', 'admin-1')).resolves.toEqual(
       expect.objectContaining({ accountStatus: 'deleted' }),
     );
   });
@@ -238,16 +260,130 @@ describe('AdminUserDetailService.getUserSummary (B-129)', () => {
 
   it('never selects or returns tokens, hashes or the decline counter (same allow-list as the detail read)', async () => {
     const { service, prisma } = build(row());
-    const summary = await service.getUserSummary('user-1');
+    const summary = await service.getUserSummary('user-1', 'admin-1');
     const call = prisma.user.findUnique.mock.calls[0] as unknown as [
       { select: Record<string, unknown> & { guardian: { select: Record<string, unknown> } } },
     ];
-    for (const forbidden of ['passwordHash', 'consentToken', 'withdrawalToken', 'stripePaymentIntentId', 'declineCount']) {
+    for (const forbidden of ['passwordHash', 'consentToken', 'withdrawalToken', 'consentTokenHash', 'withdrawalTokenHash', 'stripePaymentIntentId', 'declineCount']) {
       expect(call[0].select).not.toHaveProperty(forbidden);
       expect(call[0].select.guardian.select).not.toHaveProperty(forbidden);
     }
     expect(JSON.stringify(summary)).not.toMatch(
-      /"(passwordHash|consentToken|withdrawalToken|stripePaymentIntentId|declineCount)"/,
+      /"(passwordHash|consentToken|withdrawalToken|consentTokenHash|withdrawalTokenHash|reinstatementTokenHash|stripePaymentIntentId|declineCount)"/,
     );
+  });
+});
+
+// A minor's private details are for a child-safety-vetted admin only: the API removes them, it does not just hide them.
+describe('a minor\'s private details for an admin who is not child-safety vetted', () => {
+  const adult = () => row({ isMinor: false, isUnder16: false, dateOfBirth: dobEncryption.encrypt(new Date('1990-05-02')) });
+
+  it('the summary leaves out the guardian record and consent history, flags it, and keeps the rest of the page', async () => {
+    const { service } = build(row(), false);
+    const summary = await service.getUserSummary('user-1', 'admin-1');
+    expect(summary.childDetailsRestricted).toBe(true);
+    expect(summary.guardian).toBeNull();
+    // Nothing of the guardian is anywhere in the payload.
+    for (const leaked of ['Pat', 'pat@example.com', 'Parent', 'consentStatus', 'consentTokenExpiresAt']) {
+      expect(JSON.stringify(summary)).not.toContain(leaked);
+    }
+    expect(summary).toEqual(
+      expect.objectContaining({
+        id: 'user-1',
+        email: 'minor@example.com',
+        displayName: 'Minor Person',
+        username: 'minor_p',
+        accountStatus: 'active',
+        isMinor: true,
+        usernameRevocations: [],
+      }),
+    );
+  });
+
+  it('the full read returns no date of birth and no age band, and writes no dob_viewed row (no date left the server)', async () => {
+    const { service, audit } = build(row(), false);
+    const detail = await service.getUserDetail('user-1', 'admin-1');
+    expect(detail.childDetailsRestricted).toBe(true);
+    expect(detail.dateOfBirth).toBeNull();
+    expect(detail.ageTier).toBeNull();
+    expect(detail.guardian).toBeNull();
+    expect(JSON.stringify(detail)).not.toContain('2014');
+    expect(JSON.stringify(detail)).not.toContain('v1:');
+    expect(audit.record).not.toHaveBeenCalled();
+  });
+
+  it('a stale isMinor flag does not open a child\'s date: the date itself decides', async () => {
+    const { service, audit } = build(row({ isMinor: false }), false); // flag says adult, the date says a child
+    const detail = await service.getUserDetail('user-1', 'admin-1');
+    expect(detail.dateOfBirth).toBeNull();
+    expect(detail.ageTier).toBeNull();
+    expect(audit.record).not.toHaveBeenCalled();
+  });
+
+  it('an unvetted SUPERADMIN is restricted too (vetting is not a role): the check is the fresh AdminUser read', async () => {
+    const { service, prisma } = build(row(), false);
+    await service.getUserSummary('user-1', 'admin-1');
+    expect(prisma.adminUser.findUnique).toHaveBeenCalledWith({ where: { id: 'admin-1' }, select: { childSafetyVetted: true } });
+  });
+
+  it('an ADULT\'s page is unchanged for the same admin: the date, the band and the audit row are all as before', async () => {
+    const { service, audit } = build(adult(), false);
+    const detail = await service.getUserDetail('user-1', 'admin-1');
+    expect(detail.childDetailsRestricted).toBe(false);
+    expect(detail.dateOfBirth).toBe('1990-05-02');
+    expect(detail.ageTier).toBe('adult');
+    expect(detail.guardian).toEqual(expect.objectContaining({ name: 'Pat' }));
+    expect(audit.record).toHaveBeenCalledTimes(1);
+    const summary = await service.getUserSummary('user-1', 'admin-1');
+    expect(summary.childDetailsRestricted).toBe(false);
+  });
+
+  it('a vetted admin sees everything, with the flag false', async () => {
+    const { service } = build(row(), true);
+    const summary = await service.getUserSummary('user-1', 'admin-1');
+    expect(summary.childDetailsRestricted).toBe(false);
+    expect(summary.guardian).toEqual(expect.objectContaining({ name: 'Pat' }));
+    const detail = await service.getUserDetail('user-1', 'admin-1');
+    expect(detail.dateOfBirth).toBe('2014-05-02');
+  });
+});
+
+// Opening a guardian's details is one read row per response that carries them: no content, no notes.
+describe('guardian details are audited when they are shown', () => {
+  it('the summary writes one guardian_details_viewed row, for the user, with no notes', async () => {
+    const { service, audit } = build(row(), true);
+    await service.getUserSummary('user-1', 'admin-1');
+    expect(audit.recordReads).toHaveBeenCalledTimes(1);
+    expect(audit.recordReads).toHaveBeenCalledWith('admin-1', ADMIN_ACTION_LOG_ACTIONS.GUARDIAN_DETAILS_VIEWED, [
+      { targetType: ADMIN_ACTION_LOG_TARGET_TYPES.USER, targetId: 'user-1' },
+    ]);
+    expect(JSON.stringify(audit.recordReads.mock.calls)).not.toContain('pat@example.com');
+  });
+
+  it('the full read writes the guardian row as well as the date-of-birth row', async () => {
+    const { service, audit } = build(row(), true);
+    await service.getUserDetail('user-1', 'admin-1');
+    expect(audit.recordReads).toHaveBeenCalledTimes(1);
+    expect(audit.record).toHaveBeenCalledTimes(1);
+  });
+
+  it('no guardian row is written when the person has no guardian', async () => {
+    const { service, audit } = build(row({ guardian: null }), true);
+    await service.getUserSummary('user-1', 'admin-1');
+    await service.getUserDetail('user-1', 'admin-1');
+    expect(audit.recordReads).not.toHaveBeenCalled();
+  });
+
+  it('no guardian row is written when the details are withheld from an unvetted admin', async () => {
+    const { service, audit } = build(row(), false);
+    await service.getUserSummary('user-1', 'admin-1');
+    await service.getUserDetail('user-1', 'admin-1');
+    expect(audit.recordReads).not.toHaveBeenCalled();
+  });
+
+  it('fails closed: if the row cannot be written, the guardian details are not returned', async () => {
+    const { service, audit } = build(row(), true);
+    audit.recordReads.mockRejectedValueOnce(new Error('db down'));
+    await expect(service.getUserSummary('user-1', 'admin-1')).rejects.toThrow('db down');
   });
 });

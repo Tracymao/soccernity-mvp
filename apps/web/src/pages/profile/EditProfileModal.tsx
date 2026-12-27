@@ -34,7 +34,7 @@
 // built plain, matching [the app's] existing... visual style rather than a
 // divergent one-off look"). Built the same way here: plain, using this
 // page's own existing field/button styling, not invented design language.
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import {
   AuthApiError,
@@ -42,20 +42,28 @@ import {
   deactivateAccount,
   deleteAccount,
 } from "../../api/auth";
-import { UsersApiError, updateUser, type PreferredClubChoice, type ProfileImage, type UserProfile } from "../../api/users";
+import {
+  UsersApiError,
+  updateUser,
+  type PreferredClubChoice,
+  type ProfileImage,
+  type ProfileImageKind,
+  type UserProfile,
+} from "../../api/users";
 import { profileCountryOptions } from "../../lib/countries";
 import { clearStoredSession, replaceAccessToken } from "../../lib/session";
+import { deletionNoteState } from "../../lib/deletionNotice";
 import ProfileImageControl from "./ProfileImageControl";
 import { NOT_FLAGGED, RephraseNote, flaggedFieldsFrom, type FlaggedFields } from "./rephrase";
 import {
   BIO_MAX_LENGTH,
   USERNAME_PATTERN,
   formatDobField,
-  initialsFor,
   splitDisplayName,
 } from "./profileFields";
 import PreferredClubField from "./PreferredClubField";
 import "./EditProfileModal.css";
+import { useFocusTrap } from "../../lib/useFocusTrap";
 
 // sprint-1/f5-f6-bugfixes -- Bug 2 fix. How long the success message stays
 // on screen before redirecting to /login, once the account is
@@ -71,11 +79,18 @@ interface EditProfileModalProps {
   user: UserProfile;
   onClose: () => void;
   onSaved: (updated: UserProfile) => void;
+  /**
+   * Called every time a picture control reports a change: upload, replace, remove, and the automatic
+   * approved / rejected result of the check (Decision Log #927). Uploads, replaces and removals are already
+   * saved on the server, so the page behind the modal must hear about them straight away rather than only
+   * when "Update Profile" is pressed. Optional: a caller that does not pass it behaves as before.
+   */
+  onImageChange?: (kind: ProfileImageKind, image: ProfileImage | null) => void;
 }
 
 type ManagePanel = null | "password" | "deactivate" | "delete";
 
-export default function EditProfileModal({ accessToken, user, onClose, onSaved }: EditProfileModalProps) {
+export default function EditProfileModal({ accessToken, user, onClose, onSaved, onImageChange }: EditProfileModalProps) {
   const navigate = useNavigate();
   const initialName = splitDisplayName(user.displayName);
   const [firstName, setFirstName] = useState(initialName.firstName);
@@ -119,12 +134,31 @@ export default function EditProfileModal({ accessToken, user, onClose, onSaved }
   // token is removed from storage as soon as possible, not held onto for
   // the sake of the read-the-message delay.
   const [redirectPending, setRedirectPending] = useState(false);
+  // Set by a successful delete request: what the sign-in page's note is told (lib/deletionNotice.ts).
+  const [signInNote, setSignInNote] = useState<ReturnType<typeof deletionNoteState> | null>(null);
 
   useEffect(() => {
     if (!redirectPending) return;
-    const timer = window.setTimeout(() => navigate("/login"), POST_ACTION_REDIRECT_DELAY_MS);
+    const timer = window.setTimeout(() => {
+      if (signInNote) navigate("/login", { state: signInNote });
+      else navigate("/login");
+    }, POST_ACTION_REDIRECT_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [redirectPending, navigate]);
+  }, [redirectPending, signInNote, navigate]);
+
+  // Focus moves to Close on opening, stays inside while open and goes back to the opener on closing.
+  const modalRef = useRef<HTMLDivElement>(null);
+  useFocusTrap({
+    containerRef: modalRef,
+    initialFocus: ".edit-profile-modal__close",
+    onEscape: () => {
+      // The cover crop step sits inside this window and closes itself on Escape.
+      if (modalRef.current?.querySelector('[role="dialog"]')) return;
+      // Not while something is being sent, or while the sign-in page is about to open.
+      if (saving || passwordBusy || actionBusy || redirectPending) return;
+      onClose();
+    },
+  });
 
   async function handleSave(event: FormEvent) {
     event.preventDefault();
@@ -268,7 +302,7 @@ export default function EditProfileModal({ accessToken, user, onClose, onSaved }
     }
     setActionBusy(true);
     try {
-      await deleteAccount(accessToken, confirmActionPassword);
+      const { cancelBySignIn } = await deleteAccount(accessToken, confirmActionPassword);
       // sprint-1/f5-f6-bugfixes -- Bug 2 fix. Confirmed deleteAccount()'s
       // handler had the exact same stale-session gap as
       // handleDeactivate() above (same missing clearStoredSession()/
@@ -280,6 +314,7 @@ export default function EditProfileModal({ accessToken, user, onClose, onSaved }
         text: "Your request has been received. Your account will be processed for deletion.",
       });
       setConfirmActionPassword("");
+      setSignInNote(deletionNoteState(cancelBySignIn === true));
       setRedirectPending(true);
     } catch (error) {
       setActionMessage({
@@ -293,7 +328,7 @@ export default function EditProfileModal({ accessToken, user, onClose, onSaved }
 
   return (
     <div className="edit-profile-overlay" onClick={onClose} data-testid="edit-profile-overlay">
-      <div className="edit-profile-modal" onClick={(event) => event.stopPropagation()}>
+      <div className="edit-profile-modal" ref={modalRef} tabIndex={-1} onClick={(event) => event.stopPropagation()}>
         <div className="edit-profile-modal__header">
           <h2 className="edit-profile-modal__title">Edit Profile</h2>
           <button type="button" className="edit-profile-modal__close" onClick={onClose} aria-label="Close">
@@ -308,15 +343,20 @@ export default function EditProfileModal({ accessToken, user, onClose, onSaved }
               accessToken={accessToken}
               userId={user.id}
               image={cover}
-              onChange={setCover}
+              onChange={(image) => {
+                setCover(image);
+                onImageChange?.("cover", image);
+              }}
             />
             <ProfileImageControl
               kind="avatar"
               accessToken={accessToken}
               userId={user.id}
               image={avatar}
-              onChange={setAvatar}
-              initials={initialsFor(user.publicName)}
+              onChange={(image) => {
+                setAvatar(image);
+                onImageChange?.("avatar", image);
+              }}
             />
 
             <div className="edit-profile-field">

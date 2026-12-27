@@ -23,8 +23,10 @@
   transition: background-color 0.15s ease;
 }
 
-.contest-entries__item:hover {
-  background: var(--sn-green-tint-12);
+@media (hover: hover) {
+  .contest-entries__item:hover {
+    background: var(--sn-green-tint-12);
+  }
 }
 
 .contest-entries__item:focus-visible {

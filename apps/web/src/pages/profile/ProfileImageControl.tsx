@@ -17,6 +17,10 @@
 //   error       the upload failed (type, size, no storage, network)
 //   confirm     "Remove this picture?"  Remove / Keep
 //
+// Deciding by itself (Decision Log #924): while the current picture is `pending` (just uploaded, or already
+// pending when the page loaded) the control asks the owner's own record for the decision, with the existing
+// getUser, and shows it when it arrives, as post media does. See "Watching a pending picture" below.
+//
 // What the server does (W5 / W6 / W8): POST /users/:id/avatar|cover takes a JPEG,
 // PNG or WebP of at most 5 MB; a new upload is always `pending` and nobody but
 // its owner can see it until the image check and review queue exist (#411
@@ -41,9 +45,15 @@
 import { useEffect, useRef, useState } from "react";
 import {
   PROFILE_IMAGE_MAX_BYTES,
+  PROFILE_IMAGE_POLL_FAST_MS,
+  PROFILE_IMAGE_POLL_FAST_WINDOW_MS,
+  PROFILE_IMAGE_POLL_MAX_MS,
+  PROFILE_IMAGE_POLL_SLOW_MS,
   PROFILE_IMAGE_TYPES,
   UsersApiError,
   deleteProfileImage,
+  getUser,
+  profileImageOf,
   uploadProfileImage,
   type ProfileImage,
   type ProfileImageKind,
@@ -51,6 +61,8 @@ import {
 import { isUploadsOffError } from "../../api/postMedia";
 import QuietProgress from "../community/QuietProgress";
 import CoverCropDialog from "./CoverCropDialog";
+import AvatarPicture from "../../components/DefaultAvatar/AvatarPicture";
+import DefaultAvatar from "../../components/DefaultAvatar/DefaultAvatar";
 import "./ProfileImageControl.css";
 
 const COPY = {
@@ -82,6 +94,10 @@ const COPY = {
 
 type Phase = "idle" | "uploading" | "error" | "confirm-remove";
 
+// A 401 that is still a 401 after the silent refresh's one replay (lib/silentRefresh.ts): the session is over.
+// Shown with a "Sign in again" link next to "Try again". Functional wording, untagged (Decision Log #412 item 5).
+const SESSION_ENDED = "Your session ended, so we couldn’t upload that. Sign in again and try once more.";
+
 const ERROR_FALLBACK =
   "We couldn’t upload that picture. Use a JPEG, PNG or WebP file under 5 MB and try again.";
 
@@ -90,6 +106,21 @@ const ERROR_FALLBACK =
 // two places a person can upload say the same thing. No "Try again": nothing the person does helps.
 const UPLOADS_OFF = "Uploads aren’t available right now.";
 
+// Loads a picture in the background and reports whether it could be shown. Used so an approved picture's new
+// public URL is swapped in only once the browser has it (no flash of a broken image).
+function preload(url: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const probe = new Image();
+    probe.onload = () => resolve(true);
+    probe.onerror = () => resolve(false);
+    probe.src = url;
+  });
+}
+
+function tabIsVisible(): boolean {
+  return typeof document === "undefined" || document.visibilityState !== "hidden";
+}
+
 interface Props {
   kind: ProfileImageKind;
   accessToken: string;
@@ -97,11 +128,9 @@ interface Props {
   /** The image already on the account, or null. */
   image: ProfileImage | null;
   onChange?: (image: ProfileImage | null) => void;
-  /** Initials shown in the empty avatar circle. */
-  initials?: string;
 }
 
-export default function ProfileImageControl({ kind, accessToken, userId, image, onChange, initials }: Props) {
+export default function ProfileImageControl({ kind, accessToken, userId, image, onChange }: Props) {
   const copy = COPY[kind];
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -109,6 +138,8 @@ export default function ProfileImageControl({ kind, accessToken, userId, image, 
   const [phase, setPhase] = useState<Phase>("idle");
   const [fileName, setFileName] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // True when the upload failed with a 401 that survived the refresh: offers "Sign in again".
+  const [needsSignIn, setNeedsSignIn] = useState(false);
   const [removing, setRemoving] = useState(false);
   // True once an upload came back "uploads are off". Choosing and changing the picture are then
   // disabled for the life of this control; removing a picture still works (the switch does not gate it).
@@ -121,6 +152,90 @@ export default function ProfileImageControl({ kind, accessToken, userId, image, 
   }, [image]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  // Latest values for the watcher below, so a parent re-render (a new inline onChange, a refreshed access
+  // token) does not restart its timers.
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  const tokenRef = useRef(accessToken);
+  tokenRef.current = accessToken;
+
+  // Watching a pending picture (Decision Log #924). Runs only while the picture is pending and nothing else is
+  // happening to it: an upload, the cover crop step and the "Remove this picture?" step all pause it, and it
+  // starts afresh when the control is back at rest. Asks GET /users/:id (the owner's own record) every 4 s for
+  // the first 60 s, then every 30 s, and stops after 15 minutes. Time with the tab hidden is not asked and not
+  // counted; the first thing done on coming back is one check. Silent throughout: a failed poll is retried at
+  // the next interval, a 401 that survived the silent refresh stops it, and nothing is ever shown for either.
+  const watching = phase === "idle" && !cropFile && current?.status === "pending";
+  useEffect(() => {
+    if (!watching) return undefined;
+    let stopped = false;
+    let busy = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let activeMs = 0; // watched time before the current visible stretch
+    let stretchStart: number | null = tabIsVisible() ? Date.now() : null; // null while the tab is hidden
+    const elapsed = () => activeMs + (stretchStart === null ? 0 : Date.now() - stretchStart);
+
+    function schedule() {
+      clearTimeout(timer);
+      if (stopped || busy || stretchStart === null) return;
+      const spent = elapsed();
+      if (spent >= PROFILE_IMAGE_POLL_MAX_MS) {
+        stopped = true;
+        return;
+      }
+      const every = spent < PROFILE_IMAGE_POLL_FAST_WINDOW_MS ? PROFILE_IMAGE_POLL_FAST_MS : PROFILE_IMAGE_POLL_SLOW_MS;
+      timer = setTimeout(() => void check(), Math.min(every, PROFILE_IMAGE_POLL_MAX_MS - spent));
+    }
+
+    async function check() {
+      if (stopped || busy || stretchStart === null) return;
+      if (elapsed() >= PROFILE_IMAGE_POLL_MAX_MS) {
+        stopped = true;
+        return;
+      }
+      busy = true;
+      try {
+        const next = profileImageOf(await getUser(tokenRef.current, userId), kind);
+        if (stopped) return;
+        if (next && next.status === "rejected") {
+          stopped = true;
+          setCurrent(next);
+          onChangeRef.current?.(next);
+        } else if (next && next.status === "approved" && (await preload(next.url)) && !stopped) {
+          stopped = true;
+          setCurrent(next);
+          onChangeRef.current?.(next);
+        }
+      } catch (err) {
+        // A 401 here already went through the silent refresh and its one replay: the session is gone.
+        if (err instanceof UsersApiError && err.status === 401) stopped = true;
+      } finally {
+        busy = false;
+        schedule();
+      }
+    }
+
+    function onVisibility() {
+      if (stopped) return;
+      if (!tabIsVisible()) {
+        if (stretchStart !== null) activeMs += Date.now() - stretchStart;
+        stretchStart = null;
+        clearTimeout(timer);
+        return;
+      }
+      if (stretchStart === null) stretchStart = Date.now();
+      if (!busy) void check(); // a check already in flight reschedules itself when it lands
+    }
+
+    document.addEventListener("visibilitychange", onVisibility);
+    schedule();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [watching, kind, userId]);
 
   function update(next: ProfileImage | null) {
     setCurrent(next);
@@ -164,6 +279,7 @@ export default function ProfileImageControl({ kind, accessToken, userId, image, 
     abortRef.current = controller;
     setFileName(source.name);
     setError(null);
+    setNeedsSignIn(false);
     setPhase("uploading");
     try {
       const uploaded = await uploadProfileImage(accessToken, userId, kind, body, source.name, controller.signal);
@@ -182,7 +298,12 @@ export default function ProfileImageControl({ kind, accessToken, userId, image, 
         return;
       }
       setPhase("error");
-      setError(err instanceof UsersApiError && err.message ? err.message : ERROR_FALLBACK);
+      if (err instanceof UsersApiError && err.status === 401) {
+        setNeedsSignIn(true);
+        setError(SESSION_ENDED);
+      } else {
+        setError(err instanceof UsersApiError && err.message ? err.message : ERROR_FALLBACK);
+      }
     } finally {
       abortRef.current = null;
     }
@@ -222,8 +343,14 @@ export default function ProfileImageControl({ kind, accessToken, userId, image, 
   // rejected) the section is just named (QA second run D-21).
   const sectionLabel = current ? copy.hasLabel : copy.addLabel;
 
+  // An avatar with nothing to show (none, or one that fails to load) shows the default avatar (Decision Log
+  // #932); the owner still sees their own picture whatever its review state, as before.
   const preview = current ? (
-    <img className="profile-image__preview" src={current.url} alt="" />
+    kind === "avatar" ? (
+      <AvatarPicture src={current.url} className="profile-image__preview" />
+    ) : (
+      <img className="profile-image__preview" src={current.url} alt="" />
+    )
   ) : null;
 
   return (
@@ -232,9 +359,7 @@ export default function ProfileImageControl({ kind, accessToken, userId, image, 
 
       <div className="profile-image__row">
         <div className="profile-image__frame" aria-hidden="true">
-          {preview ?? (
-            <span className="profile-image__placeholder">{kind === "avatar" ? (initials ?? "") : ""}</span>
-          )}
+          {preview ?? (kind === "avatar" ? <DefaultAvatar /> : null)}
         </div>
 
         <div className="profile-image__side">
@@ -286,9 +411,16 @@ export default function ProfileImageControl({ kind, accessToken, userId, image, 
               <p className="profile-image__alert" role="alert">
                 {error ?? ERROR_FALLBACK}
               </p>
-              <button type="button" className="profile-image__button" onClick={choose}>
-                Try again
-              </button>
+              <div className="profile-image__actions">
+                <button type="button" className="profile-image__button" onClick={choose}>
+                  Try again
+                </button>
+                {needsSignIn && (
+                  <a className="profile-image__button profile-image__button--primary" href="/login">
+                    Sign in again
+                  </a>
+                )}
+              </div>
             </>
           )}
 

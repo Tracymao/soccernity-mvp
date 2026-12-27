@@ -10,6 +10,12 @@ Backs `apps/admin/src/pages/media/{MediaLibraryPage,MediaUploadPage,MediaPreview
 anywhere"). This PR converts all three to real data, and builds the
 first real file storage this codebase has ever had.
 
+> **Updated by `claude/w3-d-media-and-video`.** `POST /admin/media/upload` no longer stores the file as sent. It reads the real
+> type from the file's bytes, re-encodes the picture or video with no metadata (the same processor as a member upload), writes the
+> result to a private key (`private-admin-media/...`), copies it to the public key (`media/...`), verifies the copy and deletes the
+> private one. The content type comes from the checked file. File types (including GIF) and the 50 MB limit are unchanged. Details:
+> `post-media/README.md`, "The staff media library".
+
 ---
 
 ## The storage abstraction (stated back before building, per the task

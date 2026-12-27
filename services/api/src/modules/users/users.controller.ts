@@ -1,9 +1,24 @@
-import { Body, Controller, Delete, ForbiddenException, Get, HttpCode, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  ForbiddenException,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
 import { CurrentUser } from '../auth/guards/current-user.decorator';
 import { EmailVerifiedGuard } from '../auth/guards/email-verified.guard';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { AccessTokenPayload } from '../auth/token/token.types';
 import { FeedQueryDto } from '../feed/dto/feed-query.dto';
+import { FollowPacingInterceptor } from './follow-pacing.interceptor';
+import { FollowRequestService } from './follow-request.service';
 import { SetRepresentedClubDto } from './dto/set-represented-club.dto';
 import { SuggestedUsersQueryDto } from './dto/suggested-users-query.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -51,7 +66,10 @@ import { GuardianConsentGuard } from '../auth/guards/guardian-consent.guard';
 @Controller('users')
 @UseGuards(JwtAuthGuard)
 export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly followRequests: FollowRequestService,
+  ) {}
 
   // GET /users/suggested?limit= — the Search & Trending "Suggested"
   // follow panel (Build Plan Section 4.7, Decision Log #139;
@@ -70,6 +88,29 @@ export class UsersController {
   async suggested(@CurrentUser() user: AccessTokenPayload, @Query() query: SuggestedUsersQueryDto) {
     const limit = Math.min(query.limit ?? SUGGESTED_USERS_DEFAULT_LIMIT, SUGGESTED_USERS_MAX_LIMIT);
     return this.usersService.getSuggestedUsers(user.sub, limit);
+  }
+
+  // GET /users/me/follow-requests, POST /users/me/follow-requests/:id/approve and .../decline: the account under 18
+  // answers the adults who asked to follow it. JwtAuthGuard only (class-level): only the person the request is
+  // addressed to can see or act on it, and anything else is the same 404 (FollowRequestService). Declared before
+  // @Get(':id') like the other 'me' routes.
+  @Get('me/follow-requests')
+  async listFollowRequests(@CurrentUser() user: AccessTokenPayload, @Query() query: FeedQueryDto) {
+    return this.followRequests.listPending(user.sub, query);
+  }
+
+  @Post('me/follow-requests/:id/approve')
+  @HttpCode(200)
+  @UseGuards(GuardianConsentGuard)
+  async approveFollowRequest(@Param('id') id: string, @CurrentUser() user: AccessTokenPayload) {
+    return this.followRequests.approve(user.sub, id);
+  }
+
+  @Post('me/follow-requests/:id/decline')
+  @HttpCode(200)
+  @UseGuards(GuardianConsentGuard)
+  async declineFollowRequest(@Param('id') id: string, @CurrentUser() user: AccessTokenPayload) {
+    return this.followRequests.decline(user.sub, id);
   }
 
   // GET/PATCH /users/me/settings (B-061, Decision Log #472 (d) and (i)): the caller's own DM
@@ -162,9 +203,13 @@ export class UsersController {
   // business rules (assertUserExists / the followerId === followeeId
   // check), not controller-level checks, the same "cross-field/business
   // rules belong in the service" precedent FeedService established.
+  //
+  // W2-B: an adult asking to follow an account under 18 answers { following: false, requested: true } (a request the
+  // younger account approves), and every follow is paced by the age of the caller's account (429 with Retry-After).
   @Post(':id/follow')
   @HttpCode(200)
   @UseGuards(GuardianConsentGuard, EmailVerifiedGuard)
+  @UseInterceptors(FollowPacingInterceptor)
   async follow(@Param('id') id: string, @CurrentUser() user: AccessTokenPayload) {
     return this.usersService.followUser(user.sub, id);
   }

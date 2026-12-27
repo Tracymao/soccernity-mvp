@@ -52,7 +52,7 @@ const PAGE = '/settings/security/two-factor';
 /** Sign out through the real header: avatar -> "Log out". */
 async function logOutViaHeader(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Account menu' }).click();
-  await page.getByRole('menuitem', { name: 'Log out' }).click();
+  await page.getByRole('button', { name: 'Log out' }).click();
   await expect(page).toHaveURL(/\/$/);
 }
 
@@ -85,6 +85,10 @@ test.describe.serial('user two-factor (B-087 / B-111)', () => {
 
     await expect(page.getByText('Authenticator app', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Turn on' }).click();
+
+    // Step 0: turning it on asks for the current password first (a stolen session alone cannot enrol an authenticator).
+    await page.getByLabel('Password').fill(USER_PASSWORD);
+    await page.getByRole('button', { name: 'Continue' }).click();
 
     // Step 1: the QR code is drawn in the browser from the otpauth URI.
     await expect(page.getByText('Scan the QR code')).toBeVisible();

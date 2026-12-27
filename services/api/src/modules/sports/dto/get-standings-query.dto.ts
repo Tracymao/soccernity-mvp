@@ -1,4 +1,5 @@
-import { IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsOptional } from 'class-validator';
+import { IsAllowedSportsSeason, IsLeagueId } from './sports-params';
 
 // GET /sports/standings?league=&season= — NO AUTH REQUIRED (Section 4.6's own literal contract
 // names only `league`; `season` is an additional, optional param this integration genuinely needs
@@ -8,12 +9,10 @@ import { IsOptional, IsString, MaxLength } from 'class-validator';
 // current-year guess only if nothing is cached yet at all — flagged as a Decision Log candidate in
 // modules/sports/README.md, not silently invented.
 export class GetStandingsQueryDto {
-  @IsString()
-  @MaxLength(64)
+  @IsLeagueId()
   league!: string;
 
   @IsOptional()
-  @IsString()
-  @MaxLength(16)
+  @IsAllowedSportsSeason()
   season?: string;
 }

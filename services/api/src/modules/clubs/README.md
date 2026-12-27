@@ -492,6 +492,18 @@ only, no `GuardianConsentGuard`, same as `POST :id/join`.
   `{ items: ClubSummary[], nextCursor: string | null }` response.
   Ordered `name asc, id asc`. Each item:
   `{ id, name, league, country, logoUrl, memberCount }` — no `members`.
+- **`GET /clubs/joined`** (CH-H59) — `@UseGuards(JwtAuthGuard)` only, same as
+  `GET /clubs`. Exactly the clubs the caller is a member of, in one request:
+  `{ items: [{ id, name, league, country, logoUrl, memberCount, joined: true, disabled }] }`,
+  ordered `name asc, id asc`. No paging and no query parameters. It INCLUDES a club staff
+  have disabled (members keep it, CH-H57), with `disabled: true` and never the date; it
+  never returns a club the caller has not joined or has left. If one caller ever belongs to
+  more than 200 clubs, only the first 200 by name come back (`JOINED_CLUBS_MAX` in
+  `clubs.service.ts`). Declared BEFORE `GET /clubs/:id` in the controller so `joined` is never
+  read as a club id. Why it exists: no client has to walk `GET /clubs` to find the caller's
+  clubs (the old 20-page walk in Settings, Club representation missed any club past the 400th
+  name). The web `listJoinedClubs` (Settings, Club representation; Bants "Create a room")
+  calls it.
 - **`GET /clubs/:id`** — `@UseGuards(JwtAuthGuard)` only. Same field
   shape as a list entry. 404 (`NotFoundException`) for a non-existent
   `:id`, never a silent null 200.
@@ -704,6 +716,10 @@ deliberately never reads `Post.clubPageId` (`feed/README.md` point 2).
 
 ### `GET /clubs/:id/members` — the roster (Decision Log #217)
 
+**Members only (Decision Log #954).** The roster is shown to members of that club: someone who has not joined gets a `403`
+with code `club_members_only` and nothing from the list. For an adult caller, under-18 members on the page are also subject
+to the daily limit on different under-18 people shown (`users/README.md`); a page may come back shorter.
+
 Keyset-paginated list of the club's members, `{ id, displayName,
 isFollowing }` per entry — the same narrow `{ id, displayName }` select
 `UsersService.FOLLOW_USER_SELECT` / `FeedService.POST_AUTHOR_SELECT`
@@ -714,7 +730,10 @@ Decision Log #58).
 `isFollowing` is the caller's own follow state for each member
 (Decision Log #224), resolved with one batched `Follow` lookup over the
 page's member ids; the caller's own entry is never looked up and is
-always `false`. Requires `@CurrentUser()` on the controller.
+always `false`. Requires `@CurrentUser()` on the controller. Each entry also carries `followRequested`, the same
+yes/no the profile gives (a waiting follow request to an under-18 member, or a decline under 30 days old; a wait and
+a decline look the same), from one more batched lookup (`users/follow-request-state.util.ts`); false when
+`isFollowing` is true and for the caller's own entry.
 
 - **Schema judgment call — roster = `ClubPage.members`, NOT a
   "represented club" field.** The Fan Page design captions the roster
@@ -876,3 +895,26 @@ aliases. It is used by `GET /clubs?q=` (the web Clubs page, the sign-up club pic
 all call it, each debounced and server side across the whole catalogue) and by `GET /search` (clubs scope,
 `SearchService.searchClubs`, same ids then the usual name/id keyset). The admin list (`GET /admin/clubs`) keeps
 `'substring'` on purpose. Mid-word text ("ham" for Fulham) matches nothing in any of them.
+
+## Disabled clubs (CH-H57, Decision Log #937)
+
+`ClubPage.disabledAt` (nullable; null = enabled) is the switch staff use instead of deleting a club (founder decision
+2026-12-16; there is still no delete route). It is written only by `PATCH /admin/clubs/:id/disable` and `/enable` and is
+never touched by `scripts/seed-clubs.ts`. A disabled club is left out of `GET /clubs` (and so the sign-up and profile
+pickers and the Leaderboard club filter), of `?q=` and of `GET /search`, and cannot be joined (`assertClubJoinable`, used by
+join and sign-up, answers the same 404 as a missing club), picked as the Preferred Club or newly represented. Everything
+for people who already belong keeps working (`assertClubExists`, `GET /clubs/:id`, the feed, the roster, leaving, the
+Bants room, standings, `memberCount`). The admin list still returns it, and the duplicate rule still counts it.
+
+### What a disabled club still shows, and what is refused (CH-H58, founder decision 2026-12-17)
+
+- `GET /clubs/:id` also returns `disabled: boolean`: true when `disabledAt` is set, never the date. Everyone who can open the
+  club page gets it (a link to a disabled club still resolves, for its members). `GET /clubs` never lists a disabled club, so
+  its entries carry no such field. The web club page shows a non-member of a disabled club the line "This club isn't available
+  right now." in the place of the Join button; a member sees the page as before and Leave still works.
+- Creating a NEW club-scoped Bants room (`POST /banter-rooms` with `scopeType: 'club'`) for a disabled club is refused for
+  everyone, members included, with the same `404 Club not found` as an unknown club (`BanterService.resolveScopeTarget`).
+  Rooms made before the club was disabled keep working for their members.
+- A sign-up that picked a club which is disabled by the time the emailed link is opened still makes the account without a
+  club; `POST /auth/verify-email` then answers `clubUnavailable: true` and the confirmed screen says so (see the auth README).
+

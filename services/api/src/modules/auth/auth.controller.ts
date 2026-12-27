@@ -204,12 +204,13 @@ export class AuthController {
 
   @UseGuards(JwtAuthGuard)
   @Post('delete-account')
-  @HttpCode(HttpStatus.NO_CONTENT)
+  @HttpCode(HttpStatus.OK)
   async deleteAccount(
     @CurrentUser() user: AccessTokenPayload,
     @Body() dto: DeactivateAccountDto,
-  ): Promise<void> {
-    await this.authService.deleteAccount(user.sub, dto.password);
+  ): Promise<{ deletesOn: string; cancelBySignIn: boolean }> {
+    // A33-A: 200 with the date the deletion happens, and whether signing in would cancel it.
+    return this.authService.deleteAccount(user.sub, dto.password);
   }
 
   // Deliberately unauthenticated — see auth.service.ts's
@@ -217,8 +218,12 @@ export class AuthController {
   // to gate this behind. Same rate-limiting posture as login/register:
   // an unrated credential-verification endpoint is a brute-force
   // surface.
+  //
+  // W1-D: it checks a password, so it spends the SAME per-account failed-attempt budget as POST /auth/login (the
+  // account-and-IP pair counter, the account-wide ceiling, the per-IP ceiling), locks the same way and gives the same
+  // generic 401 / 429. It used to carry only the shared 5-per-minute-per-IP limit, a second, weaker way to guess a password.
   @SkipGlobalWriteLimit()
-  @AuthRateLimit()
+  @AuthLimit('login')
   @Post('reactivate-account')
   @HttpCode(HttpStatus.OK)
   async reactivateAccount(
@@ -237,16 +242,36 @@ export class AuthController {
   // The unauthenticated Delete path from the "Inactive Account" screen
   // (Decision Log #220). Unauthenticated for the same reason
   // reactivate-account is — a deactivated account has no session — and
-  // rate-limited for the same reason: it verifies credentials.
-  // 204 No Content, matching the authenticated POST /auth/delete-account.
+  // it verifies credentials, so (W1-D) it is on the same per-account
+  // failed-attempt budget as POST /auth/login and reactivate-account
+  // (@AuthLimit('login'): same counters, same lock, same generic answer).
+  // 200 with { cancelBySignIn }, like the authenticated POST /auth/delete-account.
   // Only a genuinely "deactivated" account is accepted; every other case
   // (active, pending_deletion, unknown email, wrong password) gets the
   // generic "Invalid credentials" — see auth.service.ts.
+  //
+  // W1-D: an account with two-factor ON answers with a challenge instead (like reactivate-account does), and the
+  // deletion starts only when POST /auth/delete-inactive-account/two-factor accepts a code.
   @SkipGlobalWriteLimit()
-  @AuthRateLimit()
+  @AuthLimit('login')
   @Post('delete-inactive-account')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  async deleteInactiveAccount(@Body() dto: DeleteInactiveAccountDto): Promise<void> {
-    await this.authService.deleteInactiveAccount(dto.email, dto.password);
+  @HttpCode(HttpStatus.OK)
+  async deleteInactiveAccount(
+    @Body() dto: DeleteInactiveAccountDto,
+  ): Promise<{ cancelBySignIn: boolean } | TwoFactorChallenge> {
+    return this.authService.deleteInactiveAccount(dto.email, dto.password);
+  }
+
+  // W1-D: the second step of delete-inactive-account for an account with two-factor on. Same protection as
+  // POST /auth/login/two-factor (a wrong code is bounded by the per-account lock in TwoFactorService plus this per-IP
+  // limit; a locked account is a 429 with Retry-After). No session is issued: 200 { cancelBySignIn } on success, the
+  // generic coded 401 otherwise.
+  @SkipGlobalWriteLimit()
+  @AuthRateLimit(USER_CODE_IP_LIMIT)
+  @UseInterceptors(TwoFactorLockInterceptor)
+  @Post('delete-inactive-account/two-factor')
+  @HttpCode(HttpStatus.OK)
+  async deleteInactiveAccountTwoFactor(@Body() dto: TwoFactorLoginDto): Promise<{ cancelBySignIn: boolean }> {
+    return this.authService.completeInactiveDeletion(dto.challengeToken, dto.code);
   }
 }

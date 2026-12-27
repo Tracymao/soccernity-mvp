@@ -79,14 +79,8 @@ export function parseAdminSearchQuery(raw: string | undefined): ParsedAdminSearc
   };
 }
 
-/**
- * Escape LIKE wildcards. Prisma passes the value of `contains` / `startsWith` to Postgres as-is and appends / wraps
- * its own '%', so a typed '%' or '_' would otherwise act as a wildcard (verified against the real engine: the
- * generated parameter for startsWith 'a_b%' is 'a_b%%'). Postgres's default LIKE escape character is the backslash.
- */
-export function escapeLike(value: string): string {
-  return value.replace(/[\\%_]/g, (ch) => '\\' + ch);
-}
+// escapeLike lives in db/escape-like.ts (shared with the public search routes); re-exported so existing imports keep working.
+export { escapeLike } from '../../db/escape-like';
 
 /**
  * B-284 (Decision Log #465): the report reason categories whose LABEL, as an admin reads it, starts with the typed

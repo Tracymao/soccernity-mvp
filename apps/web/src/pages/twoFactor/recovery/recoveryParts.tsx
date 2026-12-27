@@ -186,7 +186,7 @@ export type Preview =
   | { status: "error"; message: string };
 
 /**
- * Reads the link ONCE on load to choose the state (GET link/:token). That call changes nothing, so a link
+ * Reads the link ONCE on load to choose the state (POST link (token in the body)). That call changes nothing, so a link
  * scanner that opens the page changes nothing. It is the ONLY thing a page does without a button press. No token in
  * the address is an invalid link and makes no call.
  */

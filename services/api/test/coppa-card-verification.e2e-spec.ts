@@ -6,6 +6,7 @@ import { AccountDeletionSweepService } from '../src/modules/account-deletion/acc
 import { CardVerificationGateway } from '../src/payments/card-verification.gateway';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // sprint-1/coppa-card-verification. A technical control, not a legal
 // conclusion. Real Postgres for the parts a mock cannot show: the real
@@ -75,7 +76,7 @@ describe('COPPA card verification e2e (real Postgres, Stripe faked)', () => {
         name: 'Guardian',
         email: `g-${suffix}@example.com`,
         relationship: 'Parent',
-        consentToken,
+        consentTokenHash: hashGuardianToken(consentToken),
         consentTokenExpiresAt: new Date(Date.now() + 48 * 3600 * 1000),
         cardVerificationRequired,
         declaredCountry,

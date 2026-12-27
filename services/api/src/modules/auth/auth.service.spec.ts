@@ -134,7 +134,7 @@ async function buildHarness() {
   const jwtService = new JwtService({ secret: 'unit-test-secret-do-not-use-in-real-env' });
   const refreshTokenStore = new RefreshTokenStore(new InMemoryRedisFake());
   const configService = new ConfigService({});
-  const tokenService = new TokenService(jwtService, refreshTokenStore, configService);
+  const tokenService = new TokenService(jwtService, refreshTokenStore, configService, { isBlocked: async () => false, forget: async () => undefined } as never);
   const prisma = new FakePrismaUsers();
 
   // Two-factor has its own specs; accounts seeded here have it off, so the service is never reached.
@@ -308,7 +308,7 @@ describe('AuthService', () => {
       expect(serializedPayload).not.toContain('is_minor');
       expect(serializedPayload).not.toContain('consentstatus');
       expect(serializedPayload).not.toContain('consent_status');
-      expect(Object.keys(payload).sort()).toEqual(['exp', 'iat', 'role', 'sub'].sort());
+      expect(Object.keys(payload).sort()).toEqual(['aud', 'exp', 'iat', 'iss', 'role', 'sub'].sort());
     });
 
     it('rejects a wrong password with a generic message', async () => {
@@ -725,12 +725,13 @@ describe('AuthService', () => {
       expect(stillExists).not.toBeNull();
       expect(stillExists!.accountStatus).toBe('pending_deletion');
 
-      // Login is rejected (generic message, not a distinct one -- see
-      // login()'s own comment on why pending_deletion doesn't get the
-      // distinct "deactivated" message).
-      await expect(authService.login('a@example.com', 'the-real-password')).rejects.toThrow(
+      // Signing in with the right password inside the 30 days cancels the wait; that is covered, with the refused
+      // cases, in auth.service.cancel-deletion.spec.ts. A WRONG password gets the same generic 401 as ever.
+      await expect(authService.login('a@example.com', 'not-the-password')).rejects.toThrow(
         'Invalid credentials',
       );
+      const stillWaiting = await prisma.user.findUnique({ where: { email: 'a@example.com' } });
+      expect(stillWaiting!.accountStatus).toBe('pending_deletion');
     });
 
     // sprint-2/account-deletion-sweep -- Decision Log #42's 30-day grace

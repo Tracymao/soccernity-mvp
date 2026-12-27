@@ -71,8 +71,10 @@ export function setFeatureOnHome(accessToken: string, postId: string, enabled: b
     : request(`/posts/${postId}/feature-on-home/withdraw`, "Couldn't save that.", send("POST", {}, accessToken));
 }
 
+// The token is read from the link's fragment (or ?token= for links already sent) and sent in the X-Consent-Token header,
+// so it is never in a request URL.
 export function getGuardianFeature(token: string): Promise<GuardianFeatureView> {
-  return request(`/public/talents/guardian-feature?token=${encodeURIComponent(token)}`, "This link is not valid.");
+  return request("/public/talents/guardian-feature", "This link is not valid.", { headers: { "X-Consent-Token": token } });
 }
 
 export function decideGuardianFeature(token: string, decision: "approve" | "decline") {

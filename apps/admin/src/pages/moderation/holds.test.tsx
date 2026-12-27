@@ -509,7 +509,7 @@ describe("HeldInvestigationsPage", () => {
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 
-  it("shows an error line when the list cannot be loaded, and Retry asks again", async () => {
+  it("shows an error line when the list cannot be loaded, and Try again asks again", async () => {
     vi.mocked(listHeldInvestigations)
       .mockRejectedValueOnce(new AdminApiError(500, "boom"))
       .mockResolvedValueOnce({ thresholdDays: 90, items: [held(1)] });
@@ -518,7 +518,7 @@ describe("HeldInvestigationsPage", () => {
     expect(alert.textContent).toContain("Couldn’t load the held investigations.");
     expect(screen.queryByRole("table")).toBeNull();
 
-    fireEvent.click(within(alert).getByRole("button", { name: "Retry" }));
+    fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Held person 1")).not.toBeNull();
     expect(listHeldInvestigations).toHaveBeenCalledTimes(2);
   });

@@ -397,3 +397,12 @@ for everyone, minors and adults alike. This replaces the earlier "kept, no new p
   purgeable after this job runs.
 - **Not done:** counsel has not signed off the 12 months for minors' messages (the legal draft carries it as a
   `[PROPOSAL]` starting figure); no user-facing wording was written.
+
+## Re-checks on send and edit
+
+`sendMessage` and `editMessage` check the other person again each time (`assertRecipientStillMessageable`): an
+inactive account, an under-16, a restricted-pending minor, and declined or withdrawn guardian consent all refuse with
+the same 404 a blocked sender gets (`Conversation not found`), and no notification is created. Reading an existing
+thread is unchanged. The adult-to-minor rule is not part of this re-check: it applies to starting a conversation only
+(`startConversation`). An adult can send into, and edit their own message in, a thread that already exists, including
+one the minor started.

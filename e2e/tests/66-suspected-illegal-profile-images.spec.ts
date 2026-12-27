@@ -194,7 +194,7 @@ test.describe.serial('admin: suspected illegal imagery on profile pictures and c
     await page.context().close();
   });
 
-  test('a moderator who is not child-safety vetted: no action on an adult item, the coded 403, and a minor item is not found', async ({ browser }) => {
+  test('a moderator who is not child-safety vetted: no action on an adult item, a minor item page is not found, and set-aside is the coded 403 for both', async ({ browser }) => {
     const page = await adminPageAs(browser, unvetted.token);
     await page.goto(itemUrl(adultFile));
     await expect(page.getByRole('heading', { name: 'Review profile picture' })).toBeVisible();
@@ -212,17 +212,21 @@ test.describe.serial('admin: suspected illegal imagery on profile pictures and c
     expect(await db().suspectedIllegalMedia.count({ where: { mediaId: adultFile.id } })).toBe(0);
     expect((await db().user.findUnique({ where: { id: adultFile.userId } })).avatarStatus).toBe('pending');
 
-    // A minor's picture is the plain "not found" for this admin, with no wording about vetting.
+    // A minor's picture: the item page is the plain "not found" for this admin, with no wording about vetting.
     await page.goto(itemUrl(minorFile));
     await expect(page.getByRole('heading', { name: 'Item not found' })).toBeVisible();
     await expect(page.getByRole('alert')).not.toContainText(/vetted|vetting/i); // scoped: the sidebar shows this admin's own name
+    // The set-aside route is different: it gives this admin the same coded 403 for every id, a minor's included
+    // (modules/suspected-illegal-media/README.md, "Vetting"). Nothing changes.
     const res2 = await fetch(`${URLS.api}/admin/media-review/${encodeURIComponent(minorFile.id)}/suspected-illegal`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${unvetted.token}` },
       body: JSON.stringify({ reason: 'Trying without being vetted.' }),
     });
-    expect(res2.status).toBe(404);
+    expect(res2.status).toBe(403);
+    expect((await res2.json()).code).toBe('child_safety_vetting_required');
     expect(await db().suspectedIllegalMedia.count({ where: { mediaId: minorFile.id } })).toBe(0);
+    expect((await db().user.findUnique({ where: { id: minorFile.userId } })).avatarStatus).toBe('pending');
     await page.context().close();
   });
 });

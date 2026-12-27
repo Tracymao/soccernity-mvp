@@ -54,9 +54,11 @@ async function publishScored(name: string, leaderboardVisible: boolean): Promise
       fixtures: { create: [{ matchExternalRef: match }] },
     },
   });
-  // players[0] places first, players[3] does not make the top three.
+  const fixture = await db().competitionFixture.findFirst({ where: { competitionId: competition.id } });
+  // players[0] places first, players[3] does not make the top three. Each entry has one saved pick: a Prediction entry with
+  // no saved pick does not place (R120, competition-ranking.util.ts), so an entry seeded with a score alone would not rank.
   for (const [i, player] of players.entries()) {
-    await db().competitionEntry.create({
+    const entry = await db().competitionEntry.create({
       data: {
         competitionId: competition.id,
         userId: player.userId,
@@ -65,6 +67,9 @@ async function publishScored(name: string, leaderboardVisible: boolean): Promise
         accuracy: 90 - i * 20,
         submittedAt: from(-2 * HOUR + i * 1000),
       },
+    });
+    await db().competitionPrediction.create({
+      data: { entryId: entry.id, fixtureId: fixture.id, predictedHomeGoals: 2, predictedAwayGoals: 1 },
     });
   }
   const published = await api('POST', `/admin/competitions/${competition.id}/publish`, { token: editor.token });

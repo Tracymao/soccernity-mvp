@@ -67,7 +67,7 @@ describe("/reset-password — signed out, token in the address", () => {
     // Let the start-up refresh (401) settle: the guard's redirect must not apply to this route.
     await new Promise((r) => setTimeout(r, 50));
     expect(screen.getByRole("heading", { name: "Set a new password" })).not.toBeNull();
-    expect(screen.getByText("Use at least 8 characters.")).not.toBeNull();
+    expect(screen.getByText("Use at least 12 characters.")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Update password" })).not.toBeNull();
   });
 
@@ -107,12 +107,12 @@ describe("/reset-password — signed out, token in the address", () => {
 });
 
 describe("/reset-password — password rules (same as Change Password)", () => {
-  it("under 8 characters: the error is under the field and nothing is sent", async () => {
+  it("under 12 characters: the error is under the field and nothing is sent", async () => {
     renderAt("/reset-password?token=tok-123");
     await screen.findByRole("heading", { name: "Set a new password" });
     fill("short");
     submit();
-    const msg = await screen.findByText("Your new password must be at least 8 characters.");
+    const msg = await screen.findByText("Your new password must be at least 12 characters.");
     expect(msg.getAttribute("role")).toBe("alert");
     expect(newPw().getAttribute("aria-invalid")).toBe("true");
     expect(reset).not.toHaveBeenCalled();
@@ -134,7 +134,7 @@ describe("/reset-password — password rules (same as Change Password)", () => {
     await screen.findByRole("heading", { name: "Set a new password" });
     fill("a-good-password");
     submit();
-    await screen.findByText("Your new password must be at least 8 characters.");
+    await screen.findByText("Your new password must be at least 12 characters.");
     expect(screen.getByRole("button", { name: "Update password" })).not.toBeNull();
   });
 

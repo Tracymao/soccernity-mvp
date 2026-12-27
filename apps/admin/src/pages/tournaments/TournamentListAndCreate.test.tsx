@@ -242,6 +242,6 @@ describe("Create tournament", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create tournament" }));
     const message = await screen.findByText(/The start date must be in the future/);
     expect(message.closest("label")?.contains(date)).toBe(true);
-    expect(document.activeElement).toBe(date);
+    await waitFor(() => expect(document.activeElement).toBe(date));
   });
 });

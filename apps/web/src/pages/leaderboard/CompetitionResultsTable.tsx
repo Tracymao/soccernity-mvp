@@ -6,10 +6,10 @@ import type { CompetitionMetric, CompetitionResultRow } from "../../api/competit
 import { useIsMobile } from "../../layout/useIsMobile";
 import { COMPETITION_RESULTS_COPY as copy } from "../competitions/competitionCopy";
 import { formatMetric, formatScore, metricHeading } from "../competitions/resultsFormat";
-import { initialsFor } from "./leaderboardData";
 import LeaderboardColumns from "./LeaderboardColumns";
 import Medal from "./Medal";
 import "./LeaderboardPage.css";
+import DefaultAvatar from "../../components/DefaultAvatar/DefaultAvatar";
 
 export default function CompetitionResultsTable({
   rows,
@@ -49,7 +49,7 @@ export default function CompetitionResultsTable({
               <td>
                 <div className="lb-player">
                   <span className="lb-avatar" aria-hidden="true">
-                    {initialsFor(row.publicName)}
+                    <DefaultAvatar />
                   </span>
                   <span className="lb-player__text">
                     <span className="lb-player__name">

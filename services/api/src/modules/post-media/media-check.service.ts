@@ -142,8 +142,12 @@ export class MediaCheckService {
         publicKey: true,
         publishedAt: true,
         durationSeconds: true,
+        // The seed of the frame schedule (a re-check of the same file takes the same frames).
+        contentHash: true,
         checkAttempts: true,
         uploader: { select: { isMinor: true } },
+        // sprint-6/remove-keeps-hash (#916): a file its uploader removed while it was held is never published.
+        removedByUserAt: true,
         // B-296: whether the post is removed by moderation decides whether an approved file may go public.
         post: { select: { removedByModerationAt: true } },
       },
@@ -161,7 +165,9 @@ export class MediaCheckService {
   }
 
   private async evaluate(row: {
+    id: string;
     kind: string;
+    contentHash: string | null;
     privateKey: string | null;
     durationSeconds: number | null;
     uploader: { isMinor: boolean };
@@ -179,7 +185,10 @@ export class MediaCheckService {
       } else {
         await this.processor.assertVideoToolsAvailable();
         const sampling = this.config.videoSampling;
-        const times = sampleFrameTimes(row.durationSeconds ?? 0, sampling.intervalSeconds, sampling.maxFrames);
+        // The frames are chosen from the duration measured by decoding the stored file, not the duration the file
+        // (or the row) states, and from a schedule that varies per file but is stable for the same file.
+        const measured = await this.processor.measureDecodedDuration(source);
+        const times = sampleFrameTimes(measured, sampling.intervalSeconds, sampling.maxFrames, row.contentHash ?? row.id);
         images = await this.processor.extractFrames(source, times);
       }
       return await this.moderateImages(images, row.uploader.isMinor);
@@ -238,6 +247,7 @@ export class MediaCheckService {
       privateKey: string | null;
       publicKey: string | null;
       publishedAt: Date | null;
+      removedByUserAt?: Date | null;
       post?: { removedByModerationAt: Date | null } | null;
     },
     decision: { outcome: 'approved' | 'rejected' | 'pending'; categories: string[] },
@@ -257,7 +267,9 @@ export class MediaCheckService {
       // overturned). The write that records publication carries the post-not-removed condition IN ITS WHERE, so a
       // removal landing after this check cannot be missed; that write then matches nothing and the approval is
       // written without publishing.
-      const copied = outcome === 'approved' && !row.post?.removedByModerationAt;
+      // sprint-6/remove-keeps-hash (#916): nor is a file the uploader removed while it was held (it is deleted below).
+      const removedByUser = !!row.removedByUserAt;
+      const copied = outcome === 'approved' && !row.post?.removedByModerationAt && !removedByUser;
       if (copied) await this.objects.copyToPublic(row);
       let written: boolean;
       let published = false;
@@ -276,7 +288,7 @@ export class MediaCheckService {
             if (copied) {
               count = (
                 await tx.postMedia.updateMany({
-                  where: { ...guard, ...POST_NOT_REMOVED_BY_MODERATION },
+                  where: { ...guard, ...POST_NOT_REMOVED_BY_MODERATION, removedByUserAt: null },
                   data: { ...approvedData, publishedAt: now },
                 })
               ).count;
@@ -284,7 +296,8 @@ export class MediaCheckService {
             }
             if (count === 0) count = (await tx.postMedia.updateMany({ where: guard, data: approvedData })).count;
           }
-          if (count === 1) await writeDecisionNotification(tx, uploaderId, id, outcome);
+          // No "approved" notice for a file the person removed (it is deleted straight after); a rejection is still told.
+          if (count === 1 && !(removedByUser && outcome === 'approved')) await writeDecisionNotification(tx, uploaderId, id, outcome);
           return count === 1;
         });
       } catch (err) {
@@ -296,6 +309,10 @@ export class MediaCheckService {
         if (written && published) await this.objects.finishPublish(id);
         else if (copied && row.publicKey && !row.publishedAt) await this.objects.discardUnrecordedCopy(id, row.publicKey);
       }
+      // sprint-6/remove-keeps-hash (#916): a decided file its uploader removed is deleted (approved) or reduced to its
+      // hash record (rejected). Checked from the row, so it also covers a removal that landed during the check.
+      // Never throws; reconcile() retries.
+      if (written) await this.objects.finalizeRemoved(id);
       return written ? outcome : 'skipped';
     }
     // Between the thresholds: stays pending and enters the moderator queue.

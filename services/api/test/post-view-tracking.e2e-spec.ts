@@ -10,7 +10,7 @@ import { seedDob } from './dob-seed';
 // (sprint-4/post-view-tracking) — guiding-principle trigger #3 from this
 // file's own README ("a genuinely novel Prisma relation or constraint").
 // PostView.@@unique([viewerId, postId]) is nullable on viewerId, and the
-// entire "logged-in view is deduplicated, anonymous view isn't" design
+// entire "logged-in view is deduplicated; a signed-out view writes no row" design
 // this endpoint documents rests on Postgres's real behavior that NULL is
 // never considered equal to another NULL under a unique index — a mock
 // can be made to assert whatever the code author believes that behavior
@@ -130,7 +130,7 @@ describe('Post view tracking e2e: POST /posts/:id/view against real Postgres', (
     expect(postRow.viewCount).toBe(1);
   });
 
-  it('records an anonymous view with viewerId null, with no Authorization header at all', async () => {
+  it('counts an anonymous view in viewCount but writes no PostView row, with no Authorization header at all', async () => {
     const author = await createUser('author');
     const post = await seedPost(author.userId);
 
@@ -138,9 +138,7 @@ describe('Post view tracking e2e: POST /posts/:id/view against real Postgres', (
     expect(response.body).toEqual({ postId: post.id, viewCount: 1 });
 
     const prisma = getTestPrismaClient();
-    const viewRows = await prisma.postView.findMany({ where: { postId: post.id } });
-    expect(viewRows).toHaveLength(1);
-    expect(viewRows[0].viewerId).toBeNull();
+    expect(await prisma.postView.count({ where: { postId: post.id } })).toBe(0);
   });
 
   // The behavior schema.prisma's own PostView comment documents as a
@@ -150,7 +148,7 @@ describe('Post view tracking e2e: POST /posts/:id/view against real Postgres', (
   // @@unique([viewerId, postId]) provides NO de-duplication when
   // viewerId is null — every anonymous call is a genuinely distinct row,
   // and Post.viewCount increments every single time.
-  it('does NOT de-duplicate anonymous views — repeated anonymous calls each create a new PostView row and viewCount keeps incrementing', async () => {
+  it('does NOT de-duplicate anonymous views — repeated anonymous calls keep incrementing viewCount, and none writes a PostView row', async () => {
     const author = await createUser('author');
     const post = await seedPost(author.userId);
 
@@ -164,8 +162,7 @@ describe('Post view tracking e2e: POST /posts/:id/view against real Postgres', (
     expect(third.body).toEqual({ postId: post.id, viewCount: 3 });
 
     const prisma = getTestPrismaClient();
-    const viewRows = await prisma.postView.findMany({ where: { postId: post.id, viewerId: null } });
-    expect(viewRows).toHaveLength(3);
+    expect(await prisma.postView.count({ where: { postId: post.id, viewerId: null } })).toBe(0);
 
     const postRow = await prisma.post.findUniqueOrThrow({ where: { id: post.id } });
     expect(postRow.viewCount).toBe(3);
@@ -186,9 +183,10 @@ describe('Post view tracking e2e: POST /posts/:id/view against real Postgres', (
 
     const prisma = getTestPrismaClient();
     const viewRows = await prisma.postView.findMany({ where: { postId: post.id } });
-    expect(viewRows).toHaveLength(2);
-    expect(viewRows.filter((v) => v.viewerId === viewer.userId)).toHaveLength(1);
-    expect(viewRows.filter((v) => v.viewerId === null)).toHaveLength(1);
+    expect(viewRows).toHaveLength(1);
+    expect(viewRows[0].viewerId).toBe(viewer.userId);
+    const postRow = await prisma.post.findUniqueOrThrow({ where: { id: post.id } });
+    expect(postRow.viewCount).toBe(2);
   });
 
   it('returns a real 404 for a non-existent postId, for both a logged-in and an anonymous caller', async () => {
@@ -214,8 +212,6 @@ describe('Post view tracking e2e: POST /posts/:id/view against real Postgres', (
     expect(response.body).toEqual({ postId: post.id, viewCount: 1 });
 
     const prisma = getTestPrismaClient();
-    const viewRows = await prisma.postView.findMany({ where: { postId: post.id } });
-    expect(viewRows).toHaveLength(1);
-    expect(viewRows[0].viewerId).toBeNull();
+    expect(await prisma.postView.count({ where: { postId: post.id } })).toBe(0);
   });
 });

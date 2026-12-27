@@ -26,6 +26,7 @@ function build(opts: { configured?: boolean; env?: Record<string, string> } = {}
   const processor = {
     assertVideoToolsAvailable: jest.fn().mockResolvedValue(undefined),
     extractFrames: jest.fn().mockResolvedValue([Buffer.from('f1'), Buffer.from('f2')]),
+    measureDecodedDuration: jest.fn().mockResolvedValue(25),
     shrinkForModeration: jest.fn(async (b: Buffer) => b),
   };
   const moderation = {
@@ -35,6 +36,8 @@ function build(opts: { configured?: boolean; env?: Record<string, string> } = {}
   const objects = {
     copyToPublic: jest.fn().mockResolvedValue(undefined),
     discardUnrecordedCopy: jest.fn().mockResolvedValue(undefined),
+    // sprint-6/remove-keeps-hash (#916): a no-op here (nothing in these specs is a removed upload)
+    finalizeRemoved: jest.fn().mockResolvedValue('noop'),
     finishPublish: jest.fn().mockResolvedValue(undefined),
   };
   const guardianNotices = { notifyInBackground: jest.fn() };
@@ -60,6 +63,7 @@ const imageRow = (over: Record<string, unknown> = {}) => ({
   publicKey: 'post-media/u1/m1.jpg',
   publishedAt: null,
   durationSeconds: null,
+  contentHash: null,
   checkAttempts: 0,
   uploader: { isMinor: false },
   ...over,
@@ -185,7 +189,7 @@ describe('MediaCheckService.checkOne', () => {
     expect(await service.checkOne('m1', NOW)).toBe('approved');
     const write = prisma.postMedia.updateMany.mock.calls[1][0];
     // B-296: the write that records publication also requires that the post is not removed by moderation.
-    expect(write.where).toEqual({ id: 'm1', status: 'pending', decisionSource: null, ...POST_NOT_REMOVED_BY_MODERATION });
+    expect(write.where).toEqual({ id: 'm1', status: 'pending', decisionSource: null, ...POST_NOT_REMOVED_BY_MODERATION, removedByUserAt: null });
     expect(write.data).toMatchObject({ status: 'approved', decisionSource: 'auto', decidedAt: NOW, publishedAt: NOW, checkState: 'done', checkLabels: [] });
     // The uploader is told in the same transaction (B-037): the "approved" variant, naming the file.
     // Approved is silent (Decision Log #578): no notification is written.
@@ -344,7 +348,7 @@ describe('MediaCheckService.checkOne', () => {
         .mockResolvedValueOnce({ count: 1 });
       expect(await service.checkOne('m1', NOW)).toBe('approved');
       expect(objects.copyToPublic).toHaveBeenCalledTimes(1);
-      expect(prisma.postMedia.updateMany.mock.calls[1][0].where).toEqual({ id: 'm1', status: 'pending', decisionSource: null, ...POST_NOT_REMOVED_BY_MODERATION });
+      expect(prisma.postMedia.updateMany.mock.calls[1][0].where).toEqual({ id: 'm1', status: 'pending', decisionSource: null, ...POST_NOT_REMOVED_BY_MODERATION, removedByUserAt: null });
       expect(prisma.postMedia.updateMany.mock.calls[2][0].data.publishedAt).toBeUndefined();
       expect(objects.finishPublish).not.toHaveBeenCalled();
       expect(objects.discardUnrecordedCopy).toHaveBeenCalledWith('m1', 'post-media/u1/m1.jpg');
@@ -362,12 +366,53 @@ describe('MediaCheckService.checkOne', () => {
     });
   });
 
-  it('a video is sampled at the configured interval and every frame goes to Rekognition', async () => {
-    const { service, prisma, processor, moderation } = build({ env: { MEDIA_CHECK_VIDEO_FRAME_INTERVAL_SECONDS: '10', MEDIA_CHECK_VIDEO_MAX_FRAMES: '30' } });
-    prisma.postMedia.findUnique.mockResolvedValue(imageRow({ kind: 'video', durationSeconds: 25, privateKey: 'private-media/u1/m1.mp4', publicKey: 'post-media/u1/m1.mp4' }));
-    await service.checkOne('m1', NOW);
-    expect(processor.extractFrames).toHaveBeenCalledWith(expect.any(String), [4.167, 12.5, 20.833]);
-    expect(moderation.detectModerationLabels).toHaveBeenCalledTimes(2); // the fake returns 2 frames
+  describe('the frame schedule of a video', () => {
+    const videoRow = (over: Record<string, unknown> = {}) =>
+      imageRow({ kind: 'video', durationSeconds: 25, contentHash: 'c'.repeat(64), privateKey: 'private-media/u1/m1.mp4', publicKey: 'post-media/u1/m1.mp4', ...over });
+    const env = { MEDIA_CHECK_VIDEO_FRAME_INTERVAL_SECONDS: '10', MEDIA_CHECK_VIDEO_MAX_FRAMES: '30' };
+
+    it('is sampled at the configured interval and every frame goes to Rekognition', async () => {
+      const { service, prisma, processor, moderation } = build({ env });
+      prisma.postMedia.findUnique.mockResolvedValue(videoRow());
+      await service.checkOne('m1', NOW);
+      const times = processor.extractFrames.mock.calls[0][1] as number[];
+      expect(times).toHaveLength(3); // ceil(25 / 10)
+      expect(moderation.detectModerationLabels).toHaveBeenCalledTimes(2); // the fake returns 2 frames
+    });
+
+    it('covers the duration MEASURED from the file, not the stated one, and always includes the first and the last second', async () => {
+      const { service, prisma, processor } = build({ env });
+      // The row (the header) says 25 s; the file really decodes to 100 s.
+      prisma.postMedia.findUnique.mockResolvedValue(videoRow({ durationSeconds: 25 }));
+      processor.measureDecodedDuration.mockResolvedValue(100);
+      await service.checkOne('m1', NOW);
+      expect(processor.measureDecodedDuration).toHaveBeenCalledWith(expect.any(String));
+      const times = processor.extractFrames.mock.calls[0][1] as number[];
+      expect(times).toHaveLength(10); // ceil(100 / 10)
+      expect(times[0]).toBeLessThan(1);
+      expect(times[times.length - 1]).toBeGreaterThanOrEqual(99);
+      expect(times[times.length - 1]).toBeLessThanOrEqual(99.8);
+      expect(Math.max(...times)).toBeGreaterThan(25); // reaches past the stated duration
+    });
+
+    it('is stable for the same file and different for another', async () => {
+      const take = async (hash: string) => {
+        const { service, prisma, processor } = build({ env });
+        prisma.postMedia.findUnique.mockResolvedValue(videoRow({ contentHash: hash }));
+        await service.checkOne('m1', NOW);
+        return processor.extractFrames.mock.calls[0][1] as number[];
+      };
+      expect(await take('1'.repeat(64))).toEqual(await take('1'.repeat(64)));
+      expect(await take('1'.repeat(64))).not.toEqual(await take('2'.repeat(64)));
+    });
+
+    it('a duration that cannot be measured is a failed check (retried, then a moderator), never an approval', async () => {
+      const { service, prisma, processor, moderation } = build({ env });
+      prisma.postMedia.findUnique.mockResolvedValue(videoRow());
+      processor.measureDecodedDuration.mockRejectedValue(new Error('no video could be decoded'));
+      expect(await service.checkOne('m1', NOW)).toBe('retry');
+      expect(moderation.detectModerationLabels).not.toHaveBeenCalled();
+    });
   });
 
   it('a failure schedules a retry with doubling back-off and records only the error NAME', async () => {

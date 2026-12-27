@@ -7,8 +7,8 @@
 // #365, built by safeguarding/guardian-email-change-endpoint). Submitting
 // RESTARTS the consent flow against the new address (Decision Log #60): the
 // old approval link stops working, a fresh request goes to the new address,
-// and the guardian must approve again. The "restarts from scratch" notice
-// below is quoted from the frame and is shown BEFORE the user submits.
+// and the guardian must approve again. The notice below says so BEFORE the
+// user submits (its title is founder wording, 2026-12-23).
 //
 // Reachable while consent is pending or declined (declines 1 and 2, QA D-04):
 // the status page links here in both states, and the page re-checks the real
@@ -271,7 +271,9 @@ export default function ChangeGuardianEmailPage() {
           </div>
 
           <div className="cge__notice">
-            <p className="cge__notice-title">Sending a new email restarts approval from scratch</p>
+            <p className="cge__notice-title">
+              Sending a new email asks the new guardian to approve. Earlier declines still count.
+            </p>
             <p className="cge__notice-body">
               Your account goes back to a pending state, the current approval link stops working, and a fresh request is
               sent to the new address. Your guardian will need to approve again before your account unlocks.

@@ -5,7 +5,7 @@ import * as path from 'path';
 import { api, createQaAdmin, adminPageAs, db, textMatching, type QaAdmin } from '../support/helpers';
 import { restartApi } from '../support/api-process';
 import { FAKE_MEDIA, URLS } from '../support/stack';
-import { pngOfWidth } from '../support/media-fixtures';
+import { makeMp4, pngOfWidth } from '../support/media-fixtures';
 
 // R111 (B-267 (e)): POST /admin/media/upload in real Chrome / the real API, Postgres and Redis, and the fake
 // object store of support/fake-media-services.ts (reached over HTTP; global setup owns it).
@@ -13,8 +13,11 @@ import { pngOfWidth } from '../support/media-fixtures';
 // What the code does (services/api/src/modules/media/):
 //   guards     : AdminJwtAuthGuard + AdminRolesGuard('editor','superadmin') on the whole controller (none -> 401, moderator -> 403)
 //   body       : multipart, field "file", multer fileSize limit MEDIA_MAX_FILE_SIZE_BYTES (50 MB) -> 413
-//   validation : MIME type only, against the allow-list (jpeg, png, gif, webp, mp4, quicktime, webm); there is NO byte sniffing
-//   storage    : key media/<uploaderId>/<uuid>-<name> in the PUBLIC bucket, then a MediaAsset row { id, uploaderId, url, type, size, createdAt }
+//   validation : the declared MIME type against the allow-list (jpeg, png, gif, webp, mp4, quicktime, webm), then the real type from
+//                the file's own first bytes, which must be the same kind (since claude/w3-d-media-and-video: a mismatch is a 400)
+//   storage    : the picture or video is re-encoded with no metadata (so the stored size is the CLEANED file's, not the upload's),
+//                written to a private key, copied to the PUBLIC key media/<uploaderId>/<uuid>-<name>, verified, then a MediaAsset row
+//                { id, uploaderId, url, type, size, createdAt } with that cleaned size
 //   store down : S3StorageService answers 503 before any row is written
 //   switch     : MEDIA_UPLOADS_ENABLED is not consulted (staff upload is not a user upload)
 test.use({ viewport: { width: 1280, height: 900 } });
@@ -101,25 +104,27 @@ test.describe.serial('POST /admin/media/upload', () => {
     expect(Object.keys(body).sort()).toEqual(['createdAt', 'id', 'size', 'type', 'uploaderId', 'url']);
     expect(body.uploaderId).toBe(editor.id);
     expect(body.type).toBe('image');
-    expect(body.size).toBe(png.length);
+    // The stored file is the re-encoded one: `size` is its length, whatever the upload's was (media.service.ts, W3-D).
+    const stored = await fetch(storeUrl(await keyOf(body.id)));
+    const storedBytes = Buffer.from(await stored.arrayBuffer());
+    expect(body.size).toBe(storedBytes.length);
 
     // Postgres row.
     const row = await db().mediaAsset.findUnique({ where: { id: body.id } });
     expect(row.uploaderId).toBe(editor.id);
     expect(row.type).toBe('image');
-    expect(row.size).toBe(png.length);
+    expect(row.size).toBe(storedBytes.length);
     expect(row.url).toBe(body.url);
     expect(row.key.startsWith(`media/${editor.id}/`)).toBe(true);
     expect(row.key.endsWith(`-${name}`)).toBe(true);
     expect(row.key.slice(`media/${editor.id}/`.length, row.key.length - `-${name}`.length)).toMatch(/^[0-9a-f-]{36}$/);
     expect(row.url.endsWith(row.key)).toBe(true);
 
-    // Object: in the public bucket, not the private one, same bytes and type.
+    // Object: in the public bucket, not the private one, with the declared type and a real PNG signature (the private copy is gone).
     expect(await inStore(row.key)).toBe(true);
     expect(await inStore(row.key, FAKE_MEDIA.privateBucket)).toBe(false);
-    const stored = await fetch(storeUrl(row.key));
     expect(stored.headers.get('content-type')).toBe('image/png');
-    expect(Buffer.from(await stored.arrayBuffer()).equals(png)).toBe(true);
+    expect(storedBytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))).toBe(true);
 
     // API list and the library page.
     const list = await api('GET', '/admin/media?type=image', { token: editor.token });
@@ -129,20 +134,25 @@ test.describe.serial('POST /admin/media/upload', () => {
     const fileName = row.url.split('/').pop() as string;
     await expect(page.getByRole('link', { name: fileName })).toBeVisible();
     const rowEl = page.locator('.med-table__row').filter({ has: page.getByRole('link', { name: fileName }) });
-    await expect(rowEl).toContainText(`${png.length} B`);
+    await expect(rowEl).toContainText(`${storedBytes.length} B`);
     await expect(rowEl).toContainText('image');
     await page.context().close();
   });
 
   test('a video (mp4) is stored as type video; a superadmin may upload', async () => {
-    const bytes = Buffer.from('not-really-an-mp4-but-the-code-checks-only-the-declared-type');
+    const clip = makeMp4();
+    test.skip(!clip, 'ffmpeg-static is not installed, so there is no real video to upload');
+    const bytes = fs.readFileSync(clip as string);
     const res = await upload(superadmin.token, { name: `r111-${RUN}.mp4`, type: 'video/mp4', bytes });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
     createdIds.add(res.body.id);
     expect(res.body.type).toBe('video');
     expect(res.body.uploaderId).toBe(superadmin.id);
-    expect(res.body.size).toBe(bytes.length);
-    expect(await inStore(await keyOf(res.body.id))).toBe(true);
+    const key = await keyOf(res.body.id);
+    expect(await inStore(key)).toBe(true);
+    // The size is that of the stripped video that was stored.
+    const stored = await fetch(storeUrl(key));
+    expect(res.body.size).toBe(Buffer.from(await stored.arrayBuffer()).length);
   });
 
   test('a moderator is refused with 403 and nothing is created; no token is 401', async () => {
@@ -169,14 +179,15 @@ test.describe.serial('POST /admin/media/upload', () => {
     expect(await rowCount()).toBe(rows);
   });
 
-  test('FINDING: bytes are not checked against the declared type (the code trusts the Content-Type)', async () => {
-    // media.service.ts validates the MIME type only (the README says so: "no magic-byte sniffing"). So a text file
-    // declared as image/png is accepted. This asserts what the code does, and the report flags it.
+  test('bytes are checked against the declared type: a text file declared as image/png is refused with 400 and nothing is stored', async () => {
+    // media.service.ts reads the real type from the file's first bytes and the kind must match the declared one
+    // (W3-D, claude/w3-d-media-and-video). This replaces the older finding that the code trusted the Content-Type.
+    const rows = await rowCount();
     const res = await upload(editor.token, { name: `r111-${RUN}-fake.png`, type: 'image/png', bytes: Buffer.from('this is plain text, not a PNG') });
-    expect(res.status, JSON.stringify(res.body)).toBe(201);
-    createdIds.add(res.body.id);
-    expect(res.body.type).toBe('image');
-    expect(await inStore(await keyOf(res.body.id))).toBe(true);
+    expect(res.status, JSON.stringify(res.body)).toBe(400);
+    expect(String(res.body.message)).toContain("That file isn't a supported picture or video.");
+    expect(await rowCount()).toBe(rows);
+    expect(await db().mediaAsset.count({ where: { url: { contains: `r111-${RUN}-fake` } } })).toBe(0);
   });
 
   test('a file one byte over 50 MB is refused with 413 and nothing is stored', async () => {

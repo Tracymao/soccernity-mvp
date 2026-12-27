@@ -13,6 +13,7 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import {
@@ -25,6 +26,7 @@ import {
   MAX_MATCH_NUMBER,
   MAX_MATCH_ROUND,
   MAX_SHIRT_NUMBER,
+  MIN_SHIRT_NUMBER,
   TOURNAMENT_MATCH_RESULT_TYPES,
   TOURNAMENT_MATCH_STATUSES,
   TournamentMatchResultType,
@@ -39,6 +41,8 @@ const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? val
 const blankToNull = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() || null : value);
 /** Optional and null is allowed (null clears the value). */
 const Nullable = () => IsOptional();
+/** Optional, but an explicit null is refused (unlike IsOptional, which lets null through to the database as a 500). */
+const Omittable = () => ValidateIf((_object, value) => value !== undefined);
 
 // ---------- Team sheet (the manager's route and the coordinator's) ----------
 
@@ -50,7 +54,7 @@ export class TeamSheetPlayerDto {
 
   @Nullable()
   @IsInt()
-  @Min(0)
+  @Min(MIN_SHIRT_NUMBER)
   @Max(MAX_SHIRT_NUMBER)
   shirtNumber?: number | null;
 }
@@ -217,14 +221,14 @@ export class CreateMatchDto extends MatchFieldsDto {
   @MaxLength(64)
   areaId?: string | null;
 
-  /** Whether the match must produce a winner (a draw needs penalties). Default false. */
-  @IsOptional()
+  /** Whether the match must produce a winner (a draw needs penalties). Default false. A null is a 400. */
+  @Omittable()
   @IsBoolean()
   mustHaveWinner?: boolean;
 }
 
 export class UpdateMatchDto extends MatchFieldsDto {
-  @IsOptional()
+  @Omittable()
   @IsBoolean()
   mustHaveWinner?: boolean;
 }

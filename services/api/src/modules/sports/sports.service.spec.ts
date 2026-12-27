@@ -1,8 +1,8 @@
 import { ConfigService } from '@nestjs/config';
-import { NotFoundException } from '@nestjs/common';
+import { NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { SportsDataClient, SportsDataNotFoundError } from '../../sports-data/sports-data-client';
-import { SportsDataUpstreamError } from '../../sports-data/sports-data.errors';
+import { SportsDataBudgetExhaustedError, SportsDataUpstreamError } from '../../sports-data/sports-data.errors';
 import { SportsRefreshLock } from '../../sports-data/sports-refresh-lock';
 import { SportsService } from './sports.service';
 
@@ -213,7 +213,30 @@ describe('SportsService', () => {
       (client.getMatchById as jest.Mock).mockRejectedValue(new SportsDataUpstreamError('network down'));
 
       const service = new SportsService(prisma, client, lock, buildConfig());
-      await expect(service.getMatchById('match-1')).rejects.toBeInstanceOf(SportsDataUpstreamError);
+      await expect(service.getMatchById('123456')).rejects.toBeInstanceOf(SportsDataUpstreamError);
+    });
+
+    it('answers 404 without any upstream call or lock for an id that is not stored and is not a provider (numeric) id', async () => {
+      const prisma = buildPrismaMock();
+      const client = buildClientMock();
+      const lock = buildLockMock(true);
+      (prisma.matchData.findUnique as jest.Mock).mockResolvedValue(null);
+
+      const service = new SportsService(prisma, client, lock, buildConfig());
+      await expect(service.getMatchById('not-a-provider-id')).rejects.toBeInstanceOf(NotFoundException);
+      expect(client.getMatchById).not.toHaveBeenCalled();
+      expect(lock.tryAcquire).not.toHaveBeenCalled();
+    });
+
+    it('answers a plain "try again later" 503 when the daily budget (or the anonymous ceiling) is spent and nothing is stored', async () => {
+      const prisma = buildPrismaMock();
+      const client = buildClientMock();
+      const lock = buildLockMock(true);
+      (prisma.matchData.findUnique as jest.Mock).mockResolvedValue(null);
+      (client.getMatchById as jest.Mock).mockRejectedValue(new SportsDataBudgetExhaustedError());
+
+      const service = new SportsService(prisma, client, lock, buildConfig());
+      await expect(service.getMatchById('123456')).rejects.toBeInstanceOf(ServiceUnavailableException);
     });
   });
 

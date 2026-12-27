@@ -159,12 +159,13 @@ services:
         value: "7"
       # ADMIN_2FA_ENFORCED (B-086 / B-270): only the literal "true" makes authenticator-app two-factor mandatory
       # for admins at sign-in. Set by hand in the dashboard (sync: false) so a Blueprint re-sync can never silently
-      # switch it back off. Unset = off, with a warning logged at start; it MUST be "true" in production at launch
-      # (docs/deployment.md, launch-gate check B-267).
+      # switch it back off. REQUIRED (W1-B): the API refuses to start unless it is exactly "true", on staging too
+      # (docs/deployment.md, "Start-up checks"; launch-gate check B-267).
       - key: ADMIN_2FA_ENFORCED
         sync: false
       # INVITATION_OPT_OUT_SECRET (sprint-6/user-invitations, #865): signs the opt-out link in an invitation email. Set by hand in
-      # the dashboard (sync: false). Unset = the API falls back to JWT_SECRET, so opt-out links still work.
+      # the dashboard (sync: false), to its OWN secret (`openssl rand -base64 48`), different from JWT_SECRET and ADMIN_JWT_SECRET.
+      # REQUIRED (W1-B): the API refuses to start without it, on staging too. It used to fall back to JWT_SECRET; in production it no longer does.
       - key: INVITATION_OPT_OUT_SECRET
         sync: false
       # MEDIA_UPLOADS_ENABLED (B-306, Decision Log #501): user uploads of images and video (post media, contest
@@ -185,9 +186,17 @@ services:
       - key: GUARDIAN_DECLINE_LAPSE_DAYS
         value: "14"
       # --- Email (Postmark) and links ---
+      # EMAIL_PROVIDER_API_KEY: REQUIRED (W1-B): the API refuses to start with it unset, blank or a placeholder, on staging too.
       - key: EMAIL_PROVIDER_API_KEY
         sync: false
+      # The API runs on UTC so dates and day boundaries are the same on every host. The Dockerfile sets it too.
+      - key: TZ
+        value: UTC
       - key: POSTMARK_FROM_EMAIL
+        sync: false
+      # Optional: name of a separate Postmark message stream used only for admin bulk invitations. Leave unset to keep
+      # sending them on the default `outbound` stream with the rest of the mail.
+      - key: POSTMARK_BROADCAST_STREAM
         sync: false
       # Final https origin of apps/web for this environment (single-sourced with the static sites below; a spec keeps them equal).
       - key: WEB_APP_BASE_URL
@@ -219,6 +228,9 @@ services:
       # HIGHLIGHTLY_DAILY_REQUEST_BUDGET: code default = free-tier limit
       - key: HIGHLIGHTLY_DAILY_REQUEST_BUDGET
         value: "100"
+      # SEARCH_STATEMENT_TIMEOUT_MS: optional; code default 10000, allowed 1000 to 60000 (db/statement-timeout.ts)
+      - key: SEARCH_STATEMENT_TIMEOUT_MS
+        value: "10000"
       # SPORTS_LIVE_CACHE_TTL_SECONDS: code default (sports.constants.ts)
       - key: SPORTS_LIVE_CACHE_TTL_SECONDS
         value: "60"
@@ -264,6 +276,13 @@ services:
       # S3_PUBLIC_BASE_URL: the custom domain on the PUBLIC bucket only (https://media.staging.soccernity.com);
       # unset keeps <endpoint>/<bucket>/<key>, which is NOT publicly readable on R2
       - key: S3_PUBLIC_BASE_URL
+        sync: false
+      # EDGE_PURGE_ZONE_ID and EDGE_PURGE_API_TOKEN: set by hand. When a published file is deleted, the API asks Cloudflare to drop the
+      # cached copy of its public address. The token's only permission is "Zone, Cache Purge", limited to the soccernity.com zone
+      # (docs/deployment.md). Both are required once S3_PUBLIC_BASE_URL is set: the API refuses to start without them.
+      - key: EDGE_PURGE_ZONE_ID
+        sync: false
+      - key: EDGE_PURGE_API_TOKEN
         sync: false
       # S3_REGION: code default; R2 uses the literal 'auto'
       - key: S3_REGION
@@ -335,6 +354,20 @@ services:
         value: "20"
       - key: POST_MEDIA_UNATTACHED_MAX_AGE_DAYS
         value: "7"
+      # Upload and report limits (founder-veto-able defaults): confirms one account may run at once, videos it may
+      # send to processing per rolling hour, the hard time limit on one ffmpeg run, the age in days (with a verified
+      # email) before a media report counts toward the hide threshold, and the most files of one author hidden by
+      # reports in 24 hours without a moderator.
+      - key: POST_MEDIA_CONFIRM_CONCURRENCY
+        value: "1"
+      - key: POST_MEDIA_VIDEO_CONFIRMS_PER_HOUR
+        value: "3"
+      - key: POST_MEDIA_FFMPEG_TIMEOUT_SECONDS
+        value: "180"
+      - key: MEDIA_REPORT_MIN_ACCOUNT_AGE_DAYS
+        value: "3"
+      - key: MEDIA_REPORT_AUTHOR_HIDE_CAP_PER_DAY
+        value: "5"
       # Rejected-media deletion (B-283; Decision Log #464), founder-veto-able defaults: the stray sweep deletes no
       # stored object younger than this many days; at most this many objects per run (the cap convention of the
       # account purge, 200 per run); "true" makes the sweep only count and log what it WOULD delete. The sweep
@@ -373,7 +406,8 @@ services:
       # GeoLite2 country lookup AND for per-client rate limiting. Left UNSET it
       # trusts no proxy (fail-safe: lookups come out "unresolved"). Set it to the
       # verified hop count (start by testing 1) -- too high lets a client forge
-      # its IP. See docs/deployment.md before setting.
+      # its IP. See docs/deployment.md before setting. REQUIRED (W1-B): the API
+      # refuses to start unless it is an integer from 1 to 3, on staging too.
       - key: TRUST_PROXY_HOPS
         sync: false
       # GEOLITE2_DB_PATH: leave blank (default /app/services/api/geoip/GeoLite2-Country.mmdb, owned by the container's non-root user;
@@ -396,6 +430,13 @@ services:
         value: "6"
       - key: BAD_FAITH_HOLD_MONTHS
         value: "6"
+      # Reports: how many one person may file in 24 hours, and which reports hold a child's account (modules/moderation/report-limits.config.ts, account-hold.config.ts).
+      - key: REPORT_DAILY_LIMIT
+        value: "20"
+      - key: REPORT_HOLD_CHILD_SAFETY_MIN_ACCOUNT_AGE_DAYS
+        value: "7"
+      - key: REPORT_HOLD_UNTRIAGED_MAX_DAYS
+        value: "30"
       # B-046 / B-018 Contact Us (modules/contact/contact.config.ts). Every value equals the code default
       # (Decision Log #440, #445); they are listed so they can be tuned on Render. SUPPORT_INBOX_EMAIL is a
       # public mailbox address, not a secret.
@@ -533,12 +574,13 @@ services:
         value: "7"
       # ADMIN_2FA_ENFORCED (B-086 / B-270): only the literal "true" makes authenticator-app two-factor mandatory
       # for admins at sign-in. Set by hand in the dashboard (sync: false) so a Blueprint re-sync can never silently
-      # switch it back off. Unset = off, with a warning logged at start; it MUST be "true" in production at launch
-      # (docs/deployment.md, launch-gate check B-267).
+      # switch it back off. REQUIRED (W1-B): the API refuses to start unless it is exactly "true", on staging too
+      # (docs/deployment.md, "Start-up checks"; launch-gate check B-267).
       - key: ADMIN_2FA_ENFORCED
         sync: false
       # INVITATION_OPT_OUT_SECRET (sprint-6/user-invitations, #865): signs the opt-out link in an invitation email. Set by hand in
-      # the dashboard (sync: false). Unset = the API falls back to JWT_SECRET, so opt-out links still work.
+      # the dashboard (sync: false), to its OWN secret (`openssl rand -base64 48`), different from JWT_SECRET and ADMIN_JWT_SECRET.
+      # REQUIRED (W1-B): the API refuses to start without it, on staging too. It used to fall back to JWT_SECRET; in production it no longer does.
       - key: INVITATION_OPT_OUT_SECRET
         sync: false
       # MEDIA_UPLOADS_ENABLED (B-306, Decision Log #501): user uploads of images and video (post media, contest
@@ -559,9 +601,17 @@ services:
       - key: GUARDIAN_DECLINE_LAPSE_DAYS
         value: "14"
       # --- Email (Postmark) and links ---
+      # EMAIL_PROVIDER_API_KEY: REQUIRED (W1-B): the API refuses to start with it unset, blank or a placeholder, on staging too.
       - key: EMAIL_PROVIDER_API_KEY
         sync: false
+      # The API runs on UTC so dates and day boundaries are the same on every host. The Dockerfile sets it too.
+      - key: TZ
+        value: UTC
       - key: POSTMARK_FROM_EMAIL
+        sync: false
+      # Optional: name of a separate Postmark message stream used only for admin bulk invitations. Leave unset to keep
+      # sending them on the default `outbound` stream with the rest of the mail.
+      - key: POSTMARK_BROADCAST_STREAM
         sync: false
       # Final https origin of apps/web for this environment (single-sourced with the static sites below; a spec keeps them equal).
       - key: WEB_APP_BASE_URL
@@ -593,6 +643,9 @@ services:
       # HIGHLIGHTLY_DAILY_REQUEST_BUDGET: code default = free-tier limit
       - key: HIGHLIGHTLY_DAILY_REQUEST_BUDGET
         value: "100"
+      # SEARCH_STATEMENT_TIMEOUT_MS: optional; code default 10000, allowed 1000 to 60000 (db/statement-timeout.ts)
+      - key: SEARCH_STATEMENT_TIMEOUT_MS
+        value: "10000"
       # SPORTS_LIVE_CACHE_TTL_SECONDS: code default (sports.constants.ts)
       - key: SPORTS_LIVE_CACHE_TTL_SECONDS
         value: "60"
@@ -638,6 +691,13 @@ services:
       # S3_PUBLIC_BASE_URL: the custom domain on the PUBLIC bucket only (https://media.soccernity.com);
       # unset keeps <endpoint>/<bucket>/<key>, which is NOT publicly readable on R2
       - key: S3_PUBLIC_BASE_URL
+        sync: false
+      # EDGE_PURGE_ZONE_ID and EDGE_PURGE_API_TOKEN: set by hand. When a published file is deleted, the API asks Cloudflare to drop the
+      # cached copy of its public address. The token's only permission is "Zone, Cache Purge", limited to the soccernity.com zone
+      # (docs/deployment.md). Both are required once S3_PUBLIC_BASE_URL is set: the API refuses to start without them.
+      - key: EDGE_PURGE_ZONE_ID
+        sync: false
+      - key: EDGE_PURGE_API_TOKEN
         sync: false
       # S3_REGION: code default; R2 uses the literal 'auto'
       - key: S3_REGION
@@ -709,6 +769,20 @@ services:
         value: "20"
       - key: POST_MEDIA_UNATTACHED_MAX_AGE_DAYS
         value: "7"
+      # Upload and report limits (founder-veto-able defaults): confirms one account may run at once, videos it may
+      # send to processing per rolling hour, the hard time limit on one ffmpeg run, the age in days (with a verified
+      # email) before a media report counts toward the hide threshold, and the most files of one author hidden by
+      # reports in 24 hours without a moderator.
+      - key: POST_MEDIA_CONFIRM_CONCURRENCY
+        value: "1"
+      - key: POST_MEDIA_VIDEO_CONFIRMS_PER_HOUR
+        value: "3"
+      - key: POST_MEDIA_FFMPEG_TIMEOUT_SECONDS
+        value: "180"
+      - key: MEDIA_REPORT_MIN_ACCOUNT_AGE_DAYS
+        value: "3"
+      - key: MEDIA_REPORT_AUTHOR_HIDE_CAP_PER_DAY
+        value: "5"
       # Rejected-media deletion (B-283; Decision Log #464), founder-veto-able defaults: the stray sweep deletes no
       # stored object younger than this many days; at most this many objects per run (the cap convention of the
       # account purge, 200 per run); "true" makes the sweep only count and log what it WOULD delete. The sweep
@@ -747,7 +821,8 @@ services:
       # GeoLite2 country lookup AND for per-client rate limiting. Left UNSET it
       # trusts no proxy (fail-safe: lookups come out "unresolved"). Set it to the
       # verified hop count (start by testing 1) -- too high lets a client forge
-      # its IP. See docs/deployment.md before setting.
+      # its IP. See docs/deployment.md before setting. REQUIRED (W1-B): the API
+      # refuses to start unless it is an integer from 1 to 3, on staging too.
       - key: TRUST_PROXY_HOPS
         sync: false
       # GEOLITE2_DB_PATH: leave blank (default /app/services/api/geoip/GeoLite2-Country.mmdb, owned by the container's non-root user;
@@ -770,6 +845,13 @@ services:
         value: "6"
       - key: BAD_FAITH_HOLD_MONTHS
         value: "6"
+      # Reports: how many one person may file in 24 hours, and which reports hold a child's account (modules/moderation/report-limits.config.ts, account-hold.config.ts).
+      - key: REPORT_DAILY_LIMIT
+        value: "20"
+      - key: REPORT_HOLD_CHILD_SAFETY_MIN_ACCOUNT_AGE_DAYS
+        value: "7"
+      - key: REPORT_HOLD_UNTRIAGED_MAX_DAYS
+        value: "30"
       # B-046 / B-018 Contact Us (modules/contact/contact.config.ts). Every value equals the code default
       # (Decision Log #440, #445); they are listed so they can be tuned on Render. SUPPORT_INBOX_EMAIL is a
       # public mailbox address, not a secret.
@@ -841,7 +923,7 @@ services:
     headers:
       - path: /*
         name: Content-Security-Policy
-        value: "default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'; script-src 'self' https://js.stripe.com https://*.js.stripe.com; style-src 'self'; img-src 'self' data: blob: https://media.staging.soccernity.com; media-src 'self' https://media.staging.soccernity.com; font-src 'self'; connect-src 'self' https://api.staging.soccernity.com https://fa6d2be1dc1616bdc010c197e51376f2.eu.r2.cloudflarestorage.com https://api.stripe.com; frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com; worker-src 'self'"
+        value: "default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'; script-src 'self' https://js.stripe.com https://*.js.stripe.com; style-src 'self'; img-src 'self' data: blob: https://media.staging.soccernity.com https://fa6d2be1dc1616bdc010c197e51376f2.eu.r2.cloudflarestorage.com; media-src 'self' https://media.staging.soccernity.com https://fa6d2be1dc1616bdc010c197e51376f2.eu.r2.cloudflarestorage.com; font-src 'self'; connect-src 'self' https://api.staging.soccernity.com https://fa6d2be1dc1616bdc010c197e51376f2.eu.r2.cloudflarestorage.com https://api.stripe.com; frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com; worker-src 'self'"
       - path: /*
         name: X-Content-Type-Options
         value: nosniff
@@ -851,6 +933,15 @@ services:
       - path: /*
         name: Permissions-Policy
         value: "camera=(), microphone=(), geolocation=(), usb=()"
+      # The two-factor recovery pages (W1-B): the emailed link carries a single-use token in the URL fragment, which no server
+      # sees. The page itself must never be cached or kept in a shared cache, and must send no Referer (also set for every path
+      # by the Referrer-Policy rule above). The pages are the single-page app's index.html, served by the rewrite above.
+      - path: /two-factor-recovery/*
+        name: Cache-Control
+        value: no-store
+      - path: /two-factor-recovery/*
+        name: Referrer-Policy
+        value: no-referrer
       # The push service worker (B-285): the browser must always re-check it. Served as a real file, never the rewrite above.
       - path: /sw.js
         name: Cache-Control
@@ -940,7 +1031,7 @@ services:
     headers:
       - path: /*
         name: Content-Security-Policy
-        value: "default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'; script-src 'self' https://js.stripe.com https://*.js.stripe.com; style-src 'self'; img-src 'self' data: blob: https://media.soccernity.com; media-src 'self' https://media.soccernity.com; font-src 'self'; connect-src 'self' https://api.soccernity.com https://fa6d2be1dc1616bdc010c197e51376f2.eu.r2.cloudflarestorage.com https://api.stripe.com; frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com; worker-src 'self'"
+        value: "default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'; script-src 'self' https://js.stripe.com https://*.js.stripe.com; style-src 'self'; img-src 'self' data: blob: https://media.soccernity.com https://fa6d2be1dc1616bdc010c197e51376f2.eu.r2.cloudflarestorage.com; media-src 'self' https://media.soccernity.com https://fa6d2be1dc1616bdc010c197e51376f2.eu.r2.cloudflarestorage.com; font-src 'self'; connect-src 'self' https://api.soccernity.com https://fa6d2be1dc1616bdc010c197e51376f2.eu.r2.cloudflarestorage.com https://api.stripe.com; frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com; worker-src 'self'"
       - path: /*
         name: X-Content-Type-Options
         value: nosniff
@@ -953,6 +1044,15 @@ services:
       - path: /*
         name: Strict-Transport-Security
         value: "max-age=31536000; includeSubDomains"
+      # The two-factor recovery pages (W1-B): the emailed link carries a single-use token in the URL fragment, which no server
+      # sees. The page itself must never be cached or kept in a shared cache, and must send no Referer (also set for every path
+      # by the Referrer-Policy rule above). The pages are the single-page app's index.html, served by the rewrite above.
+      - path: /two-factor-recovery/*
+        name: Cache-Control
+        value: no-store
+      - path: /two-factor-recovery/*
+        name: Referrer-Policy
+        value: no-referrer
       # The push service worker (B-285): the browser must always re-check it. Served as a real file, never the rewrite above.
       - path: /sw.js
         name: Cache-Control

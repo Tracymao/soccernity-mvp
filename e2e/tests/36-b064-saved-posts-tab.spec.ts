@@ -151,6 +151,9 @@ test.describe.serial('Saved tab on the own profile', () => {
     await signIn(page, viewer.email);
     await page.goto(`/users/${author.userId}`);
     await expect(page.getByRole('heading', { name: author.username })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Saved' })).toHaveCount(0);
+    // Look in the tab strip only: the post cards have their own "Saved" buttons (the viewer saved these posts).
+    const tabs = page.locator('.profile-tabs');
+    await expect(tabs.getByRole('button', { name: 'Posts' })).toBeVisible();
+    await expect(tabs.getByRole('button', { name: 'Saved' })).toHaveCount(0);
   });
 });

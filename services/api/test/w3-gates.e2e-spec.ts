@@ -9,6 +9,7 @@ import { RegistrationEmailService } from '../src/modules/auth/registration/email
 import { TokenService } from '../src/modules/auth/token/token.service';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // W3 gates (build register B-026, B-118, B-027, B-028, B-029, B-030; Decision
 // Log #367, #369, #370, #372, #373, #403 item 15), against the real app and
@@ -61,7 +62,7 @@ async function seedUser(app: INestApplication, o: SeedOptions) {
         name: 'Guardian Person',
         email: `guardian-${suffix}@example.com`,
         relationship: 'Parent',
-        consentToken,
+        consentTokenHash: hashGuardianToken(consentToken),
         consentTokenExpiresAt: new Date(Date.now() + 48 * 3600 * 1000),
         consentStatus: o.consentStatus ?? 'pending',
       },
@@ -77,13 +78,14 @@ async function seedUser(app: INestApplication, o: SeedOptions) {
   };
 }
 
-async function seedAdmin(app: INestApplication, role: string) {
+async function seedAdmin(app: INestApplication, role: string, vetted = false) {
   const admin = await getTestPrismaClient().adminUser.create({
     data: {
       email: `e2e-w3-admin-${role}-${Date.now()}-${rand()}@example.com`,
       passwordHash: 'unused',
       fullName: `W3 ${role}`,
       role,
+      childSafetyVetted: vetted,
     },
   });
   const { accessToken } = await app.get(AdminTokenService).issueTokenPair(admin.id, admin.role);
@@ -476,7 +478,9 @@ describe('W3 gates e2e: guardian approval email (B-028) and the incorrect-detail
 
   it('B-029: support sees the open report, role-gated, resolves it once (audited), and approval then works', async () => {
     const minor = await seedUser(app, { label: 'flag-resolve', isMinor: true, consentStatus: 'pending' });
-    const moderator = await seedAdmin(app, 'moderator');
+    // The list shows a child's guardian record, so it is for a child-safety-vetted admin.
+    const moderator = await seedAdmin(app, 'moderator', true);
+    const unvettedModerator = await seedAdmin(app, 'moderator');
     const editor = await seedAdmin(app, 'editor');
     const prisma = getTestPrismaClient();
 
@@ -486,6 +490,9 @@ describe('W3 gates e2e: guardian approval email (B-028) and the incorrect-detail
       .expect(200);
 
     await request(http()).get('/admin/users/incorrect-details-reports').set(editor.auth).expect(403);
+    const refused = await request(http()).get('/admin/users/incorrect-details-reports').set(unvettedModerator.auth).expect(403);
+    expect(refused.body.code).toBe('child_safety_vetting_required');
+    await request(http()).post(`/admin/users/${minor.id}/incorrect-details-report/resolve`).set(unvettedModerator.auth).expect(403);
     await request(http()).get('/admin/users/incorrect-details-reports').set(minor.auth).expect(401);
 
     const list = await request(http()).get('/admin/users/incorrect-details-reports').set(moderator.auth).expect(200);

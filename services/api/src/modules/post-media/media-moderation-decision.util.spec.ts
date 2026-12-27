@@ -92,34 +92,65 @@ describe('decideModeration', () => {
 });
 
 describe('sampleFrameTimes', () => {
-  it('samples one frame per interval, in the middle of each slice', () => {
-    expect(sampleFrameTimes(20, 5, 30)).toEqual([2.5, 7.5, 12.5, 17.5]);
+  const H1 = 'a'.repeat(64);
+  const H2 = 'b'.repeat(64);
+
+  it('the same file (same seed) always gets the same schedule; another file gets another one', () => {
+    const a = sampleFrameTimes(60, 5, 30, H1);
+    expect(sampleFrameTimes(60, 5, 30, H1)).toEqual(a);
+    expect(sampleFrameTimes(60, 5, 30, H2)).not.toEqual(a);
   });
 
-  it('never exceeds the maximum frame count (the interval widens, spread evenly)', () => {
-    const t = sampleFrameTimes(120, 1, 10);
+  it('is not the fixed middle-of-each-slice schedule any more', () => {
+    const t = sampleFrameTimes(20, 5, 30, H1);
+    expect(t).not.toEqual([2.5, 7.5, 12.5, 17.5]);
+    expect(t).toHaveLength(4);
+  });
+
+  it('always includes a sample in the first second and one in the last second, whatever the seed', () => {
+    for (const d of [1.5, 3, 17.3, 60, 120]) {
+      for (let i = 0; i < 40; i += 1) {
+        const t = sampleFrameTimes(d, 5, 30, `seed-${i}`);
+        expect(t[0]).toBeGreaterThanOrEqual(0);
+        expect(t[0]).toBeLessThan(1);
+        expect(t[t.length - 1]).toBeGreaterThanOrEqual(d - 1);
+        expect(t[t.length - 1]).toBeLessThanOrEqual(d - 0.2);
+      }
+    }
+  });
+
+  it('never exceeds the maximum frame count and is sorted, inside the clip', () => {
+    const t = sampleFrameTimes(120, 1, 10, H1);
     expect(t).toHaveLength(10);
-    expect(t[0]).toBe(6);
-    expect(t[9]).toBe(114);
+    expect([...t].sort((a, b) => a - b)).toEqual(t);
+    for (const tm of t) {
+      expect(tm).toBeGreaterThanOrEqual(0);
+      expect(tm).toBeLessThan(120);
+    }
   });
 
-  it('always takes at least one frame, from the middle of a very short clip', () => {
-    expect(sampleFrameTimes(2, 5, 30)).toEqual([1]);
-    expect(sampleFrameTimes(0.4, 5, 30)).toEqual([0.2]);
+  it('covers the whole clip: every slice of the middle holds one sample', () => {
+    const d = 100;
+    const t = sampleFrameTimes(d, 5, 12, H2); // 12 samples: first, 10 in the middle slices of [1, 99], last
+    expect(t).toHaveLength(12);
+    const middle = t.slice(1, 11);
+    middle.forEach((tm, k) => {
+      expect(tm).toBeGreaterThanOrEqual(1 + (k * 98) / 10 - 0.001);
+      expect(tm).toBeLessThanOrEqual(1 + ((k + 1) * 98) / 10 + 0.001);
+    });
+  });
+
+  it('takes at least two frames from a clip longer than a second (so both ends are reached), one from a clip of a second or less', () => {
+    expect(sampleFrameTimes(2, 5, 30, H1)).toHaveLength(2);
+    expect(sampleFrameTimes(10, 5, 1, H1)).toHaveLength(2);
+    const short = sampleFrameTimes(0.4, 5, 30, H1);
+    expect(short).toHaveLength(1);
+    expect(short[0]).toBeLessThan(0.4);
   });
 
   it('is safe for a bad duration or interval', () => {
-    expect(sampleFrameTimes(NaN, 5, 30)).toEqual([0]);
-    expect(sampleFrameTimes(-3, 5, 30)).toEqual([0]);
-    expect(sampleFrameTimes(10, 0, 30).length).toBeGreaterThan(0);
-  });
-
-  it('every time lies inside the clip', () => {
-    for (const d of [3, 17.3, 120]) {
-      for (const tm of sampleFrameTimes(d, 5, 30)) {
-        expect(tm).toBeGreaterThan(0);
-        expect(tm).toBeLessThan(d);
-      }
-    }
+    expect(sampleFrameTimes(NaN, 5, 30, H1)).toEqual([0]);
+    expect(sampleFrameTimes(-3, 5, 30, H1)).toEqual([0]);
+    expect(sampleFrameTimes(10, 0, 30, H1).length).toBeGreaterThan(0);
   });
 });

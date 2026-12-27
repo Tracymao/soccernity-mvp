@@ -52,6 +52,24 @@ describe("requestDataExport", () => {
   });
 });
 
+describe("requestDataExport with two-factor", () => {
+  it("sends the code, trimmed, as twoFactorCode, and leaves it out when empty", async () => {
+    const fn = stubFetch({ ok: true, status: 202, json: async () => ({ id: "e1", status: "preparing" }) });
+    await requestDataExport("tok", "pw", " 123456 ");
+    await requestDataExport("tok", "pw", "  ");
+    expect(JSON.parse(fn.mock.calls[0][1].body)).toEqual({ password: "pw", twoFactorCode: "123456" });
+    expect(JSON.parse(fn.mock.calls[1][1].body)).toEqual({ password: "pw" });
+  });
+
+  it.each([
+    ["two_factor_required", "A two-factor code is required."],
+    ["two_factor_invalid", "That code did not work. Check it and try again."],
+  ])("keeps the API's wording for %s", async (code, message) => {
+    stubFetch({ status: 403, json: async () => ({ code, message }) });
+    await expect(requestDataExport("tok", "pw")).rejects.toMatchObject({ status: 403, code, message });
+  });
+});
+
 describe("getLatestDataExport", () => {
   it("GETs latest with the bearer token", async () => {
     const fn = stubFetch({ ok: true, status: 200, json: async () => ({ status: "none" }) });

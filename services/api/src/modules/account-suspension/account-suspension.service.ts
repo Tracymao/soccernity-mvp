@@ -28,6 +28,18 @@ import { revokeEngagementPointsForAccount } from '../points/engagement-points.ut
 //   - The suspended person is emailed at once for every suspension (report or user page), with a reason in fixed
 //     plain words chosen from the report category, never free text, never the reporter, never a duration.
 //   - Points revoked at suspension are not restored on reinstatement.
+//   - Lifting a suspension on an account that still carries pendingDeletionAt (it asked to be deleted, or its guardian
+//     refused consent, and was then suspended while it waited) puts it back to 'pending_deletion' with the SAME date, not
+//     to 'active': the wait carries on and the deletion sweep handles it like any other waiting account. Nothing is sent
+//     in that case, because the account is not live.
+//   - The user page's manual 'active' is refused (409, ACCOUNT_DELETION_PENDING_CODE) for an account whose status is
+//     'pending_deletion'; the person cancels by signing in, and a child whose guardian refused consent goes back through
+//     the guardian's reinstatement link.
+
+// The 409 code the user page's manual 'active' answers while the account is waiting to be deleted.
+export const ACCOUNT_DELETION_PENDING_CODE = 'account_deletion_pending';
+export const ACCOUNT_DELETION_PENDING_MESSAGE =
+  "This account is waiting to be deleted. The person can cancel by signing in. For a child whose guardian refused consent, the guardian's reinstatement link is the way back.";
 
 export type SuspensionOutcome = 'suspended' | 'already_suspended' | 'deleted' | 'not_found';
 
@@ -41,7 +53,10 @@ export interface SuspensionApplied {
 export type ReinstatementOutcome =
   // The account was suspended and is now active (the only outcome that sends a notice and an email).
   | 'reinstated'
-  // The account was not suspended (for example deactivated or pending deletion) and is now active: the user page's
+  // The account was suspended while it was waiting to be deleted: the suspension is lifted and it is back to
+  // 'pending_deletion' with its original pendingDeletionAt. The account is not live, so nothing is sent.
+  | 'reinstated_pending_deletion'
+  // The account was not suspended (for example deactivated) and is now active: the user page's
   // other move to 'active'. Not a safety action: nothing is sent.
   | 'activated'
   // Overturn only: the account is no longer suspended (reinstated by hand, or since deleted) so only the link was
@@ -102,10 +117,10 @@ export class AccountSuspensionService {
         return { userId, outcome: 'already_suspended', previousStatus: 'suspended' };
       }
 
+      // pendingDeletionAt is left exactly as it is: a suspension records when the person asked to be deleted, it does
+      // not erase it. The deletion sweep only acts on accountStatus 'pending_deletion', so a suspended account with
+      // the date still on it is not swept; lifting the suspension puts it back to 'pending_deletion' with the same date.
       const data: Prisma.UserUncheckedUpdateManyInput = { accountStatus: 'suspended' };
-      // Clear a stale pendingDeletionAt when an account moves OUT of pending_deletion (same hygiene as the
-      // reinstatement path): the deletion sweep also checks accountStatus, but a stale timestamp is needless debt.
-      if (user.accountStatus === 'pending_deletion') data.pendingDeletionAt = null;
       // Only a report-caused suspension of an account that was not already suspended records the link.
       if (options.reportId) data.suspendedByReportId = options.reportId;
 
@@ -151,53 +166,94 @@ export class AccountSuspensionService {
   // -------------------------------------------------------------------
 
   /**
-   * Writes accountStatus 'active' inside the caller's transaction.
-   *   - With no option (the user page): any account except a deleted one becomes active, the stored report link is
-   *     cleared, and a stale pendingDeletionAt is cleared when the account was pending deletion.
+   * Lifts a suspension (or activates an account) inside the caller's transaction.
+   *   - With no option (the user page): a deactivated or active account becomes active. A suspended account becomes
+   *     active and its stored report link is cleared, EXCEPT that a suspended account which still carries
+   *     pendingDeletionAt goes back to 'pending_deletion' with that same date (the 30 days are not restarted). An
+   *     account whose status is 'pending_deletion' is refused with a 409 and nothing is written. A deleted account is
+   *     never touched. The write is guarded on the status that was read.
    *   - With onlyIfSuspendedByReportId (an overturned appeal): acts only when the account's stored link IS that
-   *     report. If the account is still suspended it becomes active; if it is no longer suspended only the link is
-   *     cleared. Any other account is left exactly as it is.
+   *     report. If the account is still suspended it becomes active (or 'pending_deletion' with its date kept, as
+   *     above); if it is no longer suspended only the link is cleared. Any other account is left exactly as it is.
    */
   async applyReinstatementInTx(
     tx: Prisma.TransactionClient,
     userId: string,
     options: { onlyIfSuspendedByReportId?: string } = {},
   ): Promise<ReinstatementApplied> {
-    const user = await tx.user.findUnique({
-      where: { id: userId },
-      select: { accountStatus: true, suspendedByReportId: true },
-    });
-    if (!user) return { userId, outcome: 'not_found', previousStatus: null };
-
-    if (options.onlyIfSuspendedByReportId) {
-      const reportId = options.onlyIfSuspendedByReportId;
-      if (user.suspendedByReportId !== reportId) {
-        return { userId, outcome: 'not_linked', previousStatus: user.accountStatus };
-      }
-      const stillSuspended = user.accountStatus === 'suspended';
-      const written = await tx.user.updateMany({
-        where: { id: userId, suspendedByReportId: reportId },
-        data: stillSuspended ? { accountStatus: 'active', suspendedByReportId: null } : { suspendedByReportId: null },
+    // Every write is guarded on the status that was read, as the suspension's is: if the status changed between the
+    // read and the write nothing is written, and the account is read again (up to three times).
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const user = await tx.user.findUnique({
+        where: { id: userId },
+        select: { accountStatus: true, suspendedByReportId: true, pendingDeletionAt: true },
       });
-      if (written.count !== 1) return { userId, outcome: 'not_linked', previousStatus: user.accountStatus };
-      return { userId, outcome: stillSuspended ? 'reinstated' : 'link_cleared', previousStatus: user.accountStatus };
+      if (!user) return { userId, outcome: 'not_found', previousStatus: null };
+
+      if (options.onlyIfSuspendedByReportId) {
+        const reportId = options.onlyIfSuspendedByReportId;
+        if (user.suspendedByReportId !== reportId) {
+          return { userId, outcome: 'not_linked', previousStatus: user.accountStatus };
+        }
+        const stillSuspended = user.accountStatus === 'suspended';
+        // A suspended account that was also waiting for deletion goes back to waiting; pendingDeletionAt is not written.
+        const backToWaiting = stillSuspended && Boolean(user.pendingDeletionAt);
+        const data: Prisma.UserUncheckedUpdateManyInput = stillSuspended
+          ? { accountStatus: backToWaiting ? 'pending_deletion' : 'active', suspendedByReportId: null }
+          : { suspendedByReportId: null };
+        const written = await tx.user.updateMany({
+          where: { id: userId, suspendedByReportId: reportId, accountStatus: user.accountStatus },
+          data,
+        });
+        if (written.count !== 1) continue;
+        const outcome: ReinstatementOutcome = !stillSuspended ? 'link_cleared' : backToWaiting ? 'reinstated_pending_deletion' : 'reinstated';
+        return { userId, outcome, previousStatus: user.accountStatus };
+      }
+
+      if (user.accountStatus === 'deleted') return { userId, outcome: 'deleted', previousStatus: 'deleted' };
+
+      // An account that is waiting to be deleted is not set to active from here: the person cancels by signing in, and
+      // a child whose guardian refused consent goes back through the guardian's reinstatement link. Nothing is written.
+      if (user.accountStatus === 'pending_deletion') {
+        throw new ConflictException({
+          statusCode: 409,
+          error: 'Conflict',
+          code: ACCOUNT_DELETION_PENDING_CODE,
+          message: ACCOUNT_DELETION_PENDING_MESSAGE,
+        });
+      }
+
+      // A suspended account that was also waiting for deletion goes back to waiting, with its original date.
+      if (user.accountStatus === 'suspended' && user.pendingDeletionAt) {
+        const back = await tx.user.updateMany({
+          where: { id: userId, accountStatus: 'suspended' },
+          data: { accountStatus: 'pending_deletion', suspendedByReportId: null },
+        });
+        if (back.count !== 1) continue;
+        return { userId, outcome: 'reinstated_pending_deletion', previousStatus: 'suspended' };
+      }
+
+      const data: Prisma.UserUncheckedUpdateManyInput = { accountStatus: 'active' };
+      // An account that still carries a deletion date (not a live state) has no deletion request open once it is active.
+      if (user.pendingDeletionAt) data.pendingDeletionAt = null;
+      // A manual reinstatement clears the stored report: the suspension is over, whoever caused it.
+      if (user.accountStatus === 'suspended') data.suspendedByReportId = null;
+      const written = await tx.user.updateMany({ where: { id: userId, accountStatus: user.accountStatus }, data });
+      if (written.count !== 1) continue;
+      return {
+        userId,
+        outcome: user.accountStatus === 'suspended' ? 'reinstated' : 'activated',
+        previousStatus: user.accountStatus,
+      };
     }
-
-    if (user.accountStatus === 'deleted') return { userId, outcome: 'deleted', previousStatus: 'deleted' };
-
-    const data: Prisma.UserUncheckedUpdateInput = { accountStatus: 'active' };
-    if (user.accountStatus === 'pending_deletion') data.pendingDeletionAt = null;
-    // A manual reinstatement clears the stored report: the suspension is over, whoever caused it.
-    if (user.accountStatus === 'suspended') data.suspendedByReportId = null;
-    await tx.user.update({ where: { id: userId }, data });
-    return {
-      userId,
-      outcome: user.accountStatus === 'suspended' ? 'reinstated' : 'activated',
-      previousStatus: user.accountStatus,
-    };
+    throw new ConflictException('The account changed while it was being reinstated. Try again.');
   }
 
-  /** After the commit: the guardian notice (once) and the reinstatement email, only when a suspension was lifted. */
+  /**
+   * After the commit: the guardian notice (once) and the reinstatement email, only when a suspension was lifted and the
+   * account is live again ('reinstated'). 'reinstated_pending_deletion' sends nothing: those messages would say the
+   * account is live, and it is waiting to be deleted.
+   */
   async completeReinstatement(applied: ReinstatementApplied): Promise<void> {
     if (applied.outcome !== 'reinstated') return;
     this.guardianNotices.notifyInBackground(applied.userId, 'account_reinstated');

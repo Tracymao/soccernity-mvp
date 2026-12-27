@@ -103,6 +103,7 @@ export default function PastContestPage() {
                       name={w.publicName}
                       label={ordinalPlace(w.position)}
                       to={`/users/${w.userId}`}
+                      pictureUrl={w.picture?.url}
                     />
                   ))}
                 </ul>
@@ -126,6 +127,7 @@ export default function PastContestPage() {
                 name={s.publicName}
                 label={`${ordinalPlace(s.position)} · Monthly winner`}
                 to={`/users/${s.userId}`}
+                pictureUrl={s.picture?.url}
               />
             ))}
           </ul>

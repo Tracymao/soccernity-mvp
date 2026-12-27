@@ -14,6 +14,7 @@ import { applyContentRemoval, restoreContentRemoval } from '../src/modules/moder
 import { PrismaService } from '../src/prisma/prisma.service';
 import { seedDob } from './dob-seed';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // R116 (B-100 / B-052): the player's journey on real Postgres, on a fake clock: enter, predict, lock at
 // kickoff, hidden predictions, commentary entry and feed hiding, vote, retract, removal and restore, publish,
@@ -115,7 +116,7 @@ describe('Competition player API (e2e)', () => {
         relationship: 'parent',
         email: 'g@example.com',
         consentStatus: 'confirmed',
-        consentToken: randomUUID(),
+        consentTokenHash: hashGuardianToken(randomUUID()),
         consentTokenExpiresAt: hours(1000),
       },
     });
@@ -202,7 +203,8 @@ describe('Competition player API (e2e)', () => {
     const annPost = await post(ann.id, 'ann says');
     const benPost = await post(ben.id, 'ben says');
 
-    await ben.post(`${base}/entries`, { postId: annPost.id }).expect(403);
+    // someone else's post is the same 404 as a post that does not exist
+    await ben.post(`${base}/entries`, { postId: annPost.id }).expect(404);
     const annEntry = (await ann.post(`${base}/entries`, { postId: annPost.id }).expect(201)).body.entryId;
     clockNow = hours(1);
     const benEntry = (await ben.post(`${base}/entries`, { postId: benPost.id }).expect(201)).body.entryId;

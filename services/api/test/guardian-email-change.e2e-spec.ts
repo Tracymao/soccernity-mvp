@@ -6,6 +6,7 @@ import { RegistrationEmailService } from '../src/modules/auth/registration/email
 import { TokenService } from '../src/modules/auth/token/token.service';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // safeguarding/guardian-email-change-endpoint (Decision Log #60 / #365).
 // Real Postgres + the real JwtAuthGuard: a minor changes the guardian email
@@ -61,13 +62,14 @@ describe('Guardian email change e2e (real Postgres)', () => {
         isMinor: true,
       },
     });
+    const oldToken = `old-token-${suffix}`;
     const guardian = await prisma.guardian.create({
       data: {
         minorUserId: user.id,
         name: 'Old Guardian',
         email: `old-${suffix}@example.com`,
         relationship: 'Parent',
-        consentToken: `old-token-${suffix}`,
+        consentTokenHash: hashGuardianToken(oldToken),
         consentTokenExpiresAt: new Date(Date.now() + 48 * 3600 * 1000),
         consentAutoResentAt: new Date(Date.now() - 3600 * 1000),
         ...(over.consentStatus ? { consentStatus: over.consentStatus } : {}),
@@ -75,7 +77,7 @@ describe('Guardian email change e2e (real Postgres)', () => {
       },
     });
     const { accessToken } = await app.get(TokenService).issueTokenPair(user.id, user.role);
-    return { user, guardian, token: accessToken.token, suffix };
+    return { user, guardian, oldToken, token: accessToken.token, suffix };
   }
 
   const change = (token: string, email: string, over: { name?: string; relationship?: string } = {}) =>
@@ -86,7 +88,7 @@ describe('Guardian email change e2e (real Postgres)', () => {
 
   it('restarts the flow: new email + new token on the same pending row, auto-resend budget reset, request sent to the new address', async () => {
     const prisma = getTestPrismaClient();
-    const { user, guardian, token, suffix } = await seedMinor();
+    const { user, guardian, oldToken, token, suffix } = await seedMinor();
     const newEmail = `new-${suffix}@example.com`;
 
     await change(token, newEmail).expect(200);
@@ -98,12 +100,15 @@ describe('Guardian email change e2e (real Postgres)', () => {
     expect(after?.relationship).toBe('Legal Guardian');
     expect(after?.consentStatus).toBe('pending');
     expect(after?.consentTimestamp).toBeNull();
-    expect(after?.consentToken).not.toBe(guardian.consentToken);
+    expect(after?.consentTokenHash).not.toBe(guardian.consentTokenHash);
     expect(after?.consentAutoResentAt).toBeNull();
     expect(after!.consentTokenExpiresAt.getTime()).toBeGreaterThan(Date.now());
 
     expect(sendSpy).toHaveBeenCalledTimes(1);
-    expect(sendSpy).toHaveBeenCalledWith(newEmail, after!.consentToken, 'E2E Minor');
+    // Only the hash is stored; the raw token went to the new address alone.
+    expect(sendSpy).toHaveBeenCalledWith(newEmail, expect.stringMatching(/^[A-Za-z0-9_-]{43}$/), 'E2E Minor');
+    expect(hashGuardianToken(sendSpy.mock.calls[0][1])).toBe(after!.consentTokenHash);
+    expect(oldToken).not.toBe(sendSpy.mock.calls[0][1]);
     // ...and the PREVIOUS address is told its request was withdrawn.
     expect(replacedSpy).toHaveBeenCalledTimes(1);
     expect(replacedSpy).toHaveBeenCalledWith(guardian.email, 'E2E Minor');
@@ -111,20 +116,21 @@ describe('Guardian email change e2e (real Postgres)', () => {
 
   it('the OLD emailed link stops working, and the NEW one confirms consent', async () => {
     const prisma = getTestPrismaClient();
-    const { user, guardian, token, suffix } = await seedMinor();
+    const { user, oldToken, token, suffix } = await seedMinor();
 
     await change(token, `new-${suffix}@example.com`).expect(200);
+    const newToken: string = sendSpy.mock.calls[0][1];
     const after = await prisma.guardian.findUnique({ where: { minorUserId: user.id } });
 
     await request(app.getHttpServer())
       .post('/auth/guardian-consent')
-      .send({ consentToken: guardian.consentToken })
+      .send({ consentToken: oldToken })
       .expect(400);
     expect((await prisma.guardian.findUnique({ where: { minorUserId: user.id } }))?.consentStatus).toBe('pending');
 
     await request(app.getHttpServer())
       .post('/auth/guardian-consent')
-      .send({ consentToken: after!.consentToken })
+      .send({ consentToken: newToken })
       .expect(200);
     expect((await prisma.guardian.findUnique({ where: { minorUserId: user.id } }))?.consentStatus).toBe('confirmed');
   });
@@ -154,8 +160,8 @@ describe('Guardian email change e2e (real Postgres)', () => {
       .post('/auth/guardian-consent/change-guardian-email')
       .send({ name: 'X', relationship: 'Parent', email: 'x@example.com' })
       .expect(401);
-    expect((await prisma.guardian.findUnique({ where: { minorUserId: user.id } }))?.consentToken).toBe(
-      guardian.consentToken,
+    expect((await prisma.guardian.findUnique({ where: { minorUserId: user.id } }))?.consentTokenHash).toBe(
+      guardian.consentTokenHash,
     );
 
     await prisma.guardian.update({ where: { id: guardian.id }, data: { consentStatus: 'declined' } });
@@ -212,7 +218,7 @@ describe('Guardian email change e2e (real Postgres)', () => {
     // send for an address that is not the one finally stored.
     const final = await prisma.guardian.findUnique({ where: { minorUserId: user.id } });
     expect([`race-a-${suffix}@example.com`, `race-b-${suffix}@example.com`]).toContain(final?.email);
-    const sentToFinal = sendSpy.mock.calls.filter(([to, tok]) => to === final?.email && tok === final?.consentToken);
+    const sentToFinal = sendSpy.mock.calls.filter(([to, tok]) => to === final?.email && hashGuardianToken(tok) === final?.consentTokenHash);
     expect(sentToFinal).toHaveLength(1);
     expect(results.map((r) => r.status).every((s) => s === 200 || s === 409)).toBe(true);
   });

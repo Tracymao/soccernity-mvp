@@ -3,6 +3,7 @@ import {
   ADMIN_SESSION_COOKIE,
   USER_SESSION_COOKIE,
   applyCookieSession,
+  assertAllowedAdminCookieOrigin,
   assertAllowedCookieOrigin,
   clearRefreshCookie,
   isCookieMode,
@@ -154,6 +155,43 @@ describe('assertAllowedCookieOrigin', () => {
   it('403s on a missing Origin, a foreign Origin, and localhost in production', () => {
     for (const headers of [{}, { origin: 'https://evil.example.com' }, { origin: 'http://localhost:5173' }, { origin: 'null' }]) {
       expect(() => assertAllowedCookieOrigin(req(headers), PROD)).toThrow(ForbiddenException);
+    }
+  });
+});
+
+describe('assertAllowedAdminCookieOrigin', () => {
+  it('passes for the admin app origin only', () => {
+    expect(() => assertAllowedAdminCookieOrigin(req({ origin: 'https://admin.soccernity.com' }), PROD)).not.toThrow();
+  });
+  it('403s on the public web app origin, which the shared list accepts', () => {
+    expect(() => assertAllowedCookieOrigin(req({ origin: WEB }), PROD)).not.toThrow();
+    expect(() => assertAllowedAdminCookieOrigin(req({ origin: WEB }), PROD)).toThrow(ForbiddenException);
+  });
+  it('403s on a missing Origin, a foreign Origin, "null", and localhost in production', () => {
+    for (const headers of [{}, { origin: 'https://evil.example.com' }, { origin: 'http://localhost:5173' }, { origin: 'null' }]) {
+      expect(() => assertAllowedAdminCookieOrigin(req(headers), PROD)).toThrow(ForbiddenException);
+    }
+  });
+  it('uses the same message as the shared check', () => {
+    expect(() => assertAllowedAdminCookieOrigin(req({ origin: WEB }), PROD)).toThrow('Origin not allowed');
+  });
+  it('outside production, also passes any localhost origin (and still refuses the web app origin)', () => {
+    const DEV = { NODE_ENV: 'development', WEB_APP_BASE_URL: WEB, ADMIN_APP_BASE_URL: 'https://admin.soccernity.com' };
+    expect(() => assertAllowedAdminCookieOrigin(req({ origin: 'http://localhost:5174' }), DEV)).not.toThrow();
+    expect(() => assertAllowedAdminCookieOrigin(req({ origin: 'http://127.0.0.1:3000' }), DEV)).not.toThrow();
+    expect(() => assertAllowedAdminCookieOrigin(req({ origin: WEB }), DEV)).toThrow(ForbiddenException);
+  });
+  it('an unset or unusable ADMIN_APP_BASE_URL allows no deployed origin at all (fail closed)', () => {
+    for (const adminUrl of [undefined, '', 'not a url', 'https://admin.example']) {
+      const env = { NODE_ENV: 'production', WEB_APP_BASE_URL: WEB, ADMIN_APP_BASE_URL: adminUrl };
+      for (const origin of [WEB, 'https://admin.soccernity.com', 'https://admin.example']) {
+        expect(() => assertAllowedAdminCookieOrigin(req({ origin }), env)).toThrow(ForbiddenException);
+      }
+    }
+  });
+  it('a lookalike or a different port on the admin host is refused (exact match)', () => {
+    for (const origin of ['https://admin.soccernity.com.evil.example', 'https://admin.soccernity.com:8443', 'http://admin.soccernity.com']) {
+      expect(() => assertAllowedAdminCookieOrigin(req({ origin }), PROD)).toThrow(ForbiddenException);
     }
   });
 });

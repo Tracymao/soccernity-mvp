@@ -42,7 +42,8 @@ test('D-01: a browser on the web origin can call POST /auth/register exactly as 
     },
     { api: URLS.api, email: uniqueEmail('cors'), dob: dobForAge(30).iso },
   );
-  expect(outcome).toBe('status 201');
+  // 202 since #1327: the sign-up is held until the emailed link is opened (registration.controller.ts).
+  expect(outcome).toBe('status 202');
 });
 
 // Plain node http so the Origin header can be set to anything (a browser would

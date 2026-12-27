@@ -2,17 +2,21 @@
 // Figma source: "Verify Email -- 1 Verifying" (5143:6635), "-- 2 Verified"
 // (5143:6648), "-- 3 Link Invalid Or Expired" (5143:6661), "-- 4 Missing
 // Token" (5143:6674), "Soccernity-MVP" file (weZWWqggy9j13eX8bhFgs6).
-// Route: /verify-email?token=<verificationToken>. Public and
-// unauthenticated, deliberately -- mirroring GuardianConsentConfirmPage's
-// own trust model exactly: the user clicking the emailed link is not
-// necessarily signed in yet.
+// Route: /verify-email. The emailed link carries the verification token
+// after `#` (/verify-email#token=<verificationToken>), so it is never sent
+// to a server. The page reads it with readLinkToken (via useLinkToken, in
+// lib/useLinkToken.ts) and then removes it from the address bar. The old
+// /verify-email?token=<verificationToken> form is kept only as a fallback
+// for links already sent. Public and unauthenticated, deliberately --
+// mirroring GuardianConsentConfirmPage's own trust model exactly: the user
+// clicking the emailed link is not necessarily signed in yet.
 //
 // Modeled directly on GuardianConsentConfirmPage.tsx's established
-// pattern for this same shape of flow: token read from ?token= via
-// useSearchParams, missing-token branch checked before anything else (and
-// before any API call ever fires), a generic, non-enumerating error
-// message on an invalid/expired token (see verifyEmail() in
-// ../api/auth.ts).
+// pattern for this same shape of flow: token read once from the link
+// (fragment first, ?token= fallback), missing-token branch checked before
+// anything else (and before any API call ever fires), a generic,
+// non-enumerating error message on an invalid/expired token (see
+// verifyEmail() in ../api/auth.ts).
 //
 // CTA DESTINATION DECISION (flagged, not silently picked): the Figma
 // frame's primary "Continue to Soccernity" button on the Verified state
@@ -48,7 +52,8 @@
 // "Contact support" button on states 3 and 4 is now a real, enabled
 // `mailto:` link rather than a disabled placeholder.
 import { useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
+import { useLinkToken } from "../lib/useLinkToken";
 import { verifyEmail, AuthApiError } from "../api/auth";
 import { verifyThemeVars } from "./verify-email/verifyEmailThemeVars";
 import "../styles/authForm.css";
@@ -62,7 +67,7 @@ const GENERIC_ERROR_MESSAGE = "This verification link is invalid or has expired.
 // context they need once their email client opens.
 const SUPPORT_MAILTO_HREF = "mailto:support@soccernity.com?subject=Email%20verification%20help";
 
-type Status = "verifying" | "verified" | "verified-pending-consent" | "error" | "missing";
+type Status = "verifying" | "verified" | "verified-pending-consent" | "signup-confirmed" | "error" | "missing";
 
 const WHAT_HAPPENS_NEXT = [
   {
@@ -126,11 +131,16 @@ const MISSING_TOKEN_STEPS = [
 ];
 
 export default function VerifyEmailPage() {
-  const [searchParams] = useSearchParams();
-  const token = searchParams.get("token");
+  // W2-A: the emailed link carries the token after `#` (never sent to a server). Links already sent carry it as ?token=;
+  // that is still read, and either way the token is taken out of the address bar once read.
+  // TODO(2027-01-01): drop the ?token= fallback in lib/useLinkToken.ts's readLinkToken once the 14-day window for links
+  // sent before this change has passed (the other link pages that use the hook keep their own fallback).
+  const token = useLinkToken() || null;
 
   const [status, setStatus] = useState<Status>(token ? "verifying" : "missing");
   const [errorMessage, setErrorMessage] = useState(GENERIC_ERROR_MESSAGE);
+  // CH-H58: the club picked at sign-up was disabled before this link was opened, so the account was made without it.
+  const [clubUnavailable, setClubUnavailable] = useState(false);
   // QA D-16: the verification token is single-use. React StrictMode (dev
   // servers) runs this effect twice; the old version cancelled the first
   // (successful) response and let the second find the token already used, so
@@ -154,6 +164,12 @@ export default function VerifyEmailPage() {
         // Decision Log #38: branch on the real, additive
         // guardianConsentStatus field rather than always rendering the
         // ordinary "you're all set" Verified state.
+        // W2-A: a sign-up confirmation creates the account and starts no session: the person signs in next.
+        if (result.nextStep === "sign_in") {
+          setClubUnavailable(result.clubUnavailable === true);
+          setStatus("signup-confirmed");
+          return;
+        }
         setStatus(result.guardianConsentStatus === "pending" ? "verified-pending-consent" : "verified");
       })
       .catch((error) => {
@@ -173,6 +189,29 @@ export default function VerifyEmailPage() {
               <p className="verify-subheading">This only takes a moment. Please keep this tab open.</p>
             </div>
           </div>
+        )}
+
+        {status === "signup-confirmed" && (
+          <>
+            <div className="verify-icon-circle verify-icon-circle--success" aria-hidden="true">
+              ✓
+            </div>
+            <div className="verify-header">
+              <h1 className="verify-heading">Your email is confirmed</h1>
+              <p className="verify-subheading">Sign in to continue.</p>
+              {clubUnavailable && (
+                <p className="verify-subheading" role="status" data-testid="signup-club-unavailable">
+                  The club you picked isn&rsquo;t available any more, so your account was made without one. You can
+                  choose a club in Settings.
+                </p>
+              )}
+            </div>
+            <div className="verify-actions">
+              <Link to="/login" className="verify-button verify-button--primary">
+                Sign in
+              </Link>
+            </div>
+          </>
         )}
 
         {status === "verified" && (

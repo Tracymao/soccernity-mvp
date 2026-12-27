@@ -1,4 +1,5 @@
 import { TournamentWorld } from '../tournaments/test-support/in-memory-tournament-db';
+import { playerWorld } from '../tournaments/test-support/player-world';
 import { AdminTournamentsService } from './admin-tournaments.service';
 
 // TRN-2A. The admin service against an in-memory database. Two differently shaped tournaments are used throughout so
@@ -143,6 +144,93 @@ describe('AdminTournamentsService: update', () => {
     world.addTeam('team1', 'o1');
     world.addEntry('t1', 'team1', a, 'approved');
     await expect(service.update('admin-1', 't1', { startDate: '2027-09-01', maxAgeYears: 14 })).resolves.toMatchObject({ startDate: '2027-09-01', maxAgeYears: 14 });
+  });
+
+  describe('the age limit once players are registered', () => {
+    // t17 (limit 17, start 2027-06-10): 'kid' is 15 and 'edge' is 17 on the start date. t30 (limit 30): 'ad' is 29 and 'thirty' is 30.
+    const withPlayers = () => {
+      const w = playerWorld();
+      const admin = new AdminTournamentsService(w.prisma, w.world.clock, undefined, w.world.dobEncryption() as never);
+      return { ...w, admin };
+    };
+    const reason = 'tournament_age_limit_locked';
+
+    it('refuses to lower it when a registered player would be left out: a coded 409 that names nobody', async () => {
+      const s = withPlayers();
+      s.world.addPlayer('t17', s.e17, 'edge');
+      const err = await errorOf(s.admin.update('admin-1', 't17', { maxAgeYears: 16 }));
+      expect(err.status).toBe(409);
+      expect(err.body.code).toBe(reason);
+      expect(JSON.stringify(err.body)).not.toMatch(/edge|Real Kid|\b17\b|1\b players/);
+      expect(s.world.tournaments.find((t) => t.id === 't17')!.maxAgeYears).toBe(17);
+      expect(s.world.logs).toEqual([]);
+    });
+
+    it('lets it be lowered when nobody registered is left out', async () => {
+      const s = withPlayers();
+      s.world.addPlayer('t17', s.e17, 'kid');
+      await expect(s.admin.update('admin-1', 't17', { maxAgeYears: 16 })).resolves.toMatchObject({ maxAgeYears: 16 });
+    });
+
+    it('the limit is the player\'s age on the start date: the same age is still inside, one year more is out', async () => {
+      const inside = withPlayers();
+      inside.world.addPlayer('t30', inside.e30, 'ad'); // 29 on the start date
+      await expect(inside.admin.update('admin-1', 't30', { maxAgeYears: 29 })).resolves.toMatchObject({ maxAgeYears: 29 });
+      const out = withPlayers();
+      out.world.addPlayer('t30', out.e30, 'thirty'); // 30 on the start date
+      expect((await errorOf(out.admin.update('admin-1', 't30', { maxAgeYears: 29 }))).body.code).toBe(reason);
+    });
+
+    it('lets it be raised, or sent again unchanged, whoever is registered', async () => {
+      const s = withPlayers();
+      s.world.addPlayer('t30', s.e30, 'thirty');
+      await expect(s.admin.update('admin-1', 't30', { maxAgeYears: 35 })).resolves.toMatchObject({ maxAgeYears: 35 });
+      await expect(s.admin.update('admin-1', 't30', { maxAgeYears: 35, name: 'Same limit' })).resolves.toMatchObject({ maxAgeYears: 35 });
+    });
+
+    it('a person who was removed no longer counts', async () => {
+      const s = withPlayers();
+      s.world.addPlayer('t17', s.e17, 'edge', { removedAt: s.world.now });
+      await expect(s.admin.update('admin-1', 't17', { maxAgeYears: 16 })).resolves.toMatchObject({ maxAgeYears: 16 });
+    });
+
+    it('changing something else is never blocked by the players', async () => {
+      const s = withPlayers();
+      s.world.addPlayer('t17', s.e17, 'edge');
+      await expect(s.admin.update('admin-1', 't17', { name: 'New name' })).resolves.toMatchObject({ name: 'New name' });
+    });
+
+    it('with players registered and no way to read their dates of birth, a lower limit is refused rather than guessed', async () => {
+      const s = withPlayers();
+      s.world.addPlayer('t17', s.e17, 'kid');
+      const blind = new AdminTournamentsService(s.prisma, s.world.clock);
+      expect((await errorOf(blind.update('admin-1', 't17', { maxAgeYears: 16 }))).body.code).toBe(reason);
+    });
+
+    it('a date of birth that cannot be read counts as left out', async () => {
+      const s = withPlayers();
+      s.world.addPlayer('t17', s.e17, 'kid');
+      s.world.users.find((u) => u.id === 'kid')!.dateOfBirth = 'not-readable';
+      expect((await errorOf(s.admin.update('admin-1', 't17', { maxAgeYears: 16 }))).body.code).toBe(reason);
+    });
+
+    it('is checked against the new start date when both change together', async () => {
+      const s = withPlayers();
+      s.world.addPlayer('t30', s.e30, 'thirty'); // 30 on 2027-06-10, 31 from 2027-06-11
+      await s.admin.update('admin-1', 't30', { maxAgeYears: 35 });
+      expect((await errorOf(s.admin.update('admin-1', 't30', { maxAgeYears: 30, startDate: '2027-06-20' }))).body.code).toBe(reason);
+      await expect(s.admin.update('admin-1', 't30', { maxAgeYears: 30 })).resolves.toMatchObject({ maxAgeYears: 30 });
+    });
+
+    it('reads a long list of players in pages and still finds the one who is left out', async () => {
+      const s = withPlayers();
+      for (let i = 0; i < 205; i++) {
+        s.world.addPerson(`k${i}`, { dob: '2012-05-05', minor: true, username: `k_${i}`, guardianEmail: `g${i}@example.test` });
+        s.world.addPlayer('t17', s.e17, `k${i}`);
+      }
+      s.world.addPlayer('t17', s.e17, 'edge');
+      expect((await errorOf(s.admin.update('admin-1', 't17', { maxAgeYears: 16 }))).body.code).toBe(reason);
+    });
   });
 
   it.each([['startDate', { startDate: '2027-09-01' }], ['maxAgeYears', { maxAgeYears: 14 }], ['timezone', { timezone: 'Europe/Paris' }]])(

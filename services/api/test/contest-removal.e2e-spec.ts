@@ -200,8 +200,7 @@ describe('Contest entry removal e2e (b300-contest-entry-removal)', () => {
     // ...and it cannot be voted on
     at('2026-10-05T10:00:00Z');
     const refused = await vote(L1, eB.entryId);
-    expect(refused.status).toBe(409);
-    expect(refused.body.code).toBe('contest_entry_not_votable');
+    expect(refused.status).toBe(404); // a removed entry is one the voter cannot see: the same 404 as a missing one
     expect(await prisma().contestVote.count({ where: { entryId: eB.entryId } })).toBe(0);
 
     // ---- the appeal is overturned during voting: B comes back, is ranked, qualified, and its points return -------
@@ -250,8 +249,7 @@ describe('Contest entry removal e2e (b300-contest-entry-removal)', () => {
     expect((await current(V1)).body.rounds).toBeDefined();
     await vote(V1, entries[4].entryId).expect(200);
     const nope = await vote(V2, entries[2].entryId);
-    expect(nope.status).toBe(409);
-    expect(nope.body.code).toBe('contest_entry_not_votable');
+    expect(nope.status).toBe(404);
     // the voter's own view never points at the removed entry
     const round1 = (await current(V2)).body.rounds.find((r: any) => r.weekNumber === 1); // eslint-disable-line @typescript-eslint/no-explicit-any
     const list = await request(server()).get(`/contest/rounds/${round1.id}/entries`).set(auth(V2.token)).expect(200);

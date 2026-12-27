@@ -208,7 +208,7 @@ describe("ArticlesPage", () => {
     );
 
     expect(await screen.findByRole("alert")).not.toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Zaha double helps Crystal Palace ease past Villa")).not.toBeNull();
   });
 });
@@ -306,6 +306,20 @@ describe("CreateArticlePage", () => {
     expect(screen.getByRole("heading", { name: "Images" })).not.toBeNull();
     expect(screen.getByText("0 of 5")).not.toBeNull();
     expect((screen.getByRole("button", { name: "Upload image" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("says to add a category first when there are none, with a link to the category form", async () => {
+    vi.mocked(listCategories).mockResolvedValue({ items: [], nextCursor: null });
+
+    render(
+      <MemoryRouter>
+        <CreateArticlePage />
+      </MemoryRouter>,
+    );
+
+    const link = await screen.findByRole("link", { name: "Add one first" });
+    expect(link.getAttribute("href")).toBe("/categories/new");
+    expect(link.parentElement?.textContent).toBe("No active categories exist yet. Add one first.");
   });
 
   // Decision Log #334, resolved — the cover image picker.

@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
+import { IsAllowedSportsDate, IsLeagueId } from './sports-params';
 import { SPORTS_MAX_PAGE_SIZE, SPORTS_STATUS_FILTERS, SportsStatusFilter } from '../sports.constants';
 
 // GET /sports/fixtures?date=&league=&cursor=&limit= — NO AUTH REQUIRED (Section 4.6; matches this
@@ -9,11 +10,11 @@ import { SPORTS_MAX_PAGE_SIZE, SPORTS_STATUS_FILTERS, SportsStatusFilter } from 
 // categoryId/categorySlug filters were.
 export class ListFixturesQueryDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'date must be in YYYY-MM-DD format' })
+  @IsAllowedSportsDate()
   date!: string;
 
   @IsOptional()
-  @IsString()
-  @MaxLength(64)
+  @IsLeagueId()
   league?: string;
 
   // Optional status filter (league-ranking PR). Absent = every status, as before.
@@ -23,6 +24,7 @@ export class ListFixturesQueryDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(512)
   cursor?: string;
 
   @IsOptional()

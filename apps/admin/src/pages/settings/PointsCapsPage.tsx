@@ -2,9 +2,11 @@
 // person can GIVE and RECEIVE per day through likes and comments. GET / PUT /admin/settings/points-caps: superadmin gate
 // (the admin role passes), the API writes an audit row with who changed it and the old and new values.
 // A change applies from the next award only; points already awarded are never rewritten.
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
+import TryAgainButton from "../../components/TryAgainButton";
+import { useDialogFocus } from "../moderation/HoldDialog";
 import { AdminApiError } from "../../api/adminClient";
 import { getPointsCaps, savePointsCaps, type PointsCapsSetting } from "../../api/adminSettings";
 import "./settings.css";
@@ -17,6 +19,31 @@ function parseWhole(value: string, min: number, max: number): number | null {
   return Number.isSafeInteger(n) && n >= min && n <= max ? n : null;
 }
 
+// The inline "are you sure": focus goes into it, Tab stays inside it and Escape is the same as Cancel.
+function CapsConfirm({ onConfirm, onCancel, children }: { onConfirm: () => void; onCancel: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useDialogFocus(ref, onCancel);
+  return (
+    <div ref={ref} className="rl-callout" role="alertdialog" aria-labelledby="caps-confirm-title">
+      <span className="rl-callout__bar" aria-hidden />
+      <div>
+        <p id="caps-confirm-title">
+          <strong>Change the daily caps?</strong>
+        </p>
+        <p>{children}</p>
+        <p>
+          <button type="button" className="rl-btn rl-btn--primary rl-btn--sm" onClick={onConfirm}>
+            Confirm
+          </button>{" "}
+          <button type="button" className="rl-btn rl-btn--outline rl-btn--sm" data-autofocus onClick={onCancel}>
+            Cancel
+          </button>
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export default function PointsCapsPage() {
   const [setting, setSetting] = useState<PointsCapsSetting | null>(null);
   const [phase, setPhase] = useState<Phase>("loading");
@@ -26,6 +53,8 @@ export default function PointsCapsPage() {
   const [touched, setTouched] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  // Raised by "Try again" to run the load once more.
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -45,7 +74,27 @@ export default function PointsCapsPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
+
+  function retryLoad() {
+    setLoadError(null);
+    setPhase("loading");
+    setAttempt((n) => n + 1);
+  }
+
+  // The confirmation replaces the Save button, so focus goes back to it once it is on the page again.
+  const saveRef = useRef<HTMLButtonElement>(null);
+  const backToSave = useRef(false);
+  useEffect(() => {
+    if (phase !== "ready" || !backToSave.current) return;
+    backToSave.current = false;
+    saveRef.current?.focus();
+  }, [phase]);
+
+  function cancelConfirm() {
+    backToSave.current = true;
+    setPhase("ready");
+  }
 
   const min = setting?.min ?? 1;
   const max = setting?.max ?? 1000;
@@ -65,6 +114,7 @@ export default function PointsCapsPage() {
 
   async function confirmSave() {
     if (givenValue === null || receivedValue === null) return;
+    backToSave.current = true;
     setPhase("saving");
     setSaveError(null);
     try {
@@ -98,9 +148,14 @@ export default function PointsCapsPage() {
             Loading…
           </p>
         ) : phase === "error-load" || !setting ? (
-          <p className="rl-error" role="alert">
-            {loadError ?? "Something went wrong. Please try again."}
-          </p>
+          <>
+            <p className="rl-error" role="alert">
+              {loadError ?? "Something went wrong. Please try again."}
+            </p>
+            <div>
+              <TryAgainButton onClick={retryLoad} />
+            </div>
+          </>
         ) : (
           <form className="rl-form" onSubmit={onSubmit} noValidate>
             <label className="rl-field">
@@ -168,28 +223,12 @@ export default function PointsCapsPage() {
             ) : null}
 
             {phase === "confirm" && setting ? (
-              <div className="rl-callout" role="alertdialog" aria-labelledby="caps-confirm-title">
-                <span className="rl-callout__bar" aria-hidden />
-                <div>
-                  <p id="caps-confirm-title">
-                    <strong>Change the daily caps?</strong>
-                  </p>
-                  <p>
-                    Given: {setting.given} → {givenValue}. Received: {setting.received} → {receivedValue}. This applies
-                    from the next award and is recorded in the audit log under your name.
-                  </p>
-                  <p>
-                    <button type="button" className="rl-btn rl-btn--primary rl-btn--sm" onClick={confirmSave}>
-                      Confirm
-                    </button>{" "}
-                    <button type="button" className="rl-btn rl-btn--outline rl-btn--sm" onClick={() => setPhase("ready")}>
-                      Cancel
-                    </button>
-                  </p>
-                </div>
-              </div>
+              <CapsConfirm onConfirm={confirmSave} onCancel={cancelConfirm}>
+                Given: {setting.given} → {givenValue}. Received: {setting.received} → {receivedValue}. This applies from the
+                next award and is recorded in the audit log under your name.
+              </CapsConfirm>
             ) : (
-              <button type="submit" className="rl-btn rl-btn--primary" disabled={phase === "saving"}>
+              <button ref={saveRef} type="submit" className="rl-btn rl-btn--primary" disabled={phase === "saving"}>
                 {phase === "saving" ? "Saving…" : "Save"}
               </button>
             )}

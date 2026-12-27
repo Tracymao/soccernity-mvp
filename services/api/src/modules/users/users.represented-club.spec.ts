@@ -1,6 +1,6 @@
 import { buildTestDobEncryption } from '../../crypto/test-dob-encryption';
 import { policyStub } from './test-username-policy';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { UsersService } from './users.service';
 
@@ -39,6 +39,18 @@ describe('UsersService.setRepresentedClub (Decision Log #74)', () => {
 
     await expect(new UsersService(prisma, buildTestDobEncryption(), policyStub()).setRepresentedClub('user-1', CLUB_ID)).rejects.toThrow(BadRequestException);
     expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+
+  it('CH-H57: refuses to newly represent a disabled club (404), but lets the person who already represents it keep it', async () => {
+    const prisma = buildPrismaMock();
+    // 1st lookup: membership passes. 2nd lookup: the club is disabled and the caller does not already represent it.
+    (prisma.clubPage.findFirst as jest.Mock).mockResolvedValueOnce({ id: CLUB_ID }).mockResolvedValueOnce(null);
+    await expect(new UsersService(prisma, buildTestDobEncryption(), policyStub()).setRepresentedClub('user-1', CLUB_ID)).rejects.toThrow(NotFoundException);
+    expect(prisma.user.update).not.toHaveBeenCalled();
+    expect((prisma.clubPage.findFirst as jest.Mock).mock.calls[1][0]).toEqual({
+      where: { id: CLUB_ID, OR: [{ disabledAt: null }, { representedBy: { some: { id: 'user-1' } } }] },
+      select: { id: true },
+    });
   });
 
   it('treats a non-existent club id the same as an un-joined one: 400, not 404', async () => {

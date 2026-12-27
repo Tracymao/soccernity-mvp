@@ -20,7 +20,7 @@ import { AccessTokenPayload } from '../auth/token/token.types';
 import { EmergencyContactDto } from './dto/tournament-player.dto';
 import { MyTournamentPlayersService, UploadedAgeProof } from './my-tournament-players.service';
 import { TournamentConsentService } from './tournament-consent.service';
-import { AGE_PROOF_MAX_BYTES } from './tournament-player.constants';
+import { AGE_PROOF_UPLOAD_LIMITS } from './tournament-player.constants';
 
 // TRN-3A. The player's own routes (signed in). A player only ever reaches their own registrations. Guards follow the
 // pinned write-route rule: GuardianConsentGuard on every write, EmailVerifiedGuard on the creating forms, so a
@@ -61,13 +61,13 @@ export class MyTournamentPlayersController {
     return this.consent.selfWithdraw(user.sub, playerId);
   }
 
-  // One file, up to 5 MB, JPEG, PNG or WebP (no PDF). A guardian can use this on the child's own device: the child is signed
+  // One file part and nothing else, up to 5 MB (AGE_PROOF_UPLOAD_LIMITS), JPEG, PNG or WebP (no PDF; the type is read from the bytes). A guardian can use this on the child's own device: the child is signed
   // in there, so nothing special is needed. MediaUploadsEnabledGuard is the same kill switch the other upload routes use.
   @Post(':playerId/age-proof')
   @HttpCode(200)
   @UploadRateLimit()
   @UseGuards(MediaUploadsEnabledGuard, GuardianConsentGuard, EmailVerifiedGuard)
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: AGE_PROOF_MAX_BYTES } }))
+  @UseInterceptors(FileInterceptor('file', { limits: { ...AGE_PROOF_UPLOAD_LIMITS } }))
   submitAgeProof(
     @CurrentUser() user: AccessTokenPayload,
     @Param('playerId') playerId: string,

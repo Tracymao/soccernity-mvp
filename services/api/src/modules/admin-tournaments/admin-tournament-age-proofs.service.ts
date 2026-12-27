@@ -1,7 +1,4 @@
-import { createReadStream, promises as fs } from 'node:fs';
-import type { Readable } from 'node:stream';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { Readable } from 'node:stream';
 import { HttpException, HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { APP_CLOCK, Clock } from '../../clock/clock';
@@ -14,10 +11,10 @@ import { decodeAdminContentCursor, encodeAdminContentCursor } from '../admin-con
 import { assertAdminChildSafetyVetted } from '../moderation/child-safety-vetting.util';
 import { SuspectedIllegalMediaService } from '../suspected-illegal-media/suspected-illegal-media.service';
 import { PUBLIC_NAME_SELECT, resolvePublicName } from '../users/public-name.util';
-import { deleteAgeProofObjects, isLegacyPdfKey, servedTypeOf } from '../tournaments/tournament-age-proof-file.util';
+import { isLegacyPdfKey, removeAgeProofFiles, servedTypeOf } from '../tournaments/tournament-age-proof-file.util';
 import { readDateOfBirth } from '../tournaments/tournament-eligibility.util';
 import { createTournamentNotice } from '../tournaments/tournament-notice';
-import { ADMIN_AGE_PROOFS_PAGE_SIZE, AgeProofRejectReason } from '../tournaments/tournament-player.constants';
+import { ADMIN_AGE_PROOFS_PAGE_SIZE, AGE_PROOF_MAX_BYTES, AgeProofRejectReason } from '../tournaments/tournament-player.constants';
 import { ListAgeProofsQueryDto } from './dto/tournament.dto';
 
 // TRN-3A, stage 6. Staff review of the age-proof documents a player uploaded. Moderator and superadmin only (the
@@ -27,10 +24,12 @@ import { ListAgeProofsQueryDto } from './dto/tournament.dto';
 //     a user.dob_viewed row (the same action the user screen writes) and a tournament.age_proof_viewed row, BEFORE
 //     anything is returned, so an unaudited read is not possible. It also shows the account's name, to compare with
 //     the document;
-//   - the FILE is streamed through the API (no link to the store, no public address), "Cache-Control: no-store",
-//     inline, and each open is logged;
+//   - the FILE is served through the API (no link to the store, no public address), "Cache-Control: no-store",
+//     inline, and each open is logged. It is read into memory (at most the upload size cap) and never written to disk, so
+//     no copy of the document is ever left in a temporary directory;
 //   - APPROVE and REJECT are guarded updateManys from `submitted` inside one transaction with the audit row and the
-//     player's in-app notice. They delete the file and null its key, and keep who decided, when and the outcome. The
+//     player's in-app notice. They delete the file after the commit and clear its key once it is gone (a delete that
+//     failed leaves the key, and the daily sweep retries it), and keep who decided, when and the outcome. The
 //     player is told the outcome in plain words; a rejection carries only the reason CODE, which the player reads as a
 //     fixed sentence. The reviewer's optional note is staff-only: it goes into the audit row and nowhere else;
 //   - there is NO way here to correct a wrong date of birth. A reviewer rejects with `dob_mismatch` and the player
@@ -189,20 +188,15 @@ export class AdminTournamentAgeProofsService {
     await this.prisma.adminActionLog.create({
       data: { adminId, action: ACTIONS.TOURNAMENT_AGE_PROOF_FILE_VIEWED, targetType: TARGET.TOURNAMENT_PLAYER, targetId: playerId, notes: null },
     });
-    const dir = await fs.mkdtemp(join(tmpdir(), 'soccernity-ageproof-'));
-    const filePath = join(dir, 'document');
-    const cleanup = () => fs.rm(dir, { recursive: true, force: true }).catch(() => undefined);
+    // In memory only: a decrypted copy of an identity document must never be written to the shared temp directory.
+    let buffer: Buffer;
     try {
-      await this.files.downloadToFile(key, filePath);
+      buffer = await this.files.downloadToBuffer(key, AGE_PROOF_MAX_BYTES);
     } catch (err) {
-      await cleanup();
       this.logger.warn('A tournament age-proof file could not be read from storage.');
       throw err;
     }
-    const stream = createReadStream(filePath);
-    stream.once('close', () => void cleanup());
-    stream.once('error', () => void cleanup());
-    return { stream, contentType };
+    return { stream: Readable.from([buffer]), contentType };
   }
 
   async approve(adminId: string, playerId: string): Promise<{ ageProofStatus: 'approved' }> {
@@ -250,7 +244,7 @@ export class AdminTournamentAgeProofsService {
           ageProofDecidedAt: now,
           ageProofDecidedByAdminId: adminId,
           ageProofRejectReason: d.outcome === 'rejected' ? d.reason : null,
-          ageProofKey: null,
+          // The key stays until the file is deleted (below): a delete that fails is then found again, not forgotten.
         },
       });
       if (moved.count === 0) throw alreadyDecided();
@@ -272,9 +266,10 @@ export class AdminTournamentAgeProofsService {
       });
       return row.ageProofKey;
     });
-    // The decision stands even if the store is down; the row no longer points at the file.
-    // Asks the evidence rule first: a file set aside as suspected illegal imagery is kept, not deleted.
-    await deleteAgeProofObjects(this.storage, this.logger, [key], { db: this.prisma, now: this.clock.now() });
+    // The decision stands even if the store is down. The file is deleted first and the row's key is cleared only when that
+    // worked; if it did not, the key stays and the daily sweep deletes the file. The evidence rule is asked first: a file
+    // set aside as suspected illegal imagery is kept, not deleted.
+    await removeAgeProofFiles(this.storage, this.logger, [key], { db: this.prisma, now: this.clock.now() });
   }
 
   /** A registration whose proof is waiting for a decision, for a person who is still in play. Anything else is a 404. */

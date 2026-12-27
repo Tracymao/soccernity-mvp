@@ -9,7 +9,7 @@
 // the guardian clicking the emailed link is not a Soccernity account
 // holder at all (guardian-consent.controller.ts's own header comment).
 // Modeled directly on ResetPasswordPage.tsx's established pattern for
-// this same shape of flow: token read from ?token= via useSearchParams,
+// this same shape of flow: token read from the URL fragment or ?token= (useLinkToken), then removed from the address bar,
 // an unauthenticated POST, generic error messaging for an invalid/expired
 // token (this endpoint's own non-enumeration posture -- see
 // guardian-consent.service.ts's confirmConsent()).
@@ -74,7 +74,8 @@
 // "What happens next" card, Done). One CONSENT_SCREEN_VERSION bump (v8) covers every
 // guardian-visible change in this file (Decision Log #348).
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
+import { useLinkToken } from "../lib/useLinkToken";
 import {
   confirmGuardianConsent,
   declineGuardianConsent,
@@ -209,9 +210,17 @@ function firstName(fullName: string): string {
 
 // CH-H34: `reinstatement` is set by /guardian-consent/reinstate. The consent screen, its checks and its calls are
 // the same ones; only the outcome screens differ, and the decline-cap sentence (not true there) is left out.
-export default function GuardianConsentConfirmPage({ reinstatement = false }: { reinstatement?: boolean }) {
-  const [searchParams] = useSearchParams();
-  const token = searchParams.get("token");
+export default function GuardianConsentConfirmPage({
+  reinstatement = false,
+  token: tokenFromParent,
+}: {
+  reinstatement?: boolean;
+  // W1-C: the reinstatement page has already read the token and removed it from the address bar; it hands it on here.
+  token?: string;
+}) {
+  // W1-C: read once from the fragment (new emails) or ?token= (older ones), then removed from the address bar.
+  const tokenFromAddress = useLinkToken();
+  const token = tokenFromParent || tokenFromAddress || null;
 
   const [agreed, setAgreed] = useState(false);
   const [status, setStatus] = useState<Status>("idle");

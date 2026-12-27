@@ -16,7 +16,7 @@
 // Every string a guardian reads carries the pending-legal-review tag and has a row in docs/pending-copy-manifest.md. The
 // statements and the server's refusals are the API's words, drawn with the tag after each.
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useLinkToken } from "../../../lib/useLinkToken";
 import {
   approveGuardianConsent,
   declineGuardianConsent,
@@ -29,13 +29,14 @@ import "../../../styles/authForm.css";
 import "../../guardian-consent/GuardianConsent.css";
 import "../../guardian-consent/guardianShared.css";
 import "../Roster.css";
+import ResendWithdrawLink from "./ResendWithdrawLink";
 import EmergencyContactForm from "./EmergencyContactForm";
 
 type State = "loading" | "ask" | "approved" | "declined" | "dead" | "error";
 
 export default function GuardianTournamentConsentPage() {
-  const [params] = useSearchParams();
-  const token = params.get("token") ?? "";
+  // The token is in the link's fragment (new emails) or ?token= (links already sent); it is read once and removed from the address bar.
+  const token = useLinkToken();
   const [state, setState] = useState<State>("loading");
   const [view, setView] = useState<GuardianConsentView | null>(null);
   const [busy, setBusy] = useState(false);
@@ -130,7 +131,7 @@ export default function GuardianTournamentConsentPage() {
           <div className="consent-page__header">
             <h1 className="consent-page__heading">Thank you. You approved this</h1>
             <p className="consent-page__subheading" role="status">
-              {view.playerName} can play for {view.teamName} in {view.tournamentName}. We’ve emailed you a link in case you want to withdraw
+              {view.playerName} can play for {view.teamName} in {view.tournamentName}. We’ve emailed you a link in case you want to withdraw your consent
               later.
             </p>
           </div>
@@ -151,6 +152,7 @@ export default function GuardianTournamentConsentPage() {
             <p className="consent-page__subheading" role="status">
               This link has expired or has already been used.
             </p>
+            <ResendWithdrawLink token={token} />
           </div>
         )}
 

@@ -57,6 +57,8 @@ RUN ln -sf ../prisma/build/index.js node_modules/.bin/prisma
 # ---------- runtime ----------
 FROM node:${NODE_VERSION}-bookworm-slim AS runtime
 ENV NODE_ENV=production
+# Dates and day boundaries are computed in UTC on every host.
+ENV TZ=UTC
 WORKDIR /app
 # ffmpeg also provides ffprobe. tini is PID 1 so SIGTERM reaches node.
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg openssl ca-certificates tini \

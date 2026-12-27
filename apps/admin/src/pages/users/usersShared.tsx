@@ -19,6 +19,41 @@ export function formatDate(iso: string | null | undefined): string {
   return `${String(d.getDate()).padStart(2, "0")} ${MONTH_SHORT[d.getMonth()]} ${d.getFullYear()}`;
 }
 
+const MONTH_LONG = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+// A33-A: "19 January 2027", for the deletion-wait line on the user page. Built by hand like formatDate above.
+export function formatLongDate(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return `${d.getDate()} ${MONTH_LONG[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+// A33-A: the status in people's words. The raw value stays in the filter and the API; unknown values are shown as they are.
+const ACCOUNT_STATUS_LABELS: Record<string, string> = {
+  active: "Active",
+  deactivated: "Deactivated",
+  pending_deletion: "Waiting for deletion",
+  suspended: "Suspended",
+};
+
+export function accountStatusLabel(status: string): string {
+  return ACCOUNT_STATUS_LABELS[status] ?? status;
+}
+
 export interface AsyncState<T> {
   data: T | null;
   loading: boolean;

@@ -312,10 +312,12 @@
   transition: background-color var(--social-fast) var(--sn-ease-standard);
 }
 
+/* 44px hit area (32px box, 4px above, 8px below). It must not reach above the 4px margin over the report row:
+   the video player's progress bar sits there, and a click on the bar's lower edge has to seek. */
 .media-report__trigger::before {
   content: "";
   position: absolute;
-  inset: -6px 0;
+  inset: -4px 0 -8px;
 }
 
 @media (hover: hover) {

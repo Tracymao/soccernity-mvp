@@ -1,13 +1,15 @@
 import { Inject, Injectable, Logger, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
-import { randomUUID } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
+import { createReadStream } from 'fs';
 import { mkdtemp, open, rm, stat } from 'fs/promises';
 import { tmpdir } from 'os';
 import * as path from 'path';
 import { APP_CLOCK, Clock, systemClock } from '../../clock/clock';
 import { PrismaService } from '../../prisma/prisma.service';
-import { DirectUploadStorageService } from '../../storage/direct-upload-storage.service';
+import { DirectUploadStorageService, StorageObjectChangedError } from '../../storage/direct-upload-storage.service';
 import { CreateUploadDto } from './dto/create-upload.dto';
-import { MediaProcessor, UnprocessableMediaError } from './media-processor';
+import { MediaProcessor, ProcessingTimeoutError, UnprocessableMediaError } from './media-processor';
+import { AttemptTicket, MediaUploadLimiter } from './media-upload-limiter.service';
 import {
   POST_MEDIA_EXT_BY_TYPE,
   POST_MEDIA_KIND_BY_TYPE,
@@ -19,10 +21,16 @@ import {
   looksLikeHeic,
 } from './media-signature.util';
 import { PostMediaConfig } from './post-media.config';
-import { deletableKeys, deleteStoredObjects, evidenceKeyOf, keysToDeleteNow } from './post-media-cleanup.util';
+import { deletableKeys, deleteStoredObjects, evidenceKeyOf, HASH_RECORD_CLEARED, keysToDeleteNow } from './post-media-cleanup.util';
 import { partitionEvidence, suspectedMediaUnderProtection } from './rejected-media-evidence.util';
 import { PRIVATE_PREFIX, PUBLIC_PREFIX, privateKeyFor, publicKeyFor } from './post-media-objects.service';
-import { HEIC_NOT_SUPPORTED_MESSAGE, POST_MEDIA_CODES, UPLOADS_UNAVAILABLE_MESSAGE, postMediaError } from './post-media.errors';
+import {
+  DUPLICATE_HELD_MESSAGE,
+  DUPLICATE_REJECTED_MESSAGE,
+  HEIC_NOT_SUPPORTED_MESSAGE,
+  POST_MEDIA_CODES,   UPLOADS_UNAVAILABLE_MESSAGE,
+  postMediaError,
+} from './post-media.errors';
 
 // backend/w14-post-media-pipeline (B-041; Decision Log #419). The upload half of the pipeline:
 //
@@ -147,6 +155,9 @@ export class PostMediaService {
     private readonly processor: MediaProcessor,
     private readonly config: PostMediaConfig,
     @Optional() @Inject(APP_CLOCK) private readonly clock: Clock = systemClock,
+    // The per-account upload, confirm and video limits (Redis). Optional only so a spec that builds this service
+    // without it keeps its shape; PostMediaModule always provides it.
+    @Optional() private readonly limiter?: MediaUploadLimiter,
   ) {}
 
   // ---- POST /media/uploads ----------------------------------------------------------------------
@@ -172,7 +183,9 @@ export class PostMediaService {
     if (kind === 'video') await this.processor.assertVideoToolsAvailable();
 
     const now = this.clock.now();
-    await this.enforceUploadRateLimit(userId, now);
+    // The attempt is counted here, once, and stays counted whatever becomes of the upload afterwards (a discarded,
+    // removed or never-used upload does not give the slot back). Only a failure to issue a link at all does.
+    const ticket = await this.reserveUploadAttempt(userId, now);
 
     const id = randomUUID();
     const quarantineKey = `${QUARANTINE_PREFIX}/${userId}/${id}`;
@@ -181,6 +194,7 @@ export class PostMediaService {
     try {
       link = await this.storage.createUploadUrl(quarantineKey, dto.contentType, dto.size, ttl);
     } catch (err) {
+      await this.releaseUploadAttempt(userId, ticket);
       if (err instanceof ServiceUnavailableException) {
         this.logger.warn(`Upload link refused (storage unavailable): ${err.message}`);
         throw postMediaError(503, 'uploads_unavailable', UPLOADS_UNAVAILABLE_MESSAGE);
@@ -188,19 +202,24 @@ export class PostMediaService {
       throw err;
     }
 
-    await this.prisma.postMedia.create({
-      data: {
-        id,
-        uploaderId: userId,
-        kind,
-        declaredContentType: dto.contentType,
-        declaredSize: dto.size,
-        quarantineKey,
-        // From the app clock (not the database's now()) so the throttle window and the 24 h purge are
-        // measured on the same clock the e2e suite can drive.
-        createdAt: now,
-      },
-    });
+    try {
+      await this.prisma.postMedia.create({
+        data: {
+          id,
+          uploaderId: userId,
+          kind,
+          declaredContentType: dto.contentType,
+          declaredSize: dto.size,
+          quarantineKey,
+          // From the app clock (not the database's now()) so the 24 h purge is measured on the same clock the
+          // e2e suite can drive.
+          createdAt: now,
+        },
+      });
+    } catch (err) {
+      await this.releaseUploadAttempt(userId, ticket);
+      throw err;
+    }
     return {
       id,
       uploadUrl: link.url,
@@ -230,20 +249,28 @@ export class PostMediaService {
     return toView(row, viewUrl, viewUrlExpiresAt);
   }
 
-  /** Per-user throttle: at most N upload links in the window (configuration). */
-  private async enforceUploadRateLimit(userId: string, now: Date): Promise<void> {
+  /**
+   * Per-user throttle: at most N upload ATTEMPTS in the window (configuration). The count is kept apart from the
+   * upload rows (media-upload-limiter.service.ts), so discarding, removing or purging an upload never undoes it.
+   */
+  private async reserveUploadAttempt(userId: string, now: Date): Promise<AttemptTicket | null> {
+    if (!this.limiter) return null;
     const { max, windowSeconds } = this.config.uploadRateLimit;
-    const since = new Date(now.getTime() - windowSeconds * 1000);
-    const used = await this.prisma.postMedia.count({ where: { uploaderId: userId, createdAt: { gte: since } } });
-    if (used >= max) {
+    const ticket = await this.limiter.reserveAttempt(userId, now, max, windowSeconds);
+    if (!ticket) {
       throw postMediaError(429, POST_MEDIA_CODES.uploadRateLimited, 'You have started a lot of uploads recently. Please try again later.');
     }
+    return ticket;
+  }
+
+  private async releaseUploadAttempt(userId: string, ticket: AttemptTicket | null): Promise<void> {
+    if (this.limiter && ticket) await this.limiter.releaseAttempt(userId, ticket);
   }
 
   // ---- POST /media/uploads/:id/confirm -----------------------------------------------------------
 
   async confirmUpload(userId: string, id: string): Promise<PostMediaView> {
-    const row = await this.prisma.postMedia.findFirst({ where: { id, uploaderId: userId } });
+    const row = await this.prisma.postMedia.findFirst({ where: { id, uploaderId: userId, removedByUserAt: null } });
     if (!row) throw new NotFoundException('Upload not found');
     if (row.uploadState === 'ready') return this.view(row);
     if (!row.quarantineKey) throw postMediaError(409, POST_MEDIA_CODES.uploadNotReceived, 'That upload is no longer available. Please start again.');
@@ -257,14 +284,24 @@ export class PostMediaService {
       data: { uploadState: 'processing', processingUntil: new Date(now.getTime() + PROCESSING_LEASE_MS) },
     });
     if (claim.count === 0) {
-      const again = await this.prisma.postMedia.findFirst({ where: { id, uploaderId: userId } });
+      const again = await this.prisma.postMedia.findFirst({ where: { id, uploaderId: userId, removedByUserAt: null } });
       if (again?.uploadState === 'ready') return this.view(again);
       throw postMediaError(409, POST_MEDIA_CODES.uploadInProgress, 'That upload is already being processed.');
     }
 
-    const dir = await mkdtemp(path.join(tmpdir(), 'post-media-'));
+    let slot: AttemptTicket | null = null;
+    let dir: string | null = null;
     let finished = false;
     try {
+      // At most N confirms running per account at the same time (default 1). The slot is leased for as long as the
+      // claim is, so a process that dies cannot hold it any longer than it holds the claim.
+      if (this.limiter) {
+        slot = await this.limiter.reserveConfirm(userId, now, this.config.confirmConcurrency, PROCESSING_LEASE_MS);
+        if (!slot) {
+          throw postMediaError(429, POST_MEDIA_CODES.confirmBusy, 'Your previous upload is still being processed. Please wait a moment and try again.');
+        }
+      }
+      dir = await mkdtemp(path.join(tmpdir(), 'post-media-'));
       const view = await this.processClaimed(row, dir);
       finished = true;
       return view;
@@ -272,7 +309,10 @@ export class PostMediaService {
       // A failure that is not a permanent rejection of the file (storage hiccup, missing video tools,
       // object not uploaded yet) hands the claim back so the client can simply confirm again.
       if (!finished) await this.releaseClaim(id);
-      await rm(dir, { recursive: true, force: true }).catch(() => undefined);
+      if (this.limiter && slot) await this.limiter.releaseConfirm(userId, slot);
+      // The temp directory holds the download and any partly written output, so a run that was stopped part-way
+      // leaves nothing behind.
+      if (dir) await rm(dir, { recursive: true, force: true }).catch(() => undefined);
     }
   }
 
@@ -301,7 +341,18 @@ export class PostMediaService {
     }
 
     const source = path.join(dir, 'source');
-    await this.storage.downloadToFile(quarantineKey, source);
+    try {
+      // The read is tied to the exact object version that was measured above: if the object is written again between
+      // the size check and the read, the store refuses and the upload is discarded, so the file that is verified,
+      // checked and stored is the one that was measured.
+      if (head.etag) await this.storage.downloadToFile(quarantineKey, source, { ifMatch: head.etag });
+      else await this.storage.downloadToFile(quarantineKey, source);
+    } catch (err) {
+      if (err instanceof StorageObjectChangedError) {
+        throw await this.discard(row.id, quarantineKey, postMediaError(400, POST_MEDIA_CODES.unsupportedFile, 'That file changed while it was being checked. Please choose it again.'));
+      }
+      throw err;
+    }
     const head64 = await readHead(source);
     const detected = detectPostMedia(head64);
     if (!detected && looksLikeHeic(head64)) {
@@ -319,6 +370,7 @@ export class PostMediaService {
     const publicKey = publicKeyFor(row.uploaderId, row.id, ext);
     const publicUrl = this.storage.publicUrlFor(publicKey);
     let byteSize: number;
+    let contentHash: string;
     let durationSeconds: number | null = null;
     const contentType: PostMediaContentType = detected.contentType;
 
@@ -326,10 +378,17 @@ export class PostMediaService {
       if (kind === 'image') {
         const clean = await this.processor.sanitizeImage(source, contentType);
         byteSize = clean.buffer.length;
+        contentHash = createHash('sha256').update(clean.buffer).digest('hex');
+        await this.refuseSameUploaderDuplicate(row, contentHash, quarantineKey);
         await this.storage.upload(clean.buffer, privateKey, contentType);
       } else {
         // Fail closed (503, nothing stored) when ffmpeg/ffprobe are missing.
         await this.processor.assertVideoToolsAvailable();
+        // At most N videos per account per hour reach ffmpeg (default 3). Counted when the run is about to start.
+        // Not a discard: the file stays where it is and the same confirm works once the hour has room.
+        if (this.limiter && !(await this.limiter.reserveVideo(row.uploaderId, this.clock.now(), this.config.videoConfirmsPerHour))) {
+          throw postMediaError(429, POST_MEDIA_CODES.videoConfirmLimit, "You've uploaded several videos recently. Please try again a little later.");
+        }
         const probe = await this.processor.probeVideo(source);
         if (!probe.hasVideoStream || probe.durationSeconds <= 0) {
           throw new UnprocessableMediaError('No video stream');
@@ -345,9 +404,20 @@ export class PostMediaService {
         const stripped = path.join(dir, 'stripped');
         await this.processor.stripVideo(source, stripped, contentType);
         byteSize = (await stat(stripped)).size;
+        contentHash = await sha256OfFile(stripped);
+        await this.refuseSameUploaderDuplicate(row, contentHash, quarantineKey);
         await this.storage.uploadFile(stripped, privateKey, contentType);
       }
     } catch (err) {
+      if (err instanceof ProcessingTimeoutError) {
+        // The run was stopped at the time limit: its partial output sits in the temp directory, which the caller removes.
+        this.logger.warn(`Video processing of ${row.id} stopped at the time limit.`);
+        throw await this.discard(
+          row.id,
+          quarantineKey,
+          postMediaError(400, POST_MEDIA_CODES.videoProcessingTimeout, 'That video took too long to process. Please try a shorter or smaller one.'),
+        );
+      }
       if (err instanceof UnprocessableMediaError) {
         throw await this.discard(row.id, quarantineKey, postMediaError(400, POST_MEDIA_CODES.unsupportedFile, "That file couldn't be read as a picture or video."));
       }
@@ -364,6 +434,7 @@ export class PostMediaService {
         publicUrl,
         byteSize,
         contentType,
+        contentHash,
         durationSeconds,
         confirmedAt: now,
         privateKey,
@@ -391,6 +462,44 @@ export class PostMediaService {
     return this.view(fresh);
   }
 
+  /**
+   * Repeat upload by the SAME uploader. If this uploader already has a media record with the same content hash
+   * that is held (pending) or rejected, refuse at once with a distinct code: nothing is stored, the new row and
+   * its quarantine original are discarded, and no moderator review item is created (the queue is only entered
+   * after confirm succeeds). Scoped to `uploaderId` on purpose: no cross-user match and no shared list (that is
+   * cross-user detection, gated by the B-206 counsel work). Approved matches are allowed. A held match wins over a
+   * rejected one when both exist.
+   *
+   * sprint-6/remove-keeps-hash (#916): a row the uploader REMOVED still matches, on purpose, and gives the same
+   * messages: a removed HELD file is still pending and ready, and a removed REJECTED file is the kept hash record
+   * (status 'rejected', contentHash set). So this query deliberately has no removedByUserAt condition.
+   */
+  private async refuseSameUploaderDuplicate(
+    row: { id: string; uploaderId: string },
+    contentHash: string,
+    quarantineKey: string,
+  ): Promise<void> {
+    const matches = await this.prisma.postMedia.findMany({
+      where: {
+        uploaderId: row.uploaderId,
+        contentHash,
+        id: { not: row.id },
+        OR: [{ status: 'rejected' }, { status: 'pending', uploadState: 'ready' }],
+      },
+      select: { status: true },
+      take: 10,
+    });
+    if (matches.length === 0) return;
+    const held = matches.some((m) => m.status === 'pending');
+    throw await this.discard(
+      row.id,
+      quarantineKey,
+      held
+        ? postMediaError(409, POST_MEDIA_CODES.duplicateHeld, DUPLICATE_HELD_MESSAGE)
+        : postMediaError(409, POST_MEDIA_CODES.duplicateRejected, DUPLICATE_REJECTED_MESSAGE),
+    );
+  }
+
   /** A permanently invalid upload: the original and the row are removed. Returns the error to throw. */
   private async discard(id: string, quarantineKey: string, error: Error): Promise<Error> {
     await deleteStoredObjects(this.storage, this.logger, [quarantineKey], `Discard of ${id}`);
@@ -401,17 +510,20 @@ export class PostMediaService {
   // ---- GET / DELETE /media/uploads/:id -----------------------------------------------------------
 
   async getOwnUpload(userId: string, id: string): Promise<PostMediaView> {
-    const row = await this.prisma.postMedia.findFirst({ where: { id, uploaderId: userId }, select: VIEW_SELECT });
+    // A removed file (held, or kept as a hash record) is not the person's any more: the same 404 as a missing id (#916).
+    const row = await this.prisma.postMedia.findFirst({ where: { id, uploaderId: userId, removedByUserAt: null }, select: VIEW_SELECT });
     if (!row) throw new NotFoundException('Upload not found');
     return this.view(row);
   }
 
   async deleteOwnUpload(userId: string, id: string): Promise<void> {
     const row = await this.prisma.postMedia.findFirst({
-      where: { id, uploaderId: userId },
+      // A file already removed (held, or kept as a hash record) is gone for the person: the same 404 (#916).
+      where: { id, uploaderId: userId, removedByUserAt: null },
       select: {
         id: true,
         uploaderId: true,
+        contentHash: true,
         uploadState: true,
         postId: true,
         publicUrl: true,
@@ -441,16 +553,49 @@ export class PostMediaService {
         throw postMediaError(409, POST_MEDIA_CODES.mediaInCompetitionEntry, "A competition entry's file can't be removed.");
       }
     }
+    // sprint-6/remove-keeps-hash (#916). A READY file that is held (pending) or rejected (and has a hash) is not
+    // deleted: the row stays so the repeat check still catches the same file. Anything else is deleted as before.
+    const keepsRow = row.uploadState === 'ready' && (row.status === 'pending' || (row.status === 'rejected' && !!row.contentHash));
     let keys: string[] = [];
-    await this.prisma.$transaction(async (tx) => {
-      if (row.postId && row.publicUrl) {
-        await tx.$executeRaw`UPDATE "Post" SET "mediaUrls" = array_remove("mediaUrls", ${row.publicUrl}) WHERE "id" = ${row.postId}`;
-      }
-      await tx.postMedia.delete({ where: { id: row.id } });
-      // B-283: a REJECTED file's private object is deleted too, unless the uploader is under an active hold or
-      // the post has a report not yet closed; then a deferral record is written in this same transaction.
-      keys = await keysToDeleteNow(tx, [row], this.clock.now());
-    });
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        if (row.postId && row.publicUrl) {
+          await tx.$executeRaw`UPDATE "Post" SET "mediaUrls" = array_remove("mediaUrls", ${row.publicUrl}) WHERE "id" = ${row.postId}`;
+        }
+        if (!keepsRow) {
+          await tx.postMedia.delete({ where: { id: row.id } });
+          // B-283: a REJECTED file's private object is deleted too, unless the uploader is under an active hold or
+          // the post has a report not yet closed; then a deferral record is written in this same transaction.
+          keys = await keysToDeleteNow(tx, [row], this.clock.now());
+          return;
+        }
+        const now = this.clock.now();
+        if (row.status === 'pending') {
+          // HELD: hidden from the person and detached from any post. The file, the row and the review item stay until
+          // a moderator (or the automatic check) decides; PostMediaObjectsService.finalizeRemoved handles the decision.
+          const hidden = await tx.postMedia.updateMany({
+            where: { id: row.id, uploaderId: userId, status: 'pending', removedByUserAt: null },
+            data: { removedByUserAt: now, postId: null },
+          });
+          if (hidden.count === 0) throw new RemoveRaceError();
+          return;
+        }
+        // REJECTED: delete the stored objects, keep the row as the hash record. keysToDeleteNow applies the same
+        // protection rule as before (hold, open report, suspected-illegal set-aside) and records a deferral for any
+        // object it holds back, in this transaction, so clearing the keys on the row loses nothing.
+        keys = await keysToDeleteNow(tx, [row], now);
+        const kept = await tx.postMedia.updateMany({
+          where: { id: row.id, uploaderId: userId, status: 'rejected', removedByUserAt: null },
+          data: { ...HASH_RECORD_CLEARED, removedByUserAt: now },
+        });
+        if (kept.count === 0) throw new RemoveRaceError();
+      });
+    } catch (err) {
+      // A moderator (or the check) decided the file between the read and the write: read it again and redo. The
+      // status only moves forward, so this settles after one pass.
+      if (err instanceof RemoveRaceError) return this.deleteOwnUpload(userId, id);
+      throw err;
+    }
     await deleteStoredObjects(this.storage, this.logger, keys, `Delete of upload ${row.id}`);
   }
 
@@ -530,6 +675,10 @@ export class PostMediaService {
    * private object included. The exception is the protection rule (rejected-media-evidence.util.ts): an
    * uploader under an active hold keeps the whole row and object, which the next run tries again. (An
    * unattached item has no post, so there is no report to check.)
+   *
+   * sprint-6/remove-keeps-hash (Decision Log #916): this is also the purge of the HASH RECORD a Remove of a rejected
+   * file leaves behind (config POST_MEDIA_UNATTACHED_MAX_AGE_DAYS, default 7, counted from the Remove). A removed file
+   * that is still held (pending) is never purged here; it waits for a moderator's decision.
    */
   async purgeUnattached(now: Date = this.clock.now()): Promise<{ purged: number; failed: number; heldBack: number }> {
     const cutoff = new Date(now.getTime() - this.config.unattachedMaxAgeDays * 24 * 3600 * 1000);
@@ -541,7 +690,14 @@ export class PostMediaService {
         where: {
           uploadState: 'ready',
           postId: null,
-          confirmedAt: { lt: cutoff },
+          // sprint-6/remove-keeps-hash (#916). An ordinary unattached file is purged unattachedMaxAgeDays after it was
+          // confirmed (unchanged). A file its uploader REMOVED is purged that many days after the Remove instead (so the
+          // kept hash record always lasts the full period), and never while it is still HELD (pending): it waits for a
+          // moderator.
+          OR: [
+            { removedByUserAt: null, confirmedAt: { lt: cutoff } },
+            { removedByUserAt: { lt: cutoff }, status: { not: 'pending' } },
+          ],
           id: { notIn: [...failedIds, ...heldBackIds] },
         },
         select: {
@@ -595,6 +751,15 @@ export class PostMediaService {
     }
     return { purged, failed: failedIds.length, heldBack: heldBackIds.length };
   }
+}
+
+/** Thrown inside deleteOwnUpload's transaction when the file's status changed after it was read. */
+class RemoveRaceError extends Error {}
+
+async function sha256OfFile(filePath: string): Promise<string> {
+  const hash = createHash('sha256');
+  for await (const chunk of createReadStream(filePath)) hash.update(chunk as Buffer);
+  return hash.digest('hex');
 }
 
 async function readHead(filePath: string): Promise<Buffer> {

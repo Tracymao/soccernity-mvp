@@ -36,7 +36,11 @@ function buildPrismaMock() {
     },
     user: {
       findUnique: jest.fn(),
-      findMany: jest.fn().mockResolvedValue([]),
+      // Default: whoever is asked for is an active adult, so a send or edit passes the recipient re-check.
+      // startConversation tests set their own rows.
+      findMany: jest.fn().mockImplementation(async (args?: { where?: { id?: { in?: string[] } } }) =>
+        (args?.where?.id?.in ?? []).map((id) => ({ id, isMinor: false, isUnder16: false, accountStatus: 'active', guardian: null })),
+      ),
     },
     guardian: {
       findUnique: jest.fn(),

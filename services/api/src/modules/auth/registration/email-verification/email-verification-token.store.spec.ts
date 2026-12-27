@@ -43,4 +43,22 @@ describe('EmailVerificationTokenStore', () => {
     await expect(store.verifyAndConsume(tokenA)).resolves.toBe('user-a');
     await expect(store.verifyAndConsume(tokenB)).resolves.toBe('user-b');
   });
+
+  // W1-D: the read and the delete are one atomic GETDEL.
+  it('of two parallel uses of one link exactly one succeeds', async () => {
+    const token = await store.issue('user-1');
+
+    const results = await Promise.all([store.verifyAndConsume(token), store.verifyAndConsume(token)]);
+
+    expect(results.filter((r) => r === 'user-1')).toHaveLength(1);
+    expect(results.filter((r) => r === null)).toHaveLength(1);
+  });
+
+  it('of many parallel uses of one link exactly one succeeds', async () => {
+    const token = await store.issue('user-1');
+
+    const results = await Promise.all(Array.from({ length: 8 }, () => store.verifyAndConsume(token)));
+
+    expect(results.filter((r) => r !== null)).toHaveLength(1);
+  });
 });

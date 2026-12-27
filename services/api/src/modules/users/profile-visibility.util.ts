@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { isVisibleAuthor } from './visible-author';
 
 // backend/b060-public-profile-toggle (build register B-060; founder decision 2026-11-08).
 // The ONE rule for the "Public profile" toggle (User.isProfilePublic), so every surface that has
@@ -68,7 +69,7 @@ export function publicProfileUnavailable(user: {
   isMinor: boolean;
   guardian: { consentStatus: string } | null;
 }): boolean {
-  return user.accountStatus !== 'active' || (user.isMinor && user.guardian?.consentStatus !== 'confirmed');
+  return !isVisibleAuthor(user);
 }
 
 export const PROFILE_VISIBILITY_NOT_AVAILABLE_CODE = 'profile_visibility_not_available';

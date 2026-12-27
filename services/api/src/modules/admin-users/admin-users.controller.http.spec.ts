@@ -21,7 +21,12 @@ describe('AdminUsersController (HTTP layer)', () => {
 
   // B-109 / B-103.
   const adminUserDetailService = { getUserDetail: jest.fn(), getUserSummary: jest.fn() };
-  const adminUserDobCorrectionService = { correctDateOfBirth: jest.fn() };
+  const adminUserDobCorrectionService = {
+    correctDateOfBirth: jest.fn(),
+    listRequests: jest.fn(),
+    approveRequest: jest.fn(),
+    declineRequest: jest.fn(),
+  };
   const adminUserUsernameRevokeService = { revokeUsername: jest.fn() };
 
   let currentAdmin: { sub: string; role: string; aud: string };
@@ -152,7 +157,7 @@ describe('AdminUsersController (HTTP layer)', () => {
       adminUserDetailService.getUserSummary.mockResolvedValue({ id: 'u1', email: 'a@example.com' });
       const res = await request(app.getHttpServer()).get('/admin/users/u1/summary').expect(200);
       expect(res.body).toEqual({ id: 'u1', email: 'a@example.com' });
-      expect(adminUserDetailService.getUserSummary).toHaveBeenCalledWith('u1');
+      expect(adminUserDetailService.getUserSummary).toHaveBeenCalledWith('u1', 'admin-1');
       // The audited DOB read is a different route and a different method.
       expect(adminUserDetailService.getUserDetail).not.toHaveBeenCalled();
     });
@@ -179,6 +184,8 @@ describe('AdminUsersController (HTTP layer)', () => {
       adminUsersService.listIncorrectDetailsReports.mockResolvedValue({ items: [{ userId: 'u1' }], truncated: false });
       const res = await request(app.getHttpServer()).get('/admin/users/incorrect-details-reports').expect(200);
       expect(res.body).toEqual({ items: [{ userId: 'u1' }], truncated: false });
+      // The service decides the vetting refusal, so it is handed the calling admin.
+      expect(adminUsersService.listIncorrectDetailsReports).toHaveBeenCalledWith('admin-1');
     });
 
     it('POST resolve rejects an editor with 403 and does not reach the service', async () => {
@@ -414,6 +421,44 @@ describe('AdminUsersController (HTTP layer)', () => {
 
     it('rejects a missing status', async () => {
       await request(app.getHttpServer()).patch('/admin/users/user-1').send({}).expect(400);
+    });
+  });
+  // Date-of-birth corrections that cross an age line wait for a second approver.
+  describe('date-of-birth correction requests', () => {
+    it('GET /admin/users/dob-correction-requests is its own route (not taken for a user id), is closed to an editor, and is paginated by query', async () => {
+      currentAdmin = { sub: 'admin-1', role: 'editor', aud: 'admin-console' };
+      await request(app.getHttpServer()).get('/admin/users/dob-correction-requests').expect(403);
+      currentAdmin = { sub: 'admin-1', role: 'moderator', aud: 'admin-console' };
+      adminUserDobCorrectionService.listRequests.mockResolvedValue({ items: [], nextCursor: null });
+      await request(app.getHttpServer()).get('/admin/users/dob-correction-requests?limit=5').expect(200);
+      expect(adminUserDobCorrectionService.listRequests).toHaveBeenCalledWith({ limit: 5 }, 'admin-1');
+      expect(adminUserDetailService.getUserDetail).not.toHaveBeenCalled();
+      await request(app.getHttpServer()).get('/admin/users/dob-correction-requests?limit=500').expect(400);
+    });
+
+    it.each(['approve', 'decline'])('POST .../:requestId/%s passes the request id and the CALLING admin to the service', async (action) => {
+      currentAdmin = { sub: 'admin-4', role: 'superadmin', aud: 'admin-console' };
+      const method = action === 'approve' ? 'approveRequest' : 'declineRequest';
+      adminUserDobCorrectionService[method].mockResolvedValue({ ok: true });
+      await request(app.getHttpServer()).post(`/admin/users/dob-correction-requests/req-1/${action}`).expect(200);
+      expect(adminUserDobCorrectionService[method]).toHaveBeenCalledWith('req-1', 'admin-4');
+      currentAdmin = { sub: 'admin-4', role: 'editor', aud: 'admin-console' };
+      await request(app.getHttpServer()).post(`/admin/users/dob-correction-requests/req-1/${action}`).expect(403);
+    });
+
+    it('POST /:id/dob-correction passes either outcome through (applied, or approval_required) with the calling admin', async () => {
+      currentAdmin = { sub: 'admin-4', role: 'moderator', aud: 'admin-console' };
+      adminUserDobCorrectionService.correctDateOfBirth.mockResolvedValue({ status: 'approval_required', requestId: 'req-1' });
+      const res = await request(app.getHttpServer())
+        .post('/admin/users/u1/dob-correction')
+        .send({ dateOfBirth: '2012-03-04', reason: 'Birth certificate seen by support' })
+        .expect(200);
+      expect(res.body).toEqual({ status: 'approval_required', requestId: 'req-1' });
+      expect(adminUserDobCorrectionService.correctDateOfBirth).toHaveBeenCalledWith(
+        'u1',
+        'admin-4',
+        expect.objectContaining({ dateOfBirth: '2012-03-04' }),
+      );
     });
   });
 });

@@ -1,9 +1,8 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ADMIN_ACTION_LOG_ACTIONS, ADMIN_ACTION_LOG_TARGET_TYPES } from '../admin-action-log/admin-action-log.constants';
 import { BanterService } from '../banter/banter.service';
-import { isAdminChildSafetyVetted } from './child-safety-vetting.util';
 import { ReactivateBanterRoomDto } from './dto/reactivate-banter-room.dto';
 import { ROOM_DEACTIVATED_ACTION } from './moderation.constants';
 import { ModerationService } from './moderation.service';
@@ -100,7 +99,17 @@ export class BanterRoomReactivationService {
     if (room.status === 'inactive') {
       const deactivation = await this.findStaffDeactivation(this.prisma, roomId);
       if (deactivation) {
-        staffMayReactivate = !deactivation.concernsMinor || (await isAdminChildSafetyVetted(this.prisma, adminId));
+        // The same rule the reactivation itself applies (ModerationService.assertVettedToActOn, which also reads the
+        // room's creator), so the screen is never offered a button the server would refuse.
+        staffMayReactivate = await this.moderationService
+          .assertVettedToActOn({ concernsMinor: deactivation.concernsMinor, targetType: 'banter_room', targetId: roomId }, adminId)
+          .then(
+            () => true,
+            (err: unknown) => {
+              if (err instanceof ForbiddenException) return false;
+              throw err;
+            },
+          );
       }
     }
     return { id: room.id, status: room.status, staffMayReactivate };

@@ -34,6 +34,9 @@ function buildDeps() {
     pointsLedgerEntry: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
     // B-044: the immediate delete asks for an active legal / bad-faith hold first (none by default).
     accountHold: { findMany: jest.fn().mockResolvedValue([]) },
+    // The immediate delete also asks whether a set-aside item or an open report about a child is still unresolved (none).
+    suspectedIllegalMedia: { findFirst: jest.fn().mockResolvedValue(null) },
+    $queryRaw: jest.fn().mockResolvedValue([]),
   } as unknown as PrismaService;
   // B-291: the shared path runs inside a transaction; the fake just hands its own client to the callback.
   (prisma as unknown as { $transaction: jest.Mock }).$transaction = jest.fn((fn: (tx: unknown) => unknown) => fn(prisma));
@@ -43,12 +46,16 @@ function buildDeps() {
   } as unknown as TokenService;
 
   const accountDeletionSweepService = {
-    anonymizeUser: jest.fn().mockResolvedValue(undefined),
+    // The audit row is handed to the anonymisation as a hook, run inside its transaction; the stand-in runs it with the fake client.
+    anonymizeUser: jest.fn(async (_id: string, _minor: boolean, _now?: Date, _due?: Date, inTx?: (tx: unknown) => Promise<unknown>) => {
+      if (inTx) await inTx(prisma);
+    }),
     listStalledHolds: jest.fn().mockResolvedValue([]),
   } as unknown as AccountDeletionSweepService;
 
   const adminActionLogService = {
     record: jest.fn().mockResolvedValue(undefined),
+    recordReads: jest.fn().mockResolvedValue(undefined),
   } as unknown as AdminActionLogService;
 
   return { prisma, tokenService, accountDeletionSweepService, adminActionLogService };
@@ -85,6 +92,8 @@ describe('AdminUsersService', () => {
     function build() {
       const deps = buildDeps();
       (deps.prisma as any).guardian = { findMany: jest.fn().mockResolvedValue([]), updateMany: jest.fn() };
+      // The route is for child-safety-vetted admins (the shared fresh read of AdminUser); these admins are vetted.
+      (deps.prisma as any).adminUser = { findUnique: jest.fn().mockResolvedValue({ childSafetyVetted: true }) };
       const service = new AdminUsersService(deps.prisma, deps.tokenService, deps.accountDeletionSweepService, deps.adminActionLogService, guardianNotices, makeSuspension(deps.prisma, deps.tokenService));
       return { ...deps, service, guardian: (deps.prisma as any).guardian };
     }
@@ -99,7 +108,7 @@ describe('AdminUsersService', () => {
         },
       ]);
 
-      const out = await service.listIncorrectDetailsReports();
+      const out = await service.listIncorrectDetailsReports('admin-1');
 
       expect(out).toEqual({
         items: [
@@ -117,6 +126,21 @@ describe('AdminUsersService', () => {
       expect(JSON.stringify(out)).not.toMatch(/dateOfBirth|consentToken/);
     });
 
+    it('writes one guardian-details row per guardian shown, with no content', async () => {
+      const { service, guardian, adminActionLogService } = build();
+      const row = (i: number) => ({
+        minorUserId: `u${i}`, name: 'G', email: 'g@example.com', consentStatus: 'pending',
+        incorrectDetailsReportedAt: new Date(), minorUser: { displayName: 'M', accountStatus: 'active' },
+      });
+      guardian.findMany.mockResolvedValue([row(1), row(2)]);
+      await service.listIncorrectDetailsReports('admin-1');
+      expect(adminActionLogService.recordReads).toHaveBeenCalledTimes(1);
+      expect(adminActionLogService.recordReads).toHaveBeenCalledWith('admin-1', 'guardian.details_viewed', [
+        { targetType: 'user', targetId: 'u1' },
+        { targetType: 'user', targetId: 'u2' },
+      ]);
+    });
+
     it('says so honestly when the cap is hit', async () => {
       const { service, guardian } = build();
       const row = (i: number) => ({
@@ -124,7 +148,7 @@ describe('AdminUsersService', () => {
         incorrectDetailsReportedAt: new Date(), minorUser: { displayName: 'M', accountStatus: 'active' },
       });
       guardian.findMany.mockResolvedValue(Array.from({ length: 201 }, (_, i) => row(i)));
-      const out = await service.listIncorrectDetailsReports();
+      const out = await service.listIncorrectDetailsReports('admin-1');
       expect(out.items).toHaveLength(200);
       expect(out.truncated).toBe(true);
     });
@@ -140,7 +164,39 @@ describe('AdminUsersService', () => {
         data: { incorrectDetailsReportedAt: null },
       });
       expect(adminActionLogService.record).toHaveBeenCalledTimes(1);
-      expect(adminActionLogService.record).toHaveBeenCalledWith('admin-1', 'guardian.incorrect_details_resolved', 'user', 'u1');
+      expect(adminActionLogService.record).toHaveBeenCalledWith('admin-1', 'guardian.incorrect_details_resolved', 'user', 'u1', undefined, expect.anything());
+    });
+
+    // A child's guardian record (name, email, consent state): vetted admins only, one coded 403 for anyone else, with
+    // nothing read or changed, whether or not the user or the report exists.
+    describe('an admin who is NOT child-safety vetted', () => {
+      const unvetted = () => {
+        const h = build();
+        (h.prisma as any).adminUser.findUnique.mockResolvedValue({ childSafetyVetted: false });
+        return h;
+      };
+
+      it('cannot list the reports: the coded 403, and no guardian row is read', async () => {
+        const { service, guardian } = unvetted();
+        await expect(service.listIncorrectDetailsReports('admin-1')).rejects.toMatchObject({
+          response: { code: 'child_safety_vetting_required' },
+        });
+        expect(guardian.findMany).not.toHaveBeenCalled();
+      });
+
+      it('cannot resolve one: the same coded 403 whether or not there is an open report, nothing written', async () => {
+        const { service, guardian, adminActionLogService } = unvetted();
+        guardian.updateMany.mockResolvedValue({ count: 0 });
+        await expect(service.resolveIncorrectDetailsReport('u1', 'admin-1')).rejects.toMatchObject({
+          response: { code: 'child_safety_vetting_required' },
+        });
+        guardian.updateMany.mockResolvedValue({ count: 1 });
+        await expect(service.resolveIncorrectDetailsReport('u1', 'admin-1')).rejects.toMatchObject({
+          response: { code: 'child_safety_vetting_required' },
+        });
+        expect(guardian.updateMany).not.toHaveBeenCalled();
+        expect(adminActionLogService.record).not.toHaveBeenCalled();
+      });
     });
 
     it('resolve is a 404 and writes NO audit row when there is nothing open (also what a lost race sees)', async () => {
@@ -180,6 +236,17 @@ describe('AdminUsersService', () => {
   });
 
   describe('listUsers', () => {
+    it('reads no date of birth, age or guardian field, so the list is the same for a vetted and an unvetted admin', async () => {
+      const { prisma, tokenService, accountDeletionSweepService, adminActionLogService } = buildDeps();
+      (prisma.user.findMany as jest.Mock).mockResolvedValue([]);
+      const service = new AdminUsersService(prisma, tokenService, accountDeletionSweepService, adminActionLogService, guardianNotices, makeSuspension(prisma, tokenService));
+
+      await service.listUsers({});
+
+      const select = (prisma.user.findMany as jest.Mock).mock.calls[0][0].select;
+      expect(Object.keys(select).sort()).toEqual(['accountStatus', 'createdAt', 'displayName', 'email', 'id', 'username']);
+    });
+
     it('applies an exact-match status filter alongside the cursor', async () => {
       const { prisma, tokenService, accountDeletionSweepService, adminActionLogService } = buildDeps();
       (prisma.user.findMany as jest.Mock).mockResolvedValue([]);
@@ -263,26 +330,19 @@ describe('AdminUsersService', () => {
       expect(prisma.pointsLedgerEntry.updateMany).not.toHaveBeenCalled();
     });
 
-    // A deliberate, disclosed judgment call (see admin-users.service.ts's
-    // own comment): an admin may move a user OUT of pending_deletion back
-    // to active, undoing an accidental self-deletion request within the
-    // grace window. pendingDeletionAt must be cleared in the same write
-    // so AccountDeletionSweepService's own query can never pick the row
-    // up again.
-    it('clears a stale pendingDeletionAt when reactivating a pending_deletion user', async () => {
+    // An account that is waiting to be deleted is not set to active from here: the person cancels by signing in, and a
+    // child whose guardian refused consent goes back through the guardian's reinstatement link.
+    it('refuses to set a pending_deletion user to active: 409, nothing written, no audit row', async () => {
       const { prisma, tokenService, accountDeletionSweepService, adminActionLogService } = buildDeps();
-      (prisma.user.findUnique as jest.Mock).mockResolvedValue(
-        user({ accountStatus: 'pending_deletion' }),
-      );
-      (prisma.user.findUniqueOrThrow as jest.Mock).mockResolvedValue(user({ accountStatus: 'active' }));
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(user({ accountStatus: 'pending_deletion', pendingDeletionAt: new Date('2026-12-01T00:00:00Z') }));
       const service = new AdminUsersService(prisma, tokenService, accountDeletionSweepService, adminActionLogService, guardianNotices, makeSuspension(prisma, tokenService));
 
-      await service.updateUserStatus('user-1', 'admin-1', { status: 'active' });
+      const err = await service.updateUserStatus('user-1', 'admin-1', { status: 'active' }).catch((e) => e);
 
-      expect(prisma.user.update).toHaveBeenCalledWith({
-        where: { id: 'user-1' },
-        data: { accountStatus: 'active', pendingDeletionAt: null },
-      });
+      expect(err).toBeInstanceOf(ConflictException);
+      expect((err as ConflictException).getResponse()).toMatchObject({ statusCode: 409, code: 'account_deletion_pending' });
+      expect(prisma.user.updateMany).not.toHaveBeenCalled();
+      expect(adminActionLogService.record).not.toHaveBeenCalled();
     });
 
     it('throws NotFoundException for a non-existent user', async () => {
@@ -306,7 +366,7 @@ describe('AdminUsersService', () => {
       const result = await service.updateUserStatus('user-1', 'admin-1', { status: 'deleted' });
 
       expect(tokenService.revokeAllSessionsForUser).toHaveBeenCalledWith('user-1');
-      expect(accountDeletionSweepService.anonymizeUser).toHaveBeenCalledWith('user-1', true);
+      expect(accountDeletionSweepService.anonymizeUser).toHaveBeenCalledWith('user-1', true, undefined, undefined, expect.any(Function));
       // Never touches accountStatus via a plain update here -- anonymizeUser
       // owns the whole write.
       expect(prisma.user.update).not.toHaveBeenCalled();
@@ -345,6 +405,116 @@ describe('AdminUsersService', () => {
 
       await expect(service.updateUserStatus('user-1', 'admin-1', { status: 'deleted' })).resolves.toEqual({ deleted: true, id: 'user-1' });
       expect(accountDeletionSweepService.anonymizeUser).toHaveBeenCalled();
+    });
+
+    // A set-aside item, or an open / escalated report about a child, must be resolved before the delete.
+    describe('refuses while a set-aside item or an open report about a child is unresolved', () => {
+      const reportRow = (over: Record<string, unknown> = {}) => ({
+        reportId: 'r1',
+        status: 'open',
+        appealStatus: null,
+        reviewedAt: null,
+        appealReviewedAt: null,
+        reporterId: 'someone-else',
+        targetType: 'post',
+        concernsMinor: true,
+        escalatedAt: null,
+        subjectIsMinor: false,
+        isReporter: false,
+        isSubject: true,
+        ...over,
+      });
+      function setup(opts: { setAside?: boolean; reports?: Array<Record<string, unknown>> }) {
+        const deps = buildDeps();
+        (deps.prisma.user.findUnique as jest.Mock).mockResolvedValue(user());
+        (deps.prisma.suspectedIllegalMedia.findFirst as jest.Mock).mockResolvedValue(opts.setAside ? { id: 'm1' } : null);
+        (deps.prisma.$queryRaw as jest.Mock).mockResolvedValue(opts.reports ?? []);
+        const service = new AdminUsersService(deps.prisma, deps.tokenService, deps.accountDeletionSweepService, deps.adminActionLogService, guardianNotices, makeSuspension(deps.prisma, deps.tokenService));
+        return { ...deps, service };
+      }
+      async function expectRefused(promise: Promise<unknown>, reasons: string[]) {
+        await expect(promise).rejects.toBeInstanceOf(ConflictException);
+        await expect(promise).rejects.toMatchObject({
+          response: expect.objectContaining({
+            statusCode: 409,
+            code: 'account_safety_business_open',
+            reasons,
+            message: expect.stringContaining('Resolve those first'),
+          }),
+        });
+      }
+
+      it('a set-aside suspected-illegal item', async () => {
+        const { service, tokenService, accountDeletionSweepService, adminActionLogService, prisma } = setup({ setAside: true });
+        await expectRefused(service.updateUserStatus('user-1', 'admin-1', { status: 'deleted' }), ['suspected_illegal_item']);
+        expect(prisma.suspectedIllegalMedia.findFirst).toHaveBeenCalledWith(
+          expect.objectContaining({ where: { uploaderId: 'user-1', status: 'set_aside' } }),
+        );
+        expect(tokenService.revokeAllSessionsForUser).not.toHaveBeenCalled();
+        expect(accountDeletionSweepService.anonymizeUser).not.toHaveBeenCalled();
+        expect(adminActionLogService.record).not.toHaveBeenCalled();
+      });
+
+      it('an open report that concerns a minor', async () => {
+        const { service, accountDeletionSweepService } = setup({ reports: [reportRow()] });
+        await expectRefused(service.updateUserStatus('user-1', 'admin-1', { status: 'deleted' }), ['minor_report']);
+        expect(accountDeletionSweepService.anonymizeUser).not.toHaveBeenCalled();
+      });
+
+      it('an escalated report that concerns a minor and is not yet closed', async () => {
+        const { service } = setup({ reports: [reportRow({ status: 'actioned', reviewedAt: new Date(), escalatedAt: new Date() })] });
+        await expectRefused(service.updateUserStatus('user-1', 'admin-1', { status: 'deleted' }), ['minor_report']);
+      });
+
+      it('an open report about a child\'s own account, though not flagged', async () => {
+        const { service } = setup({ reports: [reportRow({ concernsMinor: false, subjectIsMinor: true })] });
+        await expectRefused(service.updateUserStatus('user-1', 'admin-1', { status: 'deleted' }), ['minor_report']);
+      });
+
+      it('both at once names both', async () => {
+        const { service } = setup({ setAside: true, reports: [reportRow()] });
+        await expectRefused(service.updateUserStatus('user-1', 'admin-1', { status: 'deleted' }), ['suspected_illegal_item', 'minor_report']);
+      });
+
+      it('every other delete is unchanged: no item, and only reports that do not concern a minor, or are closed', async () => {
+        const { service, accountDeletionSweepService } = setup({
+          reports: [
+            reportRow({ concernsMinor: false }),
+            reportRow({ status: 'reviewed', reviewedAt: new Date() }),
+            reportRow({ status: 'actioned', reviewedAt: new Date() }),
+          ],
+        });
+        await expect(service.updateUserStatus('user-1', 'admin-1', { status: 'deleted' })).resolves.toEqual({ deleted: true, id: 'user-1' });
+        expect(accountDeletionSweepService.anonymizeUser).toHaveBeenCalled();
+      });
+
+      it('the hold refusal still comes first, with its own code', async () => {
+        const { service, prisma } = setup({ setAside: true });
+        (prisma.accountHold.findMany as jest.Mock).mockResolvedValue([{ id: 'h1', type: 'legal_hold', reportId: 'r1', expiresAt: null }]);
+        await expect(service.updateUserStatus('user-1', 'admin-1', { status: 'deleted' })).rejects.toMatchObject({
+          response: expect.objectContaining({ code: 'account_hold_active' }),
+        });
+      });
+
+      it('suspend is not affected by an unresolved item or report', async () => {
+        const { service, prisma } = setup({ setAside: true, reports: [reportRow()] });
+        (prisma.user.findUniqueOrThrow as jest.Mock).mockResolvedValue(user({ accountStatus: 'suspended' }));
+        await expect(service.updateUserStatus('user-1', 'admin-1', { status: 'suspended', reasonCategory: 'other' })).resolves.toMatchObject({ deleted: false });
+      });
+    });
+
+    it('the delete audit row is written inside the anonymisation transaction', async () => {
+      const { prisma, tokenService, accountDeletionSweepService, adminActionLogService } = buildDeps();
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(user());
+      const tx = { marker: 'tx' };
+      (accountDeletionSweepService.anonymizeUser as jest.Mock).mockImplementation(
+        async (_i: string, _m: boolean, _n: unknown, _d: unknown, inTx: (t: unknown) => Promise<unknown>) => {
+          await inTx(tx);
+        },
+      );
+      const service = new AdminUsersService(prisma, tokenService, accountDeletionSweepService, adminActionLogService, guardianNotices, makeSuspension(prisma, tokenService));
+      await service.updateUserStatus('user-1', 'admin-1', { status: 'deleted' });
+      expect(adminActionLogService.record).toHaveBeenCalledWith('admin-1', 'user.status_updated', 'user', 'user-1', 'status=deleted', tx);
     });
 
     it('only the delete is refused: suspend and activate are unaffected by an admin hold', async () => {
@@ -398,6 +568,7 @@ describe('AdminUsersService', () => {
         'user',
         'user-1',
         'status=suspended; reasonCategory=harassment_or_bullying',
+        expect.anything(),
       );
     });
 
@@ -415,6 +586,7 @@ describe('AdminUsersService', () => {
         'user',
         'user-1',
         'status=deleted',
+        expect.anything(),
       );
     });
 
@@ -496,6 +668,7 @@ describe('AdminUsersService: suspension reason category and the shared path (B-2
       'user',
       'user-1',
       'status=suspended; reasonCategory=threats_or_violence',
+      expect.anything(),
     );
   });
 
@@ -535,8 +708,8 @@ describe('AdminUsersService: suspension reason category and the shared path (B-2
   it('a manual reinstatement from suspended clears the stored report link', async () => {
     const { service, prisma } = setup('suspended');
     await service.updateUserStatus('user-1', 'admin-1', { status: 'active' });
-    expect(prisma.user.update).toHaveBeenCalledWith({
-      where: { id: 'user-1' },
+    expect(prisma.user.updateMany).toHaveBeenCalledWith({
+      where: { id: 'user-1', accountStatus: 'suspended' },
       data: { accountStatus: 'active', suspendedByReportId: null },
     });
   });

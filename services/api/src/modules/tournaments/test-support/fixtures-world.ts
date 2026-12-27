@@ -11,6 +11,8 @@ export interface LeagueOptions {
   areas: Array<[string, number]>;
   stage?: Record<string, unknown>;
   tournament?: Record<string, unknown>;
+  /** Give every team an active organiser account (the public pages show a team only while its organiser is active). */
+  organisers?: boolean;
 }
 
 export interface League {
@@ -28,7 +30,9 @@ export function buildLeague(world: TournamentWorld, o: LeagueOptions): League {
   const stageId = world.addStage(tournamentId, 'League', undefined, { scope: 'per_area', format: 'round_robin', ...o.stage });
   const entries = o.areas.map(([name, count], a) =>
     Array.from({ length: count }, (_, i) => {
-      const teamId = world.addTeam(`${tournamentId}-${name}-${i + 1}`, null, { name: `${name} Team ${i + 1}` });
+      const key = `${tournamentId}-${name}-${i + 1}`;
+      if (o.organisers) world.addUser(`org-${key}`);
+      const teamId = world.addTeam(key, o.organisers ? `org-${key}` : null, { name: `${name} Team ${i + 1}` });
       return world.addEntry(tournamentId, teamId, areaIds[a], 'approved', { decidedAt: new Date(Date.UTC(2026, 11, 1, 9, a * 60 + i)) });
     }),
   );

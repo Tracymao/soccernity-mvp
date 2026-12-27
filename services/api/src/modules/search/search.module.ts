@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../../prisma/prisma.module';
 import { AuthFoundationModule } from '../auth/auth-foundation.module';
+import { AnonymousIpLimitModule } from '../../rate-limit/anonymous-ip-limit.module';
 import { SearchController } from './search.controller';
 import { SearchService } from './search.service';
 import { TrendingController } from './trending.controller';
@@ -35,7 +36,7 @@ import { TrendingService } from './trending.service';
 // no import of this module at all.
 @Module({
   // B-039: AuthFoundationModule only for OptionalJwtAuthGuard on GET /search.
-  imports: [PrismaModule, AuthFoundationModule],
+  imports: [PrismaModule, AuthFoundationModule, AnonymousIpLimitModule],
   controllers: [SearchController, TrendingController],
   providers: [SearchService, TrendingService],
 })

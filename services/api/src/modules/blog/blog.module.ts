@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../../prisma/prisma.module';
+import { AnonymousIpLimitModule } from '../../rate-limit/anonymous-ip-limit.module';
 import { ArticlesController } from './articles.controller';
 import { BlogService } from './blog.service';
 import { CategoriesController } from './categories.controller';
@@ -20,7 +21,7 @@ import { ShareArticlesController } from './share-articles.controller';
 // Category). No migration.
 @Module({
   controllers: [ArticlesController, CategoriesController, ShareArticlesController],
-  imports: [PrismaModule],
+  imports: [PrismaModule, AnonymousIpLimitModule],
   providers: [BlogService],
 })
 export class BlogModule {}

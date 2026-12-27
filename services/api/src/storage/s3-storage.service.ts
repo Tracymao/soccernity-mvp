@@ -1,4 +1,4 @@
-import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import { Injectable, Logger, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   CopyObjectCommand,
@@ -16,8 +16,15 @@ import { tmpdir } from 'os';
 import * as path from 'path';
 import { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
-import { DirectUploadStorageService, ListedObject, StorageListNotPermittedError } from './direct-upload-storage.service';
-import { isPublicKey, isPublicPrefix } from './storage-prefixes';
+import {
+  DirectUploadStorageService,
+  ListedObject,
+  StorageListNotPermittedError,
+  StorageObjectChangedError,
+} from './direct-upload-storage.service';
+import { edgePurgeSettings, publicMediaBase } from './edge-purge.config';
+import { EdgePurgeService } from './edge-purge.service';
+import { cacheControlFor, isPublicKey, isPublicPrefix } from './storage-prefixes';
 
 // The real StorageService implementation — configured ENTIRELY through
 // env vars (S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY,
@@ -52,8 +59,12 @@ export class S3StorageService extends DirectUploadStorageService {
   // B-265: the PRIVATE bucket (S3_PRIVATE_BUCKET). Undefined = single-bucket mode (development only).
   private readonly privateBucket?: string;
   private readonly publicUrlBase?: string;
+  // Decision Log #945: the address published files are served from, set ONLY when edge purge is on (S3_PUBLIC_BASE_URL is a
+  // real address and both EDGE_PURGE_* settings are real values). Unset = delete() queues no purge request.
+  private readonly edgePurgeBase?: string;
 
-  constructor(config: ConfigService) {
+  // `edgePurge` is the queue writer. Optional so a caller that builds the service by hand (a spec) gets no purge at all.
+  constructor(config: ConfigService, @Optional() private readonly edgePurge?: EdgePurgeService) {
     super();
 
     const bucket = config.get<string>('S3_BUCKET')?.trim();
@@ -116,6 +127,13 @@ export class S3StorageService extends DirectUploadStorageService {
         : endpoint
           ? `${endpoint.replace(/\/+$/, '')}/${bucket}`
           : `https://${bucket}.s3.${region}.amazonaws.com`;
+
+    const purgeEnv = {
+      S3_PUBLIC_BASE_URL: publicBase,
+      EDGE_PURGE_ZONE_ID: config.get<string>('EDGE_PURGE_ZONE_ID'),
+      EDGE_PURGE_API_TOKEN: config.get<string>('EDGE_PURGE_API_TOKEN'),
+    };
+    this.edgePurgeBase = edgePurgeSettings(purgeEnv) ? (publicMediaBase(purgeEnv) ?? undefined) : undefined;
   }
 
   /**
@@ -151,6 +169,7 @@ export class S3StorageService extends DirectUploadStorageService {
         Key: key,
         Body: buffer,
         ContentType: contentType,
+        CacheControl: cacheControlFor(key),
       }),
     );
 
@@ -165,7 +184,26 @@ export class S3StorageService extends DirectUploadStorageService {
       );
     }
 
+    // Decision Log #945: a published file is cached at the edge, and deleting the object does not remove that copy. Queue the
+    // purge BEFORE the delete, so a crash between the two cannot lose it (a purge for an object whose delete then failed is harmless).
+    await this.recordEdgePurge(key);
     await this.client.send(new DeleteObjectCommand({ Bucket: this.bucketFor(key), Key: key }));
+  }
+
+  /**
+   * Queues the purge of a published file's public address (the same address upload() returns, no query string). Does nothing for
+   * a private key, or when edge purge is not on. It never throws: if the request cannot be recorded it logs that (no address)
+   * and the deletion goes ahead.
+   */
+  private async recordEdgePurge(key: string): Promise<void> {
+    if (!this.edgePurge || !this.edgePurgeBase || !isPublicKey(key)) return;
+    try {
+      await this.edgePurge.record(`${this.edgePurgeBase}/${key}`);
+    } catch (err) {
+      // Only the error's name or code: its text can quote the address, which holds an account id.
+      const code = (err as { code?: unknown }).code;
+      this.logger.error(`[storage] could not record an edge purge request (${typeof code === 'string' ? code : ((err as Error)?.name ?? 'error')}); the file is deleted anyway`);
+    }
   }
 
   // ---- backend/w14-post-media-pipeline (B-041; Decision Log #419) --------------------------------
@@ -204,11 +242,11 @@ export class S3StorageService extends DirectUploadStorageService {
     return getSignedUrl(client, new GetObjectCommand({ Bucket: this.bucketFor(key), Key: key }), { expiresIn: expiresInSeconds });
   }
 
-  async head(key: string): Promise<{ size: number; contentType: string | null } | null> {
+  async head(key: string): Promise<{ size: number; contentType: string | null; etag: string | null } | null> {
     const { client } = this.requireClient('reading an upload');
     try {
       const res = await client.send(new HeadObjectCommand({ Bucket: this.bucketFor(key), Key: key }));
-      return { size: res.ContentLength ?? 0, contentType: res.ContentType ?? null };
+      return { size: res.ContentLength ?? 0, contentType: res.ContentType ?? null, etag: res.ETag ?? null };
     } catch (err) {
       const name = (err as { name?: string }).name;
       const status = (err as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
@@ -217,11 +255,35 @@ export class S3StorageService extends DirectUploadStorageService {
     }
   }
 
-  async downloadToFile(key: string, destPath: string): Promise<void> {
+  async downloadToFile(key: string, destPath: string, options: { ifMatch?: string } = {}): Promise<void> {
+    const { client } = this.requireClient('reading an upload');
+    let res;
+    try {
+      res = await client.send(new GetObjectCommand({ Bucket: this.bucketFor(key), Key: key, IfMatch: options.ifMatch }));
+    } catch (err) {
+      const name = (err as { name?: string }).name;
+      const status = (err as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
+      if (options.ifMatch && (name === 'PreconditionFailed' || status === 412)) throw new StorageObjectChangedError();
+      throw err;
+    }
+    if (!res.Body) throw new Error(`Object ${key} has no body`);
+    await pipeline(res.Body as Readable, createWriteStream(destPath));
+  }
+
+  async downloadToBuffer(key: string, maxBytes: number): Promise<Buffer> {
     const { client } = this.requireClient('reading an upload');
     const res = await client.send(new GetObjectCommand({ Bucket: this.bucketFor(key), Key: key }));
     if (!res.Body) throw new Error(`Object ${key} has no body`);
-    await pipeline(res.Body as Readable, createWriteStream(destPath));
+    if (typeof res.ContentLength === 'number' && res.ContentLength > maxBytes) throw new Error('Object is larger than the allowed size');
+    const chunks: Buffer[] = [];
+    let total = 0;
+    for await (const chunk of res.Body as Readable) {
+      const part = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as Uint8Array);
+      total += part.length;
+      if (total > maxBytes) throw new Error('Object is larger than the allowed size');
+      chunks.push(part);
+    }
+    return Buffer.concat(chunks, total);
   }
 
   async uploadFile(filePath: string, key: string, contentType: string): Promise<string> {
@@ -234,6 +296,7 @@ export class S3StorageService extends DirectUploadStorageService {
         Body: createReadStream(filePath),
         ContentType: contentType,
         ContentLength: size,
+        CacheControl: cacheControlFor(key),
       }),
     );
     return this.addressFor(key, publicUrlBase);
@@ -261,6 +324,7 @@ export class S3StorageService extends DirectUploadStorageService {
           CopySource: `${sourceBucket}/${sourceKey.split('/').map(encodeURIComponent).join('/')}`,
           Key: destKey,
           ContentType: contentType,
+          CacheControl: cacheControlFor(destKey),
           MetadataDirective: 'REPLACE',
         }),
       );
@@ -295,6 +359,7 @@ export class S3StorageService extends DirectUploadStorageService {
           Body: createReadStream(file),
           ContentType: contentType,
           ContentLength: size,
+          CacheControl: cacheControlFor(destKey),
         }),
       );
     } finally {

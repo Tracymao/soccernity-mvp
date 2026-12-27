@@ -7,6 +7,7 @@ import { AnonymizedRowPurgeService } from '../src/modules/account-deletion/anony
 import { UsernamePolicyService } from '../src/modules/users/username-policy.service';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // backend/w6-purge-anonymised-rows (B-043; Decision Log #375, supersedes #344).
 //
@@ -399,7 +400,7 @@ describe('AnonymizedRowPurgeService e2e: 30-day purge of anonymised User rows, a
           email: `g-${randomUUID()}@example.com`,
           relationship: 'parent',
           consentStatus: 'pending',
-          consentToken: randomUUID(),
+          consentTokenHash: hashGuardianToken(randomUUID()),
           consentTokenExpiresAt: new Date(T0.getTime() + 3 * DAY),
         },
       });
@@ -427,7 +428,7 @@ describe('AnonymizedRowPurgeService e2e: 30-day purge of anonymised User rows, a
           relationship: 'parent',
           consentStatus: 'confirmed',
           consentTimestamp: new Date(T0.getTime() - 100 * DAY),
-          consentToken: randomUUID(),
+          consentTokenHash: hashGuardianToken(randomUUID()),
           consentTokenExpiresAt: new Date(T0.getTime() + 3 * DAY),
         },
       });

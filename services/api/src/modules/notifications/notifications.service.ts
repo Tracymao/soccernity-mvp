@@ -79,7 +79,7 @@ export interface NotificationOtherParticipant {
   publicName: string | null;
 }
 
-// fixture_scheduled / result_logged — payloadRefId is the fixtureId.
+// fixture_scheduled / fixture_accepted / fixture_cancelled / result_logged — payloadRefId is the fixtureId.
 // `teamBName` is null when the away side is a free-text opponent
 // (Decision Log #256) rather than a registered team — the API returns
 // the raw value, same "Opponent TBC" fallback stays a frontend concern
@@ -91,6 +91,24 @@ export interface NotificationFixture {
   scheduledAt: Date;
   status: string;
   result: { scoreA: number; scoreB: number } | null;
+  // The second team's id while this fixture still waits for the RECIPIENT (that team's organiser) to accept it, else
+  // null (accepted, no registered second team, or the recipient is not that team's organiser). Lets the client open the
+  // team page, where the waiting list is, instead of the fixture page.
+  waitingTeamId: string | null;
+}
+
+// fixture_declined — payloadRefId is "<creating team id>:<declining team id>"; the fixture itself is gone. Names the
+// declining team and opens the creating team's page.
+export interface NotificationFixtureDeclined {
+  decliningTeam: { id: string; name: string };
+  creatingTeam: { id: string; name: string };
+}
+
+// fixture_withdrawn — payloadRefId is "<creating team id>:<opposing team id>"; the fixture itself is gone. Names the
+// creating team and opens the opposing team's page (the recipient's own team).
+export interface NotificationFixtureWithdrawn {
+  creatingTeam: { id: string; name: string };
+  opposingTeam: { id: string; name: string };
 }
 
 // contest_win — payloadRefId is the cycleId, deliberately not
@@ -148,6 +166,10 @@ export interface NotificationMatch {
 
 export type NotificationData =
   | { actor: NotificationActor }
+  // follow_request (W2-B): payloadRefId is the requester. `request` is the request the buttons act on, so the client
+  // can approve or decline without a second lookup; its status is pending until the minor answers (then the client
+  // shows no buttons). null if the request is gone (the requester was blocked or the account closed).
+  | { actor: NotificationActor; request: { id: string; status: string } | null }
   | { match: NotificationMatch }
   // competition_opens | competition_results | competition_placed (R117): payloadRefId is the Competition id.
   // `message` is PLACEHOLDER wording (competition-notification.copy.ts) until the founder writes it.
@@ -183,6 +205,8 @@ export type NotificationData =
   | { post: NotificationPost }
   | { conversationId: string; otherParticipant: NotificationOtherParticipant | null }
   | { fixture: NotificationFixture }
+  | { fixtureDeclined: NotificationFixtureDeclined }
+  | { fixtureWithdrawn: NotificationFixtureWithdrawn }
   | { cycle: NotificationContestCycle; week?: number | null; outcome?: ContestOutcome }
   // age_milestone: payloadRefId is the milestone key (e.g. 'under_16_lifted').
   | { milestone: string }
@@ -353,10 +377,20 @@ export class NotificationsService {
     const refIdsFor = (types: string[]) =>
       [...new Set(rows.filter((r) => types.includes(r.type) && r.payloadRefId).map((r) => r.payloadRefId as string))];
 
-    const followRefIds = refIdsFor(['follow']);
+    // follow: payloadRefId is the person who followed. follow_request: the person asking. follow_request_approved: the
+    // person who said yes. All three show that person's public name.
+    const followRefIds = refIdsFor(['follow', 'follow_request', 'follow_request_approved']);
+    const followRequestRefIds = refIdsFor(['follow_request']);
+    const followRequests = followRequestRefIds.length
+      ? await this.prisma.followRequest.findMany({
+          where: { requesterId: { in: followRequestRefIds }, targetId: { in: [...new Set(rows.map((r) => r.userId))] } },
+          select: { id: true, requesterId: true, targetId: true, status: true },
+        })
+      : [];
+    const followRequestByPair = new Map(followRequests.map((r) => [`${r.targetId}:${r.requesterId}`, r]));
     const postRefIds = refIdsFor(['like', 'comment']);
     const conversationRefIds = refIdsFor(['message']);
-    const fixtureRefIds = refIdsFor(['fixture_scheduled', 'result_logged']);
+    const fixtureRefIds = refIdsFor(['fixture_scheduled', 'fixture_accepted', 'fixture_cancelled', 'result_logged']);
     // contest_win's payloadRefId is the bare cycleId; the scheduled Contest events add an optional
     // ":<week>" suffix, so the cycle id is everything before the colon.
     const contestEventRefIds = refIdsFor([...CONTEST_EVENT_NOTIFICATION_TYPES]);
@@ -370,7 +404,14 @@ export class NotificationsService {
     const mediaRefIds = refIdsFor([...POST_MEDIA_NOTIFICATION_TYPES]);
     const competitionRefIds = refIdsFor(COMPETITION_NOTIFICATION_TYPES);
     // CH-H35: same shape as the competition lookup below, one query and only when a page needs it.
-    const teamRefIds = refIdsFor(ROSTER_NOTIFICATION_TYPES);
+    // fixture_declined carries two team ids ("<creating>:<declining>"), fixture_withdrawn two ("<creating>:<opposing>"); both
+    // come from the same lookup.
+    const teamRefIds = [
+      ...new Set([
+        ...refIdsFor(ROSTER_NOTIFICATION_TYPES),
+        ...refIdsFor(['fixture_declined', 'fixture_withdrawn']).flatMap((r) => r.split(':')),
+      ]),
+    ];
     const teams = teamRefIds.length
       ? await this.prisma.grassrootsTeam.findMany({ where: { id: { in: teamRefIds } }, select: { id: true, name: true } })
       : [];
@@ -435,8 +476,10 @@ export class NotificationsService {
               id: true,
               scheduledAt: true,
               status: true,
+              teamBId: true,
+              teamBAcceptedAt: true,
               teamA: { select: { name: true } },
-              teamB: { select: { name: true } },
+              teamB: { select: { name: true, createdById: true } },
               opponentName: true,
               result: { select: { scoreA: true, scoreB: true } },
             },
@@ -446,8 +489,10 @@ export class NotificationsService {
               id: string;
               scheduledAt: Date;
               status: string;
+              teamBId: string | null;
+              teamBAcceptedAt: Date | null;
               teamA: { name: string };
-              teamB: { name: string } | null;
+              teamB: { name: string; createdById: string | null } | null;
               opponentName: string | null;
               result: { scoreA: number; scoreB: number } | null;
             }[],
@@ -549,6 +594,7 @@ export class NotificationsService {
       data: this.resolveOne(row, {
         postById,
         userById,
+        followRequestByPair,
         otherParticipantIdByConversationId,
         fixtureById,
         cycleById,
@@ -568,6 +614,7 @@ export class NotificationsService {
     lookups: {
       postById: Map<string, { id: string; contentText: string; authorId: string }>;
       userById: Map<string, { id: string; publicName: string }>;
+      followRequestByPair: Map<string, { id: string; status: string }>;
       otherParticipantIdByConversationId: Map<string, string | null>;
       fixtureById: Map<
         string,
@@ -575,8 +622,10 @@ export class NotificationsService {
           id: string;
           scheduledAt: Date;
           status: string;
+          teamBId: string | null;
+          teamBAcceptedAt: Date | null;
           teamA: { name: string };
-          teamB: { name: string } | null;
+          teamB: { name: string; createdById: string | null } | null;
           opponentName: string | null;
           result: { scoreA: number; scoreB: number } | null;
         }
@@ -622,9 +671,16 @@ export class NotificationsService {
     }
 
     switch (row.type) {
-      case 'follow': {
+      case 'follow':
+      case 'follow_request_approved': {
         const actor = lookups.userById.get(row.payloadRefId);
         return actor ? { actor } : null;
+      }
+      case 'follow_request': {
+        const actor = lookups.userById.get(row.payloadRefId);
+        if (!actor) return null;
+        const request = lookups.followRequestByPair.get(`${row.userId}:${row.payloadRefId}`);
+        return { actor, request: request ? { id: request.id, status: request.status } : null };
       }
       // Talents (Decision Log #649): the id is all the client needs to ask the question.
       case 'talents_feature_ask':
@@ -640,6 +696,8 @@ export class NotificationsService {
         return { conversationId: row.payloadRefId, otherParticipant: other };
       }
       case 'fixture_scheduled':
+      case 'fixture_accepted':
+      case 'fixture_cancelled':
       case 'result_logged': {
         const fixture = lookups.fixtureById.get(row.payloadRefId);
         if (!fixture) return null;
@@ -651,8 +709,24 @@ export class NotificationsService {
             scheduledAt: fixture.scheduledAt,
             status: fixture.status,
             result: fixture.result,
+            waitingTeamId:
+              fixture.teamBId !== null && fixture.teamBAcceptedAt === null && fixture.teamB?.createdById === row.userId
+                ? fixture.teamBId
+                : null,
           },
         };
+      }
+      case 'fixture_declined': {
+        const [creatingId, decliningId] = row.payloadRefId.split(':');
+        const creatingTeam = creatingId ? lookups.teamById.get(creatingId) : undefined;
+        const decliningTeam = decliningId ? lookups.teamById.get(decliningId) : undefined;
+        return creatingTeam && decliningTeam ? { fixtureDeclined: { decliningTeam, creatingTeam } } : null;
+      }
+      case 'fixture_withdrawn': {
+        const [creatingId, opposingId] = row.payloadRefId.split(':');
+        const creatingTeam = creatingId ? lookups.teamById.get(creatingId) : undefined;
+        const opposingTeam = opposingId ? lookups.teamById.get(opposingId) : undefined;
+        return creatingTeam && opposingTeam ? { fixtureWithdrawn: { creatingTeam, opposingTeam } } : null;
       }
       case 'contest_win': {
         const cycle = lookups.cycleById.get(row.payloadRefId);

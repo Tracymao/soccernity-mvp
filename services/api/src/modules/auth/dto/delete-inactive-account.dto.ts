@@ -1,4 +1,5 @@
-import { IsEmail, IsString } from 'class-validator';
+import { IsString } from 'class-validator';
+import { IsSafeEmail } from '../../../email-address/safe-email';
 
 // sprint-2/account-deactivation-backend (POST /auth/delete-inactive-account).
 // Unauthenticated — a deactivated account has no valid JWT to reach the
@@ -8,7 +9,7 @@ import { IsEmail, IsString } from 'class-validator';
 // ReactivateAccountDto purely for intent clarity at the call site; the
 // body shape is identical.
 export class DeleteInactiveAccountDto {
-  @IsEmail()
+  @IsSafeEmail()
   email!: string;
 
   @IsString()

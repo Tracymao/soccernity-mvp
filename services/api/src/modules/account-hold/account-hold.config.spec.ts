@@ -8,6 +8,8 @@ import {
   resolveBadFaithHoldMonths,
   resolveHoldRuleConfig,
   resolveReportAppealWindowDays,
+  resolveReportHoldChildSafetyMinAccountAgeDays,
+  resolveReportHoldUntriagedMaxDays,
 } from './account-hold.config';
 
 // backend/w6-hold-rule-extension (B-044). The three numbers are placeholders, so what matters here is that
@@ -40,7 +42,12 @@ describe('account-hold configuration', () => {
     expect(resolveReportAppealWindowDays()).toBe(14);
     expect(resolveAccountHoldPostClosureMonths()).toBe(3);
     expect(resolveBadFaithHoldMonths()).toBe(12);
-    expect(resolveHoldRuleConfig()).toEqual({ appealWindowDays: 14, postClosureMonths: 3 });
+    expect(resolveHoldRuleConfig()).toEqual({
+      appealWindowDays: 14,
+      postClosureMonths: 3,
+      childSafetyMinAccountAgeDays: 7,
+      untriagedMaxDays: 30,
+    });
   });
 
   it.each([[''], ['  '], ['abc'], ['-5'], ['0'], ['1.5'], ['30 days'], ['1e3']])(
@@ -51,6 +58,25 @@ describe('account-hold configuration', () => {
       expect(resolveBadFaithHoldMonths(raw)).toBe(6);
     },
   );
+
+  it('the child-safety report numbers default to 7 days and 30 days, are overridable, and fall back when unusable', () => {
+    expect(resolveReportHoldChildSafetyMinAccountAgeDays(undefined)).toBe(7);
+    expect(resolveReportHoldUntriagedMaxDays(undefined)).toBe(30);
+    expect(resolveReportHoldChildSafetyMinAccountAgeDays('3')).toBe(3);
+    expect(resolveReportHoldUntriagedMaxDays('45')).toBe(45);
+    for (const raw of ['', 'abc', '0', '-1', '2.5']) {
+      expect(resolveReportHoldChildSafetyMinAccountAgeDays(raw)).toBe(7);
+      expect(resolveReportHoldUntriagedMaxDays(raw)).toBe(30);
+    }
+    process.env.REPORT_HOLD_CHILD_SAFETY_MIN_ACCOUNT_AGE_DAYS = '5';
+    process.env.REPORT_HOLD_UNTRIAGED_MAX_DAYS = '20';
+    try {
+      expect(resolveHoldRuleConfig()).toMatchObject({ childSafetyMinAccountAgeDays: 5, untriagedMaxDays: 20 });
+    } finally {
+      delete process.env.REPORT_HOLD_CHILD_SAFETY_MIN_ACCOUNT_AGE_DAYS;
+      delete process.env.REPORT_HOLD_UNTRIAGED_MAX_DAYS;
+    }
+  });
 
   it('addDays / addUtcMonths do not mutate their input and use UTC calendar months', () => {
     const base = new Date('2026-08-31T12:00:00.000Z');

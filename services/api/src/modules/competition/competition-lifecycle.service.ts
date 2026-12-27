@@ -36,6 +36,13 @@ export interface TransitionResult {
 /** Run inside the transition's transaction, with the competition row locked, before the status changes. */
 export type TransitionWork = (tx: Prisma.TransactionClient, competition: Competition) => Promise<void>;
 
+/**
+ * Run inside the same transaction, after the competition row was updated, and only when something really changed (a
+ * repeat that changes nothing does not run it). The admin routes write their audit row here, so the change and its
+ * record commit or roll back together. Receives the updated competition.
+ */
+export type TransitionAudit = (tx: Prisma.TransactionClient, competition: Competition) => Promise<unknown>;
+
 // Scoring or tallying a large competition takes far longer than Prisma's 5-second default.
 const TX_OPTIONS = { timeout: 120_000, maxWait: 10_000 } as const;
 
@@ -67,8 +74,8 @@ export class CompetitionLifecycleService {
     @Optional() @Inject(APP_CLOCK) private readonly clock: Clock = systemClock,
   ) {}
 
-  open(id: string, now: Date = this.clock.now()): Promise<TransitionResult> {
-    return this.transition(id, 'open', async (tx, c) => {
+  open(id: string, now: Date = this.clock.now(), audit?: TransitionAudit): Promise<TransitionResult> {
+    return this.transition(id, 'open', audit, async (tx, c) => {
       if (c.closesAt.getTime() <= now.getTime()) {
         throw competitionConflict('competition_closes_at_passed', 'The closing date has passed; change it before opening');
       }
@@ -82,13 +89,13 @@ export class CompetitionLifecycleService {
     });
   }
 
-  close(id: string, now: Date = this.clock.now()): Promise<TransitionResult> {
-    return this.transition(id, 'close', async () => ({ closedAt: now }));
+  close(id: string, now: Date = this.clock.now(), audit?: TransitionAudit): Promise<TransitionResult> {
+    return this.transition(id, 'close', audit, async () => ({ closedAt: now }));
   }
 
   /** The scheduler's close: refused unless closesAt has passed, judged under the lock (it may just have moved). */
   closeIfDue(id: string, now: Date = this.clock.now()): Promise<TransitionResult> {
-    return this.transition(id, 'close', async (_tx, c) => {
+    return this.transition(id, 'close', undefined, async (_tx, c) => {
       if (c.closesAt.getTime() > now.getTime()) {
         throw competitionConflict('competition_not_due', 'closesAt has not passed');
       }
@@ -96,16 +103,16 @@ export class CompetitionLifecycleService {
     });
   }
 
-  markScored(id: string, now: Date = this.clock.now(), work?: TransitionWork): Promise<TransitionResult> {
-    return this.transition(id, 'score', async (tx, c) => {
+  markScored(id: string, now: Date = this.clock.now(), work?: TransitionWork, audit?: TransitionAudit): Promise<TransitionResult> {
+    return this.transition(id, 'score', audit, async (tx, c) => {
       this.assertType(c, 'prediction', 'score');
       await work?.(tx, c);
       return { resultsReadyAt: now };
     });
   }
 
-  markJudged(id: string, now: Date = this.clock.now(), work?: TransitionWork): Promise<TransitionResult> {
-    return this.transition(id, 'judge', async (tx, c) => {
+  markJudged(id: string, now: Date = this.clock.now(), work?: TransitionWork, audit?: TransitionAudit): Promise<TransitionResult> {
+    return this.transition(id, 'judge', audit, async (tx, c) => {
       this.assertType(c, 'commentary', 'judge');
       if (hasVoting(c.mechanism) && c.votingClosesAt && now.getTime() < c.votingClosesAt.getTime()) {
         throw competitionConflict('competition_voting_still_open', 'Voting has not closed yet');
@@ -115,15 +122,15 @@ export class CompetitionLifecycleService {
     });
   }
 
-  publish(id: string, now: Date = this.clock.now(), work?: TransitionWork): Promise<TransitionResult> {
-    return this.transition(id, 'publish', async (tx, c) => {
+  publish(id: string, now: Date = this.clock.now(), work?: TransitionWork, audit?: TransitionAudit): Promise<TransitionResult> {
+    return this.transition(id, 'publish', audit, async (tx, c) => {
       await work?.(tx, c);
       return { publishedAt: now };
     });
   }
 
-  cancel(id: string, now: Date = this.clock.now()): Promise<TransitionResult> {
-    return this.transition(id, 'cancel', async (tx) => {
+  cancel(id: string, now: Date = this.clock.now(), audit?: TransitionAudit): Promise<TransitionResult> {
+    return this.transition(id, 'cancel', audit, async (tx) => {
       await markOpensNotificationsRead(tx, id);
       return { cancelledAt: now };
     });
@@ -134,7 +141,12 @@ export class CompetitionLifecycleService {
    * later while it is open or closed (voting runs after entries close) and before voting has ended.
    * Repeating the stored value is not a change.
    */
-  async extendClosingDate(id: string, input: ExtendClosingInput, now: Date = this.clock.now()): Promise<TransitionResult> {
+  async extendClosingDate(
+    id: string,
+    input: ExtendClosingInput,
+    now: Date = this.clock.now(),
+    audit?: TransitionAudit,
+  ): Promise<TransitionResult> {
     return this.prisma.$transaction(async (tx) => {
       const c = await lockCompetition(tx, id);
       if (c.status !== 'open' && c.status !== 'closed') {
@@ -176,7 +188,9 @@ export class CompetitionLifecycleService {
       if (votingClosesAt && votingClosesAt.getTime() <= closesAt.getTime()) {
         throw badRequest('competition_voting_closes_too_early', 'votingClosesAt must be after closesAt');
       }
-      return { competition: await tx.competition.update({ where: { id }, data }), changed: true };
+      const updated = await tx.competition.update({ where: { id }, data });
+      if (audit) await audit(tx, updated);
+      return { competition: updated, changed: true };
     });
   }
 
@@ -192,6 +206,7 @@ export class CompetitionLifecycleService {
   private async transition(
     id: string,
     action: CompetitionAction,
+    audit: TransitionAudit | undefined,
     guard: (tx: Prisma.TransactionClient, c: Competition) => Promise<Prisma.CompetitionUpdateInput>,
   ): Promise<TransitionResult> {
     const { from, to } = TRANSITIONS[action];
@@ -207,7 +222,9 @@ export class CompetitionLifecycleService {
         });
       }
       const data = await guard(tx, c);
-      return { competition: await tx.competition.update({ where: { id }, data: { ...data, status: to } }), changed: true };
+      const updated = await tx.competition.update({ where: { id }, data: { ...data, status: to } });
+      if (audit) await audit(tx, updated);
+      return { competition: updated, changed: true };
     }, TX_OPTIONS);
   }
 }

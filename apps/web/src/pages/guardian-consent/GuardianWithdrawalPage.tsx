@@ -15,7 +15,8 @@
 //   invalid    5  the link/code is unknown, used or expired (a 400)
 //   throttled  6  "Too many attempts" (a 429), "Try again" returns to the request step
 //
-// `?token=` selects the Confirm step with the code PRE-FILLED: that is the link in the
+// A link token (after `#` in new emails, or `?token=` for links already sent; read once by
+// useLinkToken) selects the Confirm step with the code PRE-FILLED: that is the link in the
 // withdrawal email (services/api registration-email.service.ts, B-016). The consent email and the
 // guardian confirm page's footnote (the words "guardian withdrawal page", GuardianConsentConfirmPage.tsx,
 // Decision Log #415 item 1) link here WITHOUT a token and so land on the request step. Opening
@@ -31,7 +32,8 @@
 // and from the code email ("permanently deleted"); that is one counsel item (Decision Log #411
 // item 7, B-200), left as drawn.
 import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
+import { useLinkToken } from "../../lib/useLinkToken";
 import { AuthApiError, requestGuardianWithdrawal, withdrawGuardianConsent } from "../../api/auth";
 import { ReinstateHint } from "./reinstatementParts";
 import checkIcon from "../../assets/icons/withdrawal-check.svg";
@@ -44,8 +46,9 @@ type Step = "request" | "sent" | "confirm" | "success" | "invalid" | "throttled"
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function GuardianWithdrawalPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const tokenFromLink = (searchParams.get("token") ?? "").trim();
+  // W1-C: read once from the fragment (new emails) or ?token= (older ones), then removed from the address bar, so there is
+  // nothing left in the URL for "back" to clear or for a refresh to re-fill.
+  const tokenFromLink = useLinkToken();
 
   const [step, setStep] = useState<Step>(tokenFromLink ? "confirm" : "request");
   const [email, setEmail] = useState("");
@@ -68,22 +71,12 @@ export default function GuardianWithdrawalPage() {
   function backToRequest() {
     setError(null);
     setCode("");
-    if (searchParams.has("token")) {
-      const next = new URLSearchParams(searchParams);
-      next.delete("token");
-      setSearchParams(next, { replace: true });
-    }
     setStep("request");
   }
 
   function toEmptyConfirm() {
     setError(null);
     setCode("");
-    if (searchParams.has("token")) {
-      const next = new URLSearchParams(searchParams);
-      next.delete("token");
-      setSearchParams(next, { replace: true });
-    }
     setStep("confirm");
   }
 

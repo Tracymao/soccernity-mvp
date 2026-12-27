@@ -13,6 +13,14 @@
 export const DEFAULT_ADMIN_ACCESS_TOKEN_TTL_SECONDS = 15 * 60; // 15 minutes
 export const DEFAULT_ADMIN_REFRESH_TOKEN_TTL_DAYS = 7;
 
+// An absolute maximum age for one refresh-token chain (the sequence of rotations that started at one sign-in): 30 days
+// from that sign-in, however often the token is rotated. Rotation alone can never keep a session alive past it; the admin
+// signs in again. The start time is stored in the refresh record (`chainStartedAt`); a record written before that field
+// existed has none, so it is valid only until its own normal expiry and, when rotated, starts a bounded chain from that
+// rotation (see AdminTokenService.rotateRefreshToken).
+export const ADMIN_REFRESH_CHAIN_MAX_AGE_DAYS = 30;
+export const ADMIN_REFRESH_CHAIN_MAX_AGE_MS = ADMIN_REFRESH_CHAIN_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
+
 // Same reuse-detection window reasoning as
 // REFRESH_TOKEN_REUSE_DETECTION_WINDOW_MS (token.constants.ts) — not a
 // grace period, just how long a just-rotated token's identity is kept as

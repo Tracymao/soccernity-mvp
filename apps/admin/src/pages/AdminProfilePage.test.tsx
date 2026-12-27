@@ -114,8 +114,8 @@ describe("AdminProfilePage — change password", () => {
   it("rejects a mismatch client-side without calling the API", () => {
     openPanel();
     fill(/current password/i, "oldpass12");
-    fill(/^new password/i, "newpass123");
-    fill(/confirm new password/i, "different99");
+    fill(/^new password/i, "newpass123456");
+    fill(/confirm new password/i, "different9999");
     fireEvent.click(screen.getByRole("button", { name: "Update password" }));
     expect(screen.getByRole("alert").textContent).toContain("don’t match");
     expect(changeAdminPassword).not.toHaveBeenCalled();
@@ -127,7 +127,7 @@ describe("AdminProfilePage — change password", () => {
     fill(/^new password/i, "short");
     fill(/confirm new password/i, "short");
     fireEvent.click(screen.getByRole("button", { name: "Update password" }));
-    expect(screen.getByRole("alert").textContent).toContain("at least 8");
+    expect(screen.getByRole("alert").textContent).toContain("at least 12");
     expect(changeAdminPassword).not.toHaveBeenCalled();
   });
 

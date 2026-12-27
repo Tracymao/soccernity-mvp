@@ -5,10 +5,19 @@ import { AdminStaffRolesService } from './admin-staff-roles.service';
 // target-role matrix for the hint and the managed-role rule is in admin-staff-roles.admin-rule.spec.ts.
 
 function setup(target: Record<string, unknown> | null) {
-  const prisma = { adminUser: { findUnique: jest.fn().mockResolvedValue(target) } };
+  const prisma = {
+    adminUser: { findUnique: jest.fn().mockResolvedValue(target) },
+    // The caller as the database holds them: ids named `admin-*` are admins, every other id is an active superadmin.
+    $queryRaw: jest.fn(async (_s: unknown, callerId: string) => [
+      { id: callerId, role: callerId.startsWith('admin-') ? 'admin' : 'superadmin', accountStatus: 'active' },
+    ]),
+    $transaction: jest.fn(),
+  };
+  prisma.$transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => fn(prisma));
+  const log = { record: jest.fn().mockResolvedValue(undefined) };
   const passwordReset = { sendLink: jest.fn().mockResolvedValue(undefined) };
-  const service = new AdminStaffRolesService(prisma as never, {} as never, {} as never, {} as never, {} as never, undefined, undefined, passwordReset as never);
-  return { service, prisma, passwordReset };
+  const service = new AdminStaffRolesService(prisma as never, log as never, {} as never, {} as never, {} as never, undefined, undefined, passwordReset as never);
+  return { service, prisma, passwordReset, log };
 }
 const staff = (over: Record<string, unknown> = {}) => ({ id: 't1', role: 'editor', accountStatus: 'active', email: 'e@club.test', fullName: 'Ed Itor', ...over });
 
@@ -17,6 +26,24 @@ describe('AdminStaffRolesService.sendPasswordResetLink', () => {
     const { service, passwordReset } = setup(staff());
     await expect(service.sendPasswordResetLink('t1', 'super-1', 'superadmin')).resolves.toEqual({ sent: true });
     expect(passwordReset.sendLink).toHaveBeenCalledWith('super-1', expect.objectContaining({ id: 't1', email: 'e@club.test' }));
+  });
+
+  it('writes the "requested" audit row inside the transaction that checked the caller and the target, before the link is sent', async () => {
+    const { service, passwordReset, log, prisma } = setup(staff());
+    await service.sendPasswordResetLink('t1', 'super-1', 'superadmin');
+    expect(log.record).toHaveBeenCalledTimes(1);
+    expect(log.record).toHaveBeenCalledWith('super-1', 'admin.staff_password_reset_requested', 'admin_user', 't1', undefined, prisma);
+    expect(log.record.mock.invocationCallOrder[0]).toBeLessThan(passwordReset.sendLink.mock.invocationCallOrder[0]);
+  });
+
+  it('a caller who is no longer an active superadmin or admin sends nothing and logs nothing', async () => {
+    const { service, passwordReset, log, prisma } = setup(staff());
+    prisma.$queryRaw.mockResolvedValue([{ id: 'super-1', role: 'moderator', accountStatus: 'active' }]);
+    await expect(service.sendPasswordResetLink('t1', 'super-1', 'superadmin')).rejects.toMatchObject({ response: { code: 'superadmin_only' } });
+    prisma.$queryRaw.mockResolvedValue([{ id: 'super-1', role: 'superadmin', accountStatus: 'deactivated' }]);
+    await expect(service.sendPasswordResetLink('t1', 'super-1', 'superadmin')).rejects.toMatchObject({ status: 401 });
+    expect(passwordReset.sendLink).not.toHaveBeenCalled();
+    expect(log.record).not.toHaveBeenCalled();
   });
 
   it.each(['admin', 'superadmin'])('a superadmin may send it to a %s account', async (role) => {

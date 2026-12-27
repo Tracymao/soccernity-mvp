@@ -35,7 +35,7 @@ import SuspendAccountDialog from "../moderation/SuspendAccountDialog";
 import { VettingRestrictedNotice } from "../moderation/moderationShared";
 import GuardianNoticesSection from "./GuardianNoticesSection";
 import * as noticesCopy from "./guardianNoticesCopy";
-import { formatDate, useAsyncData } from "./usersShared";
+import { accountStatusLabel, formatDate, formatLongDate, useAsyncData } from "./usersShared";
 import "../moderation/moderation.css";
 import "./users.css";
 import AdminSearchBar from "../../components/search/AdminSearchBar";
@@ -244,8 +244,8 @@ export default function UserDetailPage() {
         <div className="admin-page-header__titles ud-titlerow">
           <h1 className="admin-page-header__title">{user ? user.displayName : "User"}</h1>
           {user ? (
-            <span className={`us-pill ${user.accountStatus === "active" ? "us-pill--strong" : "us-pill--soft"}`}>
-              {user.accountStatus}
+            <span className={`us-pill us-pill--plain ${user.accountStatus === "active" ? "us-pill--strong" : "us-pill--soft"}`}>
+              {accountStatusLabel(user.accountStatus)}
             </span>
           ) : null}
           <Link to="/users" className="us-btn us-btn--outline">
@@ -258,12 +258,19 @@ export default function UserDetailPage() {
       </div>
 
       <div className="us-page ud-page">
+        {/* A33-A: an account in its deletion wait says since when and until when. Both dates are read as given. */}
+        {user && user.accountStatus === "pending_deletion" && user.pendingDeletionAt && user.deletesOn ? (
+          <p className="ud-deletion-wait" data-testid="deletion-wait-line">
+            Waiting for deletion since {formatLongDate(user.pendingDeletionAt)}. It is deleted on{" "}
+            {formatLongDate(user.deletesOn)} unless the person signs in first.
+          </p>
+        ) : null}
         {loading && !user ? <p className="us-loading">Loading user…</p> : null}
         {error ? (
           <p className="us-error" role="alert">
             {error}{" "}
             <button type="button" className="us-link" onClick={reload}>
-              Retry
+              Try again
             </button>
           </p>
         ) : null}
@@ -310,7 +317,7 @@ export default function UserDetailPage() {
                 </div>
                 <div className="ud-fields__row">
                   <dt>Status</dt>
-                  <dd>{user.accountStatus}</dd>
+                  <dd>{accountStatusLabel(user.accountStatus)}</dd>
                 </div>
                 <div className="ud-fields__row">
                   <dt>Joined</dt>
@@ -328,7 +335,15 @@ export default function UserDetailPage() {
                 </div>
                 <div className="ud-fields__row">
                   <dt>Guardian</dt>
-                  <dd>{hasConfirmedGuardian ? "Confirmed" : "None confirmed"}</dd>
+                  {/* A minor's guardian record is for a child-safety-vetted admin only: the server leaves it out and
+                      says so, so "None confirmed" is never shown for a record the admin is not allowed to see. */}
+                  <dd className={user.childDetailsRestricted ? "ud-fields__muted" : undefined}>
+                    {user.childDetailsRestricted
+                      ? "Needs child-safety vetting"
+                      : hasConfirmedGuardian
+                        ? "Confirmed"
+                        : "None confirmed"}
+                  </dd>
                 </div>
                 <div className="ud-fields__row">
                   <dt>User ID</dt>

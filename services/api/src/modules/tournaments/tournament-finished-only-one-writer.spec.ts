@@ -94,9 +94,17 @@ describe('only one place writes status: finished on a tournament', () => {
   it('finish has one caller: the controller route (nothing else calls it: no job, no hook, no other service)', () => {
     const callers = PRODUCTION.filter((f) => /\.finish\(/.test(read(f))).map(rel);
     expect(callers).toEqual(['src/modules/admin-tournaments/admin-tournaments.controller.ts']);
-    // And no scheduled job or event listener sits in the tournament modules at all.
+    // And no scheduled job or event listener sits in the tournament modules at all, except the one daily clean-up of the stored
+    // age-proof documents. That file is named here on purpose; it is checked below to touch no tournament status.
+    const ALLOWED_SCHEDULE = ['src/modules/tournaments/tournament-age-proof-sweep.service.ts'];
     for (const f of PRODUCTION.filter((x) => /modules\/(admin-)?tournaments\//.test(x.split(path.sep).join('/')))) {
+      if (ALLOWED_SCHEDULE.includes(rel(f))) continue;
       expect({ file: rel(f), schedule: /@Cron\(|@Interval\(|@Timeout\(|@OnEvent\(/.test(read(f)) }).toEqual({ file: rel(f), schedule: false });
+    }
+    for (const file of ALLOWED_SCHEDULE) {
+      const source = read(path.join(SRC, '..', file));
+      expect({ file, writesATournament: /\btournament\.(update|updateMany|upsert)\b/.test(source) }).toEqual({ file, writesATournament: false });
+      expect({ file, mentionsFinished: /status:\s*'finished'/.test(source) }).toEqual({ file, mentionsFinished: false });
     }
   });
 

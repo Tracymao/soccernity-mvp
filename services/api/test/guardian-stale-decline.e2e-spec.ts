@@ -9,6 +9,7 @@ import { PasswordService } from '../src/modules/auth/password/password.service';
 import { TokenService } from '../src/modules/auth/token/token.service';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // B-126 / B-131 (Decision Log #406 items 1 and 11) against real Postgres and
 // the really-bootstrapped app.
@@ -65,6 +66,7 @@ async function seed(app: INestApplication, label: string, opts: SeedOpts = {}) {
       accountStatus: opts.user?.accountStatus ?? 'active',
     },
   });
+  const consentToken = `stale-${label}-${suffix}`;
   const guardian = await prisma.guardian.create({
     data: {
       minorUserId: user.id,
@@ -77,7 +79,7 @@ async function seed(app: INestApplication, label: string, opts: SeedOpts = {}) {
       consentDeclinedAt: opts.guardian?.consentDeclinedAt ?? null,
       consentTimestamp: opts.guardian?.consentTimestamp ?? null,
       consentAutoResentAt: opts.guardian?.consentAutoResentAt ?? null,
-      consentToken: `stale-${label}-${suffix}`,
+      consentTokenHash: hashGuardianToken(consentToken),
       consentTokenExpiresAt: new Date(Date.now() + 48 * HOUR),
     },
   });
@@ -86,7 +88,7 @@ async function seed(app: INestApplication, label: string, opts: SeedOpts = {}) {
     userId: user.id,
     email: user.email,
     guardianId: guardian.id,
-    consentToken: guardian.consentToken,
+    consentToken,
     accessToken: pair.accessToken.token,
   };
 }
@@ -146,13 +148,13 @@ describe('Stale-decline lapse e2e (B-126) and the status fields (B-131)', () => 
       expect((await row()).consentStatus).toBe('declined');
 
       // Past the window: chased.
-      const oldToken = declined.consentToken;
+      const oldToken = s.consentToken;
       const at15 = new Date(Date.now() + 15 * DAY);
       expect((await stale().sweepStaleDeclines(at15)).chasedGuardianIds).toEqual([s.guardianId]);
 
       const chased = await row();
       expect(chased.consentStatus).toBe('pending');
-      expect(chased.consentToken).not.toBe(oldToken);
+      expect(chased.consentTokenHash).not.toBe(hashGuardianToken(oldToken));
       expect(chased.consentDeclineSource).toBeNull();
       expect(chased.consentAutoResentAt).not.toBeNull(); // the one automatic chase is spent
       expect(chased.consentTokenExpiresAt.getTime()).toBeGreaterThan(Date.now());
@@ -241,11 +243,12 @@ describe('Stale-decline lapse e2e (B-126) and the status fields (B-131)', () => 
       expect(changed.find((c) => c.id === two.guardianId)!.declineCount).toBe(2);
     });
 
-    it('a minor who reopens in time is left alone (resend within the window)', async () => {
+    it('a minor who reopens in time is left alone (signed-in reopen within the window)', async () => {
       const s = await seed(app, 'in-time', {
         guardian: { ...explicit, declineCount: 1, consentDeclinedAt: new Date(Date.now() - 10 * DAY) },
       });
-      await app.get(GuardianConsentService).resendConsent(s.email);
+      // W1-C: the signed-in minor reopens a declined request; the anonymous resend no longer does.
+      await app.get(GuardianConsentService).reopenConsent(s.userId);
       const g = await prisma().guardian.findUniqueOrThrow({ where: { id: s.guardianId } });
       expect(g.consentStatus).toBe('pending');
       // 15 days after the original decline the row is already pending: not chased.

@@ -92,7 +92,7 @@ export async function keysToDeleteNow(db: EvidenceDb, rows: readonly MediaCleanu
   return [...keys, ...(await evidenceKeysToDeleteNow(db, evidence, now))];
 }
 
-const CLEANUP_SELECT = {
+export const CLEANUP_SELECT = {
   id: true,
   uploaderId: true,
   postId: true,
@@ -103,6 +103,28 @@ const CLEANUP_SELECT = {
   quarantineKey: true,
   post: { select: { removedByModerationAt: true } },
 } as const;
+
+// sprint-6/remove-keeps-hash (Decision Log #916). What a REJECTED file's row becomes when its uploader presses Remove:
+// a hash record. Every storage key, the public URL and the post link are cleared (the objects are deleted by the
+// caller through keysToDeleteNow, so the hold / open-report / set-aside protection is applied exactly as before);
+// status, contentHash, uploaderId and removedByUserAt stay. It is never shown, never attached, never listed.
+export const HASH_RECORD_CLEARED = {
+  postId: null,
+  privateKey: null,
+  quarantineKey: null,
+  publicKey: null,
+  publicUrl: null,
+  publishedAt: null,
+} as const;
+
+/**
+ * Add to every MODERATOR read of PostMedia (queue, item, search): a hash record has no file to look at, so it is never
+ * a moderator item. A removed HELD file is NOT excluded (it is pending, with its file, and waits for a decision).
+ */
+export const NOT_A_HASH_RECORD = { NOT: { status: 'rejected', removedByUserAt: { not: null } } } as const;
+
+/** Rows the uploader pressed Remove on are not theirs any more: add this to every people-facing read of PostMedia. */
+export const NOT_REMOVED_BY_USER = { removedByUserAt: null } as const;
 
 /** The storage keys of every file attached to a post (read BEFORE the post, and so its rows, is deleted). */
 export async function collectPostMediaKeys(db: Db & EvidenceDb, postId: string, now: Date = new Date()): Promise<string[]> {

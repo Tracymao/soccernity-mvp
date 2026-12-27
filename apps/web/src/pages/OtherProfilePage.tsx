@@ -30,9 +30,12 @@
 // The private card's menu stays ONLY Report user and Block (pinned by OtherProfilePage.private.test.tsx); Mute / Unmute
 // is offered in the full profile menu only.
 //
+// REPORT: "Report user" is in both menus and opens the same report dialog (community/ReportAction). Closing it puts
+// focus back on the "..." button. (Each post on the profile also has its own "Report" control.)
+//
 // BLOCK (all of it server-enforced; this page only offers it):
 //   - "..." menu: Copy Profile Link, Mute / Unmute {name} (immediate; notifications only, not a block; not drawn in
-//     Figma, added in code by sprint-6/muted-accounts-list), Block {name}. Block opens a confirmation
+//     Figma, added in code by sprint-6/muted-accounts-list), Report user, Block {name}. Block opens a confirmation
 //     with an optional private note ("Reason (optional)", kept for the blocker
 //     only); only "Block" calls the API. The dialog states what blocking does and
 //     that the other person is not told.
@@ -44,7 +47,7 @@
 //     the two.
 //   - A 403 `you_blocked_this_user` (follow or message while blocked, only ever
 //     received by the blocker) shows the server's own message.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import {
   UsersApiError,
@@ -58,13 +61,15 @@ import {
 } from "../api/users";
 import { MessagingApiError, startConversation } from "../api/messaging";
 import { countryName } from "../lib/countries";
+import { followButtonLabel, followStateFrom } from "../lib/useFollowToggle";
 import { decodeAccessToken, getStoredAccessToken } from "../lib/session";
 import BlockUserDialog from "../components/block/BlockUserDialog";
 import ReportAction from "./community/ReportAction";
 import NotFoundPage from "./NotFoundPage";
 import PinnedEntry from "./community/PinnedEntry";
 import ProfilePostsTab from "./profile/ProfilePostsTab";
-import { initialsFor } from "./profile/profileFields";
+import AvatarPicture from "../components/DefaultAvatar/AvatarPicture";
+import DefaultAvatar from "../components/DefaultAvatar/DefaultAvatar";
 import "./profile/ProfilePage.css";
 import "./profile/OtherProfilePage.css";
 import LoadingState from "../components/loading/LoadingState";
@@ -85,11 +90,15 @@ export default function OtherProfilePage() {
   const [state, setState] = useState<LoadState>("loading");
   const [profile, setProfile] = useState<PublicProfile | null>(null);
   const [following, setFollowing] = useState(false);
+  // An adult who asked to follow someone under 18 and has not been approved (or was declined less than 30 days ago).
+  const [requested, setRequested] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [muted, setMuted] = useState(false);
   const [tab, setTab] = useState<"posts" | "media">("posts");
   const [menuOpen, setMenuOpen] = useState(false);
   const [blockOpen, setBlockOpen] = useState(false);
+  // The "More options" button: focused before the Block dialog opens, so closing the dialog returns focus to it.
+  const menuButton = useRef<HTMLButtonElement>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -105,6 +114,7 @@ export default function OtherProfilePage() {
         const result = await getPublicProfile(token, userId);
         setProfile(result);
         setFollowing(result.isFollowing);
+        setRequested(result.followRequested === true);
         setBlocked(result.viewerHasBlocked);
         setMuted(result.viewerHasMuted);
         setState("loaded");
@@ -140,7 +150,10 @@ export default function OtherProfilePage() {
   if (state === "error" || !profile || !userId) {
     return (
       <div className="profile-status-message profile-status-message--error" role="alert">
-        Couldn&rsquo;t load this profile. Please try again shortly.
+        <p>Couldn&rsquo;t load this profile. Please try again shortly.</p>
+        <button type="button" className="profile-load-more" onClick={() => void load()}>
+          Try again
+        </button>
       </div>
     );
   }
@@ -154,8 +167,11 @@ export default function OtherProfilePage() {
     setBusy(true);
     setActionError(null);
     try {
-      const result = following ? await unfollowUser(accessToken, targetId) : await followUser(accessToken, targetId);
+      // "Requested" cancels the request, like "Following" unfollows.
+      const result =
+        following || requested ? await unfollowUser(accessToken, targetId) : await followUser(accessToken, targetId);
       setFollowing(result.following);
+      setRequested(result.requested === true);
       // The view can change with the follow: following a private profile reveals it, and unfollowing a
       // private person's profile hides it again. Read it again (silently). On a public profile a follow
       // changes nothing, so nothing is requested.
@@ -232,6 +248,27 @@ export default function OtherProfilePage() {
     }
   }
 
+  function openReport() {
+    setMenuOpen(false);
+    menuButton.current?.focus();
+    setReportOpen(true);
+  }
+
+  function closeReport() {
+    setReportOpen(false);
+    menuButton.current?.focus();
+  }
+
+  const reportDialog = reportOpen && (
+    <ReportAction
+      accessToken={accessToken}
+      targets={[{ label: "Report user", targetType: "user", targetId }]}
+      startOpen
+      onCancel={closeReport}
+      onFinished={closeReport}
+    />
+  );
+
   // The private card (B-060, Figma PV1 / PV5): the minimal view for a non-follower. Only what the server
   // returned for it is drawn; the cover photo is replaced by the neutral tinted band, and nothing about
   // the profile itself (bio, country, guardian contact, pinned entry, counts, posts) is rendered.
@@ -242,9 +279,9 @@ export default function OtherProfilePage() {
         <div className="profile-header">
           <div className="profile-header__avatar" aria-hidden="true">
             {person.avatarUrl ? (
-              <img className="profile-header__avatar-image" src={person.avatarUrl} alt="" />
+              <AvatarPicture src={person.avatarUrl} className="profile-header__avatar-image" />
             ) : (
-              initialsFor(person.publicName)
+              <DefaultAvatar />
             )}
           </div>
 
@@ -259,6 +296,7 @@ export default function OtherProfilePage() {
                   {/* ONLY Report user and Block: see the header comment (override of the frame). */}
                   <div className="other-profile__menu-wrap">
                     <button
+                      ref={menuButton}
                       type="button"
                       className="other-profile__icon-button"
                       onClick={() => setMenuOpen((open) => !open)}
@@ -271,14 +309,7 @@ export default function OtherProfilePage() {
                     {menuOpen && (
                       <ul className="other-profile__menu" role="menu">
                         <li role="none">
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={() => {
-                              setMenuOpen(false);
-                              setReportOpen(true);
-                            }}
-                          >
+                          <button type="button" role="menuitem" onClick={openReport}>
                             Report user
                           </button>
                         </li>
@@ -290,6 +321,7 @@ export default function OtherProfilePage() {
                             onClick={() => {
                               setMenuOpen(false);
                               setActionError(null);
+                              menuButton.current?.focus();
                               setBlockOpen(true);
                             }}
                           >
@@ -304,13 +336,16 @@ export default function OtherProfilePage() {
                     className="profile-edit-button"
                     onClick={() => void toggleFollow()}
                     disabled={busy}
-                    aria-pressed={following}
+                    aria-pressed={following || requested}
                   >
-                    {following ? "Following" : "Follow"}
+                    {followButtonLabel(followStateFrom({ following, requested }))}
                   </button>
                 </div>
               )}
             </div>
+            {requested && !following && !blocked && (
+              <p className="other-profile__request-note">{person.publicName} needs to approve your request first.</p>
+            )}
           </div>
         </div>
 
@@ -343,15 +378,7 @@ export default function OtherProfilePage() {
           </p>
         )}
 
-        {reportOpen && (
-          <ReportAction
-            accessToken={accessToken}
-            targets={[{ label: "Report user", targetType: "user", targetId }]}
-            startOpen
-            onCancel={() => setReportOpen(false)}
-            onFinished={() => setReportOpen(false)}
-          />
-        )}
+        {reportDialog}
 
         {blockOpen && (
           <BlockUserDialog
@@ -362,6 +389,8 @@ export default function OtherProfilePage() {
             onBlocked={() => {
               setBlocked(true);
               setFollowing(false);
+            setRequested(false);
+              setRequested(false);
               setBlockOpen(false);
               setNotice(null);
             }}
@@ -377,9 +406,9 @@ export default function OtherProfilePage() {
       <div className="profile-header">
         <div className="profile-header__avatar" aria-hidden="true">
           {person.avatarUrl ? (
-            <img className="profile-header__avatar-image" src={person.avatarUrl} alt="" />
+            <AvatarPicture src={person.avatarUrl} className="profile-header__avatar-image" />
           ) : (
-            initialsFor(person.publicName)
+            <DefaultAvatar />
           )}
         </div>
 
@@ -403,6 +432,7 @@ export default function OtherProfilePage() {
                 </button>
                 <div className="other-profile__menu-wrap">
                   <button
+                    ref={menuButton}
                     type="button"
                     className="other-profile__icon-button"
                     onClick={() => setMenuOpen((open) => !open)}
@@ -425,6 +455,11 @@ export default function OtherProfilePage() {
                         </button>
                       </li>
                       <li role="none">
+                        <button type="button" role="menuitem" onClick={openReport}>
+                          Report user
+                        </button>
+                      </li>
+                      <li role="none">
                         <button
                           type="button"
                           role="menuitem"
@@ -432,6 +467,7 @@ export default function OtherProfilePage() {
                           onClick={() => {
                             setMenuOpen(false);
                             setActionError(null);
+                            menuButton.current?.focus();
                             setBlockOpen(true);
                           }}
                         >
@@ -446,13 +482,17 @@ export default function OtherProfilePage() {
                   className={following ? "profile-edit-button other-profile__follow--on" : "profile-edit-button"}
                   onClick={() => void toggleFollow()}
                   disabled={busy}
-                  aria-pressed={following}
+                  aria-pressed={following || requested}
                 >
-                  {following ? "Following" : "Follow"}
+                  {followButtonLabel(followStateFrom({ following, requested }))}
                 </button>
               </div>
             )}
           </div>
+
+          {requested && !following && !blocked && (
+            <p className="other-profile__request-note">{person.publicName} needs to approve your request first.</p>
+          )}
 
           {person.bio && <p className="other-profile__bio">{person.bio}</p>}
 
@@ -516,6 +556,8 @@ export default function OtherProfilePage() {
           />
         </div>
       )}
+
+      {reportDialog}
 
       {blockOpen && token && (
         <BlockUserDialog

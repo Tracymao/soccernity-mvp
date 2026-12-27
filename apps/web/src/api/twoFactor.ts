@@ -2,7 +2,7 @@
 // modules/two-factor, Decision Log #446). Authenticator-app (TOTP) only: there is no SMS.
 //
 //   GET  /auth/two-factor/status                    -> { enabled, backupCodesRemaining }
-//   POST /auth/two-factor/enrol/start               -> { secret, otpauthUri }
+//   POST /auth/two-factor/enrol/start { password }  -> { secret, otpauthUri }
 //   POST /auth/two-factor/enrol/confirm { code }    -> { backupCodes }  (the ONLY time they are returned)
 //   POST /auth/two-factor/backup-codes/regenerate { password } -> { backupCodes }
 //   POST /auth/two-factor/disable { password }      -> 204
@@ -90,9 +90,10 @@ export async function getTwoFactorStatus(accessToken: string): Promise<TwoFactor
   return (await response.json()) as TwoFactorStatus;
 }
 
-export async function startTwoFactorEnrolment(accessToken: string): Promise<EnrolmentStart> {
-  const response = await call(accessToken, "POST", "/auth/two-factor/enrol/start");
-  if (!response.ok) throw await failure(response, "Couldn’t start two-factor setup.", TWO_FACTOR_INVALID_CODE);
+// W1-D: starting setup needs the current password (like turning it off); confirming still needs the code.
+export async function startTwoFactorEnrolment(accessToken: string, password: string): Promise<EnrolmentStart> {
+  const response = await call(accessToken, "POST", "/auth/two-factor/enrol/start", { password });
+  if (!response.ok) throw await failure(response, "Couldn’t start two-factor setup.", TWO_FACTOR_INCORRECT_PASSWORD);
   return (await response.json()) as EnrolmentStart;
 }
 

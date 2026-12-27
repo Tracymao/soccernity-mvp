@@ -157,7 +157,7 @@ describe("autosave", () => {
     expect(setPrediction).not.toHaveBeenCalled();
   });
 
-  it("shows a failure with Retry, and Retry saves", async () => {
+  it("shows a failure with Try again, and Try again saves", async () => {
     vi.mocked(setPrediction).mockRejectedValueOnce(new CompetitionApiError("x", { status: 500 }));
     await show();
     type("Northside", "2");
@@ -165,7 +165,7 @@ describe("autosave", () => {
     await advance(PICK_DEBOUNCE_MS);
     expect(row("Northside v Southside").getByRole("alert").textContent).toContain("Not saved.");
     expect(screen.getByText("0 of 1 pick made")).toBeTruthy();
-    fireEvent.click(row("Northside v Southside").getByRole("button", { name: "Retry" }));
+    fireEvent.click(row("Northside v Southside").getByRole("button", { name: "Try again" }));
     await advance();
     expect(setPrediction).toHaveBeenCalledTimes(2);
     expect(row("Northside v Southside").getByText("Saved")).toBeTruthy();
@@ -221,7 +221,7 @@ describe("locks and voided matches", () => {
     expect(getCompetition).toHaveBeenCalledTimes(2);
     expect(row("Northside v Southside").getByText("Locked")).toBeTruthy();
     expect(row("Northside v Southside").getByText("No pick")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 
   it("shows a voided match as Void and leaves it out of the count", async () => {
@@ -313,7 +313,7 @@ describe("states", () => {
     expect(screen.getAllByRole("link", { name: /Back to the competition/ }).length).toBeGreaterThan(0);
   });
 
-  it("shows a skeleton, then an error with Retry", async () => {
+  it("shows a skeleton, then an error with Try again", async () => {
     vi.mocked(getCompetition).mockRejectedValueOnce(new CompetitionApiError("x", { status: 500 }));
     vi.mocked(getCompetition).mockResolvedValue(detail({ myEntries: [entry()] }));
     render(
@@ -325,7 +325,7 @@ describe("states", () => {
     );
     expect(screen.getByText("Loading…")).toBeTruthy();
     await advance();
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await advance();
     expect(screen.getAllByRole("spinbutton")).toHaveLength(2);
   });

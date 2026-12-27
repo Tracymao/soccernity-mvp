@@ -6,6 +6,7 @@ import { AccountDeletionSweepService } from '../src/modules/account-deletion/acc
 import { CONSENT_SCREEN_VERSION } from '../src/modules/auth/guardian-consent/consent-screen-version.constants';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // Decision Log #348 (UK GDPR Art. 7(1)): the consent-screen version and a
 // coarse device type must be captured by the REAL confirm route, stored on
@@ -48,7 +49,7 @@ describe('Guardian consent audit evidence e2e: screen version + device type (rea
         name: 'Guardian',
         email: `g-${suffix}@example.com`,
         relationship: 'Parent',
-        consentToken,
+        consentTokenHash: hashGuardianToken(consentToken),
         consentTokenExpiresAt: new Date(Date.now() + 48 * 3600 * 1000),
       },
     });

@@ -304,6 +304,22 @@ describe('Cookie session mode e2e (B-245, B-248): user audience', () => {
       .expect(401);
   });
 
+  it('cookie logout with the cookie from before a renewal ends the renewed session too; another sign-in stays', async () => {
+    const { email } = await seedUser();
+    const server = app.getHttpServer();
+    const login = await cookieLogin(email).expect(200);
+    const elsewhere = await cookieLogin(email).expect(200);
+    const first = valueOf(cookieNamed(login, 'sn_rt')!);
+    const post = (path: string, token: string) =>
+      request(server).post(path).set(COOKIE_MODE).set('Origin', WEB).set('Cookie', `sn_rt=${token}`).send({});
+
+    const renewed = await post('/auth/refresh', first).expect(200);
+    await post('/auth/logout', first).expect(204);
+
+    await post('/auth/refresh', valueOf(cookieNamed(renewed, 'sn_rt')!)).expect(401);
+    await post('/auth/refresh', valueOf(cookieNamed(elsewhere, 'sn_rt')!)).expect(200);
+  });
+
   it('cookie logout with allSessions revokes every other session; with no cookie it still clears and (with a token) revokes all', async () => {
     const { user, email } = await seedUser();
     const login = await cookieLogin(email).expect(200);
@@ -430,7 +446,7 @@ describe('Cookie session mode e2e (B-245, B-248): user audience', () => {
       .expect(401);
   });
 
-  it('register in cookie mode returns the cookie (session) and omits the refresh token from the body', async () => {
+  it('sign-up in cookie mode answers 202 and sets no session cookie and returns no tokens (the session starts at sign-in, after the emailed link)', async () => {
     const res = await request(app.getHttpServer())
       .post('/auth/register')
       .set(COOKIE_MODE)
@@ -442,12 +458,10 @@ describe('Cookie session mode e2e (B-245, B-248): user audience', () => {
         displayName: 'Cookie Register',
         dateOfBirth: '2000-01-01',
       })
-      .expect(201);
-    expect(res.body.accessToken).toEqual(expect.any(String));
+      .expect(202);
+    expect(res.body).not.toHaveProperty('accessToken');
     expect(res.body).not.toHaveProperty('refreshToken');
-    const cookie = cookieNamed(res, 'sn_rt')!;
-    expect(attrsOf(cookie)).toEqual(expect.arrayContaining(['HttpOnly', 'Secure', 'SameSite=Strict', 'Path=/auth']));
-    expect(maxAgeOf(cookie)).toBeUndefined();
+    expect(cookieNamed(res, 'sn_rt')).toBeUndefined();
   });
 
   it('reactivate-account in cookie mode returns the cookie and omits the refresh token from the body', async () => {

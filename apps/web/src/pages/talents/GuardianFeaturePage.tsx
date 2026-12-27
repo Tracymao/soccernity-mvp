@@ -2,7 +2,7 @@
 // "Guardian — Feature on Home", 7502:102811 to 7502:102862). Reached only by the
 // emailed link; no account. Reuses the guardian consent page styles.
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useLinkToken } from "../../lib/useLinkToken";
 import { decideGuardianFeature, getGuardianFeature, type GuardianFeatureView } from "../../api/talents";
 import VideoPlayer from "../../components/VideoPlayer/VideoPlayer";
 import { consentThemeVars } from "../guardian-consent/consentThemeVars";
@@ -11,8 +11,8 @@ import "../guardian-consent/GuardianConsent.css";
 import "../guardian-consent/guardianShared.css";
 
 export default function GuardianFeaturePage() {
-  const [params] = useSearchParams();
-  const token = params.get("token") ?? "";
+  // The token is in the link's fragment (new emails) or ?token= (links already sent); it is read once and removed from the address bar.
+  const token = useLinkToken();
   const [view, setView] = useState<GuardianFeatureView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [answer, setAnswer] = useState<"approved" | "declined" | null>(null);

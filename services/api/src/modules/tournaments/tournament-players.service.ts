@@ -1,11 +1,26 @@
 import { randomUUID } from 'node:crypto';
-import { ConflictException, ForbiddenException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { APP_CLOCK, Clock } from '../../clock/clock';
 import { DobEncryptionService } from '../../crypto/dob-encryption.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../../storage/storage.service';
 import { RegistrationEmailService } from '../auth/registration/email/registration-email.service';
 import { hasBlockBetween, notBlockedWith } from '../block/block.util';
+import {
+  GUARDIAN_ASKED_TOO_OFTEN_MESSAGE,
+  GUARDIAN_SAID_NO_RECENTLY_MESSAGE,
+} from '../guardian-consent-history/guardian-consent-history.constants';
+import { guardianSaidNoRecently, recordConsentEvent } from '../guardian-consent-history/guardian-consent-history';
+import { BudgetReservation, GuardianRequestBudget } from '../guardian-consent-history/guardian-request-budget.service';
 import { PUBLIC_NAME_SELECT, resolvePublicName } from '../users/public-name.util';
 import { AddTournamentPlayerDto } from './dto/tournament-player.dto';
 import {
@@ -22,7 +37,7 @@ import {
   RESEND_NOT_AVAILABLE_MESSAGE,
 } from './tournament-player.constants';
 import { consentLinkHash, guardianWeMayAsk, handle, newLinkSecret } from './tournament-consent.util';
-import { deleteAgeProofObjects } from './tournament-age-proof-file.util';
+import { deleteAgeProofObjects, removeAgeProofFiles } from './tournament-age-proof-file.util';
 import { isEligibleByAge, readDateOfBirth } from './tournament-eligibility.util';
 import { lockTournament } from './tournament-lock';
 import { createTournamentNotice } from './tournament-notice';
@@ -64,6 +79,7 @@ export class TournamentPlayersService {
     private readonly clearance: TournamentPlayerClearanceService,
     private readonly dobEncryption: DobEncryptionService,
     @Inject(APP_CLOCK) private readonly clock: Clock,
+    private readonly budget: GuardianRequestBudget,
   ) {}
 
   // ---------- Read ----------
@@ -93,6 +109,8 @@ export class TournamentPlayersService {
   // ---------- Add ----------
 
   async add(callerId: string, teamId: string, entryId: string, dto: AddTournamentPlayerDto) {
+    // The per-address allowance reserved inside the transaction, given back if the transaction does not commit.
+    let reserved: BudgetReservation | null = null;
     const outcome = await this.prisma.$transaction(async (tx) => {
       const found = await tx.tournamentEntry.findFirst({ where: { id: entryId, teamId }, select: { tournamentId: true } });
       if (!found) throw refused();
@@ -142,9 +160,19 @@ export class TournamentPlayersService {
 
       const id = existing?.id ?? randomUUID();
       const guardian = person.isMinor ? guardianWeMayAsk(person) : null;
-      const link = guardian ? this.newLink(id, guardian.email) : null;
+      // A guardian who said no (declined or withdrew) in the last 30 days is not asked again, and one address gets only
+      // so many new requests a day. Either way the player is still added; the manager is told why no email went out.
+      let notAsked: string | null = null;
+      if (guardian && (await guardianSaidNoRecently(tx, 'tournament_player', id, this.clock.now()))) {
+        notAsked = GUARDIAN_SAID_NO_RECENTLY_MESSAGE;
+      } else if (guardian) {
+        reserved = await this.budget.reserveNew(guardian.email);
+        if (!reserved) notAsked = GUARDIAN_ASKED_TOO_OFTEN_MESSAGE;
+      }
+      const link = guardian && !notAsked ? this.newLink(id, guardian.email) : null;
       // A fresh row, or the removed row reset: consent is asked again and nothing from the earlier registration carries
-      // over (the proof, the consent, the contact, the tokens, the phone).
+      // over (the proof, the consent status, the contact, the tokens, the phone). The earlier consent timestamps
+      // (consentGivenAt, consentWithdrawnAt) are NOT reset: they stay as the record of what happened before.
       const fresh = {
         entryId: entry.id,
         addedById: callerId,
@@ -161,8 +189,6 @@ export class TournamentPlayersService {
         consentTokenHash: link?.hash ?? null,
         consentTokenExpiresAt: link?.expiresAt ?? null,
         consentGuardianKey: null,
-        consentGivenAt: null,
-        consentWithdrawnAt: null,
         withdrawTokenHash: null,
         emergencyName: null,
         emergencyRelationship: null,
@@ -176,6 +202,7 @@ export class TournamentPlayersService {
         await tx.tournamentPlayer.create({ data: { id, tournamentId: entry.tournamentId, userId: person.id, ...fresh } });
       }
       await createTournamentNotice(tx, { userId: person.id, actorId: callerId, type: 'tournament_player_added', refId: id });
+      if (link) await recordConsentEvent(tx, { kind: 'tournament_player', subjectId: id, event: 'requested', token: link.token, at: this.clock.now() });
 
       const mail: GuardianMail | null =
         guardian && link
@@ -193,8 +220,12 @@ export class TournamentPlayersService {
         username: person.username ?? null,
         mail,
         guardianCantBeAsked: person.isMinor && !link,
+        notAsked,
         oldKey,
       };
+    }).catch(async (err: unknown) => {
+      await this.budget.release(reserved);
+      throw err;
     });
 
     if (outcome.mail) await this.email.sendTournamentGuardianConsentEmail(outcome.mail.to, outcome.mail.token, outcome.mail);
@@ -204,7 +235,7 @@ export class TournamentPlayersService {
       publicName: outcome.publicName,
       username: outcome.username,
       clearance: await this.clearance.clearanceOfId(outcome.id),
-      ...(outcome.guardianCantBeAsked ? { notice: GUARDIAN_CANT_BE_ASKED_MESSAGE } : {}),
+      ...(outcome.guardianCantBeAsked ? { notice: outcome.notAsked ?? GUARDIAN_CANT_BE_ASKED_MESSAGE } : {}),
     };
   }
 
@@ -231,7 +262,7 @@ export class TournamentPlayersService {
           removedAt: null,
           entry: { is: { team: { is: { createdById: callerId } } } },
         },
-        select: { ageProofKey: true, ageProofStatus: true, tournament: { select: { status: true } } },
+        select: { ageProofKey: true, ageProofStatus: true, consentStatus: true, tournament: { select: { status: true } } },
       });
       if (!player) throw notFound();
       if (!CHANGE_STATUSES.includes(player.tournament.status)) throw new ConflictException(PLAYERS_CLOSED_MESSAGE);
@@ -241,15 +272,22 @@ export class TournamentPlayersService {
         data: { removedAt: this.clock.now(), ...RELEASED_PERSONAL_DATA, ...ageProofFieldsAfterRelease(player.ageProofStatus) },
       });
       if (moved.count === 0) throw notFound();
+      // A request the guardian had not answered yet is cancelled by this removal (its link dies with the row's tokens).
+      if (player.consentStatus === 'pending') {
+        await recordConsentEvent(tx, { kind: 'tournament_player', subjectId: playerId, event: 'cancelled', at: this.clock.now() });
+      }
       return player.ageProofKey;
     });
-    await deleteAgeProofObjects(this.storage, this.logger, [key], { db: this.prisma, now: this.clock.now() });
+    // The file first; the registration's pointer is cleared only once it is gone, so a failed delete is retried.
+    await removeAgeProofFiles(this.storage, this.logger, [key], { db: this.prisma, now: this.clock.now() });
   }
 
   // ---------- Resend ----------
 
   /** Replaces the guardian link (the old one dies) and emails the guardian again. */
   async resendConsent(callerId: string, teamId: string, entryId: string, playerId: string) {
+    // The per-registration and per-address allowance reserved inside the transaction, given back if it does not commit.
+    let reserved: BudgetReservation | null = null;
     const mail = await this.prisma.$transaction(async (tx) => {
       const found = await tx.tournamentEntry.findFirst({
         where: { id: entryId, teamId, team: { is: { createdById: callerId } } },
@@ -287,6 +325,13 @@ export class TournamentPlayersService {
       }
       const guardian = guardianWeMayAsk(player.user);
       if (!guardian) throw new ForbiddenException(GUARDIAN_CANT_BE_ASKED_MESSAGE);
+      // A guardian who said no in the last 30 days is not asked again, and a registration and an address can only be
+      // sent so many requests a day. The IP limit on the route stays as it was.
+      if (await guardianSaidNoRecently(tx, 'tournament_player', player.id, this.clock.now())) {
+        throw new ConflictException(GUARDIAN_SAID_NO_RECENTLY_MESSAGE);
+      }
+      reserved = await this.budget.reserveResend(player.id, guardian.email);
+      if (!reserved) throw new HttpException(GUARDIAN_ASKED_TOO_OFTEN_MESSAGE, HttpStatus.TOO_MANY_REQUESTS);
 
       const link = this.newLink(player.id, guardian.email);
       const moved = await tx.tournamentPlayer.updateMany({
@@ -299,6 +344,7 @@ export class TournamentPlayersService {
         },
       });
       if (moved.count === 0) throw new ConflictException(RESEND_NOT_AVAILABLE_MESSAGE);
+      await recordConsentEvent(tx, { kind: 'tournament_player', subjectId: player.id, event: 'requested', token: link.token, at: this.clock.now() });
       return {
         to: guardian.email,
         token: link.token,
@@ -306,6 +352,9 @@ export class TournamentPlayersService {
         tournamentName: player.entry.tournament.name,
         teamName: player.entry.team.name,
       } satisfies GuardianMail;
+    }).catch(async (err: unknown) => {
+      await this.budget.release(reserved);
+      throw err;
     });
     await this.email.sendTournamentGuardianConsentEmail(mail.to, mail.token, mail);
     return { guardianAsked: true as const };

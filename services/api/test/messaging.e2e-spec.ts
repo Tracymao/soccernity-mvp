@@ -5,6 +5,7 @@ import { AppModule } from '../src/app.module';
 import { TokenService } from '../src/modules/auth/token/token.service';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // sprint-3/messaging-direct-messaging — Build Plan Section 4.7 (Messaging
 // slice). Hits test/README.md's e2e triggers:
@@ -93,7 +94,7 @@ describe('Messaging e2e (Section 4.7, DM slice)', () => {
             email: `guardian-${label}-${Date.now()}@example.com`,
             relationship: 'Parent',
             consentStatus,
-            consentToken: `tok-${label}-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+            consentTokenHash: hashGuardianToken(`tok-${label}-${Date.now()}-${Math.random().toString(36).slice(2)}`),
             consentTokenExpiresAt: new Date(Date.now() + 72 * 3600 * 1000),
             consentTimestamp: consentStatus === 'confirmed' ? new Date() : null,
           },

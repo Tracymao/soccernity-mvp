@@ -80,6 +80,13 @@ export interface ProfileImage {
   rejectionReason?: string | null;
 }
 
+// Decision Log #934: another person's picture as a list payload carries it (posts, comments, club and group
+// member rows, contest winners, the final-week carousel): the public media URL and nothing else, present only when
+// this viewer may see that person's picture on their profile page. Absent or null draws the default avatar.
+export interface ProfilePicture {
+  url: string;
+}
+
 export interface PreferredClubChoice {
   id: string;
   name: string;
@@ -267,22 +274,68 @@ export async function getSuggestedUsers(accessToken: string, limit?: number): Pr
 // :id is the caller's own id; 404 if :id isn't a real, visible user.
 // Lives here rather than in api/feed.ts because it's a User Service
 // endpoint (Section 4.2) -- api/feed.ts is Section 4.3 only.
-export async function followUser(accessToken: string, userId: string): Promise<{ following: boolean }> {
+//
+// Following an account under 18 as an adult is a request that account approves: the answer is
+// { following: false, requested: true }. Too many follows too quickly is a 429 whose message is plain words.
+export interface FollowResult {
+  following: boolean;
+  requested?: boolean;
+}
+
+export async function followUser(accessToken: string, userId: string): Promise<FollowResult> {
   const response = await authedFetch(`/users/${userId}/follow`, accessToken, { method: "POST" });
   if (!response.ok) {
     throw await apiErrorFrom(response, `Couldn't follow that user (${response.status}).`);
   }
-  return (await response.json()) as { following: boolean };
+  return (await response.json()) as FollowResult;
 }
 
 // DELETE /users/:id/follow -- JwtAuthGuard only. Idempotent (unfollowing
 // someone you don't follow still succeeds with { following: false }).
-export async function unfollowUser(accessToken: string, userId: string): Promise<{ following: boolean }> {
+// Also cancels a follow request that is still waiting.
+export async function unfollowUser(accessToken: string, userId: string): Promise<FollowResult> {
   const response = await authedFetch(`/users/${userId}/follow`, accessToken, { method: "DELETE" });
   if (!response.ok) {
     throw new UsersApiError(`Couldn't unfollow that user (${response.status}).`, { status: response.status });
   }
-  return (await response.json()) as { following: boolean };
+  return (await response.json()) as FollowResult;
+}
+
+// --- Follow requests (an account under 18 answers the adults who asked to follow it) ---
+export interface FollowRequestItem {
+  id: string;
+  createdAt: string;
+  requester: { id: string; publicName: string; picture: { url: string } | null };
+}
+
+export interface FollowRequestPage {
+  items: FollowRequestItem[];
+  nextCursor: string | null;
+}
+
+// GET /users/me/follow-requests: the waiting requests, newest first.
+export async function getFollowRequests(accessToken: string, cursor?: string): Promise<FollowRequestPage> {
+  const qs = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
+  const response = await authedFetch(`/users/me/follow-requests${qs}`, accessToken);
+  if (!response.ok) {
+    throw await apiErrorFrom(response, `Couldn't load follow requests (${response.status}).`);
+  }
+  return (await response.json()) as FollowRequestPage;
+}
+
+// POST /users/me/follow-requests/:id/approve | decline. A request that is not there (or not yours) is a plain 404.
+export async function answerFollowRequest(
+  accessToken: string,
+  requestId: string,
+  answer: "approve" | "decline",
+): Promise<{ id: string; status: "approved" | "declined" }> {
+  const response = await authedFetch(`/users/me/follow-requests/${encodeURIComponent(requestId)}/${answer}`, accessToken, {
+    method: "POST",
+  });
+  if (!response.ok) {
+    throw await apiErrorFrom(response, `Couldn't ${answer} that request (${response.status}).`);
+  }
+  return (await response.json()) as { id: string; status: "approved" | "declined" };
 }
 
 // PATCH /users/:id/represented-club (Decision Log #74) — the one club this
@@ -319,6 +372,28 @@ export const PROFILE_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as 
 
 export type ProfileImageKind = "avatar" | "cover";
 
+// Decision Log #919: the longest an avatar or cover upload may take, from the click to the response. One
+// constant for both pictures. The request is aborted when it passes, and the person sees UPLOAD_TIMEOUT_MESSAGE.
+// It covers everything the call waits for, including the silent refresh's cross-tab lock and its replay
+// (lib/silentRefresh.ts), which a plain fetch timeout would not.
+export const PROFILE_IMAGE_UPLOAD_TIMEOUT_MS = 60_000;
+export const UPLOAD_TIMEOUT_MESSAGE = "That took too long. Check your connection and try again.";
+export const UPLOAD_TIMEOUT_CODE = "upload_timeout";
+
+// Decision Log #924: while the owner's own avatar or cover is `pending`, ProfileImageControl asks the existing
+// GET /users/:id (getUser) for the decision. Every 4 s for the first 60 s of watching, then every 30 s, and it
+// gives up after 15 minutes of watching (a picture a moderator is still deciding stays pending; a reload shows it
+// later). Time with the tab hidden is not counted. One set of numbers for both pictures.
+export const PROFILE_IMAGE_POLL_FAST_MS = 4_000;
+export const PROFILE_IMAGE_POLL_FAST_WINDOW_MS = 60_000;
+export const PROFILE_IMAGE_POLL_SLOW_MS = 30_000;
+export const PROFILE_IMAGE_POLL_MAX_MS = 15 * 60_000;
+
+/** The avatar or the cover of an owner's own record, by kind. */
+export function profileImageOf(profile: Pick<UserProfile, "avatar" | "cover">, kind: ProfileImageKind): ProfileImage | null {
+  return (kind === "avatar" ? profile.avatar : profile.cover) ?? null;
+}
+
 export async function uploadProfileImage(
   accessToken: string,
   userId: string,
@@ -327,14 +402,53 @@ export async function uploadProfileImage(
   filename = "upload",
   signal?: AbortSignal,
 ): Promise<ProfileImage | null> {
-  const form = new FormData();
-  form.append("file", file, filename);
-  const response = await authedFetch(`/users/${userId}/${kind}`, accessToken, { method: "POST", body: form, signal });
-  if (!response.ok) {
-    throw await apiErrorFrom(response, `Couldn't upload that picture (${response.status}).`);
+  // One internal controller: the caller's Cancel and the timeout both abort it.
+  const controller = new AbortController();
+  let timedOut = false;
+  const onCallerAbort = () => controller.abort();
+  if (signal?.aborted) controller.abort();
+  else signal?.addEventListener("abort", onCallerAbort, { once: true });
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, PROFILE_IMAGE_UPLOAD_TIMEOUT_MS);
+
+  const timeoutError = () => new UsersApiError(UPLOAD_TIMEOUT_MESSAGE, { code: UPLOAD_TIMEOUT_CODE });
+  // Settles the moment the controller aborts, whatever the request (or the refresh wrapped around it) is
+  // doing, so the caller is never left waiting on a promise that does not honour the signal.
+  const aborted = new Promise<never>((_, reject) => {
+    const fail = () => reject(timedOut ? timeoutError() : new DOMException("The upload was cancelled.", "AbortError"));
+    if (controller.signal.aborted) fail();
+    else controller.signal.addEventListener("abort", fail, { once: true });
+  });
+  aborted.catch(() => undefined);
+
+  const run = async (): Promise<ProfileImage | null> => {
+    const form = new FormData();
+    form.append("file", file, filename);
+    const response = await authedFetch(`/users/${userId}/${kind}`, accessToken, {
+      method: "POST",
+      body: form,
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      throw await apiErrorFrom(response, `Couldn't upload that picture (${response.status}).`);
+    }
+    const body = (await response.json()) as { avatar?: ProfileImage | null; cover?: ProfileImage | null };
+    return (kind === "avatar" ? body.avatar : body.cover) ?? null;
+  };
+  const running = run();
+  running.catch(() => undefined); // a request that loses the race must not raise an unhandled rejection
+
+  try {
+    return await Promise.race([running, aborted]);
+  } catch (err) {
+    if (timedOut && err instanceof DOMException && err.name === "AbortError") throw timeoutError();
+    throw err;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", onCallerAbort);
   }
-  const body = (await response.json()) as { avatar?: ProfileImage | null; cover?: ProfileImage | null };
-  return (kind === "avatar" ? body.avatar : body.cover) ?? null;
 }
 
 export async function deleteProfileImage(
@@ -365,6 +479,9 @@ export interface PublicProfile {
   avatarUrl: string | null;
   coverUrl: string | null;
   isFollowing: boolean;
+  // The viewer (an adult) asked to follow this person (under 18) and it is waiting, or was declined less than 30 days
+  // ago (a decline looks like a wait). The button then reads "Requested".
+  followRequested: boolean;
   // True when the VIEWER has blocked this user (the only block state a viewer can see).
   viewerHasBlocked: boolean;
   // True when the VIEWER has muted this user (notifications only; not a block).

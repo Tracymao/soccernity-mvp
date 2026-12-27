@@ -61,11 +61,10 @@ describe("the drawn shell", () => {
     expect(screen.queryByRole("searchbox")).toBeNull();
   });
 
-  it.each(["editor", "moderator", "superadmin", "admin"])("a %s sees the whole nav the role has always had, and the search bar", (role) => {
+  it.each(["editor", "moderator", "superadmin", "admin"])("a %s sees the rows the role can open and no others, and the search bar", (role) => {
     shellFor(role);
     const expected = ROLE_CASES.find(([r]) => r === role)![1].nav;
-    for (const item of ADMIN_NAV_ALL.filter((i) => expected.includes(i.key))) expect(screen.getByRole("link", { name: new RegExp(item.label) })).not.toBeNull();
-    expect(screen.getByRole("link", { name: "Settings" })).not.toBeNull();
+    for (const item of ADMIN_NAV_ALL) expect(screen.queryByRole("link", { name: item.label }) !== null, item.label).toBe(expected.includes(item.key));
     expect(screen.queryByRole("searchbox") ?? screen.queryByRole("search") ?? screen.queryByPlaceholderText(/search/i)).not.toBeNull();
   });
 

@@ -109,7 +109,7 @@ describe("account deactivation lifecycle (UI walk)", () => {
   it("deactivate → reactivate → deactivate → delete-from-inactive → locked out", async () => {
     seedSession("original-token");
     vi.mocked(deactivateAccount).mockResolvedValue(undefined);
-    vi.mocked(deleteInactiveAccount).mockResolvedValueOnce(undefined);
+    vi.mocked(deleteInactiveAccount).mockResolvedValueOnce({ cancelBySignIn: true });
     vi.mocked(reactivateAccount).mockResolvedValueOnce(TOKENS);
 
     renderApp();

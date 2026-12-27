@@ -14,6 +14,8 @@
 //   - "Cancel" on the preparing frame: there is NO cancel endpoint, so it stops waiting and goes
 //     back to Privacy; the file keeps being prepared and can be picked up here later. Label kept as
 //     drawn (flagged in the PR).
+//   - two-factor: the code field appears only after the API asks for it (two_factor_required or
+//     two_factor_invalid), with the API's own wording under it. The password stays filled in.
 //   - download: the route needs the access token, so the file is fetched and saved as a blob named
 //     soccernity-data-export.json.
 // Wording the frames draw is used as drawn; the sentence the frames tag is tagged here and listed
@@ -27,6 +29,8 @@ import {
   DATA_EXPORT_NOT_FOUND,
   DATA_EXPORT_NOT_READY,
   DATA_EXPORT_TOO_MANY,
+  DATA_EXPORT_TWO_FACTOR_INVALID,
+  DATA_EXPORT_TWO_FACTOR_REQUIRED,
   DATA_EXPORT_WRONG_PASSWORD,
   DataExportApiError,
   downloadDataExport,
@@ -94,6 +98,11 @@ export default function DataExportPage() {
   const [busy, setBusy] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [focusPassword, setFocusPassword] = useState(false);
+  // Shown once the API asks for a two-factor code.
+  const [codeNeeded, setCodeNeeded] = useState(false);
+  const [code, setCode] = useState("");
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [focusCode, setFocusCode] = useState(false);
   const mounted = useRef(true);
 
   useEffect(() => {
@@ -109,6 +118,13 @@ export default function DataExportPage() {
       setFocusPassword(false);
     }
   }, [focusPassword, busy]);
+
+  useEffect(() => {
+    if (focusCode && !busy) {
+      document.getElementById("dex-code")?.focus();
+      setFocusCode(false);
+    }
+  }, [focusCode, busy]);
 
   const applyLatest = useCallback((latest: LatestDataExport) => {
     if (!mounted.current) return;
@@ -179,16 +195,26 @@ export default function DataExportPage() {
     if (busy || !password) return;
     setFormError(null);
     setWrongPassword(false);
+    setCodeError(null);
     setBusy(true);
     try {
-      await requestDataExport(token as string, password);
+      await requestDataExport(token as string, password, codeNeeded ? code : undefined);
       setPassword("");
+      setCode("");
+      setCodeNeeded(false);
       setView("preparing");
     } catch (err) {
       if (err instanceof DataExportApiError && err.code === DATA_EXPORT_WRONG_PASSWORD) {
         setWrongPassword(true);
         // The input is disabled while the request runs; focus it once it is enabled again.
         setFocusPassword(true);
+      } else if (
+        err instanceof DataExportApiError &&
+        (err.code === DATA_EXPORT_TWO_FACTOR_REQUIRED || err.code === DATA_EXPORT_TWO_FACTOR_INVALID)
+      ) {
+        setCodeNeeded(true);
+        setCodeError(err.message);
+        setFocusCode(true);
       } else if (err instanceof DataExportApiError && err.code === DATA_EXPORT_TOO_MANY) {
         setPassword("");
         setView("tooMany");
@@ -245,6 +271,9 @@ export default function DataExportPage() {
     setWrongPassword(false);
     setFormError(null);
     setPassword("");
+    setCodeNeeded(false);
+    setCode("");
+    setCodeError(null);
     setView("form");
   }
 
@@ -443,6 +472,37 @@ export default function DataExportPage() {
         <p className="cpw__hint" id="dex-password-hint">
           Enter your password to continue.
         </p>
+      )}
+
+      {codeNeeded && (
+        <>
+          <div className="cpw__field">
+            <label className="cpw__label" htmlFor="dex-code">
+              Two-factor code
+            </label>
+            <input
+              id="dex-code"
+              type="text"
+              autoComplete="one-time-code"
+              maxLength={64}
+              className={`cpw__input${codeError ? " cpw__input--error" : ""}`}
+              value={code}
+              onChange={(e) => {
+                setCode(e.target.value);
+                setCodeError(null);
+              }}
+              disabled={busy}
+              aria-invalid={codeError ? true : undefined}
+              aria-describedby={codeError ? "dex-code-error" : "dex-code-hint"}
+            />
+            {codeError && <InlineError id="dex-code-error">{codeError}</InlineError>}
+          </div>
+          {!codeError && (
+            <p className="cpw__hint" id="dex-code-hint">
+              Enter the 6-digit code from your authenticator app, or a backup code.
+            </p>
+          )}
+        </>
       )}
 
       {formError && <InlineError id="dex-form-error">{formError}</InlineError>}

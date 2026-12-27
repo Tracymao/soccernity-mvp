@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { DirectUploadStorageService } from '../../storage/direct-upload-storage.service';
 import { ProfileImageKind } from './user-image-review.service';
@@ -42,7 +43,8 @@ export class ProfileImagePublishService {
    * FAIL CLOSED: if the copy fails or does not match, this throws and nothing is approved (the picture stays pending
    * and private).
    */
-  async publish(image: PendingProfileImage): Promise<boolean> {
+  // `audit`, when given, is written in the same transaction as the approval (the moderator queue's audit row).
+  async publish(image: PendingProfileImage, audit?: (tx: Prisma.TransactionClient) => Promise<unknown>): Promise<boolean> {
     const { userId, kind, key } = image;
     const publicKey = publicProfileKeyFor(key);
 
@@ -59,9 +61,9 @@ export class ProfileImagePublishService {
     const url = this.storage.publicUrlFor(publicKey);
     let written: number;
     try {
-      const result =
+      const approve = (db: Pick<Prisma.TransactionClient, 'user'>) =>
         kind === 'avatar'
-          ? await this.prisma.user.updateMany({
+          ? db.user.updateMany({
               where: { id: userId, avatarKey: key, avatarStatus: 'pending' },
               data: {
                 avatarKey: publicKey,
@@ -69,7 +71,7 @@ export class ProfileImagePublishService {
                 avatarUrl: url,
               },
             })
-          : await this.prisma.user.updateMany({
+          : db.user.updateMany({
               where: { id: userId, coverKey: key, coverStatus: 'pending' },
               data: {
                 coverKey: publicKey,
@@ -77,6 +79,13 @@ export class ProfileImagePublishService {
                 coverUrl: url,
               },
             });
+      const result = audit
+        ? await this.prisma.$transaction(async (tx) => {
+            const r = await approve(tx);
+            if (r.count > 0) await audit(tx);
+            return r;
+          })
+        : await approve(this.prisma);
       written = result.count;
     } catch (err) {
       await this.deleteQuietly(publicKey, `Unrecorded public copy of ${kind}`);

@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { test, expect, type Page } from '@playwright/test';
-import { api, db, loginViaUi, me, registerViaApi, uniqueUsername, verifyEmailViaApi, type Account, assignUsername } from '../support/helpers';
+import { api, db, loginViaUi, me, registerViaApi, uniqueUsername, verifyEmailViaApi, type Account, assignUsername, openMessagesWindow } from '../support/helpers';
 import { adminPage } from '../support/admin-ui';
 import { URLS } from '../support/stack';
 
@@ -79,7 +79,7 @@ test.describe.serial('Report a message: add messages for context', () => {
     await loginViaUi(page, a.email);
     await page.waitForURL((url) => !/\/login$/.test(url.pathname));
     await page.goto('/community');
-    const panel = page.getByRole('complementary', { name: 'Messages' });
+    const panel = await openMessagesWindow(page);
     await panel.getByRole('button', { name: new RegExp(b.username) }).click();
     return page.getByRole('region', { name: `Chat with ${b.username}`, exact: true });
   }

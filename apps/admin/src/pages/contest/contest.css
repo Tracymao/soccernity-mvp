@@ -265,8 +265,10 @@
   grid-template-columns: 48px minmax(0, 1fr) 150px 180px 150px 150px;
 }
 
+/* Columns shrink with the page: with fixed widths the Contest column collapsed to about 25px at a 1280px window and
+   its header ran into "Month" (A32-C). The widest line in each cell wraps instead. */
 .ct-history .ct-table__row {
-  grid-template-columns: minmax(0, 1fr) 130px 110px 180px 150px 150px 56px;
+  grid-template-columns: minmax(140px, 1.4fr) 100px 96px minmax(110px, 1.2fr) minmax(110px, 1fr) minmax(100px, 1fr) 56px;
 }
 
 .ct-cell--primary {
@@ -282,7 +284,7 @@
 
 .ct-entry {
   background-color: var(--sn-background-surface);
-  border-radius: 10px;
+  border-radius: var(--sn-radius-lg);
   padding: 16px;
   display: flex;
   gap: 16px;
@@ -316,7 +318,7 @@
 }
 
 .ct-entry__thumb small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--sn-text-secondary);
 }
 
@@ -368,7 +370,7 @@
 }
 
 .ct-selector-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   text-transform: uppercase;
   color: var(--sn-text-secondary);
@@ -683,7 +685,7 @@
 
 .ct-confirm {
   background-color: var(--sn-background-surface);
-  border-radius: 10px;
+  border-radius: var(--sn-radius-lg);
   padding: 28px;
   display: flex;
   flex-direction: column;
@@ -713,7 +715,7 @@
 
 .ct-finalist {
   background-color: var(--sn-background-surface);
-  border-radius: 10px;
+  border-radius: var(--sn-radius-lg);
   padding: 14px 20px;
   display: flex;
   gap: 16px;
@@ -739,7 +741,7 @@
 
 .ct-actions-card {
   background-color: var(--sn-background-surface);
-  border-radius: 10px;
+  border-radius: var(--sn-radius-lg);
   padding: 18px 20px;
   display: flex;
   gap: 16px;
@@ -982,4 +984,26 @@
 /* 8 between the entry count and its Show link, with the text space the page renders. */
 .ct-rounds .ct-link--button {
   margin-left: 4px;
+}
+
+/* Phones and narrow windows (below the 1024px shell break): the frame scrolls sideways and the rows keep a readable width, so no column is cut off and the page itself never scrolls. */
+/* Only the Contest's own tables: other screens share .ct-table and set their own rules. */
+.ct-table.ct-history,
+.ct-table.ct-rounds,
+.ct-table.ct-imp {
+  overflow-x: auto;
+}
+
+@media (max-width: 1023px) {
+  .ct-history .ct-table__row {
+    min-width: 820px;
+  }
+
+  .ct-rounds .ct-table__row {
+    min-width: 880px;
+  }
+
+  .ct-imp .ct-table__row {
+    min-width: 780px;
+  }
 }

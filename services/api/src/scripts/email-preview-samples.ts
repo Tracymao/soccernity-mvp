@@ -16,7 +16,7 @@ export function emailSamples(base: string): Record<RegistrationEmailTemplate, Em
   return {
     'verify-email': { subject: 'Verify your Soccernity email', data: { link: link('/verify-email?token=sample') } },
     'guardian-consent': {
-      subject: "Consent requested for Sam Obi's Soccernity account",
+      subject: 'Consent requested for a Soccernity account',
       data: {
         ...minor,
         link: link('/guardian-consent/confirm?token=sample'),
@@ -101,6 +101,15 @@ export function emailSamples(base: string): Record<RegistrationEmailTemplate, Em
         link: link('/guardian-consent/tournament/withdraw?token=sample'),
       },
     },
+    'guardian-tournament-withdraw-link': {
+      subject: 'Your new withdraw link for @sample_player in Sample Cup',
+      data: {
+        childName: '@sample_player',
+        tournamentName: 'Sample Cup',
+        teamName: 'Sample Rovers',
+        link: link('/guardian-consent/tournament/withdraw#token=sample'),
+      },
+    },
     'guardian-tournament-consent-withdrawn': {
       subject: 'You withdrew @sample_player from Sample Cup',
       data: { childName: '@sample_player', tournamentName: 'Sample Cup', teamName: 'Sample Rovers' },
@@ -142,8 +151,8 @@ export function emailSamples(base: string): Record<RegistrationEmailTemplate, Em
       data: { displayName: 'Ada', lastDayToAsk: '3 December 2026' },
     },
     'login-lockout-notice': {
-      subject: 'Someone entered the wrong password on your Soccernity account',
-      data: { link: link('/forgot-password') },
+      subject: 'Your Soccernity account is temporarily locked',
+      data: { link: link('/reset-password?token=sample') },
     },
     'contact-enquiry-notification': {
       subject: 'New Contact Us enquiry: General',
@@ -155,6 +164,14 @@ export function emailSamples(base: string): Record<RegistrationEmailTemplate, Em
     },
     'email-change-notice': { subject: 'A request to change the email on your Soccernity account', data: {} },
     'email-change-unavailable': { subject: 'A request to use your email address on Soccernity', data: {} },
+    'signup-confirm': {
+      subject: 'Confirm your email to finish creating your Soccernity account',
+      data: { link: link('/verify-email#token=sample') },
+    },
+    'signup-existing-account': {
+      subject: 'You already have a Soccernity account',
+      data: { signInLink: link('/login'), resetLink: link('/forgot-password') },
+    },
     'password-changed': { subject: 'Your Soccernity password was changed', data: { firstName: 'Ada' } },
     'password-reset-completed': {
       subject: 'Your Soccernity password was reset',
@@ -182,7 +199,11 @@ export function emailSamples(base: string): Record<RegistrationEmailTemplate, Em
     },
     'account-deletion-requested': {
       subject: 'Your Soccernity account deletion request',
-      data: { firstName: 'Ada', graceDays: '30' },
+      data: { firstName: 'Ada', graceDays: '30', cancelBySignIn: 'yes' },
+    },
+    'account-deletion-cancelled': {
+      subject: 'Your Soccernity account deletion was cancelled',
+      data: { firstName: 'Ada', resetLink: link('/forgot-password') },
     },
     'account-suspended': {
       subject: 'Your Soccernity account has been suspended',

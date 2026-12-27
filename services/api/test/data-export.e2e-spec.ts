@@ -221,6 +221,8 @@ describe('Download my data e2e (B-060)', () => {
       'totp',
       'backupCode',
       'consentToken',
+      'consentTokenHash',
+      'withdrawalTokenHash',
       'refreshToken',
     ];
     for (const f of forbidden) expect(text).not.toContain(f);

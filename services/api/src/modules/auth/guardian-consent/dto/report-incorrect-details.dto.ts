@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString } from 'class-validator';
+import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
 
 // B-029 (Decision Log #372): POST /auth/guardian-consent/report-incorrect-details.
 // Same field name and shape as GuardianConsentDto / DeclineGuardianConsentDto --
@@ -13,5 +13,6 @@ import { IsNotEmpty, IsString } from 'class-validator';
 export class ReportIncorrectDetailsDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(200)
   consentToken!: string;
 }

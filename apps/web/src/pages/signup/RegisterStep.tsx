@@ -9,25 +9,19 @@
 // Age Gate collected is sent for every signup. No social sign-in buttons of any kind
 // (Decision Log #479): Register offers only the platform's own form.
 //
-// B-125: after a successful registration this routes on the server's
-// `nextStep` (restricted_pending / verify_email / create_profile / none); it
-// no longer renders the Club Picker inline (see handleSubmit).
-//
-// B-017 / B-246: a successful registration starts the session (the access token
-// goes into memory; the API sets the refresh token as an httpOnly session cookie,
-// like an un-ticked "Stay signed in" login) so the shell Header and every later
-// request are authenticated, and the silent refresh (lib/silentRefresh.ts) keeps
-// it alive.
+// W2-A: asking to sign up creates no account and starts no session. The API answers 202 (the same whether or not
+// the address already has an account) and emails a confirmation link; this screen then shows the "check your email"
+// page with the address the person typed. The account exists once the link is used, and the person signs in after that
+// (the sign-in page routes on `nextStep`: create profile, then the Club Picker, or the restricted-pending page).
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import SignupSplitScreen from "./SignupSplitScreen";
 import { lightAuthThemeVars } from "./authThemeVars";
 import { toIsoDate } from "./age";
-import { storeSession } from "../../lib/session";
 import { registerUser, AuthApiError } from "../../api/auth";
 import type { RegisterRequest } from "../../api/auth";
-import { routeForNextStep } from "../../lib/onboarding";
+import { ONBOARDING_ROUTES } from "../../lib/onboarding";
 import illustration from "../../assets/signup/register-illustration.svg";
 import type { AgeGateValues, GuardianDetailsValues } from "./types";
 import { findRelationshipOtherRefusal, relationshipRequestFields } from "./guardianRelationshipOther";
@@ -47,7 +41,7 @@ interface RegisterStepProps {
 }
 
 function isValidEmail(value: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
 
 export default function RegisterStep({ dob, country, isMinor, guardianDetails, invite, onGuardianRefusal }: RegisterStepProps) {
@@ -102,16 +96,10 @@ export default function RegisterStep({ dob, country, isMinor, guardianDetails, i
     setError(null);
     setSubmitting(true);
     try {
-      const result = await registerUser(payload);
-      storeSession(result);
-      // B-125 (Decision Log #367, #394 A6): the server decides what comes
-      // next. A minor goes to the Restricted Pending page (it names the
-      // guardian email the request went to); an adult goes to the
-      // verify-email prompt, then Create Profile, then the Club Picker. The
-      // Club Picker is no longer shown inline here: it comes after Create
-      // Profile, and joining a club needs a verified email (B-118) and, for a
-      // minor, guardian approval (B-026) -- neither is true at this point.
-      navigate(routeForNextStep(result.user.nextStep));
+      await registerUser(payload);
+      // The "check your email" page needs no session. It is given the address the person typed so it can show it and
+      // offer a resend (router state: kept across a refresh, not in the address bar).
+      navigate(ONBOARDING_ROUTES.verifyEmail, { state: { email: payload.email } });
     } catch (err) {
       // CH-H45: a refusal of the typed relationship is about a field on the previous screen: send the person back
       // to it. Exact whole-message match against the API's four refusals, only for a minor who typed "Other".

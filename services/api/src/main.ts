@@ -9,7 +9,8 @@ import { AppModule } from './app.module';
 import { buildCorsConfig, buildCorsOptions } from './cors-options';
 import { securityHeaders } from './security-headers';
 import { applyTrustProxy } from './trust-proxy';
-import { assertProductionEnv } from './validate-runtime-env';
+import { RedactingLogger } from './logging/redacting-logger';
+import { assertProductionEnv, startupSummaryLines } from './validate-runtime-env';
 
 // Bootstraps the modular monolith described in CLAUDE.md.
 // Do not split this into separate deployable services until load
@@ -17,9 +18,13 @@ import { assertProductionEnv } from './validate-runtime-env';
 async function bootstrap() {
   // B-018: fail the boot (not the first admin login) on missing/placeholder secrets.
   assertProductionEnv();
-  const app = await NestFactory.create(AppModule);
+  // W1-B: every Nest log line passes through RedactingLogger (addresses, link queries and token path segments are removed),
+  // the safety net under the call sites that are written not to log them.
+  const app = await NestFactory.create(AppModule, { logger: new RedactingLogger() });
   // B-024: see trust-proxy.ts. Unset TRUST_PROXY_HOPS = trust no proxy (fail-safe).
   applyTrustProxy(app, process.env.TRUST_PROXY_HOPS);
+  // W1-B: what the checks saw, with no secret in it: the proxy hop count and yes/no flags. Look at these after a deploy.
+  for (const line of startupSummaryLines(process.env)) console.log(line);
   // B-243 / Decision Log #420: helmet BEFORE enableCors so every response
   // (including CORS pre-flights and 404s) carries the headers.
   app.use(securityHeaders(process.env));

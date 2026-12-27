@@ -67,7 +67,9 @@ type View =
   | { kind: "backup-codes"; after: "success" | "status" }
   | { kind: "success" }
   | { kind: "regenerate" }
-  | { kind: "turn-off" };
+  | { kind: "turn-off" }
+  // W1-D: starting setup asks for the current password first, on the same form as turning it off.
+  | { kind: "start" };
 
 const WRONG_CODE = "That code didn’t work. Check your authenticator app and try again.";
 const LOCKED = "Too many incorrect codes. Try again later.";
@@ -175,19 +177,23 @@ export default function TwoFactorAuthPage() {
 
   // ---- actions ---------------------------------------------------------
 
-  async function startSetup() {
+  async function startSetup(event: FormEvent) {
+    event.preventDefault();
+    if (!password || busy) return;
     setBusy(true);
     setError(null);
     try {
-      const started = await startTwoFactorEnrolment(token);
+      const started = await startTwoFactorEnrolment(token, password);
+      setPassword("");
       setEnrolment(started);
       setCode("");
       setView({ kind: "scan" });
     } catch (err) {
+      setPassword("");
       if (err instanceof AuthApiError && err.code === TWO_FACTOR_ALREADY_ENABLED) {
         void loadStatus();
       } else {
-        setError(err instanceof AuthApiError ? err.message : GENERIC);
+        setError(passwordError(err));
       }
     } finally {
       setBusy(false);
@@ -352,8 +358,16 @@ export default function TwoFactorAuthPage() {
           </>
         ) : (
           <div className="tf-actions">
-            <button type="button" className="tf-btn tf-btn--primary" onClick={() => void startSetup()} disabled={busy}>
-              {busy ? "Starting…" : "Turn on"}
+            <button
+              type="button"
+              className="tf-btn tf-btn--primary"
+              onClick={() => {
+                setPassword("");
+                goTo({ kind: "start" });
+              }}
+              disabled={busy}
+            >
+              Turn on
             </button>
           </div>
         )}
@@ -513,16 +527,23 @@ export default function TwoFactorAuthPage() {
         </div>
       </div>
     );
-  } else if (view.kind === "turn-off" || view.kind === "regenerate") {
+  } else if (view.kind === "turn-off" || view.kind === "regenerate" || view.kind === "start") {
     const turningOff = view.kind === "turn-off";
-    const label = turningOff ? "Turn off two-factor authentication" : "Get new backup codes";
+    const starting = view.kind === "start";
+    const label = turningOff ? "Turn off two-factor authentication" : starting ? "Continue" : "Get new backup codes";
     body = (
-      <form className="tf-block" onSubmit={turningOff ? submitTurnOff : submitRegenerate} noValidate>
-        <h3 className="tf-subheading">{label}</h3>
+      <form
+        className="tf-block"
+        onSubmit={turningOff ? submitTurnOff : starting ? startSetup : submitRegenerate}
+        noValidate
+      >
+        <h3 className="tf-subheading">{starting ? "Turn on two-factor authentication" : label}</h3>
         <p className="tf-lead">
           {turningOff
             ? "Turning this off makes your account less secure."
-            : "Your old backup codes stop working when you get new ones."}
+            : starting
+              ? "Two-factor authentication adds a code from your authenticator app to logging in."
+              : "Your old backup codes stop working when you get new ones."}
         </p>
         <p className="tf-lead">Enter your password to confirm.</p>
         <div className="tf-field">
@@ -549,7 +570,7 @@ export default function TwoFactorAuthPage() {
         )}
         <div className="tf-actions">
           <button type="submit" className="tf-btn tf-btn--primary" disabled={!password || busy}>
-            {busy ? "Checking…" : label}
+            {busy ? (starting ? "Starting…" : "Checking…") : label}
           </button>
           <button type="button" className="tf-btn tf-btn--ghost" onClick={cancelToStatus} disabled={busy}>
             Cancel

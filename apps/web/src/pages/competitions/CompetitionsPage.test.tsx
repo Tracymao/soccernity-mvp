@@ -51,10 +51,10 @@ describe("CompetitionsPage", () => {
     expect(screen.queryAllByRole("heading", { level: 2 })).toHaveLength(0);
   });
 
-  it("offers Retry after an error", async () => {
+  it("offers Try again after an error", async () => {
     vi.mocked(listCompetitions).mockRejectedValueOnce(new Error("down")).mockResolvedValueOnce(sections());
     show();
-    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
     expect(await screen.findByText("No competitions right now. Check back soon.")).toBeTruthy();
   });
 

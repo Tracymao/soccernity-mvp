@@ -1,4 +1,5 @@
 import { PrismaService } from '../../prisma/prisma.service';
+import { visibleAuthorWhere } from '../users/visible-author';
 import { fixtureLocked } from './competition-player.rules';
 import { CompetitionPlayerService } from './competition-player.service';
 
@@ -67,7 +68,7 @@ describe('GET /competitions', () => {
     expect(db.competitionEntry.findMany.mock.calls[0][0].where).toMatchObject({
       competitionId: { in: ['c1'] },
       rank: { not: null, lte: 3 },
-      user: { is: { accountStatus: 'active' } },
+      user: { is: visibleAuthorWhere() },
     });
   });
 

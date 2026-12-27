@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
-import { IsDateString, IsEmail, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength, ValidateNested } from 'class-validator';
+import { IsDateString, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength, ValidateNested } from 'class-validator';
+import { IsSafeEmail } from '../../../../email-address/safe-email';
 import { GuardianDetailsDto } from './guardian-details.dto';
 
 // Build Plan Section 4.1 (POST /auth/register) and Section 3 (User entity
@@ -8,7 +9,7 @@ import { GuardianDetailsDto } from './guardian-details.dto';
 // depending on computed age, so it's enforced in RegistrationService
 // rather than as a static @IsOptional()/@IsNotEmpty() pair here.
 export class RegisterDto {
-  @IsEmail()
+  @IsSafeEmail()
   email!: string;
 
   // Build Plan Section 5.7 doesn't set a minimum password length; 8

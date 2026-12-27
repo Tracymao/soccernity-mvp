@@ -184,6 +184,37 @@ describe('TwoFactorService: enrolment', () => {
     });
   });
 
+  // W1-D: turning two-factor on from the settings screen needs the current password.
+  describe('startEnrolmentWithPassword', () => {
+    it('starts the enrolment for the right password', async () => {
+      const h = build();
+      h.users.seed({ id: 'u1', passwordHash: 'hash:correct-password' });
+      const start = await h.svc.startEnrolmentWithPassword('user', 'u1', 'correct-password');
+      expect(start.secret).toMatch(/^[A-Z2-7]{16,}$/);
+      expect(start.otpauthUri).toContain('otpauth://totp/');
+    });
+
+    it('refuses a wrong password with the coded 401 and starts nothing', async () => {
+      const h = build();
+      h.users.seed({ id: 'u1', passwordHash: 'hash:correct-password' });
+      await expect(h.svc.startEnrolmentWithPassword('user', 'u1', 'wrong')).rejects.toMatchObject({
+        response: { code: TWO_FACTOR_INCORRECT_PASSWORD_CODE },
+      });
+      // Nothing is pending: a confirm has nothing to confirm.
+      await expect(h.svc.confirmEnrolment('user', 'u1', '123456')).rejects.toMatchObject({
+        response: { code: 'two_factor_no_pending_enrolment' },
+      });
+    });
+
+    it('is 409 once two-factor is on, for the right password', async () => {
+      const h = build();
+      await enrol(h, 'user', 'u1');
+      await expect(h.svc.startEnrolmentWithPassword('user', 'u1', 'correct-password')).rejects.toMatchObject({
+        response: { code: 'two_factor_already_enabled' },
+      });
+    });
+  });
+
   it('five wrong codes lock confirmation even for the right one', async () => {
     const h = build();
     h.users.seed({ id: 'u1' });
@@ -420,6 +451,59 @@ describe('TwoFactorService: sign-in challenge', () => {
       await expect(h.svc.completeChallenge('user', again.challengeToken, generateTotpCode(secret, nowMs + 30_000))).rejects.toMatchObject({
         message: INVALID_CHALLENGE_MESSAGE,
       });
+    }
+  });
+
+  it('a CANCEL-DELETION challenge is accepted only for a pending-deletion account, and only where the endpoint names the purpose', async () => {
+    const h = build();
+    const { secret } = await enrol(h, 'user', 'u1');
+    h.users.subjects.get('u1')!.accountStatus = 'pending_deletion';
+    h.setNow(T0 + 30_000);
+
+    // The default purposes (sign-in, reactivation) do not include it, and a refused challenge is not consumed.
+    const c = await h.svc.issueChallenge('user', 'u1', false, 'cancel-deletion');
+    await expect(h.svc.completeChallenge('user', c.challengeToken, generateTotpCode(secret, nowMs))).rejects.toMatchObject({
+      message: INVALID_CHALLENGE_MESSAGE,
+    });
+    await expect(
+      h.svc.completeChallenge('user', c.challengeToken, generateTotpCode(secret, nowMs), ['login', 'reactivate', 'cancel-deletion']),
+    ).resolves.toMatchObject({ subjectId: 'u1', purpose: 'cancel-deletion' });
+  });
+
+  it('a CANCEL-DELETION challenge never works for an active, deactivated or suspended account, and a wrong code leaves it unconsumed', async () => {
+    const allowed = ['login', 'reactivate', 'cancel-deletion'] as const;
+    for (const status of ['active', 'deactivated', 'suspended']) {
+      const h = build();
+      const { secret } = await enrol(h, 'user', 'u1');
+      h.setNow(T0 + 30_000);
+      h.users.subjects.get('u1')!.accountStatus = 'pending_deletion';
+      const c = await h.svc.issueChallenge('user', 'u1', false, 'cancel-deletion');
+      h.users.subjects.get('u1')!.accountStatus = status;
+      await expect(h.svc.completeChallenge('user', c.challengeToken, generateTotpCode(secret, nowMs), allowed)).rejects.toMatchObject({
+        message: INVALID_CHALLENGE_MESSAGE,
+      });
+    }
+    const h = build();
+    const { secret } = await enrol(h, 'user', 'u1');
+    h.users.subjects.get('u1')!.accountStatus = 'pending_deletion';
+    h.setNow(T0 + 30_000);
+    const c = await h.svc.issueChallenge('user', 'u1', false, 'cancel-deletion');
+    await expect(h.svc.completeChallenge('user', c.challengeToken, '000000', allowed)).rejects.toMatchObject({ message: INVALID_CODE_MESSAGE });
+    await expect(h.svc.completeChallenge('user', c.challengeToken, generateTotpCode(secret, nowMs), allowed)).resolves.toMatchObject({
+      purpose: 'cancel-deletion',
+    });
+  });
+
+  it('a sign-in or reactivation challenge still never works for a pending-deletion account (the allowed statuses did not widen)', async () => {
+    for (const purpose of ['login', 'reactivate'] as const) {
+      const h = build();
+      const { secret } = await enrol(h, 'user', 'u1');
+      h.setNow(T0 + 30_000);
+      const c = await h.svc.issueChallenge('user', 'u1', false, purpose);
+      h.users.subjects.get('u1')!.accountStatus = 'pending_deletion';
+      await expect(
+        h.svc.completeChallenge('user', c.challengeToken, generateTotpCode(secret, nowMs), ['login', 'reactivate', 'cancel-deletion']),
+      ).rejects.toMatchObject({ message: INVALID_CHALLENGE_MESSAGE });
     }
   });
 

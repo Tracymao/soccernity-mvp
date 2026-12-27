@@ -130,7 +130,7 @@ test.describe.serial('admin search: the bar and the results page', () => {
     await searchFor(page, ADMIN_CREDENTIALS.email);
     const staff = page.getByRole('table', { name: 'Staff' });
     await expect(staff).toContainText(ADMIN_CREDENTIALS.fullName);
-    await expect(staff).toContainText('Super Admin');
+    await expect(staff).toContainText('Super admin');
     await shot(page, '07-results-staff');
     await staff.getByRole('link', { name: `Open ${ADMIN_CREDENTIALS.fullName}` }).click();
     await expect(page).toHaveURL(/\/settings\/roles\/edit\/[0-9a-f-]{36}$/);

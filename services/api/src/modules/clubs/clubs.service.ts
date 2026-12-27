@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { notBlockedWith } from '../block/block.util';
@@ -11,6 +11,11 @@ import {
 } from './dto/list-club-members-query.dto';
 import { CLUBS_DEFAULT_PAGE_SIZE, CLUBS_MAX_PAGE_SIZE, ListClubsQueryDto } from './dto/list-clubs-query.dto';
 import { PUBLIC_NAME_SELECT, toPublicUser } from '../users/public-name.util';
+import { ProfilePicture, loadProfilePictures } from '../users/profile-picture-visibility.util';
+import { followRequestedAmong } from '../users/follow-request-state.util';
+import { visibleAuthorWhere } from '../users/visible-author';
+import { MinorsSeenGate } from '../users/minors-seen-gate.service';
+import { under18IdsToHide } from '../users/minors-seen-filter.util';
 import {
   decodeUserNameCursor,
   USER_NAME_ORDER_BY,
@@ -53,6 +58,10 @@ export type ClubSummary = Prisma.ClubPageGetPayload<{ select: typeof CLUB_SELECT
 // filter — a read-only existence check needs none of the raw-SQL
 // atomicity `joinClub`/`leaveClub` require for their INSERT/DELETE.
 export type ClubSummaryWithViewerState = ClubSummary & { joined: boolean };
+
+// CH-H58: GET /clubs/:id only. `disabled` is true when the club has been switched off by staff (`disabledAt` set);
+// the date itself is never sent. The Clubs list never contains a disabled club, so it carries no such flag.
+export type ClubDetailWithViewerState = ClubSummaryWithViewerState & { disabled: boolean };
 
 export interface ClubPageResult {
   items: ClubSummaryWithViewerState[];
@@ -97,6 +106,15 @@ export type ClubMember = {
   id: string;
   publicName: string;
   isFollowing: boolean;
+  // The caller (an adult) asked to follow this member (under 18) and the answer has not been a follow: the request
+  // is waiting, or was declined less than 30 days ago. The same yes/no GET /users/:id/public-profile gives
+  // (followRequested), from the same rule (users/follow-request-state.util.ts), so the Follow button reads
+  // "Requested" here as it does on the profile. A decline and a wait give the identical value; never a status or a
+  // date. False when isFollowing is true and for the caller's own row.
+  followRequested: boolean;
+  // Decision Log #934: `{ url }` only when the viewer may see this member's approved picture on their profile
+  // page (users/profile-picture-visibility.util.ts), else null. One batched read for the whole page.
+  picture: ProfilePicture | null;
 };
 
 export interface ClubMemberPage {
@@ -119,28 +137,26 @@ export interface ClubMemberPage {
 // exists AND has consentStatus 'confirmed'. A minor with a pending
 // guardian, or (the data-invariant case) no Guardian row at all, is
 // excluded. Consequence, flagged in clubs/README.md and Decision Log
-// #217: the visible roster length can be smaller than ClubPage.memberCount
-// (which counts raw _ClubMembership rows) — acceptable, memberCount is
-// explicitly "not authoritative in isolation" per its own schema comment,
-// and restricted-pending minors joining clubs is an edge case.
-//
-// sprint-2/account-deactivation-backend (Decision Log #221): the roster
-// also excludes deactivated / pending_deletion accounts (accountStatus
-// !== 'active'). A deactivated user may have joined a club fan page while
-// active (POST /clubs/:id/join is JwtAuthGuard-only), and their
-// displayName should not surface in a roster readable by any
-// authenticated caller — the same "an inactive account should not
-// appear" principle behind the feed and follow-list filters. The same
-// memberCount-can-be-larger-than-the-visible-roster note above applies;
-// reactivation makes the entry reappear with no backfill.
-const VISIBLE_CLUB_MEMBER_FILTER: Prisma.UserWhereInput = {
-  accountStatus: 'active',
-  OR: [{ isMinor: false }, { guardian: { consentStatus: 'confirmed' } }],
-};
+// #217: the visible roster length can be smaller than ClubPage.memberCount (a stored counter of raw membership
+// rows, not authoritative in isolation). The rule is the shared one in users/visible-author.ts.
+const VISIBLE_CLUB_MEMBER_FILTER: Prisma.UserWhereInput = visibleAuthorWhere();
+
+// CH-H59: the most clubs GET /clubs/joined returns for one caller.
+const JOINED_CLUBS_MAX = 200;
+
+// GET /clubs/:id/members is for members of that club. Someone who has not joined gets this 403 and nothing from the list.
+export const CLUB_MEMBERS_ONLY_CODE = 'club_members_only';
+export const CLUB_MEMBERS_ONLY_MESSAGE = 'Join this club to see its members.';
 
 @Injectable()
 export class ClubsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    // The daily count of different under-18 people one adult is shown (users/minors-seen-gate.service.ts). Optional so a
+    // spec that builds this service without it keeps its shape; the module always provides it. Without it no under-18
+    // member is listed to an adult (fail closed).
+    @Optional() private readonly minorsSeenGate?: MinorsSeenGate,
+  ) {}
 
   // GET /clubs. Ordered alphabetically by `name` (ClubPage has no
   // timestamp field to order most-recent-first by, unlike every other
@@ -151,7 +167,8 @@ export class ClubsService {
   async listClubs(query: ListClubsQueryDto, userId: string): Promise<ClubPageResult> {
     const limit = Math.min(query.limit ?? CLUBS_DEFAULT_PAGE_SIZE, CLUBS_MAX_PAGE_SIZE);
 
-    const filters: Prisma.ClubPageWhereInput[] = [];
+    // CH-H57: a disabled club is not listed (the catalogue every picker and the Leaderboard club filter read).
+    const filters: Prisma.ClubPageWhereInput[] = [{ disabledAt: null }];
     if (query.league) filters.push({ league: query.league });
     if (query.country) filters.push({ country: query.country });
     // The search only narrows the set; order and keyset paging stay those of the plain list.
@@ -182,6 +199,23 @@ export class ClubsService {
     const items = trimmed.map((club) => ({ ...club, joined: joinedIds.has(club.id) }));
 
     return { items, nextCursor };
+  }
+
+  // CH-H59: GET /clubs/joined. Exactly the clubs the caller is a member of, so no client has to walk the catalogue to
+  // find them (the walk missed any club past the 400th name). Ordered by name then id, like GET /clubs. It INCLUDES a
+  // club staff have disabled, because members keep it (CH-H57), and says so with `disabled`; it never returns a club
+  // the caller has not joined. No paging: a person belongs to few clubs. If one caller ever belongs to more than
+  // JOINED_CLUBS_MAX (200), only the first 200 by name are returned.
+  async listJoinedClubs(userId: string): Promise<{ items: ClubDetailWithViewerState[] }> {
+    const rows = await this.prisma.clubPage.findMany({
+      where: { members: { some: { id: userId } } },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      take: JOINED_CLUBS_MAX,
+      select: { ...CLUB_SELECT, disabledAt: true },
+    });
+    return {
+      items: rows.map(({ disabledAt, ...club }) => ({ ...club, joined: true, disabled: Boolean(disabledAt) })),
+    };
   }
 
   // Decision Log #154 — the subset of `clubIds` the caller is a member
@@ -226,16 +260,21 @@ export class ClubsService {
   // (Decision Log #154). One club, so a single `findFirst` existence
   // check — no batching needed. The 404 for a missing club is still
   // thrown before the membership lookup.
-  async getClubById(clubId: string, userId: string): Promise<ClubSummaryWithViewerState> {
-    const club = await this.prisma.clubPage.findUnique({ where: { id: clubId }, select: CLUB_SELECT });
-    if (!club) {
+  async getClubById(clubId: string, userId: string): Promise<ClubDetailWithViewerState> {
+    const row = await this.prisma.clubPage.findUnique({
+      where: { id: clubId },
+      select: { ...CLUB_SELECT, disabledAt: true },
+    });
+    if (!row) {
       throw new NotFoundException('Club not found');
     }
+    const { disabledAt, ...club } = row;
     const membership = await this.prisma.clubPage.findFirst({
       where: { id: clubId, members: { some: { id: userId } } },
       select: { id: true },
     });
-    return { ...club, joined: membership !== null };
+    // CH-H58: `disabled` (never the date) lets the page replace Join for a non-member of a disabled club.
+    return { ...club, joined: membership !== null, disabled: Boolean(disabledAt) };
   }
 
   // Shared existence check for getClubById and joinClub, mirroring
@@ -255,6 +294,16 @@ export class ClubsService {
   // clubId exist" defined in exactly one place.
   async assertClubExists(clubId: string): Promise<void> {
     const club = await this.prisma.clubPage.findUnique({ where: { id: clubId }, select: { id: true } });
+    if (!club) {
+      throw new NotFoundException('Club not found');
+    }
+  }
+
+  // CH-H57: the check for a NEW join (POST /clubs/:id/join and the sign-up club). A disabled club answers the same
+  // 404 as a missing one. Everything for existing members (GET /clubs/:id, the feed, the roster, leaving) keeps using
+  // assertClubExists, which still sees a disabled club.
+  async assertClubJoinable(clubId: string): Promise<void> {
+    const club = await this.prisma.clubPage.findFirst({ where: { id: clubId, disabledAt: null }, select: { id: true } });
     if (!club) {
       throw new NotFoundException('Club not found');
     }
@@ -292,9 +341,19 @@ export class ClubsService {
   // ONE batched Follow lookup over the page's member ids, never one query
   // per row. The caller is excluded from that lookup — a self-follow row
   // can't exist, so their own roster entry is always false with nothing
-  // queried for it. An empty page issues no follow query at all.
+  // queried for it. An empty page issues no follow query at all. `followRequested` comes from ONE more batched
+  // lookup over the same ids, in the same Promise.all (users/follow-request-state.util.ts).
+  //
+  // The roster is for members of THIS club: before anything is read, the caller must be one (the same membership
+  // joinClub writes). Someone who has not joined gets a 403 with code club_members_only and nothing from the list;
+  // joining stays open and one click, and memberCount is unchanged.
+  //
+  // For an adult caller, under-18 members on the page are subject to the daily count of different under-18 people
+  // shown to one adult (users/minors-seen-gate.service.ts): applied after the page is read, rows the count does not
+  // allow are left out. nextCursor is the one the full page would have had; a page may come back shorter.
   async getClubMembers(clubId: string, userId: string, query: ListClubMembersQueryDto): Promise<ClubMemberPage> {
     await this.assertClubExists(clubId);
+    await this.assertCallerIsMember(clubId, userId);
 
     const limit = Math.min(query.limit ?? CLUB_MEMBERS_DEFAULT_PAGE_SIZE, CLUB_MEMBERS_MAX_PAGE_SIZE);
 
@@ -311,24 +370,44 @@ export class ClubsService {
       where: { AND: filters },
       orderBy: USER_NAME_ORDER_BY,
       take: limit + 1,
-      select: CLUB_MEMBER_SELECT,
+      // isMinor is read only to apply the daily under-18 count below; it is never returned.
+      select: { ...CLUB_MEMBER_SELECT, isMinor: true },
     });
 
     const hasMore = rows.length > limit;
-    const trimmed = hasMore ? rows.slice(0, limit) : rows;
-    const last = trimmed[trimmed.length - 1];
+    const pageRows = hasMore ? rows.slice(0, limit) : rows;
+    const last = pageRows[pageRows.length - 1];
     const nextCursor = hasMore && last ? userNameCursorOf(last) : null;
+    const hidden = await under18IdsToHide({ prisma: this.prisma, gate: this.minorsSeenGate }, userId, pageRows);
+    const trimmed = hidden.size > 0 ? pageRows.filter((m) => !hidden.has(m.id)) : pageRows;
 
-    const followedIds = await this.followedSubset(
-      userId,
-      trimmed.filter((m) => m.id !== userId).map((m) => m.id),
-    );
+    const otherMemberIds = trimmed.filter((m) => m.id !== userId).map((m) => m.id);
+    const [followedIds, requestedIds, pictures] = await Promise.all([
+      this.followedSubset(userId, otherMemberIds),
+      followRequestedAmong(this.prisma, userId, otherMemberIds, new Date()),
+      // Decision Log #934: one batched read of the page's pictures (none for an empty page). The roster select
+      // itself stays as narrow as before (no isMinor).
+      loadProfilePictures(this.prisma, userId, trimmed.map((m) => m.id)),
+    ]);
     const items = trimmed.map((member) => ({
       ...toPublicUser(member),
       isFollowing: followedIds.has(member.id),
+      followRequested: member.id !== userId && !followedIds.has(member.id) && requestedIds.has(member.id),
+      picture: pictures.get(member.id) ?? null,
     }));
 
     return { items, nextCursor };
+  }
+
+  // One small existence query: is the caller a member of THIS club (ClubPage.members / User.clubMemberships)?
+  private async assertCallerIsMember(clubId: string, userId: string): Promise<void> {
+    const membership = await this.prisma.clubPage.findFirst({
+      where: { id: clubId, members: { some: { id: userId } } },
+      select: { id: true },
+    });
+    if (!membership) {
+      throw new ForbiddenException({ message: CLUB_MEMBERS_ONLY_MESSAGE, code: CLUB_MEMBERS_ONLY_CODE });
+    }
   }
 
   // The subset of `followeeIds` the caller follows, in ONE batched query.
@@ -375,12 +454,21 @@ export class ClubsService {
   // only incremented when the raw insert actually affected a row, inside
   // the same transaction, so the two writes can never drift apart.
   async joinClub(userId: string, clubId: string): Promise<JoinState> {
-    await this.assertClubExists(clubId);
+    await this.assertClubJoinable(clubId);
 
     await this.prisma.$transaction(async (tx) => {
       const affected = await tx.$executeRaw`INSERT INTO "_ClubMembership" ("A", "B") VALUES (${clubId}, ${userId}) ON CONFLICT DO NOTHING`;
       if (affected > 0) {
-        await tx.clubPage.update({ where: { id: clubId }, data: { memberCount: { increment: 1 } } });
+        // CH-Q5: the joinable check above is a plain read, so a disable can commit between it and this write. The count
+        // is therefore only added to a club that is STILL enabled (the row lock makes this wait for a disable in
+        // flight); otherwise the throw rolls the membership row back with it.
+        const counted = await tx.clubPage.updateMany({
+          where: { id: clubId, disabledAt: null },
+          data: { memberCount: { increment: 1 } },
+        });
+        if (counted.count === 0) {
+          throw new NotFoundException('Club not found');
+        }
       }
       // affected === 0 means this user was already a member — idempotent
       // success, memberCount left untouched, matching the codebase's

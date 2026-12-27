@@ -19,6 +19,8 @@ import { DobEncryptionService } from '../../crypto/dob-encryption.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { DirectUploadStorageService } from '../../storage/direct-upload-storage.service';
 import { PasswordService } from '../auth/password/password.service';
+import { AuthLimitsService } from '../auth/rate-limit/auth-limits/auth-limits.service';
+import { TwoFactorService } from '../two-factor/two-factor.service';
 import { buildDataExportFile } from './data-export-file.builder';
 import {
   DATA_EXPORT_EXPIRED_CODE,
@@ -29,6 +31,8 @@ import {
   DATA_EXPORT_RETENTION_DAYS,
   DATA_EXPORT_STORAGE_PREFIX,
   DATA_EXPORT_TOO_MANY_REQUESTS_CODE,
+  DATA_EXPORT_TWO_FACTOR_INVALID_CODE,
+  DATA_EXPORT_TWO_FACTOR_REQUIRED_CODE,
   DATA_EXPORT_WRONG_PASSWORD_CODE,
   DataExportLatestStatus,
 } from './data-export.constants';
@@ -72,27 +76,66 @@ export class DataExportService {
     private readonly passwords: PasswordService,
     private readonly storage: DirectUploadStorageService,
     private readonly dob: DobEncryptionService,
+    private readonly limits: AuthLimitsService,
+    private readonly twoFactor: TwoFactorService,
     @Optional() @Inject(APP_CLOCK) private readonly clock: Clock = systemClock,
   ) {}
 
   // ---- POST /users/me/data-export -------------------------------------------------------------------------
 
-  async requestExport(userId: string, password: string): Promise<DataExportStarted> {
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true } });
+  // `ctx.ip` is the caller's address key (clientIpKey). The failed-attempt budget is the sign-in one (AuthLimitsService, the
+  // same counters and the same lock as POST /auth/login), so a wrong password or a wrong code here spends the budget a wrong
+  // password at sign-in spends, and a 429 carries the same Retry-After. `twoFactorCode` is read only when the account has
+  // two-factor on.
+  async requestExport(userId: string, password: string, ctx: { ip: string; twoFactorCode?: string }): Promise<DataExportStarted> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true, email: true } });
     if (!user) {
       // A valid token can outlive its account for a few minutes (same case change-password handles).
       throw new UnauthorizedException('Invalid credentials');
     }
-    // The password is checked FIRST, so a wrong password never reveals whether a request is already in the
-    // 24-hour window. A wrong password is a 403 with a code (not a 401: a 401 makes the web client refresh the
-    // session and replay the request, which would be a second wrong attempt).
-    if (!(await this.passwords.verify(user.passwordHash, password))) {
-      throw new ForbiddenException({
-        statusCode: HttpStatus.FORBIDDEN,
-        error: 'Forbidden',
-        code: DATA_EXPORT_WRONG_PASSWORD_CODE,
-        message: 'Incorrect password',
-      });
+    // The slots are reserved BEFORE the password is looked at, and handed back unless the attempt really failed.
+    const ticket = await this.limits.beginLogin(ctx.ip, user.email);
+    let settled = false;
+    try {
+      // The password is checked FIRST, so a wrong password never reveals whether a request is already in the
+      // 24-hour window, or whether the account has two-factor. A wrong password is a 403 with a code (not a 401: a 401
+      // makes the web client refresh the session and replay the request, which would be a second wrong attempt).
+      if (!(await this.passwords.verify(user.passwordHash, password))) {
+        settled = true;
+        await this.limits.endLogin(ticket, 'failed-credentials');
+        throw new ForbiddenException({
+          statusCode: HttpStatus.FORBIDDEN,
+          error: 'Forbidden',
+          code: DATA_EXPORT_WRONG_PASSWORD_CODE,
+          message: 'Incorrect password',
+        });
+      }
+      if (await this.twoFactor.isEnabledForUser(userId)) {
+        if (ctx.twoFactorCode === undefined || ctx.twoFactorCode.trim() === '') {
+          // Nothing was guessed: the slot goes back.
+          settled = true;
+          await this.limits.endLogin(ticket, 'other');
+          throw this.twoFactorError(DATA_EXPORT_TWO_FACTOR_REQUIRED_CODE, 'A two-factor code is required.');
+        }
+        try {
+          // The code path sign-in uses: the per-account wrong-code lock (its 429 passes through), the replay guard and
+          // single-use backup codes.
+          await this.twoFactor.assertUserCode(userId, ctx.twoFactorCode);
+        } catch (err) {
+          if (err instanceof UnauthorizedException) {
+            settled = true;
+            await this.limits.endLogin(ticket, 'failed-credentials');
+            throw this.twoFactorError(DATA_EXPORT_TWO_FACTOR_INVALID_CODE, 'That code did not work. Check it and try again.');
+          }
+          throw err;
+        }
+      }
+      settled = true;
+      await this.limits.endLogin(ticket, 'success');
+    } catch (err) {
+      // An error that is not an answer (the store, the database, a locked code entry) gives the slots back.
+      if (!settled) await this.limits.endLogin(ticket, 'other');
+      throw err;
     }
 
     const now = this.clock.now();
@@ -126,6 +169,10 @@ export class DataExportService {
     // Detached: the response does not wait for it, and it never throws (it records its own failure).
     void this.generate(created.id, userId);
     return { id: created.id, status: 'preparing' };
+  }
+
+  private twoFactorError(code: string, message: string): ForbiddenException {
+    return new ForbiddenException({ statusCode: HttpStatus.FORBIDDEN, error: 'Forbidden', code, message });
   }
 
   // Builds the file and moves the row to 'ready' or 'failed'. Public so tests (and nothing else) can await it.

@@ -1,10 +1,11 @@
-import { IsBoolean, IsEmail, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { IsSafeEmail } from '../../../email-address/safe-email';
 
 // Build Plan Section 4.1 (POST /auth/login). Validated by main.ts's
 // global ValidationPipe (added in PR B6) like every other auth DTO —
 // see registration/dto/register.dto.ts for the same pattern.
 export class LoginDto {
-  @IsEmail()
+  @IsSafeEmail()
   email!: string;
 
   @IsString()

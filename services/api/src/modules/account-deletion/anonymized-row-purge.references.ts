@@ -116,6 +116,8 @@ export const ANONYMISER_DELETES_RELATIONS: readonly RelationKey[] = [
   'Like.user',
   'Follow.follower',
   'Follow.followee',
+  'FollowRequest.requester', // deleted by anonymizeUser, like Follow
+  'FollowRequest.target',
   'Block.blocker',
   'Block.blocked',
   'Mute.muter', // sprint-6/muted-accounts-list: deleted by anonymizeUser
@@ -134,6 +136,7 @@ export const ANONYMISER_DELETES_RELATIONS: readonly RelationKey[] = [
   'PushSubscription.user', // B-285: CASCADE; deleted (browser push endpoints and keys)
   'MessageHide.user', // B-067: the user's own per-message "delete for me" rows; deleted
   'ConversationHide.user', // B-067: the user's own "delete chat" rows; deleted
+  'DobCorrectionRequest.user', // RESTRICT; deleted in anonymizeUser (a pending correction holds an encrypted date of birth)
   'GuardianNoticeWithhold.user', // B-280: CASCADE; deleted in anonymizeUser (not in minimiseHeldUser: the flag stays)
 ];
 

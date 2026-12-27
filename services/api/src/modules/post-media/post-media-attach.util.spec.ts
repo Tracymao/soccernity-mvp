@@ -24,7 +24,7 @@ describe('loadAttachableMedia', () => {
     await loadAttachableMedia(d, 'u1', ['a']);
     expect(d.postMedia.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: { in: ['a'] }, uploaderId: 'u1', postId: null, uploadState: 'ready', status: { not: 'rejected' } },
+        where: { id: { in: ['a'] }, uploaderId: 'u1', postId: null, uploadState: 'ready', status: { not: 'rejected' }, removedByUserAt: null },
       }),
     );
   });
@@ -84,7 +84,7 @@ describe('attachMediaToPost', () => {
     const d = db([], 2);
     await attachMediaToPost(d, 'p1', 'u1', ['a', 'b']);
     expect(d.postMedia.updateMany).toHaveBeenCalledWith({
-      where: { id: { in: ['a', 'b'] }, uploaderId: 'u1', postId: null, uploadState: 'ready', status: { not: 'rejected' } },
+      where: { id: { in: ['a', 'b'] }, uploaderId: 'u1', postId: null, uploadState: 'ready', status: { not: 'rejected' }, removedByUserAt: null },
       data: { postId: 'p1' },
     });
   });

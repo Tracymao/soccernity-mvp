@@ -1,18 +1,23 @@
 import { Link } from "react-router";
+import PersonAvatar from "../../components/DefaultAvatar/PersonAvatar";
 
 // One name in a winners list (names only: no club, no counts). Shared by the Contest page and the past-contests pages.
-function initialsFor(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0][0]?.toUpperCase() ?? "?";
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
-}
-
-export default function WinnerRow({ name, label, to }: { name: string; label: string; to?: string }) {
+export default function WinnerRow({
+  name,
+  label,
+  to,
+  pictureUrl,
+}: {
+  name: string;
+  label: string;
+  to?: string;
+  /** Decision Log #934: the winner's approved picture, when the server sent one for this viewer. */
+  pictureUrl?: string | null;
+}) {
   return (
     <li className="contest-winner">
       <span className="contest-winner__avatar" aria-hidden="true">
-        {initialsFor(name)}
+        <PersonAvatar url={pictureUrl} />
       </span>
       {to ? (
         <Link to={to} className="contest-winner__name contest-winner__name--link">

@@ -259,7 +259,7 @@ test.describe.serial('admin two-factor screens (B-271)', () => {
     expect(errors).toEqual([]);
   });
 
-  test('a superadmin resets another admin; a second reset says there is nothing to reset; your own record cannot be reset', async () => {
+  test('a superadmin resets another admin; a second reset says there is nothing to reset; your own record has no reset card', async () => {
     const { page, errors } = sessionA;
     expect(await db().adminUser.findUnique({ where: { id: target.id }, select: { totpEnabledAt: true } })).toMatchObject({
       totpEnabledAt: expect.any(Date),
@@ -294,10 +294,12 @@ test.describe.serial('admin two-factor screens (B-271)', () => {
     await expect(again.getByText(/^Off\b/)).toBeVisible();
     await expect(again.getByRole('button', { name: 'Reset two-factor' })).toBeDisabled();
 
-    // Your own record: the button is disabled and says another superadmin must do it.
+    // Your own record: the Two-factor card is not shown at all (Decision Log #803 and #807: staff screens follow the API's
+    // per-row `actionsAllowed`, and `resetTwoFactor` is false for your own row; RoleFormPages.tsx renders the card only when
+    // it is true). The page itself and the other cards are there.
     await page.goto(`${URLS.admin}/settings/roles/edit/${s1.id}`);
-    await expect(page.getByRole('region', { name: 'Two-factor authentication' }).getByRole('button', { name: 'Reset two-factor' })).toBeDisabled();
-    await expect(page.getByText('You cannot reset your own two-factor authentication.', { exact: false })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Account status' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Two-factor authentication' })).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 

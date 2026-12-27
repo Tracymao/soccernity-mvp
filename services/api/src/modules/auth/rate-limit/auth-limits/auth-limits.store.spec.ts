@@ -10,7 +10,7 @@ function downRedis(): AuthLimitsRedisClient {
   const boom = async () => {
     throw new Error('redis down');
   };
-  return { incr: boom, decr: boom, expire: boom, ttl: boom, del: boom, set: boom };
+  return { get: boom, incr: boom, decr: boom, expire: boom, ttl: boom, del: boom, set: boom };
 }
 
 describe('InMemoryCounters (the Redis-outage fallback)', () => {
@@ -136,6 +136,7 @@ describe('AuthLimitsStore with Redis down', () => {
   it('uses Redis when it works and does not touch the fallback', async () => {
     const calls: string[] = [];
     const redis: AuthLimitsRedisClient = {
+      get: async () => (calls.push('get'), null),
       incr: async () => (calls.push('incr'), 1),
       decr: async () => (calls.push('decr'), 0),
       expire: async () => (calls.push('expire'), 1),
@@ -154,5 +155,55 @@ describe('AuthLimitsStore with Redis down', () => {
   it('claim reports false (not true) when Redis says the key already exists', async () => {
     const redis = { ...downRedis(), set: async () => null } as AuthLimitsRedisClient;
     expect(await new AuthLimitsStore(redis).claim('n', 60)).toBe(false);
+  });
+});
+
+// W1-D (M1, item d): the generation counter that lets a completed lockout link leave every pair counter behind.
+describe('AuthLimitsStore generation counter (readCount / bump)', () => {
+  let logSpy: jest.SpyInstance;
+  beforeEach(() => {
+    jest.clearAllMocks();
+    logSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+  });
+  afterEach(() => logSpy.mockRestore());
+
+  function counterRedis() {
+    const values = new Map<string, number>();
+    const ttls = new Map<string, number>();
+    const redis = {
+      ...downRedis(),
+      get: async (k: string) => (values.has(k) ? String(values.get(k)) : null),
+      incr: async (k: string) => {
+        values.set(k, (values.get(k) ?? 0) + 1);
+        return values.get(k) as number;
+      },
+      expire: async (k: string, s: number) => (ttls.set(k, s), 1),
+    } as AuthLimitsRedisClient;
+    return { redis, values, ttls };
+  }
+
+  it('reads 0 for a counter that was never bumped, then counts each bump and restarts the expiry', async () => {
+    const { redis, ttls } = counterRedis();
+    const store = new AuthLimitsStore(redis);
+    expect(await store.readCount('g')).toBe(0);
+    await store.bump('g', 100);
+    expect(await store.readCount('g')).toBe(1);
+    await store.bump('g', 200);
+    expect(await store.readCount('g')).toBe(2);
+    expect(ttls.get('g')).toBe(200);
+  });
+
+  it('reads 0 for a value that is not a positive whole number', async () => {
+    const redis = { ...downRedis(), get: async () => 'not-a-number' } as AuthLimitsRedisClient;
+    expect(await new AuthLimitsStore(redis).readCount('g')).toBe(0);
+    const negative = { ...downRedis(), get: async () => '-3' } as AuthLimitsRedisClient;
+    expect(await new AuthLimitsStore(negative).readCount('g')).toBe(0);
+  });
+
+  it('never throws when Redis is down: reads 0 and a bump is a no-op (reported once)', async () => {
+    const store = new AuthLimitsStore(downRedis());
+    expect(await store.readCount('g')).toBe(0);
+    await expect(store.bump('g', 100)).resolves.toBeUndefined();
+    expect(logSpy).toHaveBeenCalledTimes(1);
   });
 });

@@ -17,15 +17,16 @@
 //
 // The upload window's own copy comes from the frame. Nothing here shows the minimum tally (admin
 // only, #400 E8) or any engagement count (all engagement on a final entry is locked until the reveal).
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link } from "react-router";
 import { ContestApiError, submitFinalEntry, type CurrentContestResponse } from "../../api/contest";
 import MediaUploadTray from "./MediaUploadTray";
 import { useMediaUploads } from "./useMediaUploads";
+import PersonAvatar from "../../components/DefaultAvatar/PersonAvatar";
+import { useOwnPictureUrl } from "../../lib/ownPictureCopy";
 
 interface Props {
   accessToken: string;
-  authorName: string;
   contest: CurrentContestResponse;
   /**
    * CH-H51: the entry window is over (after the day-24 deadline). EVERYONE, finalists included, sees the
@@ -37,13 +38,21 @@ interface Props {
 
 const MAX_CAPTION = 3000;
 
-export default function FinalWeekPanel({ accessToken, authorName, contest, closed = false, onSubmitted }: Props) {
+export default function FinalWeekPanel({ accessToken, contest, closed = false, onSubmitted }: Props) {
   const [text, setText] = useState("");
   const uploads = useMediaUploads({ accessToken, only: "video" });
   const videoInput = useRef<HTMLInputElement>(null);
+  const { registerPicker } = uploads;
+  useEffect(() => {
+    registerPicker("video", () => videoInput.current?.click());
+    return () => registerPicker("video", null);
+  }, [registerPicker]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+
+  // Decision Log #934: the signed-in person's own approved picture, from the header's profile copy.
+  const ownPictureUrl = useOwnPictureUrl();
 
   const isFinalist = contest.callerIsFinalist;
 
@@ -97,7 +106,7 @@ export default function FinalWeekPanel({ accessToken, authorName, contest, close
   function onPicked(event: ChangeEvent<HTMLInputElement>) {
     const picked = Array.from(event.target.files ?? []);
     event.target.value = "";
-    if (picked.length > 0) uploads.addFiles(picked);
+    if (picked.length > 0) uploads.addFiles(picked, "video");
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -130,13 +139,7 @@ export default function FinalWeekPanel({ accessToken, authorName, contest, close
       <form className="composer__final-form" onSubmit={handleSubmit}>
         <div className="composer__row">
           <div className="composer__avatar" aria-hidden="true">
-            {authorName
-              .trim()
-              .split(/\s+/)
-              .filter(Boolean)
-              .map((part) => part[0]?.toUpperCase())
-              .slice(0, 2)
-              .join("") || "?"}
+            <PersonAvatar url={ownPictureUrl} />
           </div>
           <div className="composer__field">
             <textarea
@@ -155,6 +158,19 @@ export default function FinalWeekPanel({ accessToken, authorName, contest, close
               onCancel={uploads.cancel}
               onRemove={uploads.remove}
               onRetry={uploads.retry}
+              onChooseAnother={uploads.chooseAnother}
+            />
+            {/* Always mounted: "Choose another file" on a failed upload opens it while the tray is showing. */}
+            <input
+              ref={videoInput}
+              id="final-entry-video"
+              className="media-attach__input"
+              type="file"
+              accept="video/mp4,video/webm,video/quicktime"
+              tabIndex={-1}
+              aria-hidden="true"
+              data-testid="final-video-input"
+              onChange={onPicked}
             />
             {uploads.uploadsUnavailable ? (
               <p className="media-unavailable" role="status">
@@ -163,17 +179,6 @@ export default function FinalWeekPanel({ accessToken, authorName, contest, close
               </p>
             ) : uploads.items.length === 0 ? (
               <>
-                <input
-                  ref={videoInput}
-                  id="final-entry-video"
-                  className="media-attach__input"
-                  type="file"
-                  accept="video/mp4,video/webm,video/quicktime"
-                  tabIndex={-1}
-                  aria-hidden="true"
-                  data-testid="final-video-input"
-                  onChange={onPicked}
-                />
                 <button type="button" className="media-attach__btn" onClick={() => videoInput.current?.click()}>
                   &#127909; Choose a video
                 </button>

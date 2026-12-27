@@ -16,6 +16,7 @@ import { StorageService } from '../src/storage/storage.service';
 import { seedDob } from './dob-seed';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { FakeModerationClient, InMemoryStorage, TestMediaProcessor, makeJpeg } from './support/post-media-doubles';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // backend/b037-profile-image-review (B-037; Decision Log #411 item 1, #468), against the REAL app and REAL Postgres:
 // avatars and cover photos in the EXISTING moderator media review queue. External seams are in-memory (object store,
@@ -116,7 +117,7 @@ describe('Profile pictures in the media review queue e2e (B-037)', () => {
           name: 'Guardian Person',
           email: `guardian-${suffix}@example.com`,
           relationship: 'Parent',
-          consentToken: `consent-${suffix}`,
+          consentTokenHash: hashGuardianToken(`consent-${suffix}`),
           consentTokenExpiresAt: new Date(Date.now() + 48 * 3600 * 1000),
           consentStatus: 'confirmed',
         },

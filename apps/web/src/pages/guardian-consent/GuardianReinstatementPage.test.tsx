@@ -100,3 +100,15 @@ describe("GuardianReinstatementPage", () => {
     expect(declineGuardianConsent).toHaveBeenCalledWith("tok-1");
   });
 });
+
+describe('GuardianReinstatementPage: "Request a new link" on a dead link', () => {
+  it("opens the request form, and sending it shows the confirmation", async () => {
+    vi.mocked(checkGuardianReinstatement).mockResolvedValue({ state: "expired" });
+    renderPage(linked);
+    fireEvent.click(await screen.findByRole("link", { name: "Request a new link" }));
+    expect(screen.getByRole("heading", { name: "Reinstate an account" })).not.toBeNull();
+    send("kid@example.com");
+    expect(await screen.findByRole("heading", { name: "Check the guardian’s inbox" })).not.toBeNull();
+    expect(requestGuardianReinstatement).toHaveBeenCalledWith("kid@example.com");
+  });
+});

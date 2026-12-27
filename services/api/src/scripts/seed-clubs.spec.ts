@@ -54,6 +54,21 @@ describe('seed-clubs', () => {
     expect(t.out.join('\n')).toContain('created 0, skipped 1');
   });
 
+  it('CH-H57: never touches disabledAt: a disabled club is skipped like any existing one and nothing but createMany of new rows is written', async () => {
+    // The existing rows are read with no `disabledAt` filter, so a disabled club still counts as taken.
+    const t = makeIo('Rangers,Scottish Premiership,Scotland\nArsenal,Premier League,England\n', ['--yes'], [
+      { name: 'Rangers', country: 'Scotland', disabledAt: new Date('2026-12-16T10:00:00Z') } as { name: string; country: string | null },
+    ]);
+    expect(await runSeedClubs(t.io)).toBe(0);
+    expect(t.created.flat().map((c) => c.name)).toEqual(['Arsenal']);
+    expect(t.created.flat().every((c) => !('disabledAt' in c))).toBe(true);
+    expect(t.prisma.clubPage).not.toHaveProperty('update');
+    expect(t.prisma.clubPage).not.toHaveProperty('updateMany');
+    expect(t.prisma.clubPage).not.toHaveProperty('upsert');
+    const select = (t.prisma.clubPage.findMany as jest.Mock).mock.calls[0][0];
+    expect(select).toEqual({ select: { name: true, country: true } });
+  });
+
   it('rejects a duplicate row with its line number and writes nothing', async () => {
     const t = makeIo('Arsenal,Premier League,England\nChelsea,Premier League,England\nársenal,Premier League,England\n', ['--yes']);
     expect(await runSeedClubs(t.io)).toBe(1);

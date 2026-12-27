@@ -51,21 +51,15 @@ import FinalWeekPanel from "./FinalWeekPanel";
 import { MediaAttachButtons, MediaUploadStatus } from "./MediaAttach";
 import { useMediaUploads } from "./useMediaUploads";
 import { classifyWriteRefusal, WriteRefusalNotice, type WriteRefusal } from "./writeRefusal";
+import PersonAvatar from "../../components/DefaultAvatar/PersonAvatar";
+import { useOwnPictureUrl } from "../../lib/ownPictureCopy";
 
 const MAX_LENGTH = 3000;
-
-function initialsFor(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0][0]?.toUpperCase() ?? "?";
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
-}
 
 type Mode = "post" | "contest";
 
 interface PostComposerProps {
   accessToken: string;
-  authorName: string;
   /** GET /contest/current, or null if it hasn't loaded / failed. */
   contest: CurrentContestResponse | null;
   /** Deep-link a starting mode (e.g. /community?compose=contest). Ignored if the tab row isn't shown. */
@@ -77,7 +71,6 @@ interface PostComposerProps {
 
 export default function PostComposer({
   accessToken,
-  authorName,
   contest,
   initialMode = "post",
   onCreated,
@@ -105,6 +98,9 @@ export default function PostComposer({
     }
   }, [tabsShown, initialMode]);
 
+  // Decision Log #934: the signed-in person's own approved picture, from the header's profile copy (the same
+  // approved-only rule as the header avatar); the default avatar otherwise.
+  const ownPictureUrl = useOwnPictureUrl();
   const [text, setText] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -256,7 +252,6 @@ export default function PostComposer({
       {showsFinalPanel && contest ? (
         <FinalWeekPanel
           accessToken={accessToken}
-          authorName={authorName}
           contest={contest}
           closed={closedFinal}
           onSubmitted={onContestSubmitted}
@@ -274,7 +269,7 @@ export default function PostComposer({
       ) : (
         <div className="composer__row">
           <div className="composer__avatar" aria-hidden="true">
-            {initialsFor(authorName)}
+            <PersonAvatar url={ownPictureUrl} />
           </div>
           <div className="composer__field">
             <textarea

@@ -14,6 +14,7 @@
 //     never in the browser's.
 //   - Refusals are the server's own words (`TournamentsApiError.message`). This file never invents a reason.
 import { TournamentsApiError } from "./tournaments";
+import { getStoredAccessToken } from "../lib/session";
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "http://localhost:3000";
 
@@ -293,7 +294,8 @@ export async function listPublicMatches(tournamentId: string, request: PublicMat
 }
 
 export async function getPublicMatch(tournamentId: string, matchId: string): Promise<PublicMatchDetail> {
-  const response = await call(`/public/tournaments/${part(tournamentId)}/matches/${part(matchId)}`, null);
+  // Scorers and team sheets carry player names, which the API gives signed-in visitors only.
+  const response = await call(`/public/tournaments/${part(tournamentId)}/matches/${part(matchId)}`, getStoredAccessToken());
   return ok(response, `Couldn't load that match (${response.status}).`, (body) => {
     const r = isObject(body) ? body : {};
     const sheets = isObject(r.teamSheets) ? r.teamSheets : null;

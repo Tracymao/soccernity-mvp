@@ -28,7 +28,7 @@ comment update on an already-`String` column, **no migration**. See
 |---|---|---|
 | `GET /admin/users` | `AdminJwtAuthGuard` + `AdminRolesGuard('moderator', 'superadmin')` | The platform-user list, keyset-paginated, optional `?status=` filter (any of the four real `accountStatus` values). |
 | `GET /admin/users/held-investigations` | same | Accounts held past their grace period for more than `?olderThanDays=` (default 90). Each item: `userId`, `displayName`, `email`, `heldSince`, `daysHeld`, `holdType` (strongest reason), `isAdminHold`, and (backend/b045-held-list-hold-ids) **`holdId` + `reportId`** -- the ids of the admin hold `holdType` comes from (legal before bad faith if there are several), which `PATCH /admin/moderation/holds/:holdId/lift` needs. Both are `null` when the strongest hold is derived from a report (`isAdminHold: false`; nothing to lift); `reportId` can also be `null` for an admin hold not placed against a report. Additive: no other field, order or behaviour changed. |
-| `PATCH /admin/users/:id` | same | Exactly one action per call: `active`, `suspended`, or `deleted`. **`deleted` is refused with `409 account_hold_active` (body carries `holdType`) while the user has an active `legal_hold` or `bad_faith` hold (B-044, Decision Log #376; veto-able default). A report-based hold does not block it.** |
+| `PATCH /admin/users/:id` | same | Exactly one action per call: `active`, `suspended`, or `deleted`. **`deleted` is refused with `409 account_hold_active` (body carries `holdType`) while the user has an active `legal_hold` or `bad_faith` hold (B-044, Decision Log #376; veto-able default). A report-based hold does not block it. It is also refused with `409 account_safety_business_open` (body carries `reasons`: `suspected_illegal_item` and/or `minor_report`) while the person has a set-aside suspected-illegal item, or an open or escalated report that concerns a child (flagged so, or about a child's own account) and is not yet closed; the message tells the admin to resolve those first. Every other delete rule is unchanged.** |
 
 Both routes are **not** literal Section 4.8 lines — the section names
 `GET`/`PATCH /admin/users` only in passing, with no defined query/body
@@ -280,6 +280,10 @@ Both sit on the existing `AdminUsersController`, so both inherit its class-level
 
 `GET :id` is declared after the literal-path GETs so it cannot shadow them.
 
+**Guardian details.** Every response that shows a guardian's details (the summary and the full read for a person who has a guardian and
+a vetted viewer, and each guardian listed in the incorrect-details queue) writes one `guardian.details_viewed` row per person shown
+(no notes), before the response. Nothing is written when the details are withheld from an unvetted admin.
+
 **B-109 audit rule.** Every response that contains a date of birth writes one
 `user.dob_viewed` row (admin, target, no notes), repeat reads included. The DOB is
 decrypted first, the audit row second, the response last: if the audit write fails
@@ -325,6 +329,37 @@ database work (`reason-date-check.util.ts`). It catches numeric dates with separ
 year. It does NOT catch a bare year, a date spelled out in words, or an obfuscated one:
 free text cannot be proven free of every date form, so it errs towards false positives
 (a version number such as 1.2.34 is rejected).
+
+## A child's private details are for vetted staff; corrections across an age line need a second approver
+
+Child-safety vetting is `AdminUser.childSafetyVetted`, read fresh on every call, whatever the role (the shared
+`child-safety-vetting.util.ts`). Staff without it keep every ability not listed here.
+
+**What an admin who is not vetted no longer sees.** For a minor's account, `GET /admin/users/:id` and `.../summary` leave out the
+date of birth, the age band (`ageTier`) and the whole guardian record, and carry `childDetailsRestricted: true`. No
+`user.dob_viewed` row is written because no date is read. The incorrect-details routes (`GET .../incorrect-details-reports`
+and its resolve route) show guardian names, emails and consent state of children, so they answer the coded 403
+`child_safety_vetting_required` instead. The user list and user search results carry no date of birth, age or guardian
+field, for anyone (pinned by specs). `isMinor` and `isUnder16` stay visible: they say whether the account is a minor's, not
+how old the child is.
+
+**Date-of-birth correction.** `POST /admin/users/:id/dob-correction` compares the age band before and after (under 13, under 16,
+under 18, adult). A correction that stays in the same band is applied at once by a moderator or superadmin; on a child's
+account it also needs a child-safety-vetted admin (coded 403 otherwise, nothing changed), on an adult's no vetting is needed. One that crosses a band
+(a child to an adult, an adult to a child, or across 13, 16 or 18) is not applied: it needs a vetted admin to ask (coded 403
+otherwise) and a second approver, so the answer is `200 { status: 'approval_required', requestId, expiresAt, approverRole }`
+and a `DobCorrectionRequest` row waits (the proposed date is stored encrypted and removed when the request closes).
+
+| Route | Notes |
+|---|---|
+| `GET /admin/users/dob-correction-requests` | open, unexpired requests, newest first, keyset-paginated (default 20, max 50). Vetted admins only. No date of birth |
+| `POST /admin/users/dob-correction-requests/:requestId/approve` | the second approver applies the correction in one transaction and the guardian is told through `GuardianSecurityNoticeService` (`date_of_birth_corrected`). Order of refusals: not vetted, role does not pass `DOB_CORRECTION_APPROVER_ROLES` (superadmin, so the Default superadmin and the `admin` role), approver is the admin who asked (403 `dob_correction_second_approver_required`), then 404, then 409 closed or expired |
+| `POST /admin/users/dob-correction-requests/:requestId/decline` | the asker may withdraw; anyone else must be a vetted approver. Audit row `user.dob_correction_declined` |
+
+Defaults adopted (veto-able): requests last 7 days; one open request per user (409 `dob_correction_request_pending`); the
+approver must also be vetted. Who may correct a child's date of birth (founder decision 2026-12-19): any correction on a
+child, in the same band or across a line, needs a vetted admin, whatever the role. Left alone: the "already the date on
+file" 400 can still tell an unvetted admin whether a guessed date matches.
 
 ## Guardian notices: the withhold flag (B-280; Decision Log #458)
 
@@ -389,3 +424,34 @@ Suspend and reinstate now run through the shared `AccountSuspensionService` (als
 `user_suspended` on a report), so session revocation, points revocation, the guardian notice and the two emails are
 one code path. Every suspension emails the person; a reinstatement from suspended emails them too. The user page
 never sets `suspendedByReportId`; a manual reinstatement clears it. The `deleted` route is unchanged.
+
+---
+
+## Status update -- accounts that are waiting to be deleted (Decision Log #944, 2026-12-18)
+
+`PATCH /admin/users/:id` with `status: "active"`:
+
+- **A `pending_deletion` account is refused.** 409, code `account_deletion_pending`, message "This account is waiting to be deleted. The
+  person can cancel by signing in. For a child whose guardian refused consent, the guardian's reinstatement link is the way back."
+  Nothing is written and no audit row is made. It applies to `moderator` and `superadmin` alike, for an adult and for a child. The
+  check is in `AccountSuspensionService.applyReinstatementInTx` (the manual branch, no option), so every caller of that branch gets
+  it: `AdminUsersService.updateUserStatus` (this route) and `AccountSuspensionService.reinstate()` (no other caller today).
+  Setting a `deactivated` or `suspended` account to `active` is unchanged, and so are suspending an account that is waiting for
+  deletion (it keeps `pendingDeletionAt`), the immediate delete (`status: "deleted"`) and its checks, and the guardian's
+  reinstatement route.
+- **A suspended account that was also waiting for deletion goes back to waiting.** A `suspended` account that still carries
+  `pendingDeletionAt` becomes `pending_deletion` (not `active`), with the original date left exactly as it is (the 30 days are not
+  restarted), and `suspendedByReportId` is cleared. The same rule applies when an appeal on a `user_suspended` report is overturned
+  (`onlyIfSuspendedByReportId`). The outcome is `reinstated_pending_deletion`: no "reinstated" email and no `account_reinstated`
+  guardian notice is sent, because the account is not live (default, veto-able). The admin response still returns the user, now with
+  `accountStatus: "pending_deletion"`. The audit note records the status the account ended in: `status=active; resultingStatus=pending_deletion`,
+  written in the same transaction. A suspended account with no `pendingDeletionAt` still goes to `active` with the email and the
+  guardian notice, as before.
+- The old statement in this file's earlier sections that an admin can undo an accidental self-deletion by setting `active` no longer
+  holds; the person cancels by signing in (`auth/README.md`).
+- Admin web: the user list's "Unblock" is the only control that sends `active`, and it is offered only for a `suspended` account, so
+  no control for a `pending_deletion` account exists to hide. A refusal that does arrive (for example after a race) is shown by the
+  row's existing error line with the sentence above.
+
+Specs: `admin-users.account-deletion-wait.http.spec.ts` (both roles, through the real guards), `admin-users.service.spec.ts`,
+`account-suspension/account-suspension.service.spec.ts`; real database: `test/admin-users.e2e-spec.ts`.

@@ -169,6 +169,25 @@ describe("CreateTopicDialog", () => {
       );
     });
 
+    it("does not offer a disabled club (CH-H59), and with only a disabled club Club stays unavailable", async () => {
+      vi.mocked(listJoinedClubs).mockResolvedValueOnce([
+        club({ id: "c1", name: "Chelsea FC" }),
+        club({ id: "c2", name: "Dormant FC", disabled: true }),
+      ]);
+      openDialog();
+      await waitFor(() => expect((screen.getByRole("option", { name: "Club" }) as HTMLOptionElement).disabled).toBe(false));
+      fireEvent.change(screen.getByLabelText("Scope"), { target: { value: "club" } });
+      const names = Array.from((screen.getByLabelText("Club") as HTMLSelectElement).options).map((o) => o.text);
+      expect(names).toEqual(["Chelsea FC"]);
+    });
+
+    it("with only a disabled club, Club is unavailable and the join-a-club hint shows", async () => {
+      vi.mocked(listJoinedClubs).mockResolvedValueOnce([club({ id: "c2", name: "Dormant FC", disabled: true })]);
+      openDialog();
+      expect(await screen.findByText(/join a club to create one/i)).not.toBeNull();
+      expect((screen.getByRole("option", { name: "Club" }) as HTMLOptionElement).disabled).toBe(true);
+    });
+
     it("never sends scopeRef for another scope", async () => {
       vi.mocked(listJoinedClubs).mockResolvedValueOnce([club()]);
       vi.mocked(createRoom).mockResolvedValueOnce(room({ scopeType: "league" }));

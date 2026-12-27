@@ -1,6 +1,8 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
+import { ExecutionContext } from '@nestjs/common';
+import { OptionalJwtAuthGuard } from '../auth/guards/optional-jwt-auth.guard';
 import { TRENDING_DEFAULT_LIMIT, TRENDING_MAX_LIMIT } from './trending.constants';
 import { TrendingController } from './trending.controller';
 import { TrendingService } from './trending.service';
@@ -13,12 +15,21 @@ import { TrendingService } from './trending.service';
 describe('TrendingController (HTTP layer)', () => {
   let app: INestApplication;
   const trendingService = { getTrending: jest.fn() };
+  let caller: { sub: string; role: string } | undefined;
 
   async function buildApp() {
     const moduleRef = await Test.createTestingModule({
       controllers: [TrendingController],
       providers: [{ provide: TrendingService, useValue: trendingService }],
-    }).compile();
+    })
+      .overrideGuard(OptionalJwtAuthGuard)
+      .useValue({
+        canActivate: (ctx: ExecutionContext) => {
+          if (caller) ctx.switchToHttp().getRequest().user = caller;
+          return true;
+        },
+      })
+      .compile();
 
     const nestApp = moduleRef.createNestApplication();
     nestApp.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
@@ -27,6 +38,7 @@ describe('TrendingController (HTTP layer)', () => {
   }
 
   beforeEach(async () => {
+    caller = undefined;
     app = await buildApp();
   });
 
@@ -40,7 +52,17 @@ describe('TrendingController (HTTP layer)', () => {
 
     await request(app.getHttpServer()).get('/trending').expect(200);
 
-    expect(trendingService.getTrending).toHaveBeenCalledWith(TRENDING_DEFAULT_LIMIT);
+    expect(trendingService.getTrending).toHaveBeenCalledWith(TRENDING_DEFAULT_LIMIT, undefined, true);
+  });
+
+  it('asks for adults-only topics when nobody is signed in, and the full list when someone is', async () => {
+    trendingService.getTrending.mockResolvedValue({ items: [] });
+    await request(app.getHttpServer()).get('/trending').expect(200);
+    expect(trendingService.getTrending).toHaveBeenLastCalledWith(TRENDING_DEFAULT_LIMIT, undefined, true);
+
+    caller = { sub: 'viewer-1', role: 'fan' };
+    await request(app.getHttpServer()).get('/trending').expect(200);
+    expect(trendingService.getTrending).toHaveBeenLastCalledWith(TRENDING_DEFAULT_LIMIT, undefined, false);
   });
 
   it('defaults to TRENDING_DEFAULT_LIMIT when no limit query param is given', async () => {
@@ -48,7 +70,7 @@ describe('TrendingController (HTTP layer)', () => {
 
     await request(app.getHttpServer()).get('/trending').expect(200);
 
-    expect(trendingService.getTrending).toHaveBeenCalledWith(TRENDING_DEFAULT_LIMIT);
+    expect(trendingService.getTrending).toHaveBeenCalledWith(TRENDING_DEFAULT_LIMIT, undefined, true);
   });
 
   it('passes a valid limit query param through to the service', async () => {
@@ -56,7 +78,7 @@ describe('TrendingController (HTTP layer)', () => {
 
     await request(app.getHttpServer()).get('/trending').query({ limit: '5' }).expect(200);
 
-    expect(trendingService.getTrending).toHaveBeenCalledWith(5);
+    expect(trendingService.getTrending).toHaveBeenCalledWith(5, undefined, true);
   });
 
   it('rejects a limit above TRENDING_MAX_LIMIT with 400 before the service is called (same @Max-at-the-DTO-layer convention as SearchQueryDto)', async () => {

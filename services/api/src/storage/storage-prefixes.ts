@@ -39,3 +39,18 @@ export function isPublicKey(key: string): boolean {
 export function isPublicPrefix(prefix: string): boolean {
   return PUBLIC_KEY_PREFIXES.some((p) => prefix === p || prefix.startsWith(`${p}/`));
 }
+
+/** Cache-Control for an object a browser or an edge cache may keep for good: every public key is unique to its file. */
+export const PUBLIC_CACHE_CONTROL = 'public, max-age=31536000, immutable';
+/** Cache-Control for everything that is not public (under review, rejected, quarantined, exports, identity documents). */
+export const PRIVATE_CACHE_CONTROL = 'no-store';
+
+/**
+ * The Cache-Control header written with an object. A published key ("post-media/<user>/<file-id>.<ext>" and the
+ * other allow-listed prefixes) is never reused for different bytes, so it may be cached for a year and marked
+ * immutable. Anything else is private or under review and is never stored by a cache. Removing a public object does
+ * not recall copies an edge cache already holds: see README "Caching".
+ */
+export function cacheControlFor(key: string): string {
+  return isPublicKey(key) ? PUBLIC_CACHE_CONTROL : PRIVATE_CACHE_CONTROL;
+}

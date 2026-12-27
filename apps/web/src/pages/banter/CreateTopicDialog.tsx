@@ -28,24 +28,18 @@ import "../../styles/socialControls.css";
 import "./CreateTopicDialog.css";
 import LoadingState from "../../components/loading/LoadingState";
 import Skeleton from "../../components/loading/Skeleton";
+import DefaultAvatar from "../../components/DefaultAvatar/DefaultAvatar";
 
 type ClubsState = "loading" | "loaded" | "error";
 
 interface Props {
   accessToken: string;
-  /** The signed-in person's public name, for the initials avatar; null until the profile has loaded (or when it failed). */
+  /** The signed-in person's public name, for the default avatar (shown only once a name exists); null until the profile has loaded (or when it failed). */
   displayName: string | null;
   /** True while the profile is still loading: the avatar is a skeleton, never a stand-in name. */
   nameLoading?: boolean;
   onClose: () => void;
   onCreated: (room: BanterRoom) => void;
-}
-
-function initialsFor(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0][0]?.toUpperCase() ?? "?";
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
 }
 
 export default function CreateTopicDialog({ accessToken, displayName, nameLoading = false, onClose, onCreated }: Props) {
@@ -70,7 +64,9 @@ export default function CreateTopicDialog({ accessToken, displayName, nameLoadin
   async function loadClubs() {
     setClubsState("loading");
     try {
-      const joined = await listJoinedClubs(accessToken);
+      // CH-H59: GET /clubs/joined also lists a disabled club the person belongs to; a new club room for it is refused
+      // by the API (CH-H58), so it is not offered here. Settings still shows it.
+      const joined = (await listJoinedClubs(accessToken)).filter((c) => !c.disabled);
       setClubs(joined);
       setClubId((prev) => (joined.some((c) => c.id === prev) ? prev : (joined[0]?.id ?? "")));
       setClubsState("loaded");
@@ -159,7 +155,7 @@ export default function CreateTopicDialog({ accessToken, displayName, nameLoadin
         <div className="create-topic__title-row">
           {displayName ? (
             <span className="create-topic__avatar" aria-hidden="true">
-              {initialsFor(displayName)}
+              <DefaultAvatar />
             </span>
           ) : nameLoading ? (
             <Skeleton variant="circle" width={40} height={40} className="create-topic__avatar-skeleton" />

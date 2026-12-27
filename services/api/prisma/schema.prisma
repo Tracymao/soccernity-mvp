@@ -131,6 +131,8 @@ model User {
   // backend/b280-withhold-guardian-notices (B-280): reverse relation for GuardianNoticeWithhold. Never selected by any
   // user-facing query; see the model's comment.
   guardianNoticeWithhold    GuardianNoticeWithhold?
+  // Pending date-of-birth corrections that need a second approver (see DobCorrectionRequest). Never selected by any user-facing query.
+  dobCorrectionRequests     DobCorrectionRequest[]
 
   // sprint-2/account-deletion-sweep — a genuine addition beyond Section
   // 3's literal User field list, flagged per CLAUDE.md's "the data model
@@ -370,6 +372,8 @@ model User {
   postMediaReports   PostMediaReport[]
   followedBy         Follow[]            @relation("followee")
   following          Follow[]            @relation("follower")
+  followRequestsSent     FollowRequest[]     @relation("followRequester")
+  followRequestsReceived FollowRequest[]     @relation("followRequestTarget")
   // backend/w5-profile-block (B-039, Decision Log #396): the two sides of Block.
   // blocksMade = rows where THIS user is the blocker; blockedBy = rows where
   // this user is the one blocked. Mechanical relation fields, no business data.
@@ -487,7 +491,14 @@ model Guardian {
   // three still land as consentStatus 'declined'). ConsentAuditRecord's
   // shape is unchanged and does not snapshot the source.
   consentStatus         String    @default("pending") // pending | confirmed | declined -- CHECK-enforced
-  consentToken          String    @unique
+  // The three guardian link tokens (consent, withdrawal, reinstatement) are stored ONLY as hashes: the SHA-256 hex of
+  // the token, never the token. The raw value (32 random bytes, base64url) exists only in the email being sent and in
+  // the link the guardian clicks, so a database read, a backup or a log cannot be turned into a working link. Every
+  // lookup hashes what it was given first (guardian-consent/consent-token.constants.ts: hashGuardianToken). Links
+  // emailed before this change keep working: the migration hashed each stored value with the same function.
+  // The hash is not secret-keyed on purpose: the input is 32 random bytes (or, for an old link, a v4 UUID), so there
+  // is nothing to brute-force from a hash. @unique gives the lookup its index.
+  consentTokenHash      String    @unique
   consentTokenExpiresAt DateTime
   consentTimestamp      DateTime?
 
@@ -554,10 +565,11 @@ model Guardian {
   //   refusalDeletionAt  the User.pendingDeletionAt that a consent REFUSAL itself set, for an account that was
   //                      'active' at that moment. Reinstatement requires an exact match with the User row, so an
   //                      account put on the deletion path by anything else is never reinstated. NULL otherwise.
-  //   reinstatementToken / ...ExpiresAt  the single-use link emailed to the guardian. One live per guardian.
+  //   reinstatementTokenHash / ...ExpiresAt  the hash of the single-use link emailed to the guardian. One live per
+  //                      guardian; an anonymous request never replaces a live one.
   //   reinstatedAt       audit: when consent was last given again through that link (history, never cleared).
   refusalDeletionAt           DateTime?
-  reinstatementToken          String?   @unique
+  reinstatementTokenHash      String?   @unique
   reinstatementTokenExpiresAt DateTime?
   reinstatedAt                DateTime?
 
@@ -640,17 +652,19 @@ model Guardian {
   incorrectDetailsReportedAt DateTime?
 
   // sprint-1/guardian-consent-decline-withdraw-expiry -- the withdrawal
-  // credential, deliberately SEPARATE from consentToken rather than
-  // reusing it. Withdrawal is only ever available once consentStatus is
-  // "confirmed", and re-using consentToken would both destroy the
-  // original consent record's token and conflate two credentials that
-  // authorise opposite actions. Issued fresh (single-use, rotated on every
-  // request) by POST /auth/guardian-consent/withdraw/request and emailed
-  // to Guardian.email -- so possession of the guardian's inbox is
-  // re-proven at withdrawal time, not inherited from a months-old consent
-  // email. Nullable because the overwhelming majority of Guardian rows
-  // never enter a withdrawal flow at all.
-  withdrawalToken          String?   @unique
+  // credential (stored as a hash, see consentTokenHash), deliberately
+  // SEPARATE from the consent token rather than reusing it. Withdrawal is
+  // only ever available once consentStatus is "confirmed", and re-using the
+  // consent token would both destroy the original consent record's token
+  // and conflate two credentials that authorise opposite actions. Issued
+  // fresh and single-use by POST /auth/guardian-consent/withdraw/request
+  // and emailed to Guardian.email -- so possession of the guardian's inbox
+  // is re-proven at withdrawal time, not inherited from a months-old
+  // consent email. An anonymous request never replaces a live one (W1-C);
+  // a new one is made only once the last has expired or been used.
+  // Nullable because the overwhelming majority of Guardian rows never
+  // enter a withdrawal flow at all.
+  withdrawalTokenHash      String?   @unique
   withdrawalTokenExpiresAt DateTime?
 
   // sprint-1/guardian-consent-decline-withdraw-expiry -- backs
@@ -826,6 +840,12 @@ model ClubPage {
   // leave" gap.
   memberCount Int     @default(0)
 
+  // CH-H57 (Decision Log, founder decision 2026-12-16): clubs are disabled, never deleted. null = enabled; a timestamp
+  // = disabled since then. A disabled club is left out of GET /clubs, club search and every picker, and cannot be joined
+  // or newly chosen; people who already belong keep it (profile, posts, Bants room, standings, memberCount, direct
+  // link). Written only by PATCH /admin/clubs/:id/disable and /enable; seed-clubs.ts never touches it.
+  disabledAt DateTime?
+
   // Real, verified fix to a pre-existing bug in this field, found while
   // building POST /clubs/:id/join (sprint-2/club-pages) — flagged as a
   // Decision Log candidate, see clubs/README.md. Before this PR,
@@ -971,8 +991,15 @@ model Fixture {
   // Every other transition (backwards, full_time -> anything, a no-op
   // same-status PATCH, scheduled -> full_time via PATCH) is a 409.
   // Enforced in GrassrootsService, not by a DB constraint. There is no
-  // "postponed"/"cancelled" value -- flagged open, not added.
-  status       String          @default("scheduled") // scheduled | live | full_time
+  // "postponed" value. "cancelled" is terminal and set only by
+  // POST /fixtures/:id/cancel (either team's organiser, an accepted fixture that
+  // is still "scheduled"); nothing leaves it and no result is accepted on it.
+  status       String          @default("scheduled") // scheduled | live | full_time | cancelled
+  // When teamB's organiser accepted this fixture. Only meaningful when teamBId is set: a fixture against a registered
+  // team does not count (no status change, no result, not listed on teamB's page) until this is non-null. Set at
+  // creation when one person organises both teams; otherwise by POST /fixtures/:id/accept. Fixtures that already
+  // existed when the column was added were marked accepted by the migration. Always null when teamBId is null.
+  teamBAcceptedAt DateTime?
   result       Result?
 }
 
@@ -1566,7 +1593,7 @@ model Notification {
   // (contest.service.ts, one per ContestRoundWinner row, not the monthly
   // ContestStanding crown). `reply` / `system` (this comment's previous
   // wording) were never actually implemented anywhere -- dropped.
-  type         String // follow | like | comment | message | fixture_scheduled | result_logged | contest_win | profile_image_rejected (B-214, payloadRefId = 'avatar' | 'cover'; the reason is NOT copied, it lives on User) | age_milestone (age-reclassification sweep, user turned 16; payloadRefId = milestone key) | match_kickoff (sports kickoff watch, payloadRefId = MatchData.externalRef) | contest_week_opens | contest_votes_closing | contest_week_result (payloadRefId = "<cycleId>:<week>") | contest_finalist | contest_reveal | contest_final_result | contest_upload_reminder (payloadRefId = "<cycleId>") | competition_opens | competition_results | competition_placed (R117, payloadRefId = Competition id, dedupeKey "<type>|<competitionId>|-|<userId>") -- backend/w3c-contest-notifications, Decision Log #404 item 16 | roster_invited | roster_request_received | roster_request_approved | roster_request_declined | roster_removed (CH-H35, payloadRefId = GrassrootsTeam id, actorId = who did it) | username_review_decided (backend/b139-username-review, Decision Log #467; payloadRefId = 'reinstated' | 'declined'; the admin's reason is NOT copied)
+  type         String // follow | like | comment | message | fixture_scheduled | fixture_accepted (the second team's organiser accepted the fixture; goes to the creating organiser, payloadRefId = fixtureId) | fixture_declined (the second team's organiser declined a waiting fixture, which is deleted; goes to the creating organiser, payloadRefId = "<creating team id>:<declining team id>", actorId = the decliner) | fixture_withdrawn (the creating team's organiser withdrew a fixture still waiting for the second team, which is deleted; goes to the second team's organiser, payloadRefId = "<creating team id>:<opposing team id>", actorId = the withdrawing organiser) | fixture_cancelled (either team's organiser cancelled an accepted fixture; goes to the other organiser, payloadRefId = fixtureId) | result_logged | contest_win | profile_image_rejected (B-214, payloadRefId = 'avatar' | 'cover'; the reason is NOT copied, it lives on User) | age_milestone (age-reclassification sweep, user turned 16; payloadRefId = milestone key) | match_kickoff (sports kickoff watch, payloadRefId = MatchData.externalRef) | contest_week_opens | contest_votes_closing | contest_week_result (payloadRefId = "<cycleId>:<week>") | contest_finalist | contest_reveal | contest_final_result | contest_upload_reminder (payloadRefId = "<cycleId>") | competition_opens | competition_results | competition_placed (R117, payloadRefId = Competition id, dedupeKey "<type>|<competitionId>|-|<userId>") -- backend/w3c-contest-notifications, Decision Log #404 item 16 | roster_invited | roster_request_received | roster_request_approved | roster_request_declined | roster_removed (CH-H35, payloadRefId = GrassrootsTeam id, actorId = who did it) | username_review_decided (backend/b139-username-review, Decision Log #467; payloadRefId = 'reinstated' | 'declined'; the admin's reason is NOT copied)
   payloadRefId String?
   read         Boolean  @default(false)
   createdAt    DateTime @default(now())
@@ -1679,6 +1706,25 @@ model Follow {
   createdAt  DateTime @default(now())
 
   @@unique([followerId, followeeId])
+}
+
+// An adult account asking to follow a current minor. The minor approves (a Follow row is created in the same
+// transaction) or declines. A pending or declined row is not a follow: it appears in no count, list or feed.
+// Same foreign-key treatment as Follow: RESTRICT, because the User row is anonymised in place and never hard-deleted
+// (account-deletion/README.md); the anonymiser deletes these rows in both directions, like Follow rows.
+model FollowRequest {
+  id          String    @id @default(uuid())
+  requesterId String
+  requester   User      @relation("followRequester", fields: [requesterId], references: [id])
+  targetId    String
+  target      User      @relation("followRequestTarget", fields: [targetId], references: [id])
+  // pending | approved | declined
+  status      String    @default("pending")
+  createdAt   DateTime  @default(now())
+  decidedAt   DateTime?
+
+  @@unique([requesterId, targetId])
+  @@index([targetId, status, createdAt])
 }
 
 // backend/w5-profile-block (B-039; Decision Log #396, #402 item 4, #403 item 16,
@@ -1924,6 +1970,11 @@ model Report {
   escalatedByAdmin     AdminUser? @relation("reportEscalatedBy", fields: [escalatedByAdminId], references: [id])
   escalationNotes      String?
   escalatedToAuthority Boolean    @default(false)
+  // The moment any admin first opened, escalated or actioned this report. NULL = nobody has looked at it yet. Set once,
+  // never cleared (an overturned appeal keeps it). A report holds a MINOR's account only after this is set, or when it is a
+  // trusted child-safety concern (account-hold.rules.ts). A genuine addition beyond Section 3's Report list (Decision
+  // Log candidate).
+  triagedAt            DateTime?
 
   // sprint-5/admin-moderation-queue-backend additions below -- a genuine
   // schema addition beyond Section 3's original six-field Report list,
@@ -2308,6 +2359,9 @@ model AdminUser {
   liftedAccountHolds      AccountHold[]            @relation("accountHoldLiftedBy")
   // backend/b280-withhold-guardian-notices (B-280) -- reverse relation for GuardianNoticeWithhold.setByAdmin.
   guardianNoticeWithholds GuardianNoticeWithhold[] @relation("guardianNoticeWithholdSetBy")
+  // Reverse relations for DobCorrectionRequest.requestedByAdmin / .decidedByAdmin.
+  requestedDobCorrections DobCorrectionRequest[]   @relation("dobCorrectionRequestedBy")
+  decidedDobCorrections   DobCorrectionRequest[]   @relation("dobCorrectionDecidedBy")
   // backend/w7-contact-us-enquiry (B-046) -- reverse relation for ContactEnquiry.handledByAdmin.
   handledContactEnquiries ContactEnquiry[]         @relation("contactEnquiryHandledBy")
   competitionsCreated     Competition[]
@@ -3058,6 +3112,22 @@ model PostMedia {
   // removed by moderation'.
   deletedByModerationAt DateTime?
   createdAt           DateTime  @default(now())
+  // sprint-6/media-upload-fixes (Decision Log #914). SHA-256 (hex) of the PROCESSED bytes stored in the private
+  // prefix, computed by the server at confirm time (never taken from the client). NULL on rows from before this
+  // column and until processing finishes. Used for ONE thing: refusing a repeat upload by the SAME uploader of a
+  // file of theirs that is still under review or was not approved. Never matched across users or against a shared
+  // list (cross-user detection is gated by the B-206 counsel work). The hash lives and dies with this row.
+  contentHash         String?
+  // sprint-6/remove-keeps-hash (Decision Log #916). Set when the uploader pressed Remove on a file that was HELD
+  // (pending) or REJECTED. The row is then no longer the person's: it never appears in their reads, is never attached
+  // to a post, never counts against a per-person limit, and (once rejected) never appears in the moderator queue.
+  // A HELD file keeps its objects, its row and its review item until a moderator (or the automatic check) decides;
+  // an approval then deletes it, a rejection turns it into the hash record. A REJECTED file's stored objects are
+  // deleted and the row stays as a HASH RECORD (status 'rejected', contentHash, uploaderId, this timestamp; every
+  // storage key and the public URL cleared) so a repeat of the same file by the same uploader is still caught. The
+  // existing unattached purge (POST_MEDIA_UNATTACHED_MAX_AGE_DAYS) deletes the record that many days after this
+  // timestamp; a held file is never purged while it waits.
+  removedByUserAt     DateTime?
 
   // backend/w15-media-review-queue (B-037; Decision Log #419 item 4). The moderator review queue.
   // reviewEnteredAt / reviewEntrySource: when and how the item FIRST entered the queue ('auto_check' =
@@ -3075,6 +3145,8 @@ model PostMedia {
 
   @@index([postId])
   @@index([uploaderId, createdAt])
+  @@index([uploaderId, contentHash])
+  @@index([removedByUserAt])
   @@index([status, checkState, checkNextAt])
   @@index([createdAt])
   @@index([reviewEnteredAt])
@@ -3261,6 +3333,41 @@ model GuardianNoticeWithhold {
   @@index([setByAdminId])
 }
 
+// A genuine NEW model beyond Section 3's entity list (a Decision Log candidate, flagged per CLAUDE.md's "the data model
+// is a fixed spec" rule): a date-of-birth correction that moves an account across an age line (under 13 / under 16 /
+// under 18 / adult) is first written here by a child-safety-vetted admin and is applied only when a DIFFERENT admin
+// (default role: superadmin, also vetted) approves it.
+//   newDateOfBirth   the proposed date, ENCRYPTED with the same key and format as User.dateOfBirth (never plain text).
+//   guardianDetails  the optional guardian block the correction form sent (an adult account corrected to a minor needs
+//                    one); applied or discarded with the request.
+//   ageTierBefore / ageTierAfter  the bands only, never a date.
+//   status           pending | applied | declined | expired. CHECK-constrained in the migration.
+// At most one pending row per user is kept by the service (under a per-user advisory lock). All three references are RESTRICT, like every
+// other reference to User, and the anonymiser deletes the rows in the same transaction as the account's anonymisation.
+model DobCorrectionRequest {
+  id                 String     @id @default(uuid())
+  userId             String
+  user               User       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  requestedByAdminId String
+  requestedByAdmin   AdminUser  @relation("dobCorrectionRequestedBy", fields: [requestedByAdminId], references: [id], onDelete: Restrict)
+  newDateOfBirth     String
+  reason             String
+  guardianDetails    Json?
+  ageTierBefore      String
+  ageTierAfter       String
+  status             String     @default("pending")
+  expiresAt          DateTime
+  decidedByAdminId   String?
+  decidedByAdmin     AdminUser? @relation("dobCorrectionDecidedBy", fields: [decidedByAdminId], references: [id], onDelete: Restrict)
+  decidedAt          DateTime?
+  createdAt          DateTime   @default(now())
+
+  @@index([userId, status])
+  @@index([status, createdAt])
+  @@index([requestedByAdminId])
+  @@index([decidedByAdminId])
+}
+
 // backend/b036-avatar-cover-check (B-036; Decision Log #411 item 1, #394 A2, #468). A genuine NEW model beyond
 // Section 3's entity list (flagged per CLAUDE.md's "the data model is a fixed spec" rule): the retry state of the
 // automatic image check (Amazon Rekognition) for ONE avatar or cover of one user. It holds bookkeeping only -- no
@@ -3414,6 +3521,30 @@ model PostFeatureConsent {
   guardianEmailHash      String? // which guardian was asked; a replaced guardian voids the answer
   guardianTokenExpiresAt DateTime?
   guardianDecidedAt      DateTime?
+}
+
+// SAFEGUARDING. The guardian consent history: one row per consent event (a request, an answer, a withdrawal, a
+// cancellation) for the three places a guardian is asked (tournament players, grassroots rosters, featured clips).
+// APPEND ONLY: the application never updates or deletes a row (guardian-consent-history.append-only.spec.ts), and each
+// row is written in the same transaction as the status change it describes.
+//   kind            tournament_player | roster | talents
+//   subjectId       what was asked about, stable across a re-request: the TournamentPlayer id, the roster pair
+//                   "teamId:userId" (the membership row itself is deleted on a cancel), or the post id.
+//   event           requested | given | declined | withdrawn | cancelled
+//   wordingVersion  the version of the wording the guardian saw (guardian-consent-history.constants.ts).
+//   tokenHash       sha256 of the link token used, never the token; null where no link was used.
+// It holds no name, no email address, no IP address and no user agent, and has no relation to User, so it stays when an
+// account is erased.
+model GuardianConsentEvent {
+  id             String   @id @default(uuid())
+  kind           String
+  subjectId      String
+  event          String
+  wordingVersion String
+  tokenHash      String?
+  createdAt      DateTime @default(now())
+
+  @@index([kind, subjectId, createdAt])
 }
 
 // ---------------------------------------------------------------------------
@@ -3958,4 +4089,43 @@ model PlatformSetting {
   intValue         Int
   updatedAt        DateTime @updatedAt
   updatedByAdminId String?
+}
+
+// A sign-up that has been asked for but whose email address has not yet been confirmed. No User row exists until the
+// confirmation link is used. The row is deleted when the link is used, when a newer request for the same address
+// replaces it, and by an hourly sweep once `expiresAt` has passed (24 hours after the last email). `payload` holds
+// what the account needs when it is created: the password hash, the date of birth encrypted with the same key as
+// User.dateOfBirth, the display name, phone, country codes, club id and the guardian block for an under-18. The
+// confirmation token itself is never stored; only its SHA-256 hash is.
+model PendingSignup {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  tokenHash String   @unique
+  payload   Json
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
+}
+
+// Decision Log #945 (build register B-486). A genuine NEW model beyond Section 3's entity list (flagged per CLAUDE.md's
+// "the data model is a fixed spec" rule). A published file (keys under post-media/, profile-media/ and media/) is served
+// through a cached public address, and deleting the object from the bucket does not remove the copy the edge cache
+// already holds. When a published file is deleted, the address it was served from is queued here, and a worker asks
+// the edge cache to drop it (storage/edge-purge-sweep.service.ts).
+//   url            the file's public address, "<S3_PUBLIC_BASE_URL>/<key>", no query string. Unique: recording the same
+//                  address twice keeps one row.
+//   attempts       failed sends so far
+//   nextAttemptAt  when the row is next due; a claim pushes it forward by a short lease, a failure by a backoff
+//   createdAt      when the address was queued; a row older than 24 hours is deleted unsent
+// No user id and no foreign key. The address does contain the ids that are part of the stored key (an account id and a
+// file id), so it is personal data in that limited sense, and it is kept only until it is sent or for 24 hours.
+model EdgePurgeRequest {
+  id            String   @id @default(uuid())
+  url           String   @unique
+  attempts      Int      @default(0)
+  nextAttemptAt DateTime @default(now())
+  createdAt     DateTime @default(now())
+
+  @@index([nextAttemptAt])
 }

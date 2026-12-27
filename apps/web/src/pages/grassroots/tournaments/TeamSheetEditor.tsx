@@ -9,7 +9,7 @@
 //
 // Differences from the frames, all because the API does not return the data: the frame's "N of 14 allowed" count is "N picked"
 // (the manager route returns no maximum), so the "over the limit" state is the server's own refusal, shown as it words it.
-// The page checks only what it can know: a shirt number is a whole number, and no two picked players share one.
+// The page checks only what it can know: a shirt number is a whole number from 1 to 99, and no two picked players share one.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   getManagerTeamSheet,
@@ -25,11 +25,15 @@ import "../Roster.css";
 import { orderedSides } from "./EntryMatchesPanel";
 import { matchMeta } from "./matchShared";
 import { kickoffLong, zoneLine } from "./matchTime";
-import { Initial } from "./tournamentPlayerShared";
+import { PlayerAvatar } from "./tournamentPlayerShared";
 import { messageOf, type LoadState } from "./tournamentShared";
 import "./matches.css";
 
 const personName = (p: TournamentPlayerRow) => p.username ?? p.publicName;
+
+/** The API's range (tournament-match.constants.ts). */
+const MIN_SHIRT_NUMBER = 1;
+const MAX_SHIRT_NUMBER = 99;
 
 export default function TeamSheetEditor({
   token,
@@ -122,6 +126,7 @@ export default function TeamSheetEditor({
       }
       if (!/^\d+$/.test(t)) return `Shirt numbers are whole numbers. Check ${row.name}.`;
       const n = Number(t);
+      if (n < MIN_SHIRT_NUMBER || n > MAX_SHIRT_NUMBER) return `Shirt numbers must be different whole numbers from ${MIN_SHIRT_NUMBER} to ${MAX_SHIRT_NUMBER}.`;
       if (seen.has(n)) return `Two players have shirt number ${n}. Each number can be used once.`;
       seen.add(n);
       out.push({ tournamentPlayerId: row.id, shirtNumber: n });
@@ -193,7 +198,7 @@ export default function TeamSheetEditor({
                 if (!open && !isPicked) {
                   return (
                     <li className="tm-sheet-row" key={row.id}>
-                      <Initial name={row.name} />
+                      <PlayerAvatar />
                       <span className="tm-sheet-row__name">{row.name}</span>
                     </li>
                   );
@@ -208,7 +213,7 @@ export default function TeamSheetEditor({
                       onChange={(e) => toggle(row.id, e.target.checked)}
                       aria-label={`${row.name} on the team sheet`}
                     />
-                    <Initial name={row.name} />
+                    <PlayerAvatar />
                     <label className="tm-sheet-row__name" htmlFor={`ts-${row.id}`}>
                       {row.name}
                     </label>
@@ -236,7 +241,7 @@ export default function TeamSheetEditor({
               })}
               {withdrawn.map((p) => (
                 <li className="tm-sheet-row" key={p.tournamentPlayerId}>
-                  <Initial name="?" />
+                  <PlayerAvatar />
                   <span className="tm-sheet-row__name">
                     <span>Player withdrawn</span>
                     <span className="tm-sheet-row__sub">{open ? "Removed from this sheet when you save." : "No longer cleared."}</span>

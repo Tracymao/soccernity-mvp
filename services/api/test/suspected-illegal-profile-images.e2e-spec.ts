@@ -17,6 +17,7 @@ import { StorageService } from '../src/storage/storage.service';
 import { seedDob } from './dob-seed';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { FakeModerationClient, InMemoryStorage, TestMediaProcessor } from './support/post-media-doubles';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // backend/suspected-illegal-profile-images (B-206; founder decision 2026-11-15), against the REAL app and REAL Postgres.
 //
@@ -134,7 +135,7 @@ describe('Suspected illegal imagery: profile pictures and covers e2e (B-206)', (
           name: 'Guardian Person',
           email: `guardian-${suffix}@example.com`,
           relationship: 'Parent',
-          consentToken: `consent-${suffix}`,
+          consentTokenHash: hashGuardianToken(`consent-${suffix}`),
           consentTokenExpiresAt: new Date(NOW.getTime() + 48 * 3600 * 1000),
           consentStatus: 'confirmed',
         },
@@ -276,7 +277,7 @@ describe('Suspected illegal imagery: profile pictures and covers e2e (B-206)', (
       storage.failCopy = false;
     });
 
-    it('vetting: a non-vetted admin gets 404 on a MINOR\'s picture and a coded 403 on an adult\'s; an editor is refused; nothing changes', async () => {
+    it('vetting: a non-vetted admin gets the same coded 403 on a minor\'s picture and an adult\'s; an editor is refused; nothing changes', async () => {
       const minor = await seedUser('minor', { minor: true });
       const adult = await seedUser('adult');
       const pm = await seedPicture(minor, 'avatar', 'pending');
@@ -285,7 +286,8 @@ describe('Suspected illegal imagery: profile pictures and covers e2e (B-206)', (
       const editor = await seedAdmin('editor', true);
 
       const a = await setAside(pm.itemId, unvetted);
-      expect(a.status).toBe(404);
+      expect(a.status).toBe(403);
+      expect(a.body.code).toBe('child_safety_vetting_required');
       const b = await setAside(pa.itemId, unvetted);
       expect(b.status).toBe(403);
       expect(b.body.code).toBe('child_safety_vetting_required');

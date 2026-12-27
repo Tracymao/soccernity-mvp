@@ -842,3 +842,38 @@ describe("MatchCentrePage — tabs in the URL and the one-step Back", () => {
     expect(back()).toBeNull();
   });
 });
+
+describe("MatchCentrePage: Try again", () => {
+  const LOAD_ERROR = "Couldn't load this right now. Please try again.";
+
+  it("a failed match read offers Try again, which reads the match again", async () => {
+    vi.mocked(getMatchById)
+      .mockRejectedValueOnce(new SportsApiError(LOAD_ERROR, { status: 500 }))
+      .mockResolvedValueOnce(LIVERPOOL_V_CHELSEA);
+    renderPage();
+    expect((await screen.findByRole("alert")).textContent).toBe(LOAD_ERROR);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Liverpool")).not.toBeNull();
+    expect(getMatchById).toHaveBeenCalledTimes(2);
+  });
+
+  it("a match that does not exist offers no Try again", async () => {
+    vi.mocked(getMatchById).mockRejectedValueOnce(new SportsApiError(LOAD_ERROR, { status: 404 }));
+    renderPage();
+    await screen.findByText("Match not found.");
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it("a failed events read on Summary offers Try again, which reads the events again", async () => {
+    vi.mocked(getMatchById).mockResolvedValueOnce(LIVERPOOL_V_CHELSEA);
+    vi.mocked(getMatchEvents)
+      .mockReset()
+      .mockRejectedValueOnce(new SportsApiError("boom", { status: 500 }))
+      .mockResolvedValueOnce(EMPTY_EVENTS);
+    renderPage();
+    expect((await screen.findByRole("alert")).textContent).toBe(LOAD_ERROR);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("No events yet.")).not.toBeNull();
+    expect(getMatchEvents).toHaveBeenCalledTimes(2);
+  });
+});

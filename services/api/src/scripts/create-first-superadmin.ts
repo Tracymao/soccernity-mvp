@@ -4,6 +4,7 @@ import * as readline from 'readline';
 import { Readable, Writable } from 'stream';
 import { isEmail } from 'class-validator';
 import { Prisma, PrismaClient } from '@prisma/client';
+import { ADMIN_PASSWORD_MIN_LENGTH } from '../modules/admin/admin-password.constants';
 import { PasswordService } from '../modules/auth/password/password.service';
 
 // One-time bootstrap of the FIRST Admin Console account (Decision Log #191, build-register B-090 / runbook step 5.5).
@@ -21,7 +22,7 @@ import { PasswordService } from '../modules/auth/password/password.service';
 //  - The PASSWORD is never a command-line argument (it would land in shell history and process lists). It is read
 //    from FIRST_SUPERADMIN_PASSWORD, or typed at a prompt that does not echo (asked twice). `--password...` is refused.
 //  - Validation is the Admin Console's own (CreateAdminStaffDto): email shape and at most 254 characters, full name
-//    1 to 120 characters after trimming, password 8 to 128 characters. The email is trimmed and lower-cased, the full
+//    1 to 120 characters after trimming, password 12 to 128 characters (ADMIN_PASSWORD_MIN_LENGTH). The email is trimmed and lower-cased, the full
 //    name trimmed, exactly as AdminStaffRolesService.createStaff does.
 //  - Hashes with PasswordService (the one argon2id hasher); no parameters are chosen here.
 //  - --dry-run validates and inspects the database and writes nothing.
@@ -41,7 +42,7 @@ export const ENV_PASSWORD = 'FIRST_SUPERADMIN_PASSWORD';
 
 export const EMAIL_MAX_LENGTH = 254;
 export const FULL_NAME_MAX_LENGTH = 120;
-export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_MIN_LENGTH = ADMIN_PASSWORD_MIN_LENGTH;
 export const PASSWORD_MAX_LENGTH = 128;
 
 export interface BootstrapInput {

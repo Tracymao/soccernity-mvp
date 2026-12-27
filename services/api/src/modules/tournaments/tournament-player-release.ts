@@ -5,6 +5,10 @@ import { Prisma } from '@prisma/client';
 //
 // Kept for the audit: removedAt, the consent timestamps (consentGivenAt, consentWithdrawnAt), consentGuardianKey, who
 // decided an age proof and when, and the outcome. Everything a person typed or uploaded for the registration goes.
+//
+// The age-proof key is NOT cleared here. The file is deleted first and the pointer is cleared only once the delete worked
+// (removeAgeProofFiles in tournament-age-proof-file.util.ts), so a delete that failed leaves the pointer and the file is
+// found again by the next release or by the daily sweep.
 
 export const RELEASED_PERSONAL_DATA = {
   emergencyName: null,
@@ -14,7 +18,6 @@ export const RELEASED_PERSONAL_DATA = {
   consentTokenHash: null,
   consentTokenExpiresAt: null,
   withdrawTokenHash: null,
-  ageProofKey: null,
 } as const;
 
 /**
@@ -29,8 +32,8 @@ export function ageProofFieldsAfterRelease(status: string): { ageProofStatus?: '
  * TRN-3D1. A whole place is lost: the entry is withdrawn or rejected, or the tournament is cancelled, or the team that
  * held the entry is taken over. Releases every player still registered on the matching rows, INSIDE the caller's
  * transaction (the same one that changes the entry or the tournament status), with the same data a removal clears:
- * emergencyName, emergencyRelationship, emergencyPhone, guardianPhone, both consent link hashes and the age-proof key,
- * and a proof still waiting goes back to "none".
+ * emergencyName, emergencyRelationship, emergencyPhone, guardianPhone and both consent link hashes, and a proof still
+ * waiting goes back to "none". The age-proof key stays until the file is deleted (see above).
  *
  * Kept: who decided an age proof and when, and the outcome (a decided proof is left as it is); consentStatus and the
  * consent timestamps and consentGuardianKey, as a removal keeps them; removedAt is NOT set (the player is not removed,
@@ -39,8 +42,8 @@ export function ageProofFieldsAfterRelease(status: string): { ageProofStatus?: '
  *
  * Two writes however large the entry is: one updateMany for the personal data, one for the proofs that were waiting,
  * plus one read for the file keys. Returns the keys of the stored documents; the caller removes them AFTER the commit
- * through deleteAgeProofObjects, which keeps any file a set-aside record protects (a set-aside file has no key on the
- * row anyway: the set-aside moves it to the record).
+ * through removeAgeProofFiles, which keeps any file a set-aside record protects (a set-aside file has no key on the
+ * row anyway: the set-aside moves it to the record) and clears the pointer only for a file that is gone.
  */
 export async function releaseTournamentPlayers(
   tx: Prisma.TransactionClient,

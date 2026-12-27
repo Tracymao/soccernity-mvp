@@ -62,7 +62,11 @@ const CARDS: Card[] = [
     error: "Couldn't load suggestions right now.",
     api: vi.mocked(getSuggestedUsers) as unknown as ReturnType<typeof vi.fn>,
     ok: () => ({ items: [{ id: "u1", publicName: "Person 1" }] }),
-    ui: () => <SuggestedPeoplePanel accessToken="tok" currentUserId="me" />,
+    ui: () => (
+      <MemoryRouter>
+        <SuggestedPeoplePanel accessToken="tok" currentUserId="me" />
+      </MemoryRouter>
+    ),
   },
   {
     name: "Fixtures",

@@ -80,6 +80,8 @@ export const ACTION_KINDS: { value: string; label: string }[] = [
   { value: "guardian.incorrect_details_resolved", label: "Incorrect-details report resolved" },
   { value: "user.dob_viewed", label: "Date of birth viewed" },
   { value: "user.dob_corrected", label: "Date of birth corrected" },
+  { value: "user.dob_correction_requested", label: "Date of birth correction requested" },
+  { value: "user.dob_correction_declined", label: "Date of birth correction declined" },
   { value: "user.username_revoked", label: "Username revoked" },
   { value: "user.username_review_decided", label: "Username review decided" },
   { value: "user.guardian_notices_withheld", label: "Guardian notices withheld" },
@@ -119,6 +121,9 @@ export const ACTION_KINDS: { value: string; label: string }[] = [
   { value: "media.suspected_illegal_set_aside", label: "File set aside as suspected illegal" },
   { value: "media.suspected_illegal_filed", label: "Suspected illegal file: filing recorded" },
   { value: "media.suspected_illegal_not_filed", label: "Suspected illegal file: not filed" },
+  { value: "media.suspected_illegal_evidence_viewed", label: "Suspected illegal evidence opened" },
+  { value: "media.minor_media_viewed", label: "Child's picture or video opened" },
+  { value: "guardian.details_viewed", label: "Guardian details opened" },
   { value: "admin.search_performed", label: "Search performed" },
   { value: "banter_room.reactivated", label: "Bants room reactivated" },
   { value: "talents.week_source_set", label: "Talents week source changed" },
@@ -164,12 +169,16 @@ export const ACTION_KINDS: { value: string; label: string }[] = [
   { value: "tournament.match_reopened", label: "Tournament match reopened" },
   { value: "tournament.match_team_sheet_set", label: "Tournament match team sheet set" },
   { value: "tournament.match_contact_revealed", label: "Tournament player emergency contact shown" },
+  { value: "tournament.match_contact_refused", label: "Tournament player emergency contact not shown" },
   { value: "tournament.fixtures_generated", label: "Tournament fixtures generated" },
   { value: "tournament.fixtures_scheduled", label: "Tournament fixtures scheduled" },
   { value: "tournament.standings_order_set", label: "Tournament standings order set" },
   { value: "tournament.progression_applied", label: "Tournament progression applied" },
   { value: "club.created", label: "Club created" },
   { value: "club.updated", label: "Club updated" },
+  { value: "club.disabled", label: "Club disabled" },
+  { value: "club.enabled", label: "Club enabled" },
+  { value: "grassroots_team.deleted", label: "Team deleted" },
 ];
 
 // The actions the server never returns to an admin who is not child-safety vetted (guardian notices, date of
@@ -186,6 +195,8 @@ export const CHILD_SAFETY_ACTION_KINDS: readonly string[] = [
   "user.guardian_notices_reviewed",
   "user.dob_viewed",
   "user.dob_corrected",
+  "user.dob_correction_requested",
+  "user.dob_correction_declined",
   "guardian.incorrect_details_resolved",
   // TRN-3D1: age-proof review is child-safety work; these rows are hidden from an admin who is not vetted.
   "tournament.age_proof_viewed",
@@ -193,6 +204,10 @@ export const CHILD_SAFETY_ACTION_KINDS: readonly string[] = [
   "tournament.age_proof_approved",
   "tournament.age_proof_rejected",
   "tournament.player_names_set",
+  // The read rows: opening suspected-illegal evidence, a child's media, a guardian's details.
+  "media.suspected_illegal_evidence_viewed",
+  "media.minor_media_viewed",
+  "guardian.details_viewed",
 ];
 
 export function actionLabel(action: string): string {
@@ -221,6 +236,7 @@ export const TARGET_TYPE_LABELS: Record<string, string> = {
   // TRN-4D: the match actions' target (TRN-4A). Without it a row said the raw key.
   tournament_match: "Tournament match",
   club: "Club",
+  grassroots_team: "Team",
 };
 
 export function targetTypeLabel(targetType: string): string {
@@ -250,10 +266,76 @@ export function profileImageRowText(item: Pick<ActionLogItem, "action" | "notes"
   return { typeLabel, actionText: verb ? `${typeLabel} ${verb}` : actionLabel(item.action), reason };
 }
 
-// B-308 (Decision Log #502 (b)): two kinds of row store their notes as a machine string. These helpers only make
+// A refused emergency-contact reveal says why, in the Action column and at the start of the Notes. Its stored notes are
+// "player=<id> refused=<code> reason=<typed>"; the code stays in the stored row and is never printed. It is read from the
+// start of the note only, so nothing typed as the reason can change the wording.
+const CONTACT_REFUSED_NOTES = /^player=(\S*) refused=([a-z_]+) reason=([\s\S]*)$/;
+const CONTACT_REFUSED_WHY: Record<string, string> = {
+  tournament_match_player_not_found: "player not on the team sheet",
+  tournament_match_player_not_cleared: "player not cleared",
+  tournament_match_not_found: "match not found or cancelled",
+  tournament_not_found: "tournament not found",
+  tournament_matches_closed: "tournament not open or running",
+  tournament_match_contact_not_held: "no contact held",
+};
+
+export function rowActionText(item: Pick<ActionLogItem, "action" | "notes">): string {
+  if (item.action !== "tournament.match_contact_refused") return actionLabel(item.action);
+  const why = CONTACT_REFUSED_WHY[CONTACT_REFUSED_NOTES.exec(item.notes ?? "")?.[2] ?? ""];
+  return why ? `Emergency contact not shown (${why})` : "Emergency contact not shown";
+}
+
+// "Player not on the team sheet. Player: <id>. Reason given: <typed>". A code with no phrase here, or a note in another
+// shape, still prints no code.
+function refusedContactNotes(notes: string): string {
+  const match = CONTACT_REFUSED_NOTES.exec(notes);
+  if (!match) return "Emergency contact not shown.";
+  const [, playerId, code, typed] = match;
+  const why = CONTACT_REFUSED_WHY[code];
+  const lead = why ? `${why[0].toUpperCase()}${why.slice(1)}.` : "Emergency contact not shown.";
+  const player = playerId ? ` Player: ${playerId}.` : "";
+  return `${lead}${player} Reason given: ${typed}`;
+}
+
+// A shown emergency contact is stored as "player=<id> reason=<typed>" and read out the way the refused row reads. The
+// note never holds the contact itself. A note in another shape is shown as stored.
+const CONTACT_SHOWN_NOTES = /^player=(\S+) reason=([\s\S]*)$/;
+
+function shownContactNotes(notes: string): string {
+  const match = CONTACT_SHOWN_NOTES.exec(notes);
+  if (!match) return notes;
+  const [, playerId, typed] = match;
+  return `Player: ${playerId}. Reason given: ${typed}`;
+}
+
+// A dismissed report with a reason stores "dismissed; reason=<free text>"; without one, just "dismissed". Every other
+// decision stores its own key ("warning_issued", "upheld"). They are all read out as sentences.
+const DISMISS_REASON_NOTES = /^dismissed; reason=([\s\S]*)$/;
+const REPORT_ACTION_NOTES: Record<string, string> = {
+  dismissed: "Dismissed.",
+  content_removed: "Content removed.",
+  warning_issued: "Warning issued.",
+  user_suspended: "Account suspended.",
+  room_deactivated: "Room deactivated.",
+};
+const APPEAL_DECISION_NOTES: Record<string, string> = {
+  upheld: "Appeal upheld.",
+  overturned: "Appeal overturned.",
+};
+// report.escalated: "escalatedToAuthority=<true|false>: <free text>".
+const ESCALATION_NOTES = /^escalatedToAuthority=(true|false): ([\s\S]*)$/;
+
+// Only a note that IS one of the keys is replaced: "constructor" and the like are not keys of the maps above.
+function phraseFor(map: Record<string, string>, notes: string): string {
+  return Object.prototype.hasOwnProperty.call(map, notes) ? map[notes] : notes;
+}
+
+// B-308 (Decision Log #502 (b)): some kinds of row store their notes as a machine string. These helpers only make
 // that readable; they add nothing the note does not already say, and a note that does not parse is shown as stored.
 //  * user.username_review_decided: "decision=<reinstate|decline>; username=<handle>; reason=<free text>".
 //  * report.appeal_recorded: "pending".
+//  * report.actioned, report.appeal_decided, report.escalated, tournament.match_contact_revealed and
+//    tournament.match_contact_refused: see above.
 // The reason is the admin's own free text and may contain "; " or "=", so it is everything after "reason=".
 const USERNAME_REVIEW_NOTES = /^decision=(reinstate|decline); username=([^;]*); reason=([\s\S]*)$/;
 
@@ -272,6 +354,20 @@ export function readableNotes(item: Pick<ActionLogItem, "action" | "notes">): st
     return why ? `${lead} Reason: ${why}` : lead;
   }
   if (item.action === "report.appeal_recorded" && notes === "pending") return "Appeal recorded, decision pending";
+  if (item.action === "report.actioned") {
+    const why = DISMISS_REASON_NOTES.exec(notes)?.[1];
+    if (why) return `Dismissed. Reason: ${why}`;
+    return phraseFor(REPORT_ACTION_NOTES, notes);
+  }
+  if (item.action === "report.appeal_decided") return phraseFor(APPEAL_DECISION_NOTES, notes);
+  if (item.action === "report.escalated") {
+    const match = ESCALATION_NOTES.exec(notes);
+    if (!match) return notes;
+    const lead = match[1] === "true" ? "An external authority was contacted." : "Not yet reported to an external authority.";
+    return `${lead} Notes: ${match[2]}`;
+  }
+  if (item.action === "tournament.match_contact_revealed") return shownContactNotes(notes);
+  if (item.action === "tournament.match_contact_refused") return refusedContactNotes(notes);
   return notes;
 }
 

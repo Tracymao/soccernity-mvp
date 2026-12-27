@@ -70,7 +70,7 @@
   flex-direction: column;
   background: var(--sn-background-surface);
   border-radius: var(--sn-radius-lg);
-  overflow: hidden;
+  overflow-x: auto;
 }
 
 .media-table__row {
@@ -277,4 +277,11 @@
   font-size: 13px;
   font-weight: 400;
   line-height: 20px;
+}
+
+/* Phones and narrow windows (below the 1024px shell break): the frame scrolls sideways and the rows keep a readable width, so no column is cut off and the page itself never scrolls. */
+@media (max-width: 1023px) {
+  .media-table__row {
+    min-width: 640px;
+  }
 }

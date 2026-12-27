@@ -4,7 +4,8 @@
 import { type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import AdminPageHeader from "../../../layout/AdminPageHeader";
-import { can, useCan } from "../../../auth/adminRoles";
+import { can, useCan, useRequiredAdminRole } from "../../../auth/adminRoles";
+import { mayOpenPath } from "../../../auth/routeAccess";
 import { getTournament, type TournamentDetail } from "../../../api/tournaments";
 import { errorCode, type MatchSide, type MatchStatus, type StaffMatch } from "../../../api/tournamentMatches";
 import { AdminApiError } from "../../../api/adminClient";
@@ -63,12 +64,16 @@ export function scoreText(match: Pick<StaffMatch, "result">): string {
 
 export const matchTitle = (m: Pick<StaffMatch, "home" | "away">) => `${sideText(m.home)} v ${sideText(m.away)}`;
 
+/** Something the page itself found missing before sending anything. Its message is shown as written. */
+export class FormProblem extends Error {}
+
 /**
  * A refusal in words. The API's own message is shown as it comes; the one code the Console words itself is `superadmin_only`
  * (an admin acting on an admin or super admin account), so the page says the same thing wherever it appears.
  */
 export function refusalText(err: unknown, fallback = "Something went wrong. Please try again."): string {
   if (errorCode(err) === "superadmin_only") return SUPERADMIN_ONLY_MESSAGE;
+  if (err instanceof FormProblem) return err.message;
   return err instanceof AdminApiError ? err.message : fallback;
 }
 
@@ -84,9 +89,11 @@ export function TournamentTabsBar({ id, active }: { id: string; active: "details
     ["matches", "Matches", `/tournaments/${id}/matches`],
     ["standings", "Standings", `/tournaments/${id}/standings`],
   ];
+  // Only the tabs the signed-in role can open (founder default 2026-12-23): the same route rules as the page guard.
+  const role = useRequiredAdminRole();
   return (
     <nav className="tn-tabs tm-tabs" aria-label="Tournament sections">
-      {tabs.map(([key, label, to]) => (
+      {tabs.filter(([, , to]) => mayOpenPath(role, to)).map(([key, label, to]) => (
         <Link key={key} to={to} className="tn-tab" aria-current={active === key ? "page" : undefined}>
           {label}
         </Link>

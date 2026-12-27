@@ -8,6 +8,7 @@ import { TokenService } from '../src/modules/auth/token/token.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // backend/b067-message-report (founder decision 2026-11-08). Reporting a message in a chat, against REAL Postgres:
 // the participant/visibility rules (every refusal is the same 404, IDOR checks), the one-open-report-per-message
@@ -112,7 +113,7 @@ describe('Message reports e2e (b067-message-report)', () => {
     it('the recipient reports: 201, a real Report row with the message as the target and the recipient as reporter', async () => {
       const { prisma, recipient, message } = await setup();
       const res = await report(recipient.accessToken, message.id, { reason: 'rude', severity: 'high' }).expect(201);
-      expect(res.body).toMatchObject({ targetType: 'message', targetId: message.id, reporterId: recipient.userId, status: 'open' });
+      expect(res.body).toEqual({ id: expect.any(String), status: 'received' });
       const row = await prisma.report.findUniqueOrThrow({ where: { id: res.body.id } });
       expect(row).toMatchObject({
         reporterId: recipient.userId,
@@ -208,7 +209,7 @@ describe('Message reports e2e (b067-message-report)', () => {
           name: 'G',
           email: `g-${rand()}@example.com`,
           relationship: 'Parent',
-          consentToken: `t-${rand()}`,
+          consentTokenHash: hashGuardianToken(`t-${rand()}`),
           consentStatus: 'pending',
           consentTokenExpiresAt: new Date(Date.now() + 72 * 3600 * 1000),
         },
@@ -249,7 +250,8 @@ describe('Message reports e2e (b067-message-report)', () => {
       const first = await report(recipient.accessToken, message.id).expect(201);
       const second = await report(recipient.accessToken, message.id, { reasonCategory: 'spam_or_scam' }).expect(201);
       expect(second.body.id).toBe(first.body.id);
-      expect(second.body.reasonCategory).toBe('harassment_or_bullying'); // the original, unchanged
+      const kept = await prisma.report.findUniqueOrThrow({ where: { id: second.body.id } });
+      expect(kept.reasonCategory).toBe('harassment_or_bullying'); // the original, unchanged
       expect(await prisma.report.count({ where: { targetType: 'message' } })).toBe(1);
     });
 

@@ -3,9 +3,11 @@ import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
 import { SKIP_GLOBAL_WRITE_LIMIT_KEY } from '../../rate-limit/global-rate-limit.constants';
+import { GuardianWithdrawalThrottlerGuard } from '../auth/guardian-consent/guardian-withdrawal-throttle';
 import { AuthThrottlerGuard } from '../auth/rate-limit/auth-throttler.guard';
 import { PublicTournamentConsentController } from './public-tournament-consent.controller';
 import { TournamentConsentService } from './tournament-consent.service';
+import { TournamentWithdrawLinkResendService } from './tournament-withdraw-link-resend.service';
 
 // TRN-3A, stage 4: the guardian's pages. No sign-in at all; the token is the credential. 20 per minute per client IP.
 
@@ -25,9 +27,14 @@ describe('PublicTournamentConsentController (HTTP layer)', () => {
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       controllers: [PublicTournamentConsentController],
-      providers: [{ provide: TournamentConsentService, useValue: consent }],
+      providers: [
+        { provide: TournamentConsentService, useValue: consent },
+        { provide: TournamentWithdrawLinkResendService, useValue: { resend: jest.fn().mockResolvedValue(undefined) } },
+      ],
     })
       .overrideGuard(AuthThrottlerGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(GuardianWithdrawalThrottlerGuard)
       .useValue({ canActivate: () => true })
       .compile();
     app = moduleRef.createNestApplication();
@@ -53,12 +60,27 @@ describe('PublicTournamentConsentController (HTTP layer)', () => {
 
   it('the consent read is never cached (TRN-4G), the same as the withdraw read', async () => {
     const res = await http().get(`${BASE}?token=p.s`).expect(200);
-    expect(res.headers['cache-control']).toBe('no-store');
+    expect(res.headers['cache-control']).toContain('no-store');
   });
 
   it('a missing token on the GET is passed on as an empty string, which the service answers with the dead-link 404', async () => {
     await http().get(BASE).expect(200);
     expect(consent.guardianView).toHaveBeenCalledWith('');
+  });
+
+  // The pages send the token in the X-Consent-Token header (they read it from the link's fragment), so it is never in a URL;
+  // links already sent still carry ?token=. Both reach the service as the same string, and the answer is never cached.
+  it.each([
+    ['the consent read', BASE, 'guardianView'],
+    ['the withdraw read', `${BASE}/withdraw`, 'guardianWithdrawView'],
+  ] as const)('%s takes the token from the X-Consent-Token header, and the header wins over ?token=', async (_name, path, method) => {
+    const viaHeader = await http().get(path).set('X-Consent-Token', 'p.header').expect(200);
+    expect(consent[method]).toHaveBeenLastCalledWith('p.header');
+    expect(viaHeader.headers['cache-control']).toContain('no-store');
+    await http().get(`${path}?token=p.query`).expect(200);
+    expect(consent[method]).toHaveBeenLastCalledWith('p.query');
+    await http().get(`${path}?token=p.query`).set('X-Consent-Token', 'p.header').expect(200);
+    expect(consent[method]).toHaveBeenLastCalledWith('p.header');
   });
 
   it.each([
@@ -85,7 +107,7 @@ describe('PublicTournamentConsentController (HTTP layer)', () => {
   describe('the withdraw read route', () => {
     it('answers with no sign-in, hands over the token, and is never cached', async () => {
       const res = await http().get(`${BASE}/withdraw?token=p.s`).expect(200, { consent: 'given' });
-      expect(res.headers['cache-control']).toBe('no-store');
+      expect(res.headers['cache-control']).toContain('no-store');
       expect(consent.guardianWithdrawView).toHaveBeenCalledWith('p.s');
       expect(consent.guardianView).not.toHaveBeenCalled();
       expect(consent.guardianWithdraw).not.toHaveBeenCalled();

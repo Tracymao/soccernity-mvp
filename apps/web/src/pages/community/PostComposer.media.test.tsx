@@ -78,7 +78,7 @@ function mediaView(over: Partial<PostMediaView> = {}): PostMediaView {
 function renderComposer(onCreated = vi.fn()) {
   render(
     <MemoryRouter>
-      <PostComposer accessToken="tok" authorName="Ada Player" contest={null} onCreated={onCreated} />
+      <PostComposer accessToken="tok" contest={null} onCreated={onCreated} />
     </MemoryRouter>,
   );
   return onCreated;

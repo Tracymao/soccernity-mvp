@@ -16,6 +16,12 @@
 // (isAwaitingConsent). No-session → a "log in" prompt, the API never
 // called.
 //
+// Age: POST /teams refuses anyone under 18, so their own profile is read first
+// and they get that one line in place of the form. A child still waiting for a
+// guardian keeps the form: the API refuses them for consent (before age), and
+// the page says so with the consent link. If the profile read fails the form
+// is shown and the server still decides.
+//
 // Pre-publication sensitive-content screen: a 422
 // "sensitive_content_review_required" (nothing saved) swaps the submit
 // button for a confirm-or-edit step (SensitiveContentWarning). Editing
@@ -32,11 +38,18 @@ import {
   type CreateTeamResult,
   type SensitiveFieldFlag,
 } from "../api/grassroots";
-import { getStoredAccessToken } from "../lib/session";
+import { getUser } from "../api/users";
+import LoadingState from "../components/loading/LoadingState";
+import { decodeAccessToken, getStoredAccessToken } from "../lib/session";
 import { isAwaitingConsent, sensitiveContentFlags } from "./grassroots/errors";
 import SensitiveContentWarning from "./grassroots/SensitiveContentWarning";
 import "./grassroots/GrassrootsPage.css";
 import "../styles/consentStatusLink.css";
+
+// The API's own refusal (grassroots.service.ts createTeam).
+const UNDER_AGE_LINE = "Teams can only be created by someone aged 18 or over";
+
+type AgeCheck = "checking" | "underAge" | "form";
 
 const TYPE_OPTIONS: { value: GrassrootsLeagueType; label: string }[] = [
   { value: "informal", label: "Informal" },
@@ -46,6 +59,9 @@ const TYPE_OPTIONS: { value: GrassrootsLeagueType; label: string }[] = [
 
 export default function GrassrootsRegisterTeamPage() {
   const token = getStoredAccessToken();
+  const userId = token ? decodeAccessToken(token)?.sub : undefined;
+
+  const [ageCheck, setAgeCheck] = useState<AgeCheck>(userId ? "checking" : "form");
 
   const [name, setName] = useState("");
   const [city, setCity] = useState("");
@@ -62,6 +78,22 @@ export default function GrassrootsRegisterTeamPage() {
   useEffect(() => {
     setSensitiveFlags(null);
   }, [name, city]);
+
+  useEffect(() => {
+    if (!token || !userId) return;
+    let cancelled = false;
+    getUser(token, userId)
+      .then((me) => {
+        if (!cancelled) setAgeCheck(me.isMinor && me.nextStep !== "restricted_pending" ? "underAge" : "form");
+      })
+      .catch(() => {
+        if (!cancelled) setAgeCheck("form");
+      });
+    return () => {
+      cancelled = true;
+    };
+    // The person is what matters: a refreshed access token for the same account does not read again.
+  }, [userId]);
 
   if (!token) {
     return (
@@ -136,6 +168,29 @@ export default function GrassrootsRegisterTeamPage() {
         </Link>
         <Link to={`/grassroots/${registered.id}`} className="grassroots-btn grassroots-btn--secondary">
           View team page
+        </Link>
+      </div>
+    );
+  }
+
+  if (ageCheck === "checking") {
+    return <LoadingState variant="page" className="grassroots-status" label="Loading…" />;
+  }
+
+  if (ageCheck === "underAge") {
+    return (
+      <div className="grassroots-form">
+        <div className="grassroots-form__header">
+          <p className="grassroots-form__eyebrow">GRASSROOTS</p>
+          <h1 className="grassroots-form__title">Register your team</h1>
+        </div>
+        <div className="grassroots-callout">
+          <p className="grassroots-callout__title" role="status">
+            {UNDER_AGE_LINE}
+          </p>
+        </div>
+        <Link to="/grassroots" className="grassroots-linkback">
+          Back
         </Link>
       </div>
     );

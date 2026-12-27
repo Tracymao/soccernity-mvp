@@ -5,6 +5,8 @@ import { PrismaModule } from '../../prisma/prisma.module';
 import { StorageModule } from '../../storage/storage.module';
 import { PostMediaModule } from '../post-media/post-media.module';
 import { MediaUploadsModule } from '../../media-uploads/media-uploads.module';
+import { RedisModule } from '../../redis/redis.module';
+import { GuardianContactGate } from './guardian-contact-gate.service';
 import { ProfileImageCheckService, ProfileImageCheckSweepService } from './profile-image-check.service';
 import { ProfileImagePublishService } from './profile-image-publish.service';
 import { ProfileImageViewService } from './profile-image-view.service';
@@ -13,6 +15,10 @@ import { UserAvatarService } from './user-avatar.service';
 import { UserCoverController } from './user-cover.controller';
 import { UserCoverService } from './user-cover.service';
 import { UserImageReviewService } from './user-image-review.service';
+import { FollowPacingInterceptor } from './follow-pacing.interceptor';
+import { FollowPacingService } from './follow-pacing.service';
+import { FollowRequestService } from './follow-request.service';
+import { MinorsSeenGate } from './minors-seen-gate.service';
 import { UsersController } from './users.controller';
 import { UsernamePolicyService } from './username-policy.service';
 import { UsersService } from './users.service';
@@ -32,10 +38,17 @@ import { UsersService } from './users.service';
 @Module({
   // PostMediaModule exports MediaProcessor: avatars and covers are re-encoded without metadata by the
   // same sanitizeImage post images use (B-205).
-  imports: [PrismaModule, AuthFoundationModule, StorageModule, GuardianSecurityNoticeModule, PostMediaModule, MediaUploadsModule],
+  imports: [PrismaModule, AuthFoundationModule, StorageModule, GuardianSecurityNoticeModule, PostMediaModule, MediaUploadsModule, RedisModule],
   controllers: [UsersController, UserAvatarController, UserCoverController],
   providers: [
     UsersService,
+    GuardianContactGate,
+    // The one daily count of different under-18 people shown to an adult (lists, search, guardian contact).
+    MinorsSeenGate,
+    // W2-B: follow pacing by account age (Redis) and the follow requests an account under 18 approves or declines.
+    FollowPacingService,
+    FollowPacingInterceptor,
+    FollowRequestService,
     UsernamePolicyService,
     UserAvatarService,
     UserCoverService,
@@ -48,6 +61,6 @@ import { UsersService } from './users.service';
     ProfileImageCheckSweepService,
   ],
   // B-214 / B-037: the moderator media review queue imports UsersModule for these.
-  exports: [UserImageReviewService, ProfileImagePublishService, ProfileImageViewService],
+  exports: [UserImageReviewService, ProfileImagePublishService, ProfileImageViewService, MinorsSeenGate],
 })
 export class UsersModule {}

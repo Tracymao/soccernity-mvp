@@ -13,7 +13,13 @@ vi.mock("../api/grassroots", async () => {
   return { ...actual, createTeam: vi.fn() };
 });
 
+vi.mock("../api/users", async () => {
+  const actual = await vi.importActual<typeof import("../api/users")>("../api/users");
+  return { ...actual, getUser: vi.fn() };
+});
+
 import { createTeam } from "../api/grassroots";
+import { getUser, type UserProfile } from "../api/users";
 import { seedSession, clearSession } from "../test/session";
 
 const CREATED: GrassrootsTeam = {
@@ -29,6 +35,7 @@ afterEach(cleanup);
 beforeEach(() => {
   clearSession();
   vi.mocked(createTeam).mockReset();
+  vi.mocked(getUser).mockReset();
 });
 
 function renderPage() {
@@ -193,5 +200,36 @@ describe("GrassrootsRegisterTeamPage", () => {
     expect(screen.queryByRole("button", { name: "Share anyway" })).toBeNull();
     expect(screen.getByRole("button", { name: "Register team" })).not.toBeNull();
     expect(createTeam).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("GrassrootsRegisterTeamPage: under 18", () => {
+  const LINE = "Teams can only be created by someone aged 18 or over";
+  const token = `${btoa(JSON.stringify({ alg: "none" }))}.${btoa(JSON.stringify({ sub: "u1", role: "fan" }))}.sig`;
+
+  function open(profile: Partial<UserProfile> | "read fails") {
+    seedSession(token);
+    if (profile === "read fails") vi.mocked(getUser).mockRejectedValueOnce(new Error("offline"));
+    else vi.mocked(getUser).mockResolvedValueOnce(profile as UserProfile);
+    renderPage();
+  }
+
+  it("shows the line in place of the form to someone under 18", async () => {
+    open({ isMinor: true, nextStep: "none" });
+    expect(await screen.findByText(LINE)).not.toBeNull();
+    expect(screen.queryByLabelText("Team name")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Register team" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Back" }).getAttribute("href")).toBe("/grassroots");
+    expect(createTeam).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["an adult", { isMinor: false, nextStep: "none" }],
+    ["a child waiting for a guardian (the API refuses them for consent first)", { isMinor: true, nextStep: "restricted_pending" }],
+    ["a failed profile read (the server still decides)", "read fails"],
+  ] as const)("keeps the form for %s", async (_who, profile) => {
+    open(profile);
+    expect(await screen.findByLabelText("Team name")).not.toBeNull();
+    expect(screen.queryByText(LINE)).toBeNull();
   });
 });

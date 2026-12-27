@@ -1,4 +1,5 @@
 import { BadRequestException, INestApplication, ServiceUnavailableException, ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
 import { AuthLimitExceeded } from '../../auth/rate-limit/auth-limits/auth-limits.service';
@@ -20,10 +21,15 @@ describe('TwoFactorRecoveryController (HTTP layer)', () => {
     decline: jest.fn(),
   };
 
+  let webBase: string | undefined = 'https://app.soccernity.com';
+
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       controllers: [TwoFactorRecoveryController],
-      providers: [{ provide: TwoFactorRecoveryService, useValue: recovery }],
+      providers: [
+        { provide: TwoFactorRecoveryService, useValue: recovery },
+        { provide: ConfigService, useValue: { get: (k: string) => (k === 'WEB_APP_BASE_URL' ? webBase : undefined) } },
+      ],
     })
       .overrideGuard(AuthThrottlerGuard)
       .useValue({ canActivate: () => true })
@@ -87,21 +93,65 @@ describe('TwoFactorRecoveryController (HTTP layer)', () => {
     });
   });
 
-  describe('GET link/:token', () => {
-    it('answers the state, is not cacheable and passes the token through', async () => {
+  // W1-B: the token travels in the BODY. Nothing the server answers to a GET returns data any more.
+  describe('POST link', () => {
+    it('answers the state, is not cacheable, sends no referrer and passes the token through from the body', async () => {
       recovery.describeLink.mockResolvedValue({ state: 'valid', kind: 'adult' });
 
-      const res = await http().get('/auth/two-factor/recovery/link/abc.def').expect(200);
+      const res = await http().post('/auth/two-factor/recovery/link').send({ token: 'abc.def' }).expect(200);
 
       expect(res.body).toEqual({ state: 'valid', kind: 'adult' });
       expect(res.headers['cache-control']).toBe('no-store');
+      expect(res.headers['referrer-policy']).toBe('no-referrer');
       expect(recovery.describeLink).toHaveBeenCalledWith('abc.def');
     });
 
     it('an invalid token is still a 200 with state "invalid" (a page renders it, a scanner learns nothing)', async () => {
       recovery.describeLink.mockResolvedValue({ state: 'invalid', kind: null });
-      const res = await http().get('/auth/two-factor/recovery/link/junk').expect(200);
+      const res = await http().post('/auth/two-factor/recovery/link').send({ token: 'junk' }).expect(200);
       expect(res.body).toEqual({ state: 'invalid', kind: null });
+    });
+
+    it.each([[{}], [{ token: '' }], [{ token: 'x'.repeat(201) }], [{ token: 'a', extra: 1 }]])('rejects a malformed body %j with 400', async (body) => {
+      await http().post('/auth/two-factor/recovery/link').send(body).expect(400);
+      expect(recovery.describeLink).not.toHaveBeenCalled();
+    });
+  });
+
+  // DEPRECATED route, kept until 2026-12-30 (TODO in the controller). It only redirects, with the token in the FRAGMENT.
+  describe('GET link/:token (deprecated redirect)', () => {
+    it('redirects an adult link to the confirm page with the token in the fragment, and returns no data', async () => {
+      recovery.describeLink.mockResolvedValue({ state: 'valid', kind: 'adult' });
+
+      const res = await http().get('/auth/two-factor/recovery/link/abc.def').expect(302);
+
+      expect(res.headers.location).toBe('https://app.soccernity.com/two-factor-recovery/confirm#token=abc.def');
+      expect(res.headers['cache-control']).toBe('no-store');
+      expect(res.headers['referrer-policy']).toBe('no-referrer');
+      expect(res.text).not.toContain('valid');
+      expect(res.headers.location).not.toContain('?');
+    });
+
+    it('redirects a guardian link to the guardian page', async () => {
+      recovery.describeLink.mockResolvedValue({ state: 'valid', kind: 'guardian', minor: { publicName: 'x' }, requestedAt: 'y' });
+      const res = await http().get('/auth/two-factor/recovery/link/g.tok').expect(302);
+      expect(res.headers.location).toBe('https://app.soccernity.com/two-factor-recovery/guardian#token=g.tok');
+    });
+
+    it('sends an unknown token to the confirm page too, so it shows the same "not valid" screen', async () => {
+      recovery.describeLink.mockResolvedValue({ state: 'invalid', kind: null });
+      const res = await http().get('/auth/two-factor/recovery/link/junk').expect(302);
+      expect(res.headers.location).toBe('https://app.soccernity.com/two-factor-recovery/confirm#token=junk');
+    });
+
+    it('is a 404 when WEB_APP_BASE_URL is unusable (never a redirect to a guessed host)', async () => {
+      recovery.describeLink.mockResolvedValue({ state: 'valid', kind: 'adult' });
+      webBase = undefined;
+      try {
+        await http().get('/auth/two-factor/recovery/link/abc.def').expect(404);
+      } finally {
+        webBase = 'https://app.soccernity.com';
+      }
     });
   });
 

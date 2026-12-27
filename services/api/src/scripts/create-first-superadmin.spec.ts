@@ -82,7 +82,7 @@ describe('validateInput (the Admin Console rules)', () => {
     ['email over 254', { email: `${'a'.repeat(250)}@x.co`, fullName: NAME, password: PASSWORD }, 'email must be at most 254 characters'],
     ['blank name', { email: EMAIL, fullName: '   ', password: PASSWORD }, 'full name is required'],
     ['name over 120', { email: EMAIL, fullName: 'n'.repeat(121), password: PASSWORD }, 'full name must be at most 120 characters'],
-    ['short password', { email: EMAIL, fullName: NAME, password: '1234567' }, 'password must be at least 8 characters'],
+    ['short password', { email: EMAIL, fullName: NAME, password: '12345678901' }, 'password must be at least 12 characters'],
     ['no password', { email: EMAIL, fullName: NAME, password: undefined }, 'password is required'],
     ['password over 128', { email: EMAIL, fullName: NAME, password: 'p'.repeat(129) }, 'password must be at most 128 characters'],
   ])('rejects %s', (_label, input, message) => {
@@ -91,8 +91,8 @@ describe('validateInput (the Admin Console rules)', () => {
     if (!res.ok) expect(res.errors).toContain(message);
   });
 
-  it('accepts exactly 8 and exactly 128 character passwords, and a 120 character name', () => {
-    expect(validateInput({ email: EMAIL, fullName: 'n'.repeat(120), password: '12345678' }).ok).toBe(true);
+  it('accepts exactly 12 and exactly 128 character passwords, and a 120 character name', () => {
+    expect(validateInput({ email: EMAIL, fullName: 'n'.repeat(120), password: '123456789012' }).ok).toBe(true);
     expect(validateInput({ email: EMAIL, fullName: NAME, password: 'p'.repeat(128) }).ok).toBe(true);
   });
 
@@ -222,7 +222,7 @@ describe('runCli', () => {
     expect(await runCli(io, depsFor(store))).toBe(1);
     expect(err()).toMatch(/email is not a valid/);
     expect(err()).toMatch(/full name is required/);
-    expect(err()).toMatch(/password must be at least 8/);
+    expect(err()).toMatch(/password must be at least 12/);
     expect(all()).not.toContain('short\n');
     expect(store.rows).toHaveLength(0);
   });

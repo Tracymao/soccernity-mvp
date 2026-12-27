@@ -48,9 +48,30 @@ export const ADMIN_USERS_MAX_PAGE_SIZE = 50;
 // an active legal_hold or bad_faith AccountHold. The response also carries `holdType`.
 export const ACCOUNT_HOLD_ACTIVE_CODE = 'account_hold_active';
 
+// PATCH /admin/users/:id { status: 'deleted' } also answers 409 with this code while the person has a suspected-illegal
+// item set aside, or an open or escalated report about a child that involves them. The admin resolves those first; the
+// route is simply refused until they are closed. The response carries `reasons`.
+export const ACCOUNT_SAFETY_BUSINESS_OPEN_CODE = 'account_safety_business_open';
+
 // B-291 (Decision Log #485, founder decision of 2026-11-11): PATCH /admin/users/:id with status 'suspended' now
 // requires `reasonCategory`, one of REPORT_REASON_CATEGORIES. It chooses the fixed plain-words line in the
 // suspension email and is recorded in the admin action log. The API refuses a suspension without it (400, first
 // code). Sending it with any OTHER status is also a 400 (second code), so a stray field never looks accepted.
 export const SUSPENSION_REASON_CATEGORY_REQUIRED_CODE = 'suspension_reason_category_required';
 export const SUSPENSION_REASON_CATEGORY_NOT_APPLICABLE_CODE = 'suspension_reason_category_not_applicable';
+
+// A date-of-birth correction that moves an account across an age line (under 13 / under 16 / under 18 / adult) needs a
+// child-safety-vetted admin AND a second approver: a DIFFERENT admin whose role passes this gate (default: superadmin;
+// the `admin` role passes a gate that names superadmin, by the project-wide rule in admin-role-access.ts). The approver
+// must be child-safety vetted too. The request waits DOB_CORRECTION_REQUEST_TTL_DAYS days, then lapses.
+export const DOB_CORRECTION_APPROVER_ROLES = ['superadmin'] as const;
+export const DOB_CORRECTION_REQUEST_TTL_DAYS = 7;
+
+// Stable codes of the date-of-birth correction approval flow. The vetting refusal itself is the shared
+// `child_safety_vetting_required` (moderation.constants.ts).
+export const DOB_CORRECTION_REQUEST_PENDING_CODE = 'dob_correction_request_pending';
+export const DOB_CORRECTION_REQUEST_NOT_FOUND_CODE = 'dob_correction_request_not_found';
+export const DOB_CORRECTION_REQUEST_CLOSED_CODE = 'dob_correction_request_closed';
+export const DOB_CORRECTION_REQUEST_EXPIRED_CODE = 'dob_correction_request_expired';
+export const DOB_CORRECTION_APPROVER_REQUIRED_CODE = 'dob_correction_approver_required';
+export const DOB_CORRECTION_SECOND_APPROVER_REQUIRED_CODE = 'dob_correction_second_approver_required';

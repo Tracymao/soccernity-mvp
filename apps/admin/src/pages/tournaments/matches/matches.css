@@ -89,6 +89,10 @@
 .tm-finish__see { display: inline-flex; align-items: center; min-height: 44px; align-self: flex-start; }
 .tm-finished .ct-callout__bar { background-color: var(--sn-brand-navy); }
 
+/* The Reopen dialog when the next match already has a result: the API would refuse, so the button is drawn disabled (the grey fill, navy text,
+   as everywhere else; the dialog's own disabled primary is the lighter navy, so this is restated for this one button only). */
+.tf-dialog .tf-btn.tm-reopen-blocked:disabled { background-color: var(--sn-icon-inactive); color: var(--sn-text-primary); border-color: transparent; cursor: not-allowed; }
+
 /* A finished tournament's write controls sit in a disabled fieldset: no border, no padding, no min width. */
 .tm-closed { border: 0; margin: 0; padding: 0; min-width: 0; }
 .tm-closed .ct-btn:disabled, .tm-actions .ct-btn:disabled { cursor: not-allowed; }

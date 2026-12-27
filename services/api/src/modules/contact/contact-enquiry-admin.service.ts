@@ -3,7 +3,12 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ADMIN_ACTION_LOG_ACTIONS, ADMIN_ACTION_LOG_TARGET_TYPES } from '../admin-action-log/admin-action-log.constants';
 import { HOLD_REASON_MAX_LENGTH, HOLD_REASON_MIN_LENGTH } from '../account-hold/hold.service';
-import { assertAdminChildSafetyVetted } from '../moderation/child-safety-vetting.util';
+import {
+  assertAdminChildSafetyVetted,
+  childSafetyVettingRequired,
+  isAdminChildSafetyVetted,
+} from '../moderation/child-safety-vetting.util';
+import { ENQUIRY_NOT_ABOUT_A_CHILD_WHERE, enquiryConcernsMinor } from '../moderation/enquiry-concerns-minor.util';
 import { ENQUIRY_REPORT_TARGET_TYPE } from '../moderation/moderation.constants';
 import {
   CONTACT_CATEGORY_LABELS,
@@ -67,6 +72,14 @@ const LIST_SELECT = {
 
 const DETAIL_SELECT = { ...LIST_SELECT, message: true } as const;
 
+// What decides whether an enquiry concerns a child (enquiryConcernsMinor, plus the flag of the report it was escalated
+// into): read with the row, never returned.
+const CHILD_CHECK_SELECT = {
+  category: true,
+  user: { select: { isMinor: true } },
+  escalatedReport: { select: { concernsMinor: true } },
+} as const;
+
 type ListRow = Prisma.ContactEnquiryGetPayload<{ select: typeof LIST_SELECT }>;
 type DetailRow = Prisma.ContactEnquiryGetPayload<{ select: typeof DETAIL_SELECT }>;
 
@@ -112,12 +125,15 @@ export function buildEnquiryReportReason(category: string, subject: string, mess
 export class ContactEnquiryAdminService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(query: ListContactEnquiriesQueryDto): Promise<ContactEnquiryListPage> {
+  async list(query: ListContactEnquiriesQueryDto, adminId: string): Promise<ContactEnquiryListPage> {
     const limit = Math.min(query.limit ?? CONTACT_ENQUIRY_ADMIN_DEFAULT_PAGE_SIZE, CONTACT_ENQUIRY_ADMIN_MAX_PAGE_SIZE);
 
     const conditions: Prisma.ContactEnquiryWhereInput[] = [];
     if (query.status) conditions.push({ status: query.status });
     if (query.category) conditions.push({ category: query.category });
+    // An enquiry about a child is for a child-safety-vetted admin only (the fresh read, whatever the role): it is left
+    // out of the list for anyone else, as the report queue leaves out a report that concerns a minor.
+    if (!(await isAdminChildSafetyVetted(this.prisma, adminId))) conditions.push(ENQUIRY_NOT_ABOUT_A_CHILD_WHERE);
     if (query.cursor) {
       const cursor = decodeContactEnquiryCursor(query.cursor);
       conditions.push({
@@ -141,20 +157,46 @@ export class ContactEnquiryAdminService {
     };
   }
 
-  async getById(id: string): Promise<ContactEnquiryDetail> {
+  // GET :id. 404 for an enquiry that does not exist; the coded 403 for one about a child when the admin is not vetted.
+  async getById(id: string, adminId: string): Promise<ContactEnquiryDetail> {
+    const row = await this.prisma.contactEnquiry.findUnique({
+      where: { id },
+      select: { ...DETAIL_SELECT, ...CHILD_CHECK_SELECT },
+    });
+    if (!row) throw new NotFoundException('Contact enquiry not found');
+    await this.assertMayRead(row, adminId);
+    return toDetail(row);
+  }
+
+  // The response of the write routes, after their own gate has passed.
+  private async loadDetail(id: string): Promise<ContactEnquiryDetail> {
     const row = await this.prisma.contactEnquiry.findUnique({ where: { id }, select: DETAIL_SELECT });
     if (!row) throw new NotFoundException('Contact enquiry not found');
     return toDetail(row);
   }
 
+  // An enquiry concerns a child when its category or its linked person says so, or it was escalated into a report that
+  // concerns a minor. Only a vetted admin reads or acts on one.
+  private async assertMayRead(
+    row: { category: string; user: { isMinor: boolean } | null; escalatedReport: { concernsMinor: boolean } | null },
+    adminId: string,
+  ): Promise<void> {
+    const concernsChild = enquiryConcernsMinor(row) || row.escalatedReport?.concernsMinor === true;
+    if (concernsChild && !(await isAdminChildSafetyVetted(this.prisma, adminId))) throw childSafetyVettingRequired();
+  }
+
   /** PATCH :id/handled. Idempotent: setting the state it is already in changes nothing and logs nothing. */
   async setHandled(id: string, adminId: string, handled: boolean): Promise<ContactEnquiryDetail> {
-    const existing = await this.prisma.contactEnquiry.findUnique({ where: { id }, select: { id: true, status: true } });
+    const existing = await this.prisma.contactEnquiry.findUnique({
+      where: { id },
+      select: { id: true, status: true, ...CHILD_CHECK_SELECT },
+    });
     if (!existing) throw new NotFoundException('Contact enquiry not found');
+    await this.assertMayRead(existing, adminId);
 
     const fromStatus = handled ? 'new' : 'handled';
     if (existing.status !== fromStatus) {
-      return this.getById(id);
+      return this.loadDetail(id);
     }
 
     await this.prisma.$transaction(async (tx) => {
@@ -177,13 +219,15 @@ export class ContactEnquiryAdminService {
       });
     });
 
-    return this.getById(id);
+    return this.loadDetail(id);
   }
 
   /**
    * POST :id/escalate. One transaction: create the Report, link the enquiry, write the audit row.
-   * Order of refusals follows the moderation module: 404, then the child-safety-vetting gate (only when the admin
-   * says the enquiry concerns a minor), then the 409 for an enquiry already escalated.
+   * Order of refusals follows the moderation module: 404, then the child-safety-vetting gate, then the 409 for an
+   * enquiry already escalated. The Report is flagged concerns-a-minor when the admin says so OR the enquiry itself does
+   * (its category, or the person it is linked to is under 18); an admin who is not vetted is refused in either case, so
+   * leaving the box unticked never lets a child's enquiry through.
    */
   async escalate(id: string, adminId: string, dto: EscalateContactEnquiryDto): Promise<EscalationResult> {
     const reason = typeof dto.reason === 'string' ? dto.reason.trim() : '';
@@ -195,10 +239,14 @@ export class ContactEnquiryAdminService {
       });
     }
 
-    const enquiry = await this.prisma.contactEnquiry.findUnique({ where: { id }, select: DETAIL_SELECT });
+    const enquiry = await this.prisma.contactEnquiry.findUnique({
+      where: { id },
+      select: { ...DETAIL_SELECT, ...CHILD_CHECK_SELECT },
+    });
     if (!enquiry) throw new NotFoundException('Contact enquiry not found');
 
-    if (dto.concernsMinor) {
+    const concernsMinor = dto.concernsMinor || enquiryConcernsMinor(enquiry) || enquiry.escalatedReport?.concernsMinor === true;
+    if (concernsMinor) {
       await assertAdminChildSafetyVetted(this.prisma, adminId);
     }
 
@@ -216,7 +264,7 @@ export class ContactEnquiryAdminService {
           targetId: enquiry.id,
           reason: buildEnquiryReportReason(enquiry.category, enquiry.subject, enquiry.message),
           severity: dto.severity,
-          concernsMinor: dto.concernsMinor,
+          concernsMinor,
           status: 'open',
         },
         select: { id: true, status: true, severity: true, concernsMinor: true },
@@ -235,13 +283,13 @@ export class ContactEnquiryAdminService {
           action: ADMIN_ACTION_LOG_ACTIONS.CONTACT_ENQUIRY_ESCALATED,
           targetType: ADMIN_ACTION_LOG_TARGET_TYPES.CONTACT_ENQUIRY,
           targetId: id,
-          notes: `report=${created.id}; severity=${dto.severity}; concernsMinor=${dto.concernsMinor}; reason=${reason}`,
+          notes: `report=${created.id}; severity=${dto.severity}; concernsMinor=${concernsMinor}; reason=${reason}`,
         },
       });
       return created;
     });
 
-    return { enquiry: await this.getById(id), report };
+    return { enquiry: await this.loadDetail(id), report };
   }
 
   private alreadyEscalated(): ConflictException {

@@ -13,7 +13,7 @@ export default function NoAccessPage({ homePath = "/tournaments", homeLabel = "G
       <AdminPageHeader title="No access" />
       <div className="ct-page">
         <div className="tn-notice" role="alert" data-testid="no-access">
-          <h2 className="tn-notice__title">You don’t have access to this page</h2>
+          <h2 className="tn-notice__title">You don’t have access to this page.</h2>
           <p className="tn-notice__text">Your role can’t open it. If you think that’s wrong, ask a super admin to check your role.</p>
         </div>
         <p className="ct-note">

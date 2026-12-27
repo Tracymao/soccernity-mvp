@@ -27,6 +27,7 @@ describe('AdminAuthController (HTTP layer)', () => {
     refresh: jest.fn(),
     logout: jest.fn(),
     changePassword: jest.fn(),
+    refreshSession: jest.fn(),
   };
 
   const tokenPairResponse = {
@@ -248,13 +249,26 @@ describe('AdminAuthController (HTTP layer)', () => {
       expect(cookie).toMatch(/Max-Age=0/i);
     });
 
-    it('rejects a newPassword shorter than 8 characters with 400', async () => {
-      await request(app.getHttpServer())
-        .post('/admin/auth/change-password')
-        .send({ currentPassword: 'old-password', newPassword: 'short' })
-        .expect(400);
+    it('rejects a newPassword shorter than 12 characters with 400, including one that was valid for a user (8 to 11)', async () => {
+      for (const newPassword of ['short', '12345678', '12345678901']) {
+        await request(app.getHttpServer())
+          .post('/admin/auth/change-password')
+          .send({ currentPassword: 'old-password', newPassword })
+          .expect(400);
+      }
 
       expect(adminAuthService.changePassword).not.toHaveBeenCalled();
+    });
+
+    it('accepts a newPassword of exactly 12 characters, and an old current password of any length', async () => {
+      adminAuthService.changePassword.mockResolvedValueOnce(FRESH_SESSION);
+
+      await request(app.getHttpServer())
+        .post('/admin/auth/change-password')
+        .send({ currentPassword: 'short', newPassword: '123456789012' })
+        .expect(200);
+
+      expect(adminAuthService.changePassword).toHaveBeenCalledWith(AUTHENTICATED_ADMIN.sub, 'short', '123456789012', undefined);
     });
 
     it('propagates a 401 thrown by the service (wrong current password)', async () => {
@@ -266,6 +280,83 @@ describe('AdminAuthController (HTTP layer)', () => {
         .post('/admin/auth/change-password')
         .send({ currentPassword: 'wrong', newPassword: 'new-password-123' })
         .expect(401);
+    });
+  });
+
+  // The admin cookie routes accept the ADMIN app's origin only. The public web app's origin is on the shared CORS list (and
+  // so puts a request in cookie mode) but must not be able to refresh, log out or change the password with the admin cookie.
+  describe('cookie mode: admin-only Origin list (refresh, logout, change-password)', () => {
+    const WEB = 'https://app.soccernity.com';
+    const ADMIN = 'https://admin.soccernity.com';
+    const saved = { ...process.env };
+
+    beforeAll(() => {
+      process.env.NODE_ENV = 'production';
+      process.env.WEB_APP_BASE_URL = WEB;
+      process.env.ADMIN_APP_BASE_URL = ADMIN;
+    });
+    afterAll(() => {
+      for (const key of ['NODE_ENV', 'WEB_APP_BASE_URL', 'ADMIN_APP_BASE_URL'] as const) {
+        if (saved[key] === undefined) delete process.env[key];
+        else process.env[key] = saved[key];
+      }
+    });
+
+    const routes = [
+      { name: 'refresh', path: '/admin/auth/refresh', send: {} },
+      { name: 'logout', path: '/admin/auth/logout', send: {} },
+      { name: 'change-password', path: '/admin/auth/change-password', send: { currentPassword: 'old-password', newPassword: 'new-password-123' } },
+    ];
+
+    it.each(routes)('$name: the public web app origin is a 403 and nothing runs', async ({ path, send }) => {
+      await request(app.getHttpServer())
+        .post(path)
+        .set('Origin', WEB)
+        .set('Cookie', 'sn_admin_rt=current-id.current-secret')
+        .send(send)
+        .expect(403)
+        .expect((res) => expect(res.body.message).toBe('Origin not allowed'));
+
+      expect(adminAuthService.refresh).not.toHaveBeenCalled();
+      expect(adminAuthService.logout).not.toHaveBeenCalled();
+      expect(adminAuthService.changePassword).not.toHaveBeenCalled();
+    });
+
+    it.each(routes)('$name: localhost is not allowed in production either', async ({ path, send }) => {
+      await request(app.getHttpServer())
+        .post(path)
+        .set('X-Auth-Mode', 'cookie')
+        .set('Origin', 'http://localhost:5174')
+        .send(send)
+        .expect(403);
+    });
+
+    it('logout and change-password: the admin app origin is accepted', async () => {
+      adminAuthService.logout.mockResolvedValueOnce(undefined);
+      await request(app.getHttpServer())
+        .post('/admin/auth/logout')
+        .set('Origin', ADMIN)
+        .set('Cookie', 'sn_admin_rt=current-id.current-secret')
+        .send({})
+        .expect(204);
+
+      adminAuthService.changePassword.mockResolvedValueOnce({ response: tokenPairResponse, persistent: false });
+      await request(app.getHttpServer())
+        .post('/admin/auth/change-password')
+        .set('Origin', ADMIN)
+        .set('Cookie', 'sn_admin_rt=current-id.current-secret')
+        .send({ currentPassword: 'old-password', newPassword: 'new-password-123' })
+        .expect(200);
+    });
+
+    it('refresh: the admin app origin is accepted', async () => {
+      adminAuthService.refreshSession.mockResolvedValueOnce({ response: tokenPairResponse, persistent: false });
+      await request(app.getHttpServer())
+        .post('/admin/auth/refresh')
+        .set('Origin', ADMIN)
+        .set('Cookie', 'sn_admin_rt=current-id.current-secret')
+        .send({})
+        .expect(200);
     });
   });
 });

@@ -6,8 +6,7 @@ import type SharpFactory from 'sharp';
 import { FfmpegMediaProcessor } from '../../src/modules/post-media/ffmpeg-media-processor';
 import { MediaModerationClient } from '../../src/modules/post-media/media-moderation-client';
 import { ModerationLabel } from '../../src/modules/post-media/media-moderation-decision.util';
-import { MediaProcessor, SanitizedImage, VideoProbe } from '../../src/modules/post-media/media-processor';
-import { PostMediaContentType } from '../../src/modules/post-media/media-signature.util';
+import { MediaProcessor, SanitizableImageType, SanitizedImage, VideoProbe } from '../../src/modules/post-media/media-processor';
 import { PostMediaConfig } from '../../src/modules/post-media/post-media.config';
 import {
   DirectUploadStorageService,
@@ -86,6 +85,14 @@ export class InMemoryStorage extends DirectUploadStorageService {
     await writeFile(destPath, o.buffer);
   }
 
+  async downloadToBuffer(key: string, maxBytes: number): Promise<Buffer> {
+    this.ensure();
+    const o = this.objects.get(key);
+    if (!o) throw new Error(`no such object ${key}`);
+    if (o.buffer.length > maxBytes) throw new Error('Object is larger than the allowed size');
+    return Buffer.from(o.buffer);
+  }
+
   async uploadFile(filePath: string, key: string, contentType: string): Promise<string> {
     this.ensure();
     this.objects.set(key, { buffer: await readFile(filePath), contentType });
@@ -162,7 +169,7 @@ export class TestMediaProcessor extends MediaProcessor {
     if (!this.videoToolsAvailable) throw new ServiceUnavailableException("Video uploads aren't available right now. Please try again later.");
   }
 
-  sanitizeImage(inputPath: string, contentType: PostMediaContentType): Promise<SanitizedImage> {
+  sanitizeImage(inputPath: string, contentType: SanitizableImageType): Promise<SanitizedImage> {
     return this.real.sanitizeImage(inputPath, contentType);
   }
 
@@ -180,6 +187,12 @@ export class TestMediaProcessor extends MediaProcessor {
     await this.assertVideoToolsAvailable();
     this.stripCalls.push(inputPath);
     await writeFile(outputPath, Buffer.concat([Buffer.from('STRIPPED:'), await readFile(inputPath)]));
+  }
+
+  /** The decoded duration is the probed one in these tests (a test can set `probe` to change both). */
+  async measureDecodedDuration(): Promise<number> {
+    await this.assertVideoToolsAvailable();
+    return this.probe.durationSeconds;
   }
 
   async extractFrames(_inputPath: string, timesSeconds: readonly number[]): Promise<Buffer[]> {
@@ -216,15 +229,21 @@ export class FakeModerationClient extends MediaModerationClient {
 }
 
 /** A real, decodable JPEG, optionally carrying EXIF (so a test can prove it is stripped). */
+// Decision Log #914: the same uploader repeating a held or rejected file is refused, so every file the tests build is
+// different by default (a counter varies the colour / payload). Tests of the refusal itself pass fixed bytes.
+let fileCounter = 0;
+
 export async function makeJpeg(opts: { exifCopyright?: string; width?: number; height?: number } = {}): Promise<Buffer> {
+  fileCounter += 1;
+  const shade = (fileCounter * 37) % 256;
   const pipeline = sharp({
-    create: { width: opts.width ?? 24, height: opts.height ?? 16, channels: 3, background: '#2a8' },
-  }).jpeg();
+    create: { width: opts.width ?? 24, height: opts.height ?? 16, channels: 3, background: { r: shade, g: 170, b: (fileCounter * 11) % 256 } },
+  }).jpeg({ quality: 100 });
   return (opts.exifCopyright ? pipeline.withExif({ IFD0: { Copyright: opts.exifCopyright } }) : pipeline).toBuffer();
 }
 
 /** Bytes that pass the MP4 signature check; the fake processor does not decode them. */
-export function makeMp4(extra = 'video-payload'): Buffer {
+export function makeMp4(extra = `video-payload-${(fileCounter += 1)}`): Buffer {
   return Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from('ftypmp42'), Buffer.alloc(8), Buffer.from(extra)]);
 }
 

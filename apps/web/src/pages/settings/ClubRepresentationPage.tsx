@@ -10,8 +10,8 @@
 // Like ClubsPage.tsx, the shared site Header is rendered by AppShell.
 //
 // Real data only:
-//   - the caller's joined clubs: GET /clubs (joined === true), walked to
-//     the end of the cursor so the list is complete      (api/clubs.ts)
+//   - the caller's joined clubs: GET /clubs/joined, one request, every club
+//     they belong to, a disabled one included (CH-H59)   (api/clubs.ts)
 //   - the currently represented club: GET /users/:id      (api/users.ts)
 //   - save: PATCH /users/:id/represented-club             (api/users.ts)
 //
@@ -20,7 +20,7 @@
 // unrepresenting (null) is a backend capability not yet surfaced in UI.
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
-import { listClubs, type ClubSummary } from "../../api/clubs";
+import { listJoinedClubs, type ClubSummary } from "../../api/clubs";
 import { getUser, setRepresentedClub, UsersApiError } from "../../api/users";
 import { decodeAccessToken, getStoredAccessToken } from "../../lib/session";
 import "../../styles/socialControls.css";
@@ -28,10 +28,6 @@ import "./ClubRepresentationPage.css";
 import LoadingState from "../../components/loading/LoadingState";
 
 type LoadState = "loading" | "loaded" | "error" | "no-session";
-
-// Upper bound on cursor pages walked to collect every joined club, so a
-// runaway cursor response can't loop forever.
-const MAX_CLUB_PAGES = 20;
 
 function metaLine(club: ClubSummary): string {
   const place = [club.league, club.country].filter(Boolean).join(" • ");
@@ -44,18 +40,6 @@ function memberLine(count: number): string {
 
 function initialFor(name: string): string {
   return name.trim()[0]?.toUpperCase() ?? "?";
-}
-
-async function loadAllJoinedClubs(token: string): Promise<ClubSummary[]> {
-  const joined: ClubSummary[] = [];
-  let cursor: string | undefined;
-  for (let page = 0; page < MAX_CLUB_PAGES; page++) {
-    const result = await listClubs(token, cursor);
-    joined.push(...result.items.filter((c) => c.joined));
-    if (!result.nextCursor) break;
-    cursor = result.nextCursor;
-  }
-  return joined;
 }
 
 export default function ClubRepresentationPage() {
@@ -79,8 +63,9 @@ export default function ClubRepresentationPage() {
     }
     setLoadState("loading");
     try {
-      const [joined, profile] = await Promise.all([loadAllJoinedClubs(token), getUser(token, myUserId)]);
+      const [joined, profile] = await Promise.all([listJoinedClubs(token), getUser(token, myUserId)]);
       const current = profile.representedClub?.id ?? null;
+      // GET /clubs/joined already includes a disabled club the person belongs to (CH-H57), so a represented one is there.
       setClubs(joined);
       setSavedClubId(current);
       setSelectedClubId(current);
@@ -151,6 +136,11 @@ export default function ClubRepresentationPage() {
         {clubs.length === 0 ? (
           <p className="club-rep__lead">
             You haven't joined any club pages yet. Join one to choose it as the club you represent.
+          </p>
+        ) : clubs.length === 1 ? (
+          <p className="club-rep__lead">
+            You’ve joined one club page. Pick it to make it the club you represent. Its leaderboard is the one you
+            appear on and earn points for. You can change this any time from Settings.
           </p>
         ) : (
           <p className="club-rep__lead">

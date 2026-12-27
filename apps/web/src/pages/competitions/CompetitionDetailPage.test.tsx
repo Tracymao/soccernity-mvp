@@ -113,10 +113,10 @@ describe("CompetitionDetailPage", () => {
     expect(await screen.findByText("This competition isn’t available.")).toBeTruthy();
   });
 
-  it("offers Retry after any other error", async () => {
+  it("offers Try again after any other error", async () => {
     vi.mocked(getCompetition).mockRejectedValueOnce(new Error("down")).mockResolvedValueOnce(detail());
     show();
-    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Weekend predictor" })).toBeTruthy();
   });
 

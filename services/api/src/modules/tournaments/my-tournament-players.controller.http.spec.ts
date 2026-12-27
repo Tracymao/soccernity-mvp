@@ -9,6 +9,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { MyTournamentPlayersController } from './my-tournament-players.controller';
 import { MyTournamentPlayersService } from './my-tournament-players.service';
 import { TournamentConsentService } from './tournament-consent.service';
+import { AGE_PROOF_MAX_BYTES, AGE_PROOF_UPLOAD_LIMITS } from './tournament-player.constants';
 
 // TRN-3A, stages 4 and 5: the player's own routes. The caller's id is always the token's, never the request's.
 
@@ -101,6 +102,34 @@ describe('My tournament player routes (HTTP layer)', () => {
     it('an upload over 5 MB is a 413 from multer before the service runs', async () => {
       await http().post(`${BASE}/p1/age-proof`).attach('file', Buffer.alloc(5 * 1024 * 1024 + 2048), { filename: 'big.pdf', contentType: 'application/pdf' }).expect(413);
       expect(mine.submitAgeProof).not.toHaveBeenCalled();
+    });
+
+    it('a second file is refused (400) before the service runs: one file only', async () => {
+      await http().post(`${BASE}/p1/age-proof`).attach('file', PDF, 'a.jpg').attach('file', PDF, 'b.jpg').expect(400);
+      expect(mine.submitAgeProof).not.toHaveBeenCalled();
+    });
+
+    it('a file under any other field name is refused (400)', async () => {
+      await http().post(`${BASE}/p1/age-proof`).attach('document', PDF, 'a.jpg').expect(400);
+      await http().post(`${BASE}/p1/age-proof`).attach('file', PDF, 'a.jpg').attach('extra', PDF, 'b.jpg').expect(400);
+      expect(mine.submitAgeProof).not.toHaveBeenCalled();
+    });
+
+    it('a text field next to the file is refused (400): the part count and the field count are both closed', async () => {
+      await http().post(`${BASE}/p1/age-proof`).field('note', 'hello').attach('file', PDF, 'a.jpg').expect(400);
+      await http().post(`${BASE}/p1/age-proof`).attach('file', PDF, 'a.jpg').field('note', 'hello').expect(400);
+      expect(mine.submitAgeProof).not.toHaveBeenCalled();
+    });
+
+    it('a file of exactly 5 MB gets past the multipart limit', async () => {
+      mine.submitAgeProof.mockResolvedValue({ ageProofStatus: 'submitted' });
+      await http().post(`${BASE}/p1/age-proof`).attach('file', Buffer.alloc(5 * 1024 * 1024), 'exact.jpg').expect(200);
+      expect(mine.submitAgeProof).toHaveBeenCalledTimes(1);
+    });
+
+    it('the limits are the shared constant: one file, no fields, no other parts, the existing size cap', () => {
+      expect(AGE_PROOF_UPLOAD_LIMITS).toEqual({ fileSize: AGE_PROOF_MAX_BYTES, files: 1, fields: 0, parts: 1 });
+      expect(AGE_PROOF_MAX_BYTES).toBe(5 * 1024 * 1024);
     });
 
     it('a request with no file reaches the service with none (which answers 400)', async () => {

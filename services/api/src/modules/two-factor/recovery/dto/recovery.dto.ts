@@ -1,7 +1,8 @@
-import { IsEmail, IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { IsSafeEmail } from '../../../../email-address/safe-email';
 
 export class RecoveryRequestDto {
-  @IsEmail()
+  @IsSafeEmail()
   @MaxLength(254)
   email!: string;
 

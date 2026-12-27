@@ -47,3 +47,8 @@ export const TEAM_RECENT_MAX_LIMIT = 10;
 export const TEAM_RECENT_MAX_MATCHES = 50;
 export const TEAM_RECENT_MAX_SEASONS = 4;
 export const TEAM_RECENT_CACHE_TTL_SECONDS = 10 * 60;
+
+// A visitor with no sign-in may make this many sports requests a minute from one address. Signed-in callers are not
+// counted. Founder-veto-able: it must stay above what one person's match page makes (about a dozen calls a minute
+// while a match is live) and below what burns the paid provider's daily budget.
+export const SPORTS_ANONYMOUS_IP_LIMIT = { scope: 'sports', max: 60, windowSeconds: 60 } as const;

@@ -10,6 +10,7 @@ import { RedisModule } from '../../redis/redis.module';
 import { StorageModule } from '../../storage/storage.module';
 import { RegistrationEmailService } from '../auth/registration/email/registration-email.service';
 import { AuthRateLimitModule } from '../auth/rate-limit/rate-limit.module';
+import { GuardianRequestBudget } from '../guardian-consent-history/guardian-request-budget.service';
 import { RosterInviteLimiter } from './roster-invite.limiter';
 import { GuardianRosterController, MyTeamsController, RosterController } from './roster.controller';
 import { RosterService } from './roster.service';
@@ -38,6 +39,6 @@ import { RosterService } from './roster.service';
     MyTeamsController,
     GuardianRosterController,
   ],
-  providers: [GrassrootsService, RosterService, RosterInviteLimiter, RegistrationEmailService],
+  providers: [GrassrootsService, RosterService, RosterInviteLimiter, GuardianRequestBudget, RegistrationEmailService],
 })
 export class GrassrootsModule {}

@@ -1,11 +1,15 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AdminActionLogService } from '../admin-action-log/admin-action-log.service';
 import {
   ADMIN_ACTION_LOG_ACTIONS,
   ADMIN_ACTION_LOG_TARGET_TYPES,
 } from '../admin-action-log/admin-action-log.constants';
+import { TransactionClient } from '../two-factor/two-factor.repository';
 import { SetChildSafetyVettingDto } from './dto/set-child-safety-vetting.dto';
+
+// The audit note of the one-time first grant: a superadmin vetting themselves because no active superadmin is vetted yet.
+export const FIRST_GRANT_AUDIT_NOTE = 'first_grant';
 
 // GET-free, PATCH-only response shape for this route — an explicit
 // allowlist, never a spread of the raw Prisma AdminUser row (never leak
@@ -55,18 +59,16 @@ export class AdminStaffVettingService {
   constructor(
     private readonly prisma: PrismaService,
     // feat/admin-action-log — see AdminActionLogService's own header
-    // comment. Called after the write below, with the CALLING superadmin
-    // as adminId and the TARGET admin as targetId (the same
-    // caller-vs-target distinction setChildSafetyVetting's own vettedAt/
-    // vettedByAdminId already draw).
+    // comment. Called INSIDE the transaction that writes the vetting record, with the CALLING superadmin as adminId and
+    // the TARGET admin as targetId (the same caller-vs-target distinction setChildSafetyVetting's own
+    // vettedAt/vettedByAdminId already draw).
     private readonly adminActionLogService: AdminActionLogService,
   ) {}
 
   // -------------------------------------------------------------------
   // Sets or unsets childSafetyVetted on the TARGET admin (:id — the
   // subject of the vetting decision, NOT the caller, who is a superadmin
-  // acting on someone else's — or, since no self-vetting restriction is
-  // imposed here, potentially their own — record).
+  // acting on someone else's record, with the one first-grant exception below).
   //
   // vettedAt/vettedByAdminId are written together with childSafetyVetted,
   // not independently settable:
@@ -82,39 +84,109 @@ export class AdminStaffVettingService {
   //     fields establish the precedent that this model only tracks the
   //     MOST RECENT state of an admin-recorded decision, not a full
   //     history of it).
+  //
+  // THE RULES (all checked inside one transaction, with the caller's and the target's CURRENT rows read in it):
+  //  - The caller must be an ACTIVE superadmin right now (read from the database, never the token): otherwise 401 (not an
+  //    active admin) or 403 `superadmin_only`.
+  //  - A superadmin cannot GRANT vetting to themselves: a grant needs a DIFFERENT active superadmin. The one exception is
+  //    the first grant: when no active superadmin is vetted at all, a superadmin may vet themselves once, and the audit row
+  //    says `first_grant`. (Once they are vetted the condition is false, so it cannot repeat.) Withdrawing one's own
+  //    vetting is allowed.
+  //  - A grant for an account that is not active is refused (409): vetting is cleared when an account is deactivated or
+  //    changes role and must be granted again after a reactivation, so it may not be granted while deactivated.
+  //  - The update and its audit row commit together.
+  // The superadmin rows are locked (SELECT ... FOR UPDATE) first, so two simultaneous first grants queue: the second sees
+  // the first and is refused.
   // -------------------------------------------------------------------
   async setChildSafetyVetting(
     targetAdminId: string,
     callerAdminId: string,
     dto: SetChildSafetyVettingDto,
   ): Promise<AdminStaffVettingSummary> {
-    await this.assertAdminExists(targetAdminId);
+    return this.prisma.$transaction(async (tx) => {
+      const caller = await this.lockAndLoadSuperadminCaller(tx, callerAdminId);
 
-    const updated = await this.prisma.adminUser.update({
-      where: { id: targetAdminId },
-      data: {
-        childSafetyVetted: dto.childSafetyVetted,
-        vettedAt: dto.childSafetyVetted ? new Date() : null,
-        vettedByAdminId: dto.childSafetyVetted ? callerAdminId : null,
-      },
-      select: ADMIN_STAFF_VETTING_SELECT,
+      const target = await tx.adminUser.findUnique({
+        where: { id: targetAdminId },
+        select: { id: true, accountStatus: true },
+      });
+      // A removed account is gone for every route (Decision Log #864), this one included.
+      if (!target || target.accountStatus === 'removed') {
+        throw new NotFoundException('Admin account not found');
+      }
+
+      let notes = `childSafetyVetted=${dto.childSafetyVetted}`;
+      if (dto.childSafetyVetted) {
+        if (target.accountStatus !== 'active') {
+          throw new ConflictException({
+            statusCode: 409,
+            error: 'Conflict',
+            code: 'staff_account_not_active',
+            message: 'This account is deactivated. Reactivate it before recording child-safety vetting.',
+          });
+        }
+        if (targetAdminId === caller.id) {
+          const vettedSuperadmins = await tx.adminUser.count({
+            where: { role: 'superadmin', accountStatus: 'active', childSafetyVetted: true },
+          });
+          if (vettedSuperadmins > 0) {
+            throw new ForbiddenException({
+              statusCode: 403,
+              error: 'Forbidden',
+              code: 'cannot_vet_self',
+              message: 'You cannot record your own child-safety vetting. Another super admin must do it.',
+            });
+          }
+          notes = FIRST_GRANT_AUDIT_NOTE;
+        }
+      }
+
+      const updated = await tx.adminUser.update({
+        where: { id: targetAdminId },
+        data: {
+          childSafetyVetted: dto.childSafetyVetted,
+          vettedAt: dto.childSafetyVetted ? new Date() : null,
+          vettedByAdminId: dto.childSafetyVetted ? callerAdminId : null,
+        },
+        select: ADMIN_STAFF_VETTING_SELECT,
+      });
+
+      await this.adminActionLogService.record(
+        callerAdminId,
+        ADMIN_ACTION_LOG_ACTIONS.ADMIN_CHILD_SAFETY_VETTING_UPDATED,
+        ADMIN_ACTION_LOG_TARGET_TYPES.ADMIN_USER,
+        targetAdminId,
+        notes,
+        tx,
+      );
+
+      return updated;
     });
-
-    await this.adminActionLogService.record(
-      callerAdminId,
-      ADMIN_ACTION_LOG_ACTIONS.ADMIN_CHILD_SAFETY_VETTING_UPDATED,
-      ADMIN_ACTION_LOG_TARGET_TYPES.ADMIN_USER,
-      targetAdminId,
-      `childSafetyVetted=${dto.childSafetyVetted}`,
-    );
-
-    return updated;
   }
 
-  private async assertAdminExists(id: string): Promise<void> {
-    const admin = await this.prisma.adminUser.findUnique({ where: { id }, select: { id: true } });
-    if (!admin) {
-      throw new NotFoundException('Admin account not found');
+  // Locks (FOR UPDATE, in id order) the caller's own row and every active superadmin row, and returns the caller only if
+  // they are an active superadmin RIGHT NOW. The route is @SuperadminOnly(), which the `admin` role does not pass either.
+  private async lockAndLoadSuperadminCaller(
+    tx: Pick<TransactionClient, '$queryRaw'>,
+    callerAdminId: string,
+  ): Promise<{ id: string; role: string }> {
+    const rows = await tx.$queryRaw<Array<{ id: string; role: string; accountStatus: string }>>`
+      SELECT "id", "role", "accountStatus" FROM "AdminUser"
+      WHERE "id" = ${callerAdminId} OR ("role" = 'superadmin' AND "accountStatus" = 'active')
+      ORDER BY "id"
+      FOR UPDATE`;
+    const caller = rows.find((r) => r.id === callerAdminId);
+    if (!caller || caller.accountStatus !== 'active') {
+      throw new UnauthorizedException('Invalid or expired admin access token');
     }
+    if (caller.role !== 'superadmin') {
+      throw new ForbiddenException({
+        statusCode: 403,
+        error: 'Forbidden',
+        code: 'superadmin_only',
+        message: 'Only a super admin can record child-safety vetting.',
+      });
+    }
+    return { id: caller.id, role: caller.role };
   }
 }

@@ -9,6 +9,7 @@ import {
   verifyEmailViaApi,
   waitForEmail,
   type Account,
+  linkToken,
 } from '../support/helpers';
 
 // W9 (B-077, B-078, B-176, B-079, B-169): the guardian confirm page layout, the guardian's approved screen,
@@ -157,19 +158,42 @@ test.describe.serial('the minor: "New request sent" and the activation page', ()
       '/guardian-consent/change-email',
     );
     await page.screenshot({ path: '.run/shots/w9-resent-desktop.png', fullPage: true });
-    // A real fresh link was mailed.
-    expect(emailsFor(acct.guardianEmail!, 'guardian-consent').length).toBe(2);
+    // CH-H58: the signed-in resend ALWAYS sends, even though the first link was still live. Exactly one more email
+    // went to the guardian on file, with a different link, and the first link no longer resolves.
+    const mails = emailsFor(acct.guardianEmail!, 'guardian-consent');
+    expect(mails.length).toBe(2);
+    expect(mails[1].data.link).not.toBe(mails[0].data.link);
+    const oldProbe = await api('GET', '/auth/guardian-consent/request-summary', {
+      headers: { 'x-consent-token': linkToken(mails[0].data.link) },
+    });
+    expect(oldProbe.status).toBeGreaterThanOrEqual(400);
+    const freshProbe = await api('GET', '/auth/guardian-consent/request-summary', {
+      headers: { 'x-consent-token': linkToken(mails[1].data.link) },
+    });
+    expect(freshProbe.status).toBe(200);
 
     await page.getByRole('button', { name: 'Back to my account' }).click();
     await expect(page.getByTestId('guardian-consent-pending')).toBeVisible();
     await expect(page.getByTestId('guardian-consent-resent')).toHaveCount(0);
   });
 
+  test('CH-H58: pressing Resend again straight away is over the email limit: the limit sentence, no third email', async ({
+    page,
+  }) => {
+    await loginViaUi(page, acct.email);
+    await expect(page.getByTestId('guardian-consent-pending')).toBeVisible();
+    await page.getByRole('button', { name: 'Resend approval request' }).click();
+
+    await expect(page.getByRole('alert')).toHaveText('Too many emails have been sent to your guardian. Please try again later.');
+    await expect(page.getByTestId('guardian-consent-resent')).toHaveCount(0);
+    expect(emailsFor(acct.guardianEmail!, 'guardian-consent').length).toBe(2);
+  });
+
   test('after approval the activation page links Review privacy settings to /settings/privacy', async ({ page }) => {
     // The resend in the previous test replaced the first link; the guardian uses the fresh (second) one.
     const fresh = await waitForEmail(acct.guardianEmail!, 'guardian-consent', 2);
     const consent = await api('POST', '/auth/guardian-consent', {
-      body: { consentToken: new URL(fresh.data.link).searchParams.get('token')! },
+      body: { consentToken: linkToken(fresh.data.link) },
     });
     expect([200, 201]).toContain(consent.status);
     await loginViaUi(page, acct.email);

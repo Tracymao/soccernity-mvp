@@ -265,8 +265,8 @@ describe('finish: release (DEFAULT, founder-veto-able): the contact is kept for 
       });
     }
     expect(s.row(elsewhere)).toMatchObject({ ...FULL, ageProofKey: 'tournament-age-proof/ad/ad.pdf' });
-    // One updateMany for the contact data (a second only for proofs still waiting): never a loop over players.
-    expect(s.prisma.tournamentPlayer.updateMany.mock.calls.length).toBeLessThanOrEqual(2);
+    // Two updateMany writes for the release (the contact data, and proofs still waiting) plus one that clears the pointers of files that are gone: never a loop over players.
+    expect(s.prisma.tournamentPlayer.updateMany.mock.calls.length).toBeLessThanOrEqual(3);
     expect(s.finishLogs()[0].notes).toContain('playersReleased=3');
   });
 
@@ -438,7 +438,10 @@ describe('release and the emergency-contact reveal, end to end', () => {
     expect(s.row(adult)).toMatchObject({ emergencyName: null, emergencyRelationship: null, emergencyPhone: null, guardianPhone: null });
     const out = await s.refusal(contact.reveal('admin-1', 't30', matchId, adult, 'a player is hurt'));
     expect(out).toMatchObject({ status: 404, body: { code: 'tournament_match_contact_not_held' } });
-    // Still one reveal row: the refused call shows nothing and so logs nothing.
+    // Still one reveal row: the refused call shows nothing. It is logged as refused, without the contact.
     expect(s.world.logs.filter((l) => l.action === 'tournament.match_contact_revealed')).toHaveLength(1);
+    const refused = s.world.logs.filter((l) => l.action === 'tournament.match_contact_refused');
+    expect(refused).toHaveLength(1);
+    expect(refused[0]).toMatchObject({ adminId: 'admin-1', targetType: 'tournament_match', targetId: matchId, notes: `player=${adult} refused=tournament_match_contact_not_held reason=a player is hurt` });
   });
 });

@@ -1,5 +1,6 @@
 import { Transform } from 'class-transformer';
-import { IsEmail, IsIn, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsIn, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsSafeEmail } from '../../../email-address/safe-email';
 import {
   CONTACT_CATEGORIES,
   CONTACT_EMAIL_MAX_LENGTH,
@@ -30,7 +31,7 @@ export class CreateContactEnquiryDto {
   name!: string;
 
   @Transform(trim)
-  @IsEmail()
+  @IsSafeEmail()
   @MaxLength(CONTACT_EMAIL_MAX_LENGTH)
   @Matches(NO_CONTROL_CHARACTERS, { message: `email ${SINGLE_LINE_MESSAGE}` })
   email!: string;

@@ -2,6 +2,8 @@
 // automatic image check: labels in, one of three outcomes out. No I/O, no clock and no configuration
 // read here, so the whole rule is unit-testable and cannot drift from what the sweep applies.
 
+import { createHash } from 'crypto';
+
 /** One moderation label as the check service sees it (Rekognition's name, parent and confidence). */
 export interface ModerationLabel {
   name: string;
@@ -81,19 +83,52 @@ export function decideModeration(
   return { outcome: anyAtOrAbovePass ? 'pending' : 'approved', categories: list };
 }
 
+/** A small seeded random-number generator (mulberry32): the same seed always gives the same sequence. */
+function seededRandom(seed: string): () => number {
+  let a = createHash('sha256').update(seed).digest().readUInt32BE(0);
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 /**
- * The frame times (seconds) to sample from a video: one every `intervalSeconds`, but never more than
- * `maxFrames` (the interval widens to spread them evenly), never fewer than one. Samples sit in the
- * middle of each slice, so a one-frame check looks at the middle of the clip, not its first frame.
+ * The frame times (seconds) to sample from a video, from the video's REAL decoded duration (not the duration its
+ * header states).
+ *
+ * How many: one per `intervalSeconds`, never more than `maxFrames` (the samples are then spread over the whole clip),
+ * and at least two for a clip longer than a second, so the schedule can always reach both ends.
+ *
+ * Where: one sample always falls in the first second and one in the last second of the clip; the others are spread
+ * over the clip with one sample in each slice at a position that varies from file to file. The positions come from a
+ * generator seeded with `seed` (the file's content hash), so the same file always gets the same schedule on a re-check
+ * but a different file gets a different one, and a sample position cannot be worked out from the interval alone.
+ * Times are sorted, in seconds, in milliseconds precision.
  */
-export function sampleFrameTimes(durationSeconds: number, intervalSeconds: number, maxFrames: number): number[] {
+export function sampleFrameTimes(durationSeconds: number, intervalSeconds: number, maxFrames: number, seed: string): number[] {
   const duration = Number.isFinite(durationSeconds) && durationSeconds > 0 ? durationSeconds : 0;
+  if (duration === 0) return [0];
+  const random = seededRandom(seed);
+  const round = (t: number) => Math.round(Math.min(Math.max(t, 0), duration) * 1000) / 1000;
+  // A clip of a second or less is all "first second" and "last second": one sample somewhere in it.
+  if (duration <= 1) return [round(random() * duration * 0.9)];
+
   const interval = intervalSeconds > 0 ? intervalSeconds : 1;
   const wanted = Math.max(1, Math.ceil(duration / interval));
-  const n = Math.min(Math.max(1, Math.floor(maxFrames)), wanted);
+  const n = Math.max(2, Math.min(Math.max(1, Math.floor(maxFrames)), wanted));
   const times: number[] = [];
-  for (let i = 0; i < n; i += 1) {
-    times.push(Math.round(((i + 0.5) * duration * 1000) / n) / 1000);
+  // The first second: [0, 1). The last second: [duration - 1, duration - 0.2], kept clear of the very end, where a
+  // seek can land past the last decodable frame.
+  times.push(round(random() * Math.min(1, duration)));
+  const middle = n - 2;
+  const from = Math.min(1, duration / 2);
+  const to = Math.max(duration - 1, duration / 2);
+  for (let k = 0; k < middle; k += 1) {
+    times.push(round(from + ((k + random()) * (to - from)) / middle));
   }
-  return times;
+  times.push(round(duration - 0.2 - random() * Math.min(0.8, duration - 0.2)));
+  return times.sort((x, y) => x - y);
 }

@@ -220,6 +220,63 @@ describe("PushNotificationsPage: turning on", () => {
     expect(subscription.unsubscribe).toHaveBeenCalled();
   });
 
+  describe("shared browser: the address is already stored under another account", () => {
+    const refused = () => new PushApiError("x", 400, "push_endpoint_not_accepted");
+
+    beforeEach(() => {
+      vi.stubGlobal("Notification", { requestPermission: vi.fn().mockResolvedValue("granted"), permission: "default" });
+    });
+
+    it("removes the local subscription, subscribes again for a fresh address, saves that, and ends On", async () => {
+      const stale = fakeSubscription();
+      const fresh = { endpoint: "https://push.example/fresh", unsubscribe: vi.fn().mockResolvedValue(true) } as unknown as PushSubscription;
+      subscribeThisBrowser.mockResolvedValueOnce(stale).mockResolvedValueOnce(fresh);
+      savePushSubscription.mockRejectedValueOnce(refused()).mockResolvedValueOnce(undefined);
+      renderPage();
+      fireEvent.click(await toggle());
+      await waitFor(() => expect(screen.getByRole("switch").getAttribute("aria-checked")).toBe("true"));
+      expect(stale.unsubscribe).toHaveBeenCalledTimes(1);
+      expect(fresh.unsubscribe).not.toHaveBeenCalled();
+      expect(subscribeThisBrowser).toHaveBeenCalledTimes(2);
+      expect(savePushSubscription).toHaveBeenCalledTimes(2);
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("tries once only: refused again ends in Not supported, as before, with nothing left subscribed", async () => {
+      const first = fakeSubscription();
+      const second = fakeSubscription();
+      subscribeThisBrowser.mockResolvedValueOnce(first).mockResolvedValueOnce(second);
+      savePushSubscription.mockRejectedValue(refused());
+      renderPage();
+      fireEvent.click(await toggle());
+      expect(await screen.findByText(/can’t receive push notifications/)).toBeTruthy();
+      expect(subscribeThisBrowser).toHaveBeenCalledTimes(2);
+      expect(savePushSubscription).toHaveBeenCalledTimes(2);
+      expect(first.unsubscribe).toHaveBeenCalled();
+      expect(second.unsubscribe).toHaveBeenCalled();
+    });
+
+    it("if the second try fails some other way, shows the usual error and stays Off", async () => {
+      subscribeThisBrowser.mockResolvedValue(fakeSubscription());
+      savePushSubscription.mockRejectedValueOnce(refused()).mockRejectedValueOnce(new PushApiError("x", 500));
+      renderPage();
+      fireEvent.click(await toggle());
+      expect((await screen.findByRole("alert")).textContent).toContain("Couldn’t turn on push notifications");
+      expect(screen.getByRole("switch").getAttribute("aria-checked")).toBe("false");
+      expect(savePushSubscription).toHaveBeenCalledTimes(2);
+    });
+
+    it("does not retry for any other failure", async () => {
+      subscribeThisBrowser.mockResolvedValue(fakeSubscription());
+      savePushSubscription.mockRejectedValue(new PushApiError("x", 500));
+      renderPage();
+      fireEvent.click(await toggle());
+      await screen.findByRole("alert");
+      expect(subscribeThisBrowser).toHaveBeenCalledTimes(1);
+      expect(savePushSubscription).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it("a browser failure while subscribing shows the error and stays Off", async () => {
     vi.stubGlobal("Notification", { requestPermission: vi.fn().mockResolvedValue("granted"), permission: "default" });
     subscribeThisBrowser.mockRejectedValue(new Error("push service unreachable"));

@@ -1,4 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
+import { visiblePostAuthorWhere } from '../users/visible-author';
 import { Clock } from '../../clock/clock';
 import { PrismaService } from '../../prisma/prisma.service';
 import { notBlockedWith } from '../block/block.util';
@@ -31,12 +32,16 @@ function row(n: number, authorId = OWNER) {
 
 function build(options: { user?: unknown; blocks?: unknown[]; rows?: unknown[] } = {}) {
   const prisma = {
-    user: { findUnique: jest.fn().mockResolvedValue(options.user === undefined ? ADULT : options.user) },
+    user: {
+      findUnique: jest.fn().mockResolvedValue(options.user === undefined ? ADULT : options.user),
+      findMany: jest.fn().mockResolvedValue([]),
+    },
     block: { findMany: jest.fn().mockResolvedValue(options.blocks ?? []) },
     post: { findMany: jest.fn().mockResolvedValue(options.rows ?? []) },
     like: { findMany: jest.fn().mockResolvedValue([]) },
     savedPost: { findMany: jest.fn().mockResolvedValue([]) },
     follow: { findMany: jest.fn().mockResolvedValue([]) },
+    followRequest: { findMany: jest.fn().mockResolvedValue([]) },
   };
   return { prisma, service: new FeedService(prisma as unknown as PrismaService, clock) };
 }
@@ -60,7 +65,7 @@ describe('FeedService.getUserPosts', () => {
     const page = await service.getUserPosts(OWNER, viewer, {});
     const scope = scopeOf(prisma, viewer);
     expect(scope).toContainEqual({ authorId: OWNER });
-    expect(scope).toContainEqual({ author: { accountStatus: { in: ['active', 'deleted'] } } });
+    expect(scope).toContainEqual(visiblePostAuthorWhere());
     expect(prisma.post.findMany.mock.calls[0][0].orderBy).toEqual([{ createdAt: 'desc' }, { sequence: 'desc' }]);
     expect(page.items.map((p) => p.id)).toEqual(['post-2', 'post-1']);
     expect(page.items[0]).toMatchObject({ isLiked: false, isSaved: false, author: { isFollowing: false } });

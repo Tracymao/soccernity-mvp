@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { api, loginViaUi, me, registerViaApi, verifyEmailViaApi, type Account } from '../support/helpers';
 
 // B-062 (Decision Log #472 (c)): the Filters and Muted accounts leaves, live against
@@ -17,6 +17,16 @@ const shot = (page: Page, name: string) => page.screenshot({ path: path.join(OUT
 async function signIn(page: Page, email: string): Promise<void> {
   await loginViaUi(page, email);
   await expect(page).not.toHaveURL(/\/login/);
+}
+
+// The switch shows its new state at once and stays enabled while it saves (Decision Log #776), so nothing on screen
+// says the save has been answered. Press it and wait for the answer to the PATCH itself before reading what is stored.
+async function pressAndSave(page: Page, toggle: Locator): Promise<void> {
+  const [saved] = await Promise.all([
+    page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/notification-settings') && r.request().method() === 'PATCH'),
+    toggle.click(),
+  ]);
+  expect(saved.status()).toBe(200);
 }
 
 async function stored(token: string) {
@@ -59,7 +69,7 @@ test.describe.serial('Notification Preferences: Filters and Muted accounts', () 
     await expect(toggle).toHaveAttribute('aria-checked', 'false');
     await shot(page, '01-filters-off-desktop');
 
-    await toggle.click();
+    await pressAndSave(page, toggle);
     await expect(toggle).toHaveAttribute('aria-checked', 'true');
     await expect(toggle).toBeEnabled();
     expect((await stored(ownerToken)).qualityFilter).toBe(true);
@@ -85,10 +95,10 @@ test.describe.serial('Notification Preferences: Filters and Muted accounts', () 
     for (let i = 0; i < 3; i += 1) await expect(rows.nth(i)).toHaveAttribute('aria-checked', 'false');
     await shot(page, '03-muted-all-off-desktop');
 
-    await rows.nth(0).click();
+    await pressAndSave(page, rows.nth(0));
     await expect(rows.nth(0)).toHaveAttribute('aria-checked', 'true');
     await expect(rows.nth(0)).toBeEnabled();
-    await rows.nth(2).click();
+    await pressAndSave(page, rows.nth(2));
     await expect(rows.nth(2)).toHaveAttribute('aria-checked', 'true');
     await expect(rows.nth(2)).toBeEnabled();
 
@@ -107,7 +117,7 @@ test.describe.serial('Notification Preferences: Filters and Muted accounts', () 
     await expect(page.getByRole('switch', { name: NEW_ACCOUNTS })).toHaveAttribute('aria-checked', 'true');
 
     // Turning one back off saves false.
-    await page.getByRole('switch', { name: NOT_FOLLOWING }).click();
+    await pressAndSave(page, page.getByRole('switch', { name: NOT_FOLLOWING }));
     await expect(page.getByRole('switch', { name: NOT_FOLLOWING })).toHaveAttribute('aria-checked', 'false');
     await expect(page.getByRole('switch', { name: NOT_FOLLOWING })).toBeEnabled();
     expect((await stored(ownerToken)).muteNonFollowing).toBe(false);
@@ -136,12 +146,12 @@ test.describe.serial('Notification Preferences: Filters and Muted accounts', () 
     await shot(page, '05-failed-save-desktop');
 
     // The next attempt goes through and clears the message.
-    await toggle.click();
+    await pressAndSave(page, toggle);
     await expect(toggle).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByRole('alert')).toHaveCount(0);
     expect((await stored(ownerToken)).muteNonFollowers).toBe(true);
     // Leave this one off for the next test.
-    await toggle.click();
+    await pressAndSave(page, toggle);
     await expect(toggle).toHaveAttribute('aria-checked', 'false');
     await expect(toggle).toBeEnabled();
   });

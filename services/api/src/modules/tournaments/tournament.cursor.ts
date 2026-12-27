@@ -44,21 +44,25 @@ export function decodePublicTournamentCursor(raw: string): PublicTournamentCurso
   return { createdAt: date, id };
 }
 
-// ---------- Area teams: by team name, then entry id, { name, id } ----------
+// ---------- Area teams: by team name, then team id, { name, teamId } ----------
+//
+// The team id is already in every item of the answer. An entry id is NOT put in a cursor: the cursor is readable, and an entry
+// id is not something a visitor is given anywhere else. A cursor of the older shape (which carried the entry id under `id`) is
+// refused as an invalid cursor, so the client starts the list again.
 
 export interface PublicAreaTeamCursor {
   name: string;
-  id: string;
+  teamId: string;
 }
 
 export function encodePublicAreaTeamCursor(c: PublicAreaTeamCursor): string {
-  return encode({ name: c.name, id: c.id });
+  return encode({ name: c.name, teamId: c.teamId });
 }
 
 export function decodePublicAreaTeamCursor(raw: string): PublicAreaTeamCursor {
-  const { name, id } = decode(raw);
-  if (typeof name !== 'string' || typeof id !== 'string') throw new BadRequestException(INVALID_CURSOR_MESSAGE);
-  return { name, id };
+  const { name, teamId } = decode(raw);
+  if (typeof name !== 'string' || typeof teamId !== 'string') throw new BadRequestException(INVALID_CURSOR_MESSAGE);
+  return { name, teamId };
 }
 
 // ---------- TRN-4A matches: by kick-off (no time last), then match id, { at, id } ----------

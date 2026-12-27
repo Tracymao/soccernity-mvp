@@ -120,7 +120,7 @@ describe('create-first-superadmin e2e (real Postgres, real argon2id, real sign-i
   it('an invalid input writes nothing', async () => {
     const res = await runCommand([], { FIRST_SUPERADMIN_PASSWORD: 'short' });
     expect(res.code).toBe(1);
-    expect(res.err).toMatch(/password must be at least 8/);
+    expect(res.err).toMatch(/password must be at least 12/);
     expect(await getTestPrismaClient().adminUser.count()).toBe(0);
   });
 });

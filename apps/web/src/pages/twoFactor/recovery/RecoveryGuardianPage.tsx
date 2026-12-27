@@ -1,6 +1,6 @@
 // Guardian page -- the link emailed to a MINOR's confirmed guardian when the young person lost their authenticator
 // device and backup codes (B-278; backend B-276, Decision Log #455, #456). Route:
-// /two-factor-recovery/guardian?token=... (public, under AuthChrome's logo-only Top Bar; a guardian has no account).
+// /two-factor-recovery/guardian#token=... (public, under AuthChrome's logo-only Top Bar; a guardian has no account).
 // Figma "Soccernity-MVP" (weZWWqggy9j13eX8bhFgs6), mobile / desktop (mobile first):
 //   3.1 Request summary           6915:34766 / 6915:34893
 //   3.2 Done, approved            6915:34802 / 6915:34929
@@ -9,12 +9,11 @@
 //   3.5 Link already used         6915:34871 / 6915:34998
 //   (no frame) link not valid     -> the not-valid copy of the adult pages 2.5 (6914:34974), in this layout
 //
-// On load the page only READS the link (GET link/:token). Approve / "I didn't expect this" are BUTTONS that call
+// On load the page only READS the link (POST link, token in the body). Approve / "I didn't expect this" are BUTTONS that call
 // POST guardian/approve and POST guardian/decline; a link scanner that opens the page changes nothing. The summary
 // shows only what the link answer carries: the young person's PUBLIC name (username, or "Soccernity member"; never
 // the real name) and when the request was made, in the browser's time zone.
 import { useState } from "react";
-import { useSearchParams } from "react-router";
 import {
   RecoveryApiError,
   approveRecovery,
@@ -34,6 +33,7 @@ import {
   useHeadingFocus,
   useLinkPreview,
 } from "./recoveryParts";
+import { useRecoveryToken } from "./useRecoveryToken";
 import LoadingState from "../../../components/loading/LoadingState";
 
 type View =
@@ -43,8 +43,7 @@ type View =
   | { name: "problem"; problem: RecoveryLinkProblem };
 
 export default function RecoveryGuardianPage() {
-  const [searchParams] = useSearchParams();
-  const token = (searchParams.get("token") ?? "").trim();
+  const token = useRecoveryToken();
   const preview = useLinkPreview(token, "guardian");
   const [view, setView] = useState<View>({ name: "summary" });
   const [busy, setBusy] = useState(false);

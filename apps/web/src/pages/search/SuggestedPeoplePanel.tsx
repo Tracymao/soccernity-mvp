@@ -13,8 +13,8 @@
 //
 // The endpoint returns only { id, displayName }: the Figma frame's
 // photo avatars and "@handle" line have no backing data (no avatar or
-// username column on `User`, Decision Log #58), so rows render an
-// initials avatar and no handle -- nothing is fabricated.
+// username column on `User`, Decision Log #58), so rows render a
+// default avatar and no handle -- nothing is fabricated.
 //
 // The endpoint has no cursor (a fixed top-N panel), so "See more"
 // re-requests a larger `limit`, the same approach TrendsForYou.tsx takes
@@ -24,22 +24,18 @@
 // the next refresh drops it server-side. The caller's own account is
 // excluded by the server; `currentUserId` is only a defensive guard
 // against a self-follow (400).
-import { useCallback, useState } from "react";
-import { followUser, getSuggestedUsers, unfollowUser, UsersApiError, type FollowUserSummary } from "../../api/users";
+import { useCallback } from "react";
+import { Link } from "react-router";
+import { getSuggestedUsers, UsersApiError, type FollowUserSummary } from "../../api/users";
+import { followButtonLabel, useFollowToggle } from "../../lib/useFollowToggle";
 import LoadingState from "../../components/loading/LoadingState";
 import { RailError, RailUpdated, RefreshButton, useRailFeed } from "./RailRefresh";
+import DefaultAvatar from "../../components/DefaultAvatar/DefaultAvatar";
 
 // Figma shows three rows; "See more" widens to a larger top-N (the server
 // caps `limit` at 50).
 const INITIAL_LIMIT = 3;
 const EXPANDED_LIMIT = 10;
-
-function initialsFor(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0][0]?.toUpperCase() ?? "?";
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
-}
 
 interface SuggestedRowProps {
   user: FollowUserSummary;
@@ -47,39 +43,28 @@ interface SuggestedRowProps {
 }
 
 function SuggestedRow({ user, accessToken }: SuggestedRowProps) {
-  const [following, setFollowing] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function toggle() {
-    if (pending) return;
-    setPending(true);
-    setError(null);
-    try {
-      const result = following ? await unfollowUser(accessToken, user.id) : await followUser(accessToken, user.id);
-      setFollowing(result.following);
-    } catch (err) {
-      setError(err instanceof UsersApiError ? err.message : "Couldn't update that follow.");
-    } finally {
-      setPending(false);
-    }
-  }
+  const { state, pending, error, toggle } = useFollowToggle(accessToken, user.id);
 
   return (
     <li className="suggested-card__row">
-      <span className="suggested-card__avatar" aria-hidden="true">
-        {initialsFor(user.publicName)}
-      </span>
-      <span className="suggested-card__name">{user.publicName}</span>
+      {/* One link on the avatar and the name, as PostCard links an author (B-082, /users/:userId). The Follow button
+          stays outside it. The caller's own account never reaches a row (filtered in the panel), so there is no
+          own-account variant here. */}
+      <Link to={`/users/${user.id}`} className="suggested-card__link">
+        <span className="suggested-card__avatar" aria-hidden="true">
+          <DefaultAvatar />
+        </span>
+        <span className="suggested-card__name">{user.publicName}</span>
+      </Link>
       <button
         type="button"
-        className={following ? "suggested-card__follow suggested-card__follow--following" : "suggested-card__follow"}
-        onClick={toggle}
+        className={state === "following" ? "suggested-card__follow suggested-card__follow--following" : "suggested-card__follow"}
+        onClick={() => void toggle()}
         disabled={pending}
-        aria-pressed={following}
-        aria-label={`${following ? "Unfollow" : "Follow"} ${user.publicName}`}
+        aria-pressed={state !== "none"}
+        aria-label={`${state === "following" ? "Unfollow" : state === "requested" ? "Cancel follow request to" : "Follow"} ${user.publicName}`}
       >
-        {pending ? "…" : following ? "Following" : "Follow"}
+        {pending ? "…" : followButtonLabel(state)}
       </button>
       {error && (
         <p className="suggested-card__row-error" role="alert">

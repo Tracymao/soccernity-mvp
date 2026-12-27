@@ -42,15 +42,24 @@ function setup(row: Record<string, unknown> = {}) {
   };
   const prisma = { ...db, $transaction: (work: (t: typeof db) => unknown) => work(db) };
   const lifecycle = { open: jest.fn(), close: jest.fn(), cancel: jest.fn(), extendClosingDate: jest.fn() };
+  const results = { markReady: jest.fn(), publish: jest.fn(), setCustomScores: jest.fn() };
   const log = { record: jest.fn() };
   const service = new AdminCompetitionsService(
     prisma as unknown as PrismaService,
     lifecycle as unknown as CompetitionLifecycleService,
     log as unknown as AdminActionLogService,
-    {} as CompetitionResultsService,
+    results as unknown as CompetitionResultsService,
   );
-  return { service, db, lifecycle, log };
+  return { service, db, lifecycle, results, log };
 }
+
+// A lifecycle / results stand-in: runs the audit hook it is given, with the transaction client, only when it changed something.
+const changing =
+  (tx: unknown, changed: boolean) =>
+  async (_id: string, _now: unknown, audit?: (tx: unknown) => Promise<unknown>) => {
+    if (changed && audit) await audit(tx);
+    return { changed };
+  };
 
 const valid = { name: 'Weekend scores', type: 'prediction' as const, entryBrief: 'Predict them', opensAt: OPENS, closesAt: CLOSES };
 const match = (externalRef: string, kickoff = '2026-12-05T15:00:00Z') => ({ externalRef, kickoffTime: at(kickoff) });
@@ -66,7 +75,7 @@ describe('AdminCompetitionsService.create', () => {
       leaderboardVisible: true,
       createdByAdminId: 'admin-1',
     });
-    expect(t.log.record).toHaveBeenCalledWith('admin-1', 'competition.created', 'competition', 'c1', 'type=prediction mechanism=accuracy');
+    expect(t.log.record).toHaveBeenCalledWith('admin-1', 'competition.created', 'competition', 'c1', 'type=prediction mechanism=accuracy', t.db);
   });
 
   it('defaults a commentary competition to community voting that closes 3 days after entries', async () => {
@@ -108,7 +117,7 @@ describe('AdminCompetitionsService.update', () => {
       mechanism: 'community_vote',
       votingClosesAt: at('2026-12-11T09:00:00Z'),
     });
-    expect(t.log.record).toHaveBeenCalledWith('a', 'competition.updated', 'competition', 'c1', 'fields=type,name');
+    expect(t.log.record).toHaveBeenCalledWith('a', 'competition.updated', 'competition', 'c1', 'fields=type,name', t.db);
   });
 
   it('moves a default voting date with closesAt, and leaves one the admin chose', async () => {
@@ -150,25 +159,29 @@ describe('AdminCompetitionsService.update', () => {
 
   it('sends a later closing date to the lifecycle and audits only a real change', async () => {
     const t = setup({ status: 'open' });
-    t.lifecycle.extendClosingDate.mockResolvedValueOnce({
-      changed: true,
-      competition: { closesAt: at('2026-12-10T09:00:00Z'), votingClosesAt: null },
+    // The lifecycle runs the audit hook inside its own transaction, only when a date really moved.
+    t.lifecycle.extendClosingDate.mockImplementationOnce(async (_id, _input, _now, audit) => {
+      await audit(t.db, { closesAt: at('2026-12-10T09:00:00Z'), votingClosesAt: null });
+      return { changed: true };
     });
     await t.service.update('a', 'c1', { closesAt: '2026-12-10T09:00:00Z' });
-    expect(t.lifecycle.extendClosingDate).toHaveBeenCalledWith('c1', {
-      closesAt: at('2026-12-10T09:00:00Z'),
-      votingClosesAt: undefined,
-    });
+    expect(t.lifecycle.extendClosingDate).toHaveBeenCalledWith(
+      'c1',
+      { closesAt: at('2026-12-10T09:00:00Z'), votingClosesAt: undefined },
+      undefined,
+      expect.any(Function),
+    );
     expect(t.log.record).toHaveBeenCalledWith(
       'a',
       'competition.closing_extended',
       'competition',
       'c1',
       'closesAt=2026-12-10T09:00:00.000Z votingClosesAt=none',
+      t.db,
     );
 
     t.log.record.mockClear();
-    t.lifecycle.extendClosingDate.mockResolvedValueOnce({ changed: false, competition: {} });
+    t.lifecycle.extendClosingDate.mockResolvedValueOnce({ changed: false });
     await t.service.update('a', 'c1', { closesAt: CLOSES });
     expect(t.log.record).not.toHaveBeenCalled();
   });
@@ -187,7 +200,7 @@ describe('AdminCompetitionsService fixtures', () => {
         { competitionId: 'c1', matchExternalRef: 'm2' },
       ],
     });
-    expect(t.log.record).toHaveBeenCalledWith('a', 'competition.fixtures_attached', 'competition', 'c1', 'matches=m1,m2');
+    expect(t.log.record).toHaveBeenCalledWith('a', 'competition.fixtures_attached', 'competition', 'c1', 'matches=m1,m2', t.db);
   });
 
   it('rejects a repeat inside the request', async () => {
@@ -234,7 +247,7 @@ describe('AdminCompetitionsService fixtures', () => {
   it('detaches and audits; 404s a match that is not attached', async () => {
     const t = setup();
     await t.service.detachFixture('a', 'c1', 'm1');
-    expect(t.log.record).toHaveBeenCalledWith('a', 'competition.fixture_detached', 'competition', 'c1', 'match=m1');
+    expect(t.log.record).toHaveBeenCalledWith('a', 'competition.fixture_detached', 'competition', 'c1', 'match=m1', t.db);
     t.db.competitionFixture.deleteMany.mockResolvedValue({ count: 0 });
     await expect(t.service.detachFixture('a', 'c1', 'm1')).rejects.toEqual(code('competition_fixture_not_attached'));
   });
@@ -247,11 +260,46 @@ describe('AdminCompetitionsService transitions and list', () => {
     ['cancel', 'competition.cancelled'],
   ] as const)('%s audits a change and not a repeat', async (method, action) => {
     const t = setup();
-    t.lifecycle[method].mockResolvedValueOnce({ changed: true }).mockResolvedValueOnce({ changed: false });
+    // The lifecycle runs the audit hook inside its own transaction, only when it changed something.
+    t.lifecycle[method].mockImplementation(changing(t.db, true)).mockImplementationOnce(changing(t.db, true));
+    await t.service[method]('a', 'c1');
+    t.lifecycle[method].mockImplementation(changing(t.db, false));
+    await t.service[method]('a', 'c1');
+    expect(t.log.record).toHaveBeenCalledTimes(1);
+    expect(t.log.record).toHaveBeenCalledWith('a', action, 'competition', 'c1', undefined, t.db);
+  });
+
+  it.each([
+    ['markReady', 'competition.marked_ready'],
+    ['publish', 'competition.published'],
+  ] as const)('%s audits a change, in the same transaction, and not a repeat', async (method, action) => {
+    const t = setup();
+    t.results[method].mockImplementationOnce(changing(t.db, true)).mockImplementationOnce(changing(t.db, false));
     await t.service[method]('a', 'c1');
     await t.service[method]('a', 'c1');
     expect(t.log.record).toHaveBeenCalledTimes(1);
-    expect(t.log.record).toHaveBeenCalledWith('a', action, 'competition', 'c1', undefined);
+    expect(t.log.record).toHaveBeenCalledWith('a', action, 'competition', 'c1', undefined, t.db);
+  });
+
+  it('setScores audits a count only (no score, no entrant), only when a score changed, in the same transaction', async () => {
+    const t = setup();
+    t.results.setCustomScores.mockImplementationOnce(async (_id, _scores, audit) => {
+      await audit(t.db, 2);
+      return { changed: 2 };
+    });
+    await t.service.setScores('a', 'c1', [{ entryId: 'e1', score: 5 }, { entryId: 'e2', score: 6 }] as never);
+    expect(t.log.record).toHaveBeenCalledWith('a', 'competition.scores_set', 'competition', 'c1', 'entries=2', t.db);
+    t.log.record.mockClear();
+    t.results.setCustomScores.mockResolvedValueOnce({ changed: 0 });
+    await t.service.setScores('a', 'c1', []);
+    expect(t.log.record).not.toHaveBeenCalled();
+  });
+
+  it('a failed audit write fails the transition (the lifecycle rolls the change back with it)', async () => {
+    const t = setup();
+    t.log.record.mockRejectedValueOnce(new Error('audit down'));
+    t.lifecycle.open.mockImplementationOnce(changing(t.db, true));
+    await expect(t.service.open('a', 'c1')).rejects.toThrow('audit down');
   });
 
   it('filters by status and type and pages by cursor', async () => {

@@ -162,7 +162,7 @@ test.describe.serial('Settings > Notification Preferences > Push', () => {
     expect(await rowsFor(owner.email)).toHaveLength(1);
 
     await page.getByRole('button', { name: 'Account menu' }).click();
-    await page.getByRole('menuitem', { name: 'Log out' }).click();
+    await page.getByRole('button', { name: 'Log out' }).click();
     await expect(page).toHaveURL(/\/$/);
 
     // The browser's subscription is gone, and so is the server row (the next person to sign in here gets nothing).

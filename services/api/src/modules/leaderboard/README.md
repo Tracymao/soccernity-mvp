@@ -228,7 +228,7 @@ club/follow-graph reads:
    periods a rollup tick just ran is not written or updated at all.
 2. **Defensive — the read.** `GET /leaderboard`'s own query also filters
    `user: { accountStatus: 'active' }` (mirroring `feed.service.ts`'s
-   `ACTIVE_AUTHOR_POST_FILTER` / `users.service.ts`'s
+   `VISIBLE_AUTHOR_POST_FILTER` (now the shared `users/visible-author.ts` rule) / `users.service.ts`'s
    `ACTIVE_FOLLOW_ENTRY_FILTER` exactly), so a user who deactivates in the
    gap between two 15-minute rollup ticks disappears from reads
    **immediately**, with no dependency on rollup cadence.

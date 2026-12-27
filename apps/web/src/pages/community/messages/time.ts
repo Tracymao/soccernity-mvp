@@ -42,11 +42,3 @@ export function messageTimeLabel(iso: string, now: number = Date.now()): string 
 // A time label is shown before the first message and whenever two
 // neighbouring messages are at least this far apart.
 export const TIME_LABEL_GAP_MS = 30 * MINUTE;
-
-export function initialsFor(name: string | null): string {
-  if (!name) return "?";
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0][0]?.toUpperCase() ?? "?";
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
-}

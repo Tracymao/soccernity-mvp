@@ -1,6 +1,7 @@
 // Admin Clubs client (R134) -- services/api `/admin/clubs*` (R131, modules/admin-clubs). Editor, admin and superadmin add
 // and edit; a moderator and a tournament coordinator only read (the server enforces it on every route; the screen hides
-// the controls a role cannot use). Official names only, no logos, no delete.
+// the controls a role cannot use). Official names only, no logos, no delete. A club can be DISABLED and enabled again
+// (CH-H57, PATCH /admin/clubs/:id/disable and /enable): `disabledAt` is null for an enabled club.
 //
 // A 409 is the duplicate rule (same name, country AND league) and carries the server's own sentence; it becomes a
 // ClubNameTakenError. Every other failure becomes the one generic error, so the screen never shows a raw server message.
@@ -12,7 +13,11 @@ export interface AdminClub {
   league: string | null;
   country: string | null;
   memberCount: number;
+  /** null = enabled; a time = disabled since then (CH-H57). */
+  disabledAt: string | null;
 }
+
+export type ClubStatusFilter = "all" | "active" | "disabled";
 
 export interface ClubPage {
   items: AdminClub[];
@@ -28,6 +33,8 @@ export interface ListClubsParams {
   q?: string;
   country?: string;
   league?: string;
+  /** Absent means all clubs. */
+  status?: ClubStatusFilter;
   cursor?: string;
   limit?: number;
 }
@@ -82,3 +89,10 @@ export const createClub = (body: ClubInput): Promise<AdminClub> =>
 
 export const updateClub = (id: string, body: Partial<ClubInput>): Promise<AdminClub> =>
   mapErrors(() => adminFetch<AdminClub>(`/admin/clubs/${encodeURIComponent(id)}`, { method: "PATCH", body }));
+
+// CH-H57. Idempotent on the server; each returns the club as it now is. Any failure is the one generic error.
+export const disableClub = (id: string): Promise<AdminClub> =>
+  mapErrors(() => adminFetch<AdminClub>(`/admin/clubs/${encodeURIComponent(id)}/disable`, { method: "PATCH" }));
+
+export const enableClub = (id: string): Promise<AdminClub> =>
+  mapErrors(() => adminFetch<AdminClub>(`/admin/clubs/${encodeURIComponent(id)}/enable`, { method: "PATCH" }));

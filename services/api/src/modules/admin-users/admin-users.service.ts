@@ -2,17 +2,20 @@ import { BadRequestException, ConflictException, Injectable, Logger, NotFoundExc
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AccountDeletionSweepService, resolveHeldInvestigationAlertDays } from '../account-deletion/account-deletion-sweep.service';
-import { findActiveAccountHold } from '../account-hold/account-hold.rules';
+import { resolveHoldRuleConfig } from '../account-hold/account-hold.config';
+import { findActiveAccountHold, findInvolvedReports, isLiveMinorReport } from '../account-hold/account-hold.rules';
 import { AdminActionLogService } from '../admin-action-log/admin-action-log.service';
 import {
   ADMIN_ACTION_LOG_ACTIONS,
   ADMIN_ACTION_LOG_TARGET_TYPES,
 } from '../admin-action-log/admin-action-log.constants';
 import { TokenService } from '../auth/token/token.service';
+import { assertAdminChildSafetyVetted } from '../moderation/child-safety-vetting.util';
 import { GuardianSecurityNoticeService } from '../guardian-security-notice/guardian-security-notice.service';
 import { AccountSuspensionService } from '../account-suspension/account-suspension.service';
 import {
   ACCOUNT_HOLD_ACTIVE_CODE,
+  ACCOUNT_SAFETY_BUSINESS_OPEN_CODE,
   ADMIN_USERS_DEFAULT_PAGE_SIZE,
   ADMIN_USERS_MAX_PAGE_SIZE,
   SUSPENSION_REASON_CATEGORY_NOT_APPLICABLE_CODE,
@@ -104,7 +107,10 @@ export class AdminUsersService {
   // rare by nature, so it is one capped read, not a paginated feed; the
   // `truncated` flag says so honestly if the cap is ever hit.
   // -------------------------------------------------------------------
-  async listIncorrectDetailsReports() {
+  async listIncorrectDetailsReports(adminId: string) {
+    // Every row is a child's guardian record (name, email, consent state): child-safety-vetted admins only, the one
+    // coded 403 for anyone else.
+    await assertAdminChildSafetyVetted(this.prisma, adminId);
     const rows = await this.prisma.guardian.findMany({
       where: { incorrectDetailsReportedAt: { not: null } },
       orderBy: [{ incorrectDetailsReportedAt: 'asc' }, { id: 'asc' }],
@@ -119,7 +125,14 @@ export class AdminUsersService {
       },
     });
     const truncated = rows.length > INCORRECT_DETAILS_LIST_CAP;
-    const items = (truncated ? rows.slice(0, INCORRECT_DETAILS_LIST_CAP) : rows).map((r) => ({
+    const shown = truncated ? rows.slice(0, INCORRECT_DETAILS_LIST_CAP) : rows;
+    // The list shows each guardian's name and email: one row per guardian shown (no content), written before it is returned.
+    await this.adminActionLogService.recordReads(
+      adminId,
+      ADMIN_ACTION_LOG_ACTIONS.GUARDIAN_DETAILS_VIEWED,
+      shown.map((r) => ({ targetType: ADMIN_ACTION_LOG_TARGET_TYPES.USER, targetId: r.minorUserId })),
+    );
+    const items = shown.map((r) => ({
       userId: r.minorUserId,
       minorDisplayName: r.minorUser.displayName,
       minorAccountStatus: r.minorUser.accountStatus,
@@ -132,23 +145,31 @@ export class AdminUsersService {
   }
 
   async resolveIncorrectDetailsReport(userId: string, adminId: string): Promise<{ resolved: true }> {
+    // Acting on a guardian's report about a child: vetted admins only, checked before anything is read, so the answer
+    // does not depend on whether the user or the report exists.
+    await assertAdminChildSafetyVetted(this.prisma, adminId);
     // updateMany keyed on the flag being open, so a double-click or two
     // admins racing resolves it once and the loser gets the same 404 as
     // "nothing to resolve" -- and the audit log gets exactly one row.
-    const cleared = await this.prisma.guardian.updateMany({
-      where: { minorUserId: userId, incorrectDetailsReportedAt: { not: null } },
-      data: { incorrectDetailsReportedAt: null },
+    // The audit row is written in the same transaction, so the change and its record commit or roll back together.
+    await this.prisma.$transaction(async (tx) => {
+      const cleared = await tx.guardian.updateMany({
+        where: { minorUserId: userId, incorrectDetailsReportedAt: { not: null } },
+        data: { incorrectDetailsReportedAt: null },
+      });
+      if (cleared.count === 0) {
+        throw new NotFoundException('No open incorrect-details report for this user');
+      }
+      await this.adminActionLogService.record(
+        adminId,
+        ADMIN_ACTION_LOG_ACTIONS.GUARDIAN_INCORRECT_DETAILS_RESOLVED,
+        ADMIN_ACTION_LOG_TARGET_TYPES.USER,
+        userId,
+        undefined,
+        tx,
+      );
     });
-    if (cleared.count === 0) {
-      throw new NotFoundException('No open incorrect-details report for this user');
-    }
     this.logger.log(`Admin ${adminId} resolved the incorrect-details report for user ${userId}.`);
-    await this.adminActionLogService.record(
-      adminId,
-      ADMIN_ACTION_LOG_ACTIONS.GUARDIAN_INCORRECT_DETAILS_RESOLVED,
-      ADMIN_ACTION_LOG_TARGET_TYPES.USER,
-      userId,
-    );
     return { resolved: true };
   }
 
@@ -204,16 +225,19 @@ export class AdminUsersService {
   // -------------------------------------------------------------------
   // PATCH /admin/users/:id (AdminRolesGuard('moderator', 'superadmin')).
   // Three possible actions — see UpdateUserStatusDto/admin-users.constants.ts.
-  // No per-status-machine restriction beyond the two real write values:
-  // an admin may move ANY user into `active` or `suspended` from
-  // whatever their current accountStatus is (including `deactivated` or
-  // `pending_deletion`) — this is a moderation action, not constrained by
-  // the self-service state machine those two states belong to. A
-  // deliberate, disclosed choice: e.g. an admin can undo an accidental
-  // self-deletion request within the grace window by setting `active`,
-  // which also clears pendingDeletionAt so AccountDeletionSweepService's
-  // own query (accountStatus = 'pending_deletion') can never pick the
-  // row up again.
+  // No per-status-machine restriction beyond the two real write values,
+  // with one exception: an admin may move a user into `active` or
+  // `suspended` from whatever their current accountStatus is, EXCEPT that
+  // `active` is refused (409, account_deletion_pending, nothing written)
+  // for an account whose status is `pending_deletion`. That account is
+  // waiting to be deleted: the person cancels the wait by signing in, and
+  // a child whose guardian refused consent goes back through the
+  // guardian's reinstatement link. Suspending a `pending_deletion` account
+  // is allowed and leaves pendingDeletionAt as it is; setting a suspended
+  // account that still carries pendingDeletionAt to `active` puts it back
+  // to `pending_deletion` with the same date (the 30 days are not
+  // restarted), and sends no reinstatement email or guardian notice
+  // because the account is not live.
   // -------------------------------------------------------------------
   async updateUserStatus(userId: string, adminId: string, dto: UpdateUserStatusDto): Promise<UpdateUserStatusResult> {
     // B-291 (Decision Log #485): a suspension needs a reason category; any other status must not carry one. Checked
@@ -258,6 +282,21 @@ export class AdminUsersService {
         });
       }
 
+      // An account with live safety business is not deleted from here: a suspected-illegal item set aside for it, or an
+      // open or escalated report about a child that involves it. Close those first. Checked before anything is
+      // revoked or changed, like the hold above.
+      const live = await this.findLiveSafetyBusiness(userId, new Date());
+      if (live.length > 0) {
+        throw new ConflictException({
+          statusCode: 409,
+          error: 'Conflict',
+          code: ACCOUNT_SAFETY_BUSINESS_OPEN_CODE,
+          reasons: live,
+          message:
+            'This account has a set-aside item or an open or escalated report about a child that is not yet closed. Resolve those first, then delete the account.',
+        });
+      }
+
       // Immediate, admin-triggered anonymization -- deliberately skipping
       // the self-service 30-day grace period (Decision Log #42) and a
       // report-based hold (the admin has explicitly chosen this): a
@@ -270,15 +309,20 @@ export class AdminUsersService {
       // B-279: anonymisation deletes the Guardian row (after snapshotting it), so who to tell has to be read BEFORE
       // it runs. null = no notice (adult, no confirmed guardian, lookup failed); prepare() never throws.
       const guardianRecipient = await this.guardianNotices.prepare(userId);
-      await this.accountDeletionSweepService.anonymizeUser(userId, user.isMinor);
-      this.logger.log(`Admin ${adminId} anonymized user ${userId} (immediate, grace period skipped).`);
-      await this.adminActionLogService.record(
-        adminId,
-        ADMIN_ACTION_LOG_ACTIONS.USER_STATUS_UPDATED,
-        ADMIN_ACTION_LOG_TARGET_TYPES.USER,
-        userId,
-        `status=${dto.status}`,
+      // The audit row is written inside the anonymisation's own transaction.
+      await this.accountDeletionSweepService.anonymizeUser(userId, user.isMinor, undefined, undefined, (tx) =>
+        this.adminActionLogService
+          .record(
+            adminId,
+            ADMIN_ACTION_LOG_ACTIONS.USER_STATUS_UPDATED,
+            ADMIN_ACTION_LOG_TARGET_TYPES.USER,
+            userId,
+            `status=${dto.status}`,
+            tx,
+          )
+          .then(() => undefined),
       );
+      this.logger.log(`Admin ${adminId} anonymized user ${userId} (immediate, grace period skipped).`);
       if (guardianRecipient) this.guardianNotices.notifyInBackground(userId, 'account_removed', guardianRecipient);
       return { deleted: true, id: userId };
     }
@@ -288,28 +332,62 @@ export class AdminUsersService {
     //                once, and the person emailed (a fixed plain-words reason from the category). An account that is
     //                already suspended is not suspended, emailed or reported to its guardian again, but the admin's
     //                action is still logged below.
-    //   active    -> the status write (clearing a stale pendingDeletionAt and the stored report link); a lifted
-    //                SUSPENSION also tells the guardian once and emails the person. Moving a deactivated or
-    //                pending_deletion account to active is not a safety action and sends nothing.
-    // The reasoning for an admin being able to move ANY non-deleted account into either state (including undoing an
-    // accidental self-deletion request within the grace window) is in this method's header comment.
+    //   active    -> the status write (clearing the stored report link); a lifted SUSPENSION also tells the guardian
+    //                once and emails the person. Moving a deactivated account to active is not a safety action and
+    //                sends nothing. A pending_deletion account is refused (409). A suspended account that still
+    //                carries pendingDeletionAt goes back to pending_deletion with the same date and sends nothing.
+    // The rules for which accounts an admin may move into either state are in this method's header comment.
+    // The status write and its audit row are one transaction; sessions, points, the guardian notice and the email
+    // follow the commit (they cannot be part of a database transaction).
+    const recordStatusChange = (tx: Prisma.TransactionClient, notes: string) =>
+      this.adminActionLogService.record(
+        adminId,
+        ADMIN_ACTION_LOG_ACTIONS.USER_STATUS_UPDATED,
+        ADMIN_ACTION_LOG_TARGET_TYPES.USER,
+        userId,
+        notes,
+        tx,
+      );
     if (dto.status === 'suspended') {
-      await this.accountSuspension.suspend(userId, { reasonCategory: dto.reasonCategory });
+      const applied = await this.prisma.$transaction(async (tx) => {
+        const result = await this.accountSuspension.applySuspensionInTx(tx, userId);
+        await recordStatusChange(tx, `status=suspended; reasonCategory=${dto.reasonCategory}`);
+        return result;
+      });
+      await this.accountSuspension.completeSuspension(applied, { reasonCategory: dto.reasonCategory });
     } else {
-      await this.accountSuspension.reinstate(userId);
+      const applied = await this.prisma.$transaction(async (tx) => {
+        const result = await this.accountSuspension.applyReinstatementInTx(tx, userId);
+        // The note records the status the account actually ended in when that is not 'active'.
+        await recordStatusChange(
+          tx,
+          result.outcome === 'reinstated_pending_deletion' ? 'status=active; resultingStatus=pending_deletion' : 'status=active',
+        );
+        return result;
+      });
+      await this.accountSuspension.completeReinstatement(applied);
     }
 
     const updated = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: USER_LIST_SELECT });
 
     this.logger.log(`Admin ${adminId} set user ${userId}'s accountStatus to '${dto.status}'.`);
-    await this.adminActionLogService.record(
-      adminId,
-      ADMIN_ACTION_LOG_ACTIONS.USER_STATUS_UPDATED,
-      ADMIN_ACTION_LOG_TARGET_TYPES.USER,
-      userId,
-      dto.status === 'suspended' ? `status=suspended; reasonCategory=${dto.reasonCategory}` : `status=${dto.status}`,
-    );
 
     return { deleted: false, user: updated };
+  }
+
+  // The live safety business that stops an immediate delete: a suspected-illegal item set aside for the person (the
+  // uploader), and an open or escalated report that concerns a minor and involves the person (as the reported
+  // person, the author of the reported content, or the reporter). Empty = nothing in the way.
+  private async findLiveSafetyBusiness(userId: string, now: Date): Promise<Array<'suspected_illegal_item' | 'minor_report'>> {
+    const found: Array<'suspected_illegal_item' | 'minor_report'> = [];
+    const setAside = await this.prisma.suspectedIllegalMedia.findFirst({
+      where: { uploaderId: userId, status: 'set_aside' },
+      select: { id: true },
+    });
+    if (setAside) found.push('suspected_illegal_item');
+    const cfg = resolveHoldRuleConfig();
+    const reports = await findInvolvedReports(this.prisma, userId);
+    if (reports.some((r) => isLiveMinorReport(r, now, cfg))) found.push('minor_report');
+    return found;
   }
 }

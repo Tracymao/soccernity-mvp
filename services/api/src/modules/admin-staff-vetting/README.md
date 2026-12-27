@@ -217,3 +217,12 @@ admin-staff-vetting.controller.ts                 — PATCH /admin/users/:id/chi
 dto/set-child-safety-vetting.dto.ts
 ../admin-action-log/                              — AdminActionLogService.record(...) (own module, own README)
 ```
+
+## Rules added by `admin-session-handling`
+
+All inside one transaction, with the caller's and the target's rows read in it:
+- The caller must be an active `superadmin` in the database right now (401 if not an active admin, 403 `superadmin_only` otherwise; the `admin` role does not pass).
+- **No self-grant.** A superadmin cannot grant vetting to themselves (403 `cannot_vet_self`); a grant needs a different active superadmin. **First grant:** if no active superadmin is vetted at all, a superadmin may vet themselves once, and the audit row's notes are exactly `first_grant`. Withdrawing your own vetting is allowed. The superadmin rows are locked first, so two simultaneous first grants queue and the second is refused.
+- A grant for a deactivated account is refused (409 `staff_account_not_active`), because vetting is cleared when an account is deactivated or changes role and has to be granted again after a reactivation.
+- The update and its `admin_user.child_safety_vetting_updated` audit row commit together (the audit row is written with the transaction client).
+- Vetting is cleared by the staff routes: a deactivation or a role change in `admin-staff-roles` sets `childSafetyVetted=false`, `vettedAt=null`, `vettedByAdminId=null` in the same transaction; a reactivation does not restore it.

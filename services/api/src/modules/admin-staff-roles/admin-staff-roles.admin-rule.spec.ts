@@ -33,9 +33,16 @@ function row(overrides: Record<string, unknown> = {}) {
 /** A service over a mocked database whose target account has `targetRole`. */
 function setup(targetRole: string, targetId = 'target-1') {
   const target = { id: targetId, role: targetRole, accountStatus: 'active' };
+  // The CALLER's row as the database holds it. The service reads it inside the transaction (under the row lock) and ignores
+  // the role the request carries; in this file the two agree, so each call below sets the stored role from the role it
+  // passes (see `service`). admin-staff-roles.session-and-audit.spec.ts covers a stored role that disagrees with the request.
+  const caller = { id: CALLER_ID, role: 'superadmin', accountStatus: 'active' };
   const prisma = {
+    $queryRaw: jest.fn(async () => [caller]),
     adminUser: {
-      findUnique: jest.fn().mockResolvedValue(target),
+      findUnique: jest.fn(async ({ where }: { where: { id: string } }) =>
+        where.id === CALLER_ID && targetId !== CALLER_ID ? caller : target,
+      ),
       findMany: jest.fn().mockResolvedValue([]),
       update: jest.fn().mockImplementation(async ({ data }) => row({ id: targetId, role: targetRole, ...data })),
       create: jest.fn().mockImplementation(async ({ data }) => row({ id: 'new-1', ...data })),
@@ -54,7 +61,7 @@ function setup(targetRole: string, targetId = 'target-1') {
   };
   const passwords = { hash: jest.fn().mockResolvedValue('hash') };
   const passwordReset = { sendLink: jest.fn().mockResolvedValue(undefined) };
-  const service = new AdminStaffRolesService(
+  const real = new AdminStaffRolesService(
     prisma,
     log as never,
     passwords as never,
@@ -64,7 +71,22 @@ function setup(targetRole: string, targetId = 'target-1') {
     undefined,
     passwordReset as never,
   );
-  return { prisma, log, tokens, twoFactor, passwordReset, service };
+  // Every method takes the caller's role as one of its arguments (second for createStaff, third for the others): store it as the
+  // caller's role in the mocked database before the call.
+  const service = new Proxy(real, {
+    get(obj, name) {
+      const value = (obj as unknown as Record<string | symbol, unknown>)[name];
+      if (typeof value !== 'function') return value;
+      const roleAt = name === 'createStaff' ? 1 : 2;
+      return (...args: unknown[]) => {
+        if (['createStaff', 'updateAdminRole', 'updateAdminStatus', 'resetTwoFactor', 'sendPasswordResetLink', 'removeStaff'].includes(String(name))) {
+          caller.role = String(args[roleAt]);
+        }
+        return (value as (...a: unknown[]) => unknown).apply(obj, args);
+      };
+    },
+  });
+  return { prisma, log, tokens, twoFactor, passwordReset, service, caller };
 }
 
 type Attempt = (s: AdminStaffRolesService, callerRole: string, targetId: string, targetRole: string) => Promise<unknown>;
@@ -199,11 +221,12 @@ describe('AdminStaffRolesService: an admin does not manage admins or superadmins
     });
 
     it('a target promoted to admin between the first read and the reset write is refused INSIDE the reset transaction (the clearing rolls back)', async () => {
-      const { prisma, tokens, service } = setup('editor');
-      // First (outside) read: editor. Second (inside the transaction): admin.
-      (prisma.adminUser.findUnique as jest.Mock)
-        .mockResolvedValueOnce({ id: 'target-1', role: 'editor', accountStatus: 'active' })
-        .mockResolvedValueOnce({ id: 'target-1', role: 'admin', accountStatus: 'active' });
+      const { prisma, tokens, service, caller } = setup('editor');
+      // First (outside) read of the target: editor. Second (inside the transaction): admin. The caller's row is unchanged.
+      let targetReads = 0;
+      (prisma.adminUser.findUnique as jest.Mock).mockImplementation(async ({ where }: { where: { id: string } }) =>
+        where.id === CALLER_ID ? caller : { id: 'target-1', role: ++targetReads === 1 ? 'editor' : 'admin', accountStatus: 'active' },
+      );
       await expect(service.resetTwoFactor('target-1', CALLER_ID, 'admin')).rejects.toMatchObject(SUPERADMIN_ONLY);
       expect(tokens.revokeAllSessionsForAdmin).not.toHaveBeenCalled();
     });

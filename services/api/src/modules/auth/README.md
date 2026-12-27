@@ -172,12 +172,13 @@ B2/B3/B4 established — no `AuthFoundationModule` import needed since
 this endpoint issues no tokens, just updates the `Guardian` row.
 
 - No `JwtAuthGuard` on this route — the guardian confirming consent is
-  not a Soccernity account holder; `Guardian.consentToken` (a
-  server-issued, unguessable UUID, created by `RegistrationService`) is
+  not a Soccernity account holder; the emailed consent token (since W1-C
+  a 32-byte random value; the database holds only its SHA-256 hash in
+  `Guardian.consentTokenHash`, see "W1-C" at the end of this file) is
   itself the credential, same trust model as `/auth/reset-password`'s
   token.
 - Unlike `email-verification-token.store.ts`'s Redis-backed,
-  delete-on-consume token, `Guardian.consentToken` is a persistent
+  delete-on-consume token, `Guardian.consentTokenHash` is a persistent
   Prisma column (Section 3) — a guardian may legitimately click the
   same email link twice. `GuardianConsentService.confirmConsent()`
   mirrors the *single-use state transition* (pending → confirmed) but
@@ -342,11 +343,12 @@ that gate is already true.
   `PasswordResetService` already treat email sending as
   fire-and-forget-with-logging (see their own `.catch()` sites), so a
   Postmark outage must not fail registration or a password reset.
-- The live branch logs only send success/failure and Postmark's
-  `MessageID` — never the token, reset link, or other email content.
-  (The not-live branch keeps logging the raw token/link, unchanged —
-  that's deliberate dev/test-only behavior, not something this PR
-  weakens.)
+- No branch writes the address, the link, the token or the template's data to a log (W1-B). A line carries a short salted
+  reference for the recipient (`ref:1a2b3c4d`, from `logging/log-safety.ts`), success/failure and Postmark's `MessageID`.
+  A provider's error text, which often quotes the address it refused, goes through `safeErrorMessage` first. The not-live
+  branch (no `EMAIL_PROVIDER_API_KEY`) used to print the full reset link; it no longer does, so render the message with
+  `npm run email:preview` instead. `main.ts` also installs `RedactingLogger`, which removes addresses, link query strings
+  and token path segments from every Nest log line as a last safety net.
 - `verify-email` and `guardian-consent` emails mention their token as
   plain text, not a clickable link — unlike password-reset's real,
   built `ResetPasswordPage` (`apps/web`), there is no real frontend
@@ -383,8 +385,10 @@ Implemented as proposed, not re-litigated.
 - `resendConsent(email)`: takes the **minor's** registered email, not
   the guardian's — avoids a second lookup-by-guardian-email surface,
   and the minor is who'd know to ask "did my guardian get the email."
-  Issues a genuinely **new** `consentToken` (not an extension of the
-  old one's expiry) — `consentToken` is `@unique`, so this overwrites
+  **(Superseded by W1-C, see the end of this file: a live link is never
+  replaced, and a declined request is reopened by the signed-in minor.)**
+  Issues a genuinely **new** token (not an extension of the
+  old one's expiry) — `consentTokenHash` is `@unique`, so this overwrites
   the only copy and the old token stops resolving entirely. No-ops
   silently (same generic response either way, at the controller) for:
   unknown email, a non-minor account, a minor with no `Guardian` row,
@@ -817,11 +821,15 @@ resolved unilaterally here, per the brief's own explicit instruction:
 - Whether `"pending_deletion"` should ever have a self-service undo
   window at all — this PR's `reactivateAccount()` explicitly refuses to
   provide one, but that's an implementation choice pending the real
-  policy decision, not the policy decision itself. **Still open** —
-  Decision Log #42 resolved the grace-period *duration* (30 days) and
-  what happens at the end of it, not whether that window is ever
-  self-service-undoable; `sprint-2/account-deletion-sweep` does not
-  change `reactivateAccount()`'s existing refusal.
+  policy decision, not the policy decision itself. **DECIDED (Decision
+  Log #944, 2026-12-18):** signing in with the correct password inside
+  the 30 days cancels the deletion (`login()` only; see "Status update --
+  signing in cancels the deletion wait" at the end of this file), and
+  never for a child whose guardian refused consent or did not answer
+  (that is the guardian's reinstatement link only). Decision Log #42
+  resolved the grace-period *duration* (30 days) and what happens at the
+  end of it; that is unchanged. `reactivateAccount()` still refuses a
+  `pending_deletion` account.
 - Whether `AuthUserSummary`/`AuthResponse` (`auth-response.mapper.ts`)
   should ever expose `accountStatus` to the caller directly, the way
   `isMinor`/`verificationStatus` already are — this PR deliberately did
@@ -1007,7 +1015,7 @@ back to `'active'`) with no per-row backfill.
 
 | Surface | Change |
 | --- | --- |
-| `GET /posts/feed`, `GET /clubs/:id/feed` | `ACTIVE_AUTHOR_POST_FILTER` (`feed.service.ts`) AND-ed into the scope `where`. |
+| `GET /posts/feed`, `GET /clubs/:id/feed` | `VISIBLE_AUTHOR_POST_FILTER` (`feed.service.ts`, the shared visible-author rule) AND-ed into the scope `where`. |
 | `GET /posts/:id` | `findUnique` → `findFirst` with the same filter; a deactivated-author post is a 404 ("hide via 404" convention). |
 | `GET /clubs/:id/members` | `VISIBLE_CLUB_MEMBER_FILTER` (`clubs.service.ts`) gains `accountStatus: 'active'` alongside the existing restricted-pending-minor `OR` clause. |
 | `GET /users/:id/followers`, `/following` | Target: `assertFollowGraphVisible` 404s a deactivated `:id` (same as a restricted-pending minor). Entries: `follower`/`followee` filtered to `accountStatus: 'active'`. |
@@ -1104,7 +1112,8 @@ Soccernity account holder), all `@AuthRateLimit()`:
   says no. Only a **pending** request can be declined.
 - **`POST /auth/guardian-consent/withdraw/request`** `{ email }` — step 1 of
   taking back consent already given. Issues a fresh, single-use
-  `Guardian.withdrawalToken` and emails it **to the guardian**.
+  `Guardian.withdrawalTokenHash` (the raw token is only in the email) and
+  emails it **to the guardian**.
 - **`POST /auth/guardian-consent/withdraw`** `{ withdrawalToken }` — step 2.
 
 Plus **`GuardianConsentExpirySweepService`** (`@Cron(EVERY_HOUR)`), the job
@@ -1510,8 +1519,10 @@ Full detail and the route table: `docs/backend-w3-gates-report.md`. Summary of w
     inside the account). Every consent enforcement site is an allowlist, so a
     `declined` minor stays restricted. The write pins the counter value it read,
     so two concurrent clicks count once; re-clicking the same link is idempotent.
-  - **Reopening.** `POST /auth/guardian-consent/resend` (still keyed on the minor's
-    email, not JWT) and `POST /auth/guardian-consent/change-guardian-email` accept a
+  - **Reopening.** (W1-C: the anonymous `POST /auth/guardian-consent/resend` no longer
+    reopens a declined row; the signed-in minor does it with
+    `POST /auth/guardian-consent/reopen`.) `POST /auth/guardian-consent/reopen` and
+    `POST /auth/guardian-consent/change-guardian-email` accept a
     `declined` row only when it is an EXPLICIT decline with fewer than three on
     record (`isReopenableDecline`) AND the account is an `active` minor's. They
     reopen it as `pending` with a fresh token and expiry and clear
@@ -1588,8 +1599,9 @@ behaved exactly as before (tokens in the body, no `Set-Cookie`).
   `refreshToken` is ignored), rotate, set the new cookie, and never return the token in the body. No
   cookie -> 401. A 401 from the store (invalid or reuse detected) also clears the dead cookie.
 - `POST /auth/logout` (and `/admin/auth/logout`) clear the cookie (same attributes, `Max-Age=0`) and
-  revoke as before, including `allSessions` (needs a bearer access token, otherwise 401 -- the cookie is
-  still cleared). With no cookie the call still clears and returns 204.
+  end the whole sign-in the token belongs to (every token rotated from that login, Decision Log #990);
+  other sign-ins stay unless `allSessions` is asked for (needs a bearer access token, otherwise 401 --
+  the cookie is still cleared). With no cookie the call still clears and returns 204.
 - **Origin check:** in cookie mode on refresh and logout a missing `Origin`, or one outside the CORS
   allowlist (`WEB_APP_BASE_URL`, `ADMIN_APP_BASE_URL`, plus localhost outside production), is a **403**
   before anything is read or revoked -- the browser attaches the cookie on its own, so this is the CSRF
@@ -1777,3 +1789,211 @@ Since B-305 a password change revokes EVERY session of the account, the caller's
 - Cookie mode: the controller calls `assertAllowedCookieOrigin` and `applyCookieSession`, so a fresh `sn_rt` replaces the
   revoked one (same persistent/session lifetime).
 - The guardian notice and the "password changed" email stay non-blocking background work.
+
+## W1-C: guardian consent links — hashed storage, resend rules, equal answers, no caching
+
+Scope: the account-level guardian flow (consent, withdrawal, reinstatement) in `guardian-consent/`. Tournament consent is
+separate.
+
+**Only hashes are stored.** `Guardian.consentToken`, `withdrawalToken` and `reinstatementToken` no longer exist. The
+columns are `consentTokenHash`, `withdrawalTokenHash` and `reinstatementTokenHash`: the lowercase SHA-256 hex of the
+token, `@unique`, with the three `...ExpiresAt` columns unchanged. Every lookup hashes the incoming token first
+(`hashGuardianToken` in `consent-token.constants.ts`). New tokens come from `generateGuardianToken()`: 32 bytes from
+`crypto.randomBytes`, base64url (43 characters); `newGuardianToken()` returns `{ token, tokenHash }`. The raw token
+exists only in the email being sent. Migration `20261216100000_guardian_token_hashes` backfills the hashes of the old
+UUID tokens (`encode(sha256(convert_to(col,'UTF8')),'hex')`), so links already emailed keep working, then drops the
+plaintext columns in the same migration. It is therefore not backward compatible with the previous release's code (see
+its header comment and `docs/deployment.md`). Because a hash cannot be turned back into a token, a live link can never be
+sent again.
+
+**The three anonymous routes** (`POST /auth/guardian-consent/resend`, `.../withdraw/request`, `.../reinstate/request`) take
+only the minor's email, and:
+- do nothing when a live (unexpired, unused) token of that kind exists: no rotation, no replacement, no extension;
+- make a new token and send an email only when the previous token is expired or used (a declined request is never
+  reopened here: it must be `pending` for a resend, `confirmed` for a withdrawal link, refused-and-reinstatable for
+  reinstatement);
+- are limited by `GuardianLinkBudget` (Redis, one atomic Lua step): at least 15 minutes between emails of one kind per
+  minor, at most 5 guardian emails per minor per 24 hours across the three routes, at most 10 per guardian address per
+  24 hours across all minors. The address is only ever in a key as a SHA-256 hash. A refused reservation records
+  nothing. If Redis cannot be reached the budget answers "no" (fails closed) and reports to Sentry;
+- return the same status, body and cache headers for an unknown email, an adult, and a minor with pending, confirmed or
+  declined consent, and over a limit (no 429). The controller answers first and runs the lookups, writes and sends with
+  `runInBackground` (`setImmediate`, failures to the logger and Sentry, never an unhandled rejection).
+  `guardian-link-routes.equal-answers.spec.ts` asserts the five cases for all three routes, and that the answer does not
+  wait for the work. A wall-clock timing assertion is deliberately not used (it cannot be made stable); the "answers
+  before the first database read completes" test is the deterministic stand-in.
+
+**Reopening a declined request** needs the signed-in minor: `POST /auth/guardian-consent/reopen` (JwtAuthGuard only, no
+body). The service returns 404 (no guardian flow), 409 (not reopenable: only an explicit decline under the cap on an
+active minor) or 429 (over the email limits). The web app's resend button calls it when the status is `declined`.
+
+**Resending a pending request** (CH-H58, founder decision 2026-12-17) also needs the signed-in minor:
+`POST /auth/guardian-consent/resend-request` (JwtAuthGuard only, no body; `GuardianConsentService.resendConsentForMinor`).
+Unlike the anonymous resend it ALWAYS sends: for a still-`pending` request on an active minor account it replaces the link
+EVEN WHILE the current one is live (the old hash is overwritten, so the old link stops resolving; a fresh expiry window
+starts; `consentAutoResentAt` is not touched) and emails the guardian address on file. It reserves one email from the same
+`GuardianLinkBudget` `consent` kind and gives it back if nothing was sent. 404 when no guardian flow applies (no `Guardian`
+row, or the account is not a minor), 409 when the request is not `pending` (or the account is not active), 429 with "Too many
+emails have been sent to your guardian. Please try again later." over the budget. To do this `reissueConsentToken` gained an
+opt-in `replaceLiveLink` flag, set only by this method; every other caller (the anonymous resend, the expiry sweep) still
+replaces an EXPIRED link only. The anonymous route is unchanged and stays silent by design so it cannot probe accounts. The web
+page uses this route for a pending request and the reopen route for a declined one.
+
+**Links keep tokens out of URLs that servers log.** The three emails sent from this flow carry the token in the URL
+fragment (`/guardian-consent/confirm#token=...`, `/withdraw#token=...`, `/reinstate#token=...`); a fragment is never sent to a
+server. The web pages read the token from the fragment (or `?token=` for links already sent) once, then remove it with
+`history.replaceState` (`apps/web/src/lib/useLinkToken.ts`). `Referrer-Policy: no-referrer` is set on every web route in
+`render.yaml`.
+
+**`Cache-Control: no-store`.** `@NoStore()` (`src/http-cache/no-store.interceptor.ts`) sets `Cache-Control: no-store, no-cache,
+must-revalidate, private` (plus `Pragma` and `Expires`) before the handler runs, so error responses carry it too. It is on
+the whole guardian-consent and reinstatement controllers, the request-summary controller, and the token-keyed GETs of
+the roster membership approval, the public-talents guardian feature and the tournament consent and withdraw routes.
+
+**Names in emails.** `sanitizeEmailName` (`registration/email/email-name.util.ts`) caps the guardian name and the child's
+display name at 60 characters (whole characters), turns line breaks and tabs into a space, removes control and
+direction-control characters, and falls back to a neutral phrase if nothing is left. The HTML parts still pass every name
+through `escapeHtml`.
+
+## Status update -- sign-in limits on reactivate and delete-inactive, lockout recovery link, one-time tokens taken atomically (`auth-lockout-and-token-stores`, W1-D)
+
+Five changes. No existing number changed (5 failures in 15 minutes per account and address, 20 per day per account,
+60 in 10 minutes per address, 3 forgot-password requests per hour).
+
+**1. One-time tokens are taken in one Redis step.** `refresh-token.store.ts`, `admin-refresh-token.store.ts`,
+`reset-token.store.ts` (and its admin subclass `admin-reset-token.store.ts`) and `email-verification-token.store.ts` now
+consume with `GETDEL`, so two parallel uses of one token cannot both succeed (needs Redis 6.2 or newer; `redis:7` in
+compose). Order for every store: read the record, check the secret FIRST in constant time (SHA-256 digests,
+`timingSafeEqual`), then take the key. A wrong secret never consumes and never raises an alarm. For the two refresh stores,
+a token already used (tombstone) or lost in a race (`GETDEL` returned nothing) revokes the whole token family and throws the
+re-use error, but only after the secret matched, so nobody can revoke a family by guessing an id. Specs run two parallel
+consumes and expect exactly one success.
+
+**2. Reactivate and delete-inactive share the sign-in budget.** `POST /auth/reactivate-account` and
+`POST /auth/delete-inactive-account` use `@AuthLimit('login')` instead of the old 5 per minute per address
+`@AuthRateLimit()`. Same counters, same lock, same 401 and 429 answers, same answers for a known and an unknown address.
+`POST /auth/delete-inactive-account` now needs the second step for an account with two-factor, exactly as reactivate does:
+the first call answers `200` with the challenge (`TwoFactorChallenge`), and the new `POST /auth/delete-inactive-account/two-factor`
+(`{ challengeToken, code }`, `200`) finishes it. The challenge purpose is `delete-inactive`; a challenge made for sign-in or
+reactivate is refused (before its code is checked) and the reverse. An account without two-factor still gets `204` straight away.
+The web page `InactiveAccountPage` shows the code prompt for it.
+
+**3. Lockout recovery link.** When a lock starts (the 5th failure for an account and address, or the 20th for the account) the
+owner gets one plain email, `login-lockout-notice`: "Your Soccernity account is temporarily locked ... Set a new password"
+with a `/reset-password?token=` link. No legal tag, nothing about who guessed.
+
+- It is a normal reset link with four differences: it does not count against the 3 per hour forgot-password cap, it is valid
+  for the whole lock window (the longer of the lock's remaining time and `RESET_TOKEN_TTL_MINUTES`, default 60), it is issued
+  once per kind of lock while a link is live (an atomic claim, `lockout-link-pair` or `lockout-link-ceiling`, whose TTL equals
+  the link's, so anonymous requests can neither replace the link nor ask for another), and using it clears the failed-attempt
+  counters and the lock (`AuthLimitsService.clearLoginLocks`: bumps the per-account generation that is part of every pair key,
+  and deletes the ceiling counter and both claims). An ordinary reset link still only clears the ceiling.
+- If one failed attempt spends both limits, only the ceiling email is sent.
+- For a minor the email goes to the minor's own address only; the guardian notice is unchanged.
+- If the email cannot be sent the claim and the link are withdrawn, so the next lock tries again.
+- The link lives in its own slot (`<ns>:lockout:<kind>:<userId>`), outside the three-link pool below.
+- Cadence changed on purpose: before, one notice per account per 24 hours; now one per kind of lock per link lifetime (about
+  once an hour at most for a repeated pair lock). The claim TTL in `login-lockout.notifier.ts` sets it.
+
+**4. Forgot-password no longer cancels earlier links (M2).** `reset-token.store.ts` keeps a per-account pool (a Redis sorted set
+`<ns>:links:<userId>`) of up to 3 live links; a fourth drops the oldest. Every link is single use, and using one withdraws the
+account's other links (pool and lockout slot). The admin staff reset keeps exactly one (`AdminResetTokenStore.maxLiveLinks`).
+The old `<ns>:user:<id>` key is no longer written (those keys expire within an hour).
+The secret half of a link is stored only as a salted scrypt hash (`scrypt$<salt>$<hash>`, per-link salt), no longer a plain
+SHA-256 (CodeQL `js/insufficient-password-hash`). No new setting, and the superadmin recovery command needs nothing extra. It costs a few
+tens of milliseconds only after the link's random id was found in Redis, so an anonymous caller cannot trigger it. A link emailed
+BEFORE this deploy (old format) stops working; links live an hour at most, so the owner asks for a new one.
+
+**5. Turning on two-factor needs the password.** See `modules/two-factor/README.md`.
+
+**Tests.** `refresh-token.store.spec.ts`, `admin-refresh-token.store.spec.ts`, `reset-token.store.spec.ts`,
+`email-verification-token.store.spec.ts`, `auth.service.two-factor.spec.ts`, `auth.controller.two-factor.http.spec.ts`,
+`auth-limits.http.spec.ts`, `auth-limits.shared-budget.http.spec.ts` (the real controller and limits module: reactivate, delete-inactive
+and login spend one budget), `auth-limits.store.spec.ts`, `password-reset.service.spec.ts`, `registration-email.service.spec.ts`.
+`test/*.e2e-spec.ts` (real Postgres and Redis) were updated for the new password on `enrol/start`, the lockout-link claim and the
+shared budget, but not run in this change.
+
+## Sign-up confirms the email address first (`registration/pending-signup/`)
+
+`POST /auth/register` no longer creates an account or a session. It checks the form as before (date of birth, age floor, guardian
+details, the guardian's address against the child's own, club), hashes the password, and answers `202 {message}` with the same status
+and body whether or not the address already has an account. The rest runs after the response (`runInBackground`):
+
+- **No account for the address:** a row is stored in `PendingSignup` and the address is emailed a confirmation link
+  (`/verify-email#token=...`; the token is in the fragment, so it is not sent to a server or logged by one).
+- **An account exists:** nothing is stored. The owner gets a notice that links only to Sign in and Forgot password.
+- Emails per address: at most one every 10 minutes and 3 in 24 hours, counting both kinds. Over the limit nothing is sent and the
+  answer is the same. The counters are in Redis (`signup-email.limiter.ts`, a Lua check-and-increment that refuses when Redis is down).
+- A new request for the same address replaces the stored row (and its link).
+
+`PendingSignup` holds, for up to 24 hours: the lowercased email (unique), the SHA-256 hash of the link token (unique), the expiry and
+the creation time, and a JSON payload with the names, the argon2id password hash, the date of birth encrypted with the same key as
+`User.dobCiphertext`, the country code, the club id and, for an under-18, the guardian's name, email and relationship. No plain
+password and no plain token is stored. `pending-signup-sweep.service.ts` deletes expired rows every hour. A row is also deleted when
+the link is used.
+
+`POST /auth/verify-email` first tries the pending sign-up. In one transaction it deletes the row (delete-and-return, so two clicks
+cannot both succeed), creates the user (already verified) and, for an under-18, the `Guardian` row with the consent token hash and
+expiry. After the commit it joins the club, sends the guardian consent email, and runs the welcome and invitation hooks. The answer
+is `{verified:true, nextStep:'sign_in'}` with no tokens; the person then signs in. A used, expired, unknown or already-registered
+link gets the same 400. If the token is not a pending sign-up, the earlier path for accounts created before this change runs.
+CH-H58: the answer also carries `clubUnavailable` (a boolean, no other data): true when a club was picked at sign-up and the
+join after the commit answered 404 because staff disabled the club before the link was opened (the account is made without it
+either way). The confirmed screen then adds one line pointing at Settings.
+`POST /auth/resend-verification-email` also re-issues a link for a pending sign-up, under the same limits.
+
+Also in this change: `email-address/safe-email.ts` (`@IsSafeEmail()`, used by every DTO that takes an email from a user),
+`email-address/canonical-email.util.ts` (`isSameMailbox`: lowercase, drop `+tag`, Gmail dots and googlemail.com, used for the
+guardian-versus-child check at sign-up and in change-guardian-email), `rate-limit/client-ip-key.util.ts` (IPv6 clients share one
+limit key per /64 in the sign-up interceptor and `AuthThrottlerGuard`), and `test/support/register-verified.ts`.
+The guardian consent email subject no longer contains the child's name.
+
+## Status update -- signing in cancels the deletion wait (Decision Log #944, 2026-12-18)
+
+The Delete Account and Inactive Account pages say "Sign back in within 30 days to cancel and keep your account". That is now
+true. Only `login()` does it; `reactivateAccount()` and the unauthenticated delete-inactive routes are unchanged
+(`reactivate-account` still answers the generic 401 for a `pending_deletion` account).
+
+**Allowed only when all of these hold** (`AuthService.deletionMayBeCancelled`, checked after the password is proven):
+
+- `accountStatus` is exactly `pending_deletion`.
+- `pendingDeletionAt` is set and now is before `pendingDeletionAt + GRACE_PERIOD_DAYS` (30) days. After that the answer is the
+  generic 401 and nothing is written; the deletion sweep takes the account. The deadline is `reinstatementDeadline()` from
+  `guardian-consent/reinstatement.util.ts`, the same one the guardian's reinstatement uses.
+- For an account with `isMinor`: the guardian's `consentStatus` is `confirmed` (consent currently given) **and** the deletion was
+  not started by a guardian refusal or lapse. That second check is `deletionStartedByGuardianRefusal()` in
+  `reinstatement.util.ts` (the comparison of `pendingDeletionAt` with the guardian's `refusalDeletionAt`; `isReinstatable()` now
+  calls the same function, so the two cannot drift). A child whose guardian refused, withdrew, or did not answer is never
+  cancelled by the child signing in; the answer stays the generic 401. A minor with no `Guardian` row is refused too.
+
+**Every other case** (wrong password, unknown email, a `suspended` account, past day 30, a refused child) gets today's answer:
+the same generic `Invalid credentials` 401, the same fixed-dummy-hash password comparison, and the same sign-in failed-attempt
+budget (`@AuthLimit('login')` on the route). Nothing is written, so a refused attempt never restarts the 30 days. `deactivated`
+keeps its coded 401. The state is only ever acted on for someone who has proved the password.
+
+**The cancel** (`cancelDeletionWait`) is one `updateMany` inside a transaction that re-states every condition in its WHERE (`id`,
+`accountStatus: 'pending_deletion'`, the `pendingDeletionAt` that was read, and `pendingDeletionAt > now - 30 days`), setting
+`accountStatus: 'active'` and `pendingDeletionAt: null`. It is the same pattern as the guardian reinstatement's write. The
+deletion sweep's claim of a due account is a write on the same row, so the sweep and a cancel at the same moment have exactly one
+winner; if the cancel matches nothing the answer is the generic 401. For a child the guardian rules are read again inside the
+transaction after the row is locked; if they no longer hold the transaction is rolled back. After the commit
+`AccountStatusGate.forget(userId)` is called (now exported by `AuthFoundationModule`) and the session is issued the normal way
+(`issueTokenPair`). No email and no notification is sent (default, veto-able). One log line, with no personal data.
+
+**Two-factor.** An account with two-factor on gets the same challenge as a normal sign-in, with its own purpose `cancel-deletion`,
+and is NOT cancelled until `POST /auth/login/two-factor` accepts the code. `completeTwoFactorLogin` names `['login', 'reactivate',
+'cancel-deletion']` as the purposes it finishes, and `TwoFactorService.completeChallenge` accepts a `cancel-deletion` challenge only
+for a `pending_deletion` account (the statuses allowed for `login` and `reactivate` did not widen). On the code step every rule above
+is checked again on the full row before the cancel; a wrong or missing code leaves the account `pending_deletion`.
+
+**Not changed:** the web sign-in page (it already handles a session or a two-factor challenge answer), the Delete Account and
+Inactive Account pages and their wording, `reactivateAccount()`, the sweep and its holds, and the guardian reinstatement route.
+Specs: `auth.service.cancel-deletion.spec.ts`, `guardian-consent/reinstatement.util.spec.ts`, the `cancel-deletion` cases in
+`two-factor/two-factor.service.spec.ts`, and one real-database case in `test/auth.e2e-spec.ts`.
+
+## Status update -- the delete answers say whether signing in would cancel
+
+`POST /auth/delete-account` answers `{ deletesOn, cancelBySignIn }`. `POST /auth/delete-inactive-account` and its
+`/two-factor` step answer `200 { cancelBySignIn }` (they were `204`). `cancelBySignIn` is `deletionMayBeCancelled`, the
+rule sign-in applies: an adult, or a child whose guardian's consent is confirmed and whose wait was not started by a
+guardian refusal. The "account-deletion-requested" email carries the sign-in-to-cancel sentence only when it is true.

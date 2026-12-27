@@ -33,7 +33,7 @@ import {
   isRemovedComment,
   type FeedPost,
 } from "../../api/feed";
-import { followUser, unfollowUser, UsersApiError } from "../../api/users";
+import { followButtonLabel, followStateFrom, useFollowToggle } from "../../lib/useFollowToggle";
 import PostMedia from "./PostMedia";
 import { useViewHeartbeat } from "../../lib/useViewHeartbeat";
 import OwnPostMenu from "./OwnPostMenu";
@@ -45,17 +45,11 @@ import LoadingState from "../../components/loading/LoadingState";
 import { usePopoverFlip } from "./usePopoverFlip";
 import "../../styles/socialControls.css";
 import { prefersReducedMotionNow as prefersReducedMotion } from "../../lib/accessibilityPrefs";
+import PersonAvatar from "../../components/DefaultAvatar/PersonAvatar";
 
 // How long the comments section stays mounted after you close it so its exit (opacity to 0, a 4px drop) can play.
 // Matches --social-fast (150ms) in styles/socialControls.css. With reduced motion it closes at once.
 const COMMENTS_EXIT_MS = 150;
-
-function initialsFor(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0][0]?.toUpperCase() ?? "?";
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
-}
 
 function relativeTime(iso: string): string {
   const then = new Date(iso).getTime();
@@ -121,8 +115,11 @@ export default function PostCard({
   const [actionError, setActionError] = useState<string | null>(null);
 
   const isOwnPost = post.authorId === currentUserId;
-  const [following, setFollowing] = useState(post.author.isFollowing);
-  const [followPending, setFollowPending] = useState(false);
+  const follow = useFollowToggle(
+    accessToken,
+    post.authorId,
+    followStateFrom({ following: post.author.isFollowing === true, requested: post.author.followRequested === true }),
+  );
 
   const [commentsOpen, setCommentsOpen] = useState(false);
   // The section is closing: still mounted for COMMENTS_EXIT_MS so it can fade out, then it unmounts.
@@ -191,22 +188,6 @@ export default function PostCard({
       setActionError(err instanceof FeedApiError ? err.message : "Something went wrong.");
     } finally {
       setSavePending(false);
-    }
-  }
-
-  async function toggleFollow() {
-    if (followPending) return;
-    setFollowPending(true);
-    setActionError(null);
-    try {
-      const result = following
-        ? await unfollowUser(accessToken, post.authorId)
-        : await followUser(accessToken, post.authorId);
-      setFollowing(result.following);
-    } catch (err) {
-      setActionError(err instanceof UsersApiError ? err.message : "Something went wrong.");
-    } finally {
-      setFollowPending(false);
     }
   }
 
@@ -345,7 +326,7 @@ export default function PostCard({
     >
       <div className="post__head">
         <div className="post__avatar" aria-hidden="true">
-          {initialsFor(post.author.publicName)}
+          <PersonAvatar url={post.author.picture?.url} />
         </div>
         <div className="post__identity">
           {isOwnPost ? (
@@ -367,11 +348,11 @@ export default function PostCard({
         {!isOwnPost && (
           <button
             type="button"
-            className={following ? "post__follow post__follow--following" : "post__follow"}
-            onClick={toggleFollow}
-            disabled={followPending}
+            className={follow.state === "following" ? "post__follow post__follow--following" : "post__follow"}
+            onClick={() => void follow.toggle()}
+            disabled={follow.pending}
           >
-            {following ? "Following" : "Follow"}
+            {followButtonLabel(follow.state)}
           </button>
         )}
         {isOwnPost && (
@@ -477,9 +458,9 @@ export default function PostCard({
         </div>
       )}
 
-      {actionError && (
+      {(actionError ?? follow.error) && (
         <p className="post__error" role="alert">
-          {actionError}
+          {actionError ?? follow.error}
         </p>
       )}
 
@@ -496,7 +477,7 @@ export default function PostCard({
               style={c.hidden ? { opacity: 0.6 } : undefined}
             >
               <div className="comment__avatar" aria-hidden="true">
-                {initialsFor(c.author.publicName)}
+                <PersonAvatar url={c.author.picture?.url} />
               </div>
               <div className="comment__main">
                 <span className="comment__author">

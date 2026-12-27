@@ -64,14 +64,21 @@
   color: var(--sn-text-primary);
 }
 
-.sn-login__error {
+.sn-login__error,
+.sn-login__notice {
   margin: 0;
   padding: 12px 16px;
   border-radius: 6px;
   background-color: var(--sn-green-tint-12);
   color: var(--sn-text-primary);
-  font-family: "Inter", sans-serif;
+  font-family: var(--sn-font-ui);
   font-size: 14px;
+}
+
+/* The notices above the form sit outside its flex gap, so they take the same space below as the form's own error
+ * line has before the button. */
+.sn-login__notice {
+  margin-bottom: var(--auth-field-gap);
 }
 
 .sn-login__submit {
@@ -81,9 +88,11 @@
   cursor: pointer;
 }
 
-.sn-login__submit:hover:not(:disabled) {
-  background-color: var(--sn-brand-green);
-  color: var(--sn-text-on-green);
+@media (hover: hover) {
+  .sn-login__submit:hover:not(:disabled) {
+    background-color: var(--sn-brand-green);
+    color: var(--sn-text-on-green);
+  }
 }
 
 .sn-login__submit:disabled {
@@ -94,7 +103,7 @@
 .sn-login__footer {
   margin: 35px 0 0;
   text-align: center;
-  font-family: "Inter", sans-serif;
+  font-family: var(--sn-font-ui);
   font-weight: 600;
   font-size: 16px;
   color: var(--sn-text-secondary);

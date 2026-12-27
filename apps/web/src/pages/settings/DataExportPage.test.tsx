@@ -88,7 +88,7 @@ describe("confirm password", () => {
     typePassword("pw");
     prepare();
     expect(await screen.findByRole("heading", { name: "Preparing your file" })).not.toBeNull();
-    expect(requestDataExport).toHaveBeenCalledWith("tok", "pw");
+    expect(requestDataExport).toHaveBeenCalledWith("tok", "pw", undefined);
   });
 
   it("disables the form while saving and ignores a second submit", async () => {
@@ -372,5 +372,41 @@ describe("could not prepare", () => {
     expect(screen.getByRole("link", { name: "Back to Privacy" }).getAttribute("href")).toBe("/settings/privacy");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("heading", { name: "Download my data" })).not.toBeNull();
+  });
+});
+
+describe("an account with two-factor on", () => {
+  const required = () =>
+    new DataExportApiError("A two-factor code is required.", { status: 403, code: "two_factor_required" });
+  const invalid = () =>
+    new DataExportApiError("That code did not work. Check it and try again.", { status: 403, code: "two_factor_invalid" });
+  const codeBox = () => screen.getByLabelText("Two-factor code") as HTMLInputElement;
+
+  it("shows no code field until the API asks for one", async () => {
+    await openForm();
+    expect(screen.queryByLabelText("Two-factor code")).toBeNull();
+  });
+
+  it("asks for the code with the API's wording, keeps the password, and sends both", async () => {
+    await openForm();
+    vi.mocked(requestDataExport)
+      .mockRejectedValueOnce(required())
+      .mockRejectedValueOnce(invalid())
+      .mockResolvedValueOnce({ id: "e1", status: "preparing" });
+    typePassword("pw");
+    prepare();
+    expect(await screen.findByText("A two-factor code is required.")).not.toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(codeBox()));
+    expect((screen.getByLabelText("Password") as HTMLInputElement).value).toBe("pw");
+
+    fireEvent.change(codeBox(), { target: { value: "000000" } });
+    prepare();
+    expect(await screen.findByText("That code did not work. Check it and try again.")).not.toBeNull();
+    expect(requestDataExport).toHaveBeenLastCalledWith("tok", "pw", "000000");
+
+    fireEvent.change(codeBox(), { target: { value: "123456" } });
+    prepare();
+    expect(await screen.findByRole("heading", { name: "Preparing your file" })).not.toBeNull();
+    expect(requestDataExport).toHaveBeenLastCalledWith("tok", "pw", "123456");
   });
 });

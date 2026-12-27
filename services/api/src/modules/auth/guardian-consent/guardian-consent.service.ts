@@ -1,6 +1,14 @@
-import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  Logger,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { randomUUID } from 'crypto';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { GRACE_PERIOD_DAYS } from '../../account-deletion/account-deletion-sweep.service';
 import { AccountEmailService } from '../../account-emails/account-email.service';
@@ -12,9 +20,16 @@ import { ConsentDeviceType } from './device-type.util';
 import { EXPLICIT_DECLINE_SOURCE, MAX_EXPLICIT_DECLINES, isReopenableDecline } from './guardian-decline-cap.constants';
 import { INCORRECT_DETAILS_OPEN_MESSAGE } from './incorrect-details.constants';
 import { revokeEngagementPointsForAccount } from '../../points/engagement-points.util';
-import { computeConsentTokenExpiresAt, computeWithdrawalTokenExpiresAt } from './consent-token.constants';
+import {
+  computeConsentTokenExpiresAt,
+  computeWithdrawalTokenExpiresAt,
+  hashGuardianToken,
+  newGuardianToken,
+} from './consent-token.constants';
+import { GuardianLinkBudget } from './guardian-link-budget.service';
 import { DobEncryptionService } from '../../../crypto/dob-encryption.service';
 import { isGuardianNoticeWithheld } from '../../guardian-security-notice/guardian-notice-withhold.util';
+import { isSameMailbox } from '../../../email-address/canonical-email.util';
 import {
   REINSTATEMENT_UNAVAILABLE_MESSAGE,
   isReinstatable,
@@ -97,7 +112,7 @@ function latestOf(a: Date | null, b: Date | null): Date | null {
 // covers step 4: turning a clicked consent link into a confirmed
 // Guardian row.
 //
-// Guardian.consentToken (prisma/schema.prisma) is a persistent column,
+// The consent token (Guardian.consentTokenHash, prisma/schema.prisma) is a persistent column,
 // not an ephemeral Redis-backed value like
 // registration/email-verification/email-verification-token.store.ts's
 // email-verification token -- a guardian may legitimately click the
@@ -130,10 +145,15 @@ export class GuardianConsentService {
     // CH-H34: for the date-of-birth half of the "still under 18" check. @Optional() only so older unit specs need
     // no change; absent = reinstatement is refused. In the app CryptoModule is global.
     @Optional() private readonly dobEncryption?: DobEncryptionService,
+    // W1-C: the 15-minute gap and the daily caps on guardian emails sent for the minor's email alone. @Optional() only so
+    // older unit specs need no change; absent = such an email is never sent (fails closed). In the app it is provided.
+    @Optional() private readonly linkBudget?: GuardianLinkBudget,
   ) {}
 
   async confirmConsent(consentToken: string, deviceType: ConsentDeviceType = 'unknown'): Promise<void> {
-    const guardian = await this.prisma.guardian.findUnique({ where: { consentToken } });
+    // W1-C: only the hash is stored, so the lookup (and every write that must still match THIS token) uses the hash.
+    const consentTokenHash = hashGuardianToken(consentToken);
+    const guardian = await this.prisma.guardian.findUnique({ where: { consentTokenHash } });
 
     // Deliberately generic — matching RegistrationService's own
     // non-enumeration posture (see register()'s duplicate-email comment):
@@ -216,7 +236,7 @@ export class GuardianConsentService {
       // incorrectDetailsReportedAt: null closes the race with B-029's flag:
       // a report landing between the check above and this write must still
       // hold the approval.
-      where: { consentToken, consentStatus: 'pending', incorrectDetailsReportedAt: null },
+      where: { consentTokenHash, consentStatus: 'pending', incorrectDetailsReportedAt: null },
       data: this.consentRecordData(guardian.cardVerificationRequired, deviceType, confirmedAt),
     });
 
@@ -226,7 +246,7 @@ export class GuardianConsentService {
     // check above and this write: tell the guardian approval is on hold rather
     // than letting them believe it succeeded.
     if (transition && transition.count === 0) {
-      const current = await this.prisma.guardian.findUnique({ where: { consentToken } });
+      const current = await this.prisma.guardian.findUnique({ where: { consentTokenHash } });
       if (current?.consentStatus === 'pending' && current.incorrectDetailsReportedAt) {
         throw new BadRequestException(INCORRECT_DETAILS_OPEN_MESSAGE);
       }
@@ -297,13 +317,13 @@ export class GuardianConsentService {
 
   // CH-H34: consent given again through a reinstatement link, within the 30-day deletion window.
   private async confirmReinstatement(token: string, deviceType: ConsentDeviceType): Promise<void> {
+    const reinstatementTokenHash = hashGuardianToken(token);
     const guardian = token
-      ? await this.prisma.guardian.findUnique({ where: { reinstatementToken: token } })
+      ? await this.prisma.guardian.findUnique({ where: { reinstatementTokenHash } })
       : null;
     const now = new Date();
     if (
       !guardian ||
-      guardian.reinstatementToken !== token ||
       !guardian.reinstatementTokenExpiresAt ||
       guardian.reinstatementTokenExpiresAt.getTime() < now.getTime()
     ) {
@@ -358,7 +378,7 @@ export class GuardianConsentService {
         where: {
           id: guardian.id,
           consentStatus: 'declined',
-          reinstatementToken: token,
+          reinstatementTokenHash,
           incorrectDetailsReportedAt: null,
         },
         data: {
@@ -366,7 +386,7 @@ export class GuardianConsentService {
           // As B-110's reopen: the cause no longer applies; consentDeclinedAt and declineCount stay as history.
           consentDeclineSource: null,
           refusalDeletionAt: null,
-          reinstatementToken: null,
+          reinstatementTokenHash: null,
           reinstatementTokenExpiresAt: null,
           reinstatedAt: now,
         },
@@ -397,10 +417,9 @@ export class GuardianConsentService {
   // A reinstatement token presented to decline or report: the live row it belongs to, or null.
   private async findLiveReinstatement(token: string) {
     const guardian = token
-      ? await this.prisma.guardian.findUnique({ where: { reinstatementToken: token } })
+      ? await this.prisma.guardian.findUnique({ where: { reinstatementTokenHash: hashGuardianToken(token) } })
       : null;
     return guardian &&
-      guardian.reinstatementToken === token &&
       guardian.consentStatus === 'declined' &&
       guardian.reinstatementTokenExpiresAt &&
       guardian.reinstatementTokenExpiresAt.getTime() >= Date.now()
@@ -431,12 +450,17 @@ export class GuardianConsentService {
   // enumerate). Idempotent: re-reporting is a success and keeps the FIRST
   // timestamp, so a double-click or a second email click is harmless.
   async reportIncorrectDetails(consentToken: string): Promise<void> {
-    const guardian = await this.prisma.guardian.findUnique({ where: { consentToken } });
+    const consentTokenHash = hashGuardianToken(consentToken);
+    const guardian = await this.prisma.guardian.findUnique({ where: { consentTokenHash } });
 
     if (!guardian && (await this.findLiveReinstatement(consentToken))) {
       // CH-H34: the same hold applies to a reinstatement.
       await this.prisma.guardian.updateMany({
-        where: { reinstatementToken: consentToken, consentStatus: 'declined', incorrectDetailsReportedAt: null },
+        where: {
+          reinstatementTokenHash: hashGuardianToken(consentToken),
+          consentStatus: 'declined',
+          incorrectDetailsReportedAt: null,
+        },
         data: { incorrectDetailsReportedAt: new Date() },
       });
       return;
@@ -462,7 +486,7 @@ export class GuardianConsentService {
     // timestamp under a concurrent double-submit; consentStatus: 'pending'
     // stops a flag landing on a row that was approved or declined in between.
     await this.prisma.guardian.updateMany({
-      where: { consentToken, consentStatus: 'pending', incorrectDetailsReportedAt: null },
+      where: { consentTokenHash, consentStatus: 'pending', incorrectDetailsReportedAt: null },
       data: { incorrectDetailsReportedAt: new Date() },
     });
   }
@@ -474,44 +498,142 @@ export class GuardianConsentService {
   // email-enumeration surface). Deliberately the same generic response
   // (silent success, no error) whether the email doesn't match a User,
   // matches an adult, matches a minor with no Guardian row, or matches
-  // a minor whose Guardian has already confirmed -- none of those are
-  // distinguishable from the caller's side, matching every other
+  // a minor whose Guardian has already confirmed or declined -- none of
+  // those are distinguishable from the caller's side, matching every other
   // non-enumeration posture in this module (RegistrationService,
-  // confirmConsent above). Rate-limited by the controller
-  // (@AuthRateLimit()) since an unlimited resend endpoint is a spam
-  // vector against a guardian's inbox.
+  // confirmConsent above). The controller runs this AFTER it has answered
+  // (runInBackground), so even the time taken does not tell them apart.
+  //
+  // W1-C: anonymous, so it can neither rotate nor reopen anything.
+  //   - Only a request that is still PENDING. A declined one is reopened by the signed-in minor
+  //     (reopenConsent below); the minor's email alone is not enough to do that.
+  //   - A LIVE link (unexpired) is left exactly as it is: not replaced, not extended, nothing sent. Only the hash is
+  //     stored, so the same link could not be sent again anyway. A new link is made only once the last one expired.
+  //   - Then the email limits (GuardianLinkBudget): one per 15 minutes, 5 per minor and 10 per guardian address a day.
+  //     Over a limit it does nothing, silently.
   async resendConsent(email: string): Promise<void> {
     // Decision Log #16: matches the same lowercase-on-write/lookup
     // normalization login()/register() use, since User.email is stored
     // lowercase.
     const normalizedEmail = email.trim().toLowerCase();
     const user = await this.prisma.user.findUnique({ where: { email: normalizedEmail } });
-    if (!user) {
+    // An adult's account, or one that is closed, never gets a consent email, whatever its old Guardian row says.
+    if (!user || !user.isMinor || user.accountStatus !== 'active') {
       return;
     }
 
     const guardian = await this.prisma.guardian.findUnique({ where: { minorUserId: user.id } });
-    if (!guardian) {
+    if (!guardian || guardian.consentStatus !== 'pending') {
+      return;
+    }
+    if (guardian.consentTokenExpiresAt.getTime() > Date.now()) {
       return;
     }
 
-    // B-110 / B-102 (Decision Log #402): after decline 1 or 2 the minor may
-    // resend. That reopens the row, so it is only allowed while the account is
-    // still open and still a minor's, and only for an EXPLICIT decline with
-    // fewer than MAX_EXPLICIT_DECLINES recorded -- an expiry or withdrawal row
-    // (account already on the deletion path) is never reopened here. Same
-    // generic silent return as every other no-match, so nothing is revealed.
-    const reopen = isReopenableDecline(guardian) && user.isMinor && user.accountStatus === 'active';
-    if (guardian.consentStatus !== 'pending' && !reopen) {
+    if (!(await this.reserveLinkEmail('consent', user.id, guardian.email))) {
       return;
     }
-
-    await this.reissueConsentToken({
+    const sent = await this.reissueConsentToken({
       guardianId: guardian.id,
       minorDisplayName: user.displayName,
       markAutoResent: false,
-      reopenDeclined: reopen,
     });
+    if (!sent) {
+      await this.linkBudget?.release('consent', user.id, guardian.email);
+    }
+  }
+
+  // W1-C: the SIGNED-IN minor reopens a request their guardian declined (decline 1 or 2). B-110 / B-102
+  // (Decision Log #402): only an EXPLICIT decline under the cap, on a still-open minor account; an expiry or
+  // withdrawal row (account already on the deletion path) is never reopened. The caller's id comes from the verified
+  // JWT, never a parameter. Unlike the anonymous routes the caller is known, so the refusals are plain: 404 when no
+  // guardian flow applies to the account, 409 when the request cannot be reopened, 429 over the email limits.
+  async reopenConsent(minorUserId: string): Promise<void> {
+    const guardian = await this.prisma.guardian.findUnique({ where: { minorUserId } });
+    const minor = guardian
+      ? await this.prisma.user.findUnique({
+          where: { id: minorUserId },
+          select: { id: true, displayName: true, isMinor: true, accountStatus: true },
+        })
+      : null;
+    if (!guardian || !minor || !minor.isMinor) {
+      throw new NotFoundException('No guardian consent record exists for this account');
+    }
+    if (!isReopenableDecline(guardian) || minor.accountStatus !== 'active') {
+      throw new ConflictException('This request cannot be reopened.');
+    }
+    if (!(await this.reserveLinkEmail('consent', minor.id, guardian.email))) {
+      throw new HttpException(
+        'Too many emails have been sent to your guardian. Please try again later.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    const reopened = await this.reissueConsentToken({
+      guardianId: guardian.id,
+      minorDisplayName: minor.displayName,
+      markAutoResent: false,
+      reopenDeclined: true,
+    });
+    if (!reopened) {
+      await this.linkBudget?.release('consent', minor.id, guardian.email);
+      throw new ConflictException('This request cannot be reopened.');
+    }
+  }
+
+  // CH-H58: the SIGNED-IN minor presses "Resend approval request" on a request that is still PENDING. Unlike the
+  // anonymous resend (which stays silent by design so it cannot probe accounts, and leaves a live link alone), the
+  // caller here is known and has asked, so a fresh link ALWAYS goes to the guardian email on file: the old link stops
+  // resolving the moment its hash is overwritten, and a fresh expiry window starts. The caller's id comes from the
+  // verified JWT, never a parameter. Same plain refusals as reopenConsent: 404 when no guardian flow applies to the
+  // account, 409 when the request is not pending (or the account is not active), 429 over the per-address email
+  // budget (GuardianLinkBudget, the same 'consent' kind the anonymous resend and reopen spend from; charged once).
+  async resendConsentForMinor(minorUserId: string): Promise<void> {
+    const guardian = await this.prisma.guardian.findUnique({ where: { minorUserId } });
+    const minor = guardian
+      ? await this.prisma.user.findUnique({
+          where: { id: minorUserId },
+          select: { id: true, displayName: true, isMinor: true, accountStatus: true },
+        })
+      : null;
+    if (!guardian || !minor || !minor.isMinor) {
+      throw new NotFoundException('No guardian consent record exists for this account');
+    }
+    if (guardian.consentStatus !== 'pending' || minor.accountStatus !== 'active') {
+      throw new ConflictException('This request is not waiting for approval, so it cannot be resent.');
+    }
+    if (!(await this.reserveLinkEmail('consent', minor.id, guardian.email))) {
+      throw new HttpException(
+        'Too many emails have been sent to your guardian. Please try again later.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    let sent: boolean;
+    try {
+      sent = await this.reissueConsentToken({
+        guardianId: guardian.id,
+        minorDisplayName: minor.displayName,
+        markAutoResent: false,
+        replaceLiveLink: true,
+      });
+    } catch (err) {
+      // The email could not be sent: give the budget back, then let the error surface.
+      await this.linkBudget?.release('consent', minor.id, guardian.email);
+      throw err;
+    }
+    if (!sent) {
+      // Lost a race (the guardian answered, or the account left 'active', since the check above): nothing was sent.
+      await this.linkBudget?.release('consent', minor.id, guardian.email);
+      throw new ConflictException('This request is not waiting for approval, so it cannot be resent.');
+    }
+  }
+
+  // W1-C: one place the three guardian-email routes ask "may this email go out now?". No budget wired = no.
+  private async reserveLinkEmail(
+    kind: 'consent' | 'withdrawal' | 'reinstatement',
+    minorUserId: string,
+    guardianEmail: string,
+  ): Promise<boolean> {
+    return (await this.linkBudget?.reserve(kind, minorUserId, guardianEmail)) ?? false;
   }
 
   // sprint-1/guardian-consent-decline-withdraw-expiry -- extracted
@@ -522,10 +644,15 @@ export class GuardianConsentService {
   // two could drift. Public for that one cross-class caller only.
   //
   // A fresh token, not an extension of the old one's expiry -- the old
-  // token stops resolving entirely (consentToken is @unique; this
-  // overwrites the only copy of it), closing the exact "permanent
-  // credential sitting in an inbox" risk R5 describes for whichever
-  // inbox the *previous* email landed in.
+  // token stops resolving entirely (its hash is overwritten, and only the
+  // hash was ever stored), closing the exact "permanent credential sitting
+  // in an inbox" risk R5 describes for whichever inbox the *previous* email
+  // landed in. W1-C: the raw token exists only in the email sent from here.
+  //
+  // The pending path only replaces a token that has EXPIRED (and only on a row still 'pending'): a live link is never
+  // rotated by this method, whoever calls it. Its callers are the expiry sweep (which selects expired links) and the
+  // anonymous resend (which checks first); the where clause makes that a guarantee rather than a convention, so a
+  // race cannot replace a link that was reissued a moment earlier. Returns false when nothing was changed.
   //
   // markAutoResent is passed explicitly by BOTH callers rather than
   // defaulted, so neither can silently acquire the other's behaviour:
@@ -543,9 +670,14 @@ export class GuardianConsentService {
     // request. Guarded in the WHERE clause so a decline that became final, or
     // an account that left 'active', in the meantime is not reopened.
     reopenDeclined?: boolean;
+    // CH-H58: only the signed-in minor's own resend (resendConsentForMinor) sets this. It replaces the link of a
+    // still-pending request EVEN WHILE the current one is live (the old one stops resolving), guarded on the minor
+    // still being an active minor. Every other caller leaves it unset and keeps the expired-only rule above.
+    replaceLiveLink?: boolean;
   }): Promise<boolean> {
+    const { token, tokenHash } = newGuardianToken();
+
     if (params.reopenDeclined) {
-      const token = randomUUID();
       const reopened = await this.prisma.guardian.updateMany({
         where: {
           id: params.guardianId,
@@ -558,7 +690,7 @@ export class GuardianConsentService {
           consentStatus: 'pending',
           // The row is pending again, so the decline cause no longer applies.
           consentDeclineSource: null,
-          consentToken: token,
+          consentTokenHash: tokenHash,
           consentTokenExpiresAt: computeConsentTokenExpiresAt(this.config),
           // B-126: the platform's own stale-decline chase spends the one
           // automatic re-send, so the NEXT lapse is the terminal one. Set
@@ -581,20 +713,25 @@ export class GuardianConsentService {
       return true;
     }
 
-    const updated = await this.prisma.guardian.update({
-      where: { id: params.guardianId },
-      data: {
-        consentToken: randomUUID(),
-        consentTokenExpiresAt: computeConsentTokenExpiresAt(this.config),
-        ...(params.markAutoResent ? { consentAutoResentAt: new Date() } : {}),
-      },
-    });
+    let updated: { email: string };
+    try {
+      updated = await this.prisma.guardian.update({
+        where: params.replaceLiveLink
+          ? { id: params.guardianId, consentStatus: 'pending', minorUser: { isMinor: true, accountStatus: 'active' } }
+          : { id: params.guardianId, consentStatus: 'pending', consentTokenExpiresAt: { lte: new Date() } },
+        data: {
+          consentTokenHash: tokenHash,
+          consentTokenExpiresAt: computeConsentTokenExpiresAt(this.config),
+          ...(params.markAutoResent ? { consentAutoResentAt: new Date() } : {}),
+        },
+      });
+    } catch (err) {
+      // P2025: no row matched the where clause (the link is live again, or the row is no longer pending).
+      if ((err as { code?: string })?.code === 'P2025') return false;
+      throw err;
+    }
 
-    await this.emailService.sendGuardianConsentEmail(
-      updated.email,
-      updated.consentToken,
-      params.minorDisplayName,
-    );
+    await this.emailService.sendGuardianConsentEmail(updated.email, token, params.minorDisplayName);
     return true;
   }
 
@@ -604,8 +741,8 @@ export class GuardianConsentService {
   // consent is still PENDING. Submitting a new address RESTARTS the
   // guardian-consent flow from scratch, exactly as a first-time
   // submission at registration would:
-  //   - the old consent link stops resolving (consentToken is @unique and
-  //     is overwritten, same mechanism resend uses);
+  //   - the old consent link stops resolving (consentTokenHash is @unique
+  //     and is overwritten);
   //   - a fresh expiry window starts and consentAutoResentAt is cleared, so
   //     the new guardian gets the full expiry-sweep treatment (one
   //     automatic chase, then implicit decline) rather than inheriting the
@@ -665,10 +802,9 @@ export class GuardianConsentService {
     if (normalizedEmail === guardian.email.trim().toLowerCase()) {
       throw new BadRequestException('That is already the guardian email on file.');
     }
-    // A minor must not be able to approve their own consent request. The
-    // registration form has no such check, but this route is reachable
-    // after the fact and cheaply closes the obvious route to it.
-    if (normalizedEmail === minor.email.trim().toLowerCase()) {
+    // A minor must not be able to approve their own consent request. Compared as the mailbox the address delivers to
+    // (lower case, a +tag dropped, Gmail dots ignored, googlemail.com = gmail.com), the same rule as sign-up.
+    if (isSameMailbox(normalizedEmail, minor.email)) {
       throw new BadRequestException("The guardian email can't be your own email address.");
     }
 
@@ -683,7 +819,7 @@ export class GuardianConsentService {
       );
     }
 
-    const newToken = randomUUID();
+    const { token: newToken, tokenHash: newTokenHash } = newGuardianToken();
 
     // updateMany with the row's CURRENT token and card state in the where
     // clause (optimistic lock): if a concurrent change, confirm, decline or
@@ -695,7 +831,7 @@ export class GuardianConsentService {
         id: guardian.id,
         consentStatus: guardian.consentStatus,
         declineCount: guardian.declineCount,
-        consentToken: guardian.consentToken,
+        consentTokenHash: guardian.consentTokenHash,
         cardVerifiedAt: guardian.cardVerifiedAt,
         cardRefundedAt: guardian.cardRefundedAt,
         minorUser: { isMinor: true },
@@ -712,7 +848,7 @@ export class GuardianConsentService {
         // guardian email change (only a DOB-correction restart resets it).
         consentStatus: 'pending',
         consentDeclineSource: null,
-        consentToken: newToken,
+        consentTokenHash: newTokenHash,
         consentTokenExpiresAt: computeConsentTokenExpiresAt(this.config),
         consentAutoResentAt: null,
         // cardVerificationRequired stays: it was frozen at registration
@@ -773,7 +909,7 @@ export class GuardianConsentService {
 
   // POST /auth/guardian-consent/decline. Same trust model as
   // confirmConsent(): no guard, because the guardian is not a Soccernity
-  // account holder at all and Guardian.consentToken -- a server-issued,
+  // account holder at all and the consent token (stored as Guardian.consentTokenHash) -- a server-issued,
   // unguessable UUID that only ever landed in the guardian's own inbox --
   // is itself the credential.
   //
@@ -785,7 +921,7 @@ export class GuardianConsentService {
   // inbox with a fresh token rather than accepting a consent link that
   // may be up to 72 hours old.
   async declineConsent(consentToken: string): Promise<void> {
-    const guardian = await this.prisma.guardian.findUnique({ where: { consentToken } });
+    const guardian = await this.prisma.guardian.findUnique({ where: { consentTokenHash: hashGuardianToken(consentToken) } });
 
     // Identical generic rejection to confirmConsent()'s, for identical
     // reasons -- an unknown token and a rotated one are indistinguishable
@@ -795,8 +931,8 @@ export class GuardianConsentService {
       // is counted and the deletion date does not move.
       if (await this.findLiveReinstatement(consentToken)) {
         await this.prisma.guardian.updateMany({
-          where: { reinstatementToken: consentToken },
-          data: { reinstatementToken: null, reinstatementTokenExpiresAt: null },
+          where: { reinstatementTokenHash: hashGuardianToken(consentToken) },
+          data: { reinstatementTokenHash: null, reinstatementTokenExpiresAt: null },
         });
         return;
       }
@@ -876,7 +1012,8 @@ export class GuardianConsentService {
   // POST /auth/guardian-consent/withdraw/request. Mirrors resendConsent()
   // deliberately and exactly: it takes the MINOR's registered email, not
   // the guardian's, and always returns the same generic response whether
-  // or not anything matched.
+  // or not anything matched (the controller answers first and runs this in
+  // the background, so even the time does not tell the cases apart).
   //
   // Taking the minor's email rather than the guardian's is a real choice,
   // not an oversight, and it is the safer of the two: User.email is
@@ -895,12 +1032,16 @@ export class GuardianConsentService {
   // Silent no-op unless consent is currently CONFIRMED: there is nothing
   // to withdraw from a pending request (that is a decline) and nothing to
   // withdraw from an already-declined one.
+  //
+  // W1-C: a LIVE withdrawal link is never replaced or extended by this anonymous call (only the hash is stored, so
+  // it could not be sent again either); a new one is made only once the last expired or was used. The email limits
+  // (GuardianLinkBudget) apply, silently.
   async requestWithdrawal(email: string): Promise<void> {
     // Decision Log #16 -- same lowercase normalization every other
     // email lookup in this module uses.
     const normalizedEmail = email.trim().toLowerCase();
     const user = await this.prisma.user.findUnique({ where: { email: normalizedEmail } });
-    if (!user) {
+    if (!user || !user.isMinor) {
       return;
     }
 
@@ -908,39 +1049,55 @@ export class GuardianConsentService {
     if (!guardian || guardian.consentStatus !== 'confirmed') {
       return;
     }
+    if (
+      guardian.withdrawalTokenHash &&
+      guardian.withdrawalTokenExpiresAt &&
+      guardian.withdrawalTokenExpiresAt.getTime() > Date.now()
+    ) {
+      return;
+    }
 
-    // Rotated on every request, exactly like the consent token on resend:
-    // the previously-issued withdrawal link (if any) stops resolving the
-    // moment this overwrites it, so at most one live withdrawal
-    // credential exists per guardian at any time.
-    const updated = await this.prisma.guardian.update({
-      where: { id: guardian.id },
+    if (!(await this.reserveLinkEmail('withdrawal', user.id, guardian.email))) {
+      return;
+    }
+
+    const { token, tokenHash } = newGuardianToken();
+    // The where clause pins the link as it was read (none, or an expired one) and the row as still confirmed, so two
+    // requests that both passed the checks above cannot both issue a link.
+    const issued = await this.prisma.guardian.updateMany({
+      where: {
+        id: guardian.id,
+        consentStatus: 'confirmed',
+        withdrawalTokenHash: guardian.withdrawalTokenHash,
+      },
       data: {
-        withdrawalToken: randomUUID(),
+        withdrawalTokenHash: tokenHash,
         withdrawalTokenExpiresAt: computeWithdrawalTokenExpiresAt(this.config),
       },
     });
+    if (issued.count !== 1) {
+      await this.linkBudget?.release('withdrawal', user.id, guardian.email);
+      return;
+    }
 
-    await this.emailService.sendGuardianWithdrawalRequestEmail(
-      updated.email,
-      updated.withdrawalToken!,
-      user.displayName,
-    );
+    await this.emailService.sendGuardianWithdrawalRequestEmail(guardian.email, token, user.displayName);
   }
 
   // POST /auth/guardian-consent/withdraw. The second half of the
   // withdrawal flow -- same token-is-the-credential trust model as
   // confirm/decline, but against the separate, freshly-issued
-  // Guardian.withdrawalToken rather than the long-lived consent token.
+  // Guardian.withdrawalTokenHash (the token itself is never stored) rather than the long-lived consent token.
   //
   // No already-withdrawn idempotency branch is needed here, unlike
   // declineConsent() above: refuseConsentAndScheduleDeletion() clears
-  // withdrawalToken as part of the same write that sets "declined", so a
+  // withdrawalTokenHash as part of the same write that sets "declined", so a
   // second click on the same link finds no row at all and lands on the
   // generic rejection below. That is the correct outcome -- the link is
   // genuinely spent.
   async withdrawConsent(withdrawalToken: string): Promise<void> {
-    const guardian = await this.prisma.guardian.findUnique({ where: { withdrawalToken } });
+    const guardian = await this.prisma.guardian.findUnique({
+      where: { withdrawalTokenHash: hashGuardianToken(withdrawalToken) },
+    });
 
     if (!guardian || !guardian.withdrawalTokenExpiresAt) {
       throw new BadRequestException('Invalid or expired withdrawal token');
@@ -953,7 +1110,7 @@ export class GuardianConsentService {
     // Defence-in-depth: requestWithdrawal only ever issues a token for a
     // confirmed row, and the token is cleared on refusal, so this should
     // be unreachable. It exists so that any future path which sets
-    // withdrawalToken without that precondition cannot accidentally
+    // withdrawalTokenHash without that precondition cannot accidentally
     // convert a pending request into a withdrawal.
     if (guardian.consentStatus !== 'confirmed') {
       throw new BadRequestException('Invalid or expired withdrawal token');
@@ -974,61 +1131,103 @@ export class GuardianConsentService {
   // Public for that one cross-class caller (the sweep), the same narrow
   // reason getConsentStatusForUser() and reissueConsentToken() are public.
   //
-  // Deliberately NOT a Prisma transaction. The two writes below span
-  // different systems -- Postgres for the Guardian/User rows, Redis for
-  // session revocation inside startPendingDeletion() -- so no single
-  // transaction could cover both anyway. The ORDER is what makes a
-  // partial failure safe: the Guardian row is refused FIRST, and every
-  // consent-enforcement site in this codebase is an allowlist
-  // (consentStatus === 'confirmed'), never a denylist, so a refused row
-  // is already locked down platform-wide even if the steps after it fail.
-  // The worst partial outcome is an account that is fully restricted but
-  // whose 30-day clock has not started -- which fails in the safe
-  // direction and is visible in the logs rather than silently permissive.
+  // The Postgres writes are ONE transaction: the Guardian row refused, the
+  // minor's account moved onto the deletion path, and the refusal marker a
+  // reinstatement later checks. Either all of them happen or none do, so a
+  // refused guardian row can never sit beside an account whose 30-day clock
+  // never started. Redis session revocation cannot join a database
+  // transaction, so it runs right after the commit (and the account state
+  // already blocks the minor either way, because every consent-enforcement
+  // site is an allowlist: consentStatus === 'confirmed').
   async refuseConsentAndScheduleDeletion(params: {
     guardianId: string;
     minorUserId: string;
     reason: ConsentRefusalReason;
   }): Promise<void> {
-    // updateMany with a status guard, not update() -- same read-then-write
-    // race closure confirmConsent() uses. A zero-row result means another
-    // concurrent request (or an earlier click) already refused this row,
-    // in which case everything below has already happened once and must
-    // NOT happen again: re-running startPendingDeletion() would reset
-    // pendingDeletionAt to now and silently push the minor's 30-day
-    // deletion date out, and re-sending the notification email would tell
-    // them twice.
-    //
-    // withdrawalToken is cleared in the same write, which is what makes a
-    // withdrawal link genuinely single-use.
-    const refused = await this.prisma.guardian.updateMany({
-      // Decision Log #349: no-op for a user reclassified as an adult
-      // (turned 18) -- a stale Guardian row must never schedule an adult's
-      // account for deletion.
-      where: {
-        id: params.guardianId,
-        consentStatus: { not: 'declined' },
-        minorUser: { isMinor: true },
-      },
-      data: {
-        consentStatus: 'declined',
-        // Decision Log #338 -- the one place all three refusal paths
-        // converge, so the source is recorded here and nowhere else.
-        consentDeclineSource: DECLINE_SOURCE_BY_REASON[params.reason],
-        consentDeclinedAt: new Date(),
-        // B-102: only an EXPLICIT decline counts (this is the third one, the
-        // final one). Withdrawal and expiry never touch the counter.
-        ...(params.reason === 'declined' ? { declineCount: { increment: 1 } } : {}),
-        withdrawalToken: null,
-        withdrawalTokenExpiresAt: null,
-        // CH-H34: a new refusal voids any earlier reinstatement state.
-        refusalDeletionAt: null,
-        reinstatementToken: null,
-        reinstatementTokenExpiresAt: null,
-      },
+    const refusal = await this.prisma.$transaction(async (tx) => {
+      // updateMany with a status guard, not update() -- same read-then-write
+      // race closure confirmConsent() uses. A zero-row result means another
+      // concurrent request (or an earlier click) already refused this row,
+      // in which case everything below has already happened once and must
+      // NOT happen again: re-running startPendingDeletion() would reset
+      // pendingDeletionAt to now and silently push the minor's 30-day
+      // deletion date out, and re-sending the notification email would tell
+      // them twice.
+      //
+      // withdrawalTokenHash is cleared in the same write, which is what makes a
+      // withdrawal link genuinely single-use.
+      const refused = await tx.guardian.updateMany({
+        // Decision Log #349: no-op for a user reclassified as an adult
+        // (turned 18) -- a stale Guardian row must never schedule an adult's
+        // account for deletion.
+        where: {
+          id: params.guardianId,
+          consentStatus: { not: 'declined' },
+          minorUser: { isMinor: true },
+        },
+        data: {
+          consentStatus: 'declined',
+          // Decision Log #338 -- the one place all three refusal paths
+          // converge, so the source is recorded here and nowhere else.
+          consentDeclineSource: DECLINE_SOURCE_BY_REASON[params.reason],
+          consentDeclinedAt: new Date(),
+          // B-102: only an EXPLICIT decline counts (this is the third one, the
+          // final one). Withdrawal and expiry never touch the counter.
+          ...(params.reason === 'declined' ? { declineCount: { increment: 1 } } : {}),
+          withdrawalTokenHash: null,
+          withdrawalTokenExpiresAt: null,
+          // CH-H34: a new refusal voids any earlier reinstatement state.
+          refusalDeletionAt: null,
+          reinstatementTokenHash: null,
+          reinstatementTokenExpiresAt: null,
+        },
+      });
+      if (refused.count === 0) return null;
+
+      const minor = await tx.user.findUnique({
+        where: { id: params.minorUserId },
+        select: { id: true, email: true, displayName: true, accountStatus: true },
+      });
+      // Guardian.minorUserId is a real FK with ON DELETE RESTRICT, so a
+      // missing User here is not reachable in practice -- but the Guardian
+      // row has already been refused above, which is the safeguarding-
+      // critical half, so there is nothing further to do and nothing to
+      // notify.
+      if (!minor) return { minor: null, sessionsToEnd: false, reinstatable: false };
+
+      // Skip if the account is ALREADY on the deletion path -- typically
+      // because the minor themselves requested deletion (POST
+      // /auth/delete-account) while consent was still outstanding. Calling
+      // startPendingDeletion() again would reset pendingDeletionAt to now,
+      // pushing their existing, earlier 30-day deadline further out; a
+      // guardian refusing consent must never have the side effect of
+      // EXTENDING how long the platform holds a minor's data.
+      let reinstatable = false;
+      let sessionsToEnd = false;
+      if (minor.accountStatus !== 'pending_deletion') {
+        // The one shared primitive that flips accountStatus to
+        // "pending_deletion" and stamps pendingDeletionAt -- reused rather
+        // than reimplemented specifically so AccountDeletionSweepService's
+        // existing 30-day grace period, hard delete, cascade and
+        // ConsentAuditRecord retention (Decision Log #42/#44) then apply
+        // byte-for-byte identically, with no new account state invented for
+        // this flow. Given the transaction, it leaves the sessions to us.
+        const startedAt = await this.authService.startPendingDeletion(minor.id, tx);
+        sessionsToEnd = true;
+        // CH-H34: only an account that was 'active' is reinstatable. A suspended or deactivated one is not:
+        // reinstatement ends in 'active' and must never undo either.
+        if (minor.accountStatus === 'active' && startedAt) {
+          const marked = await tx.guardian.updateMany({
+            where: { id: params.guardianId, consentStatus: 'declined' },
+            data: { refusalDeletionAt: startedAt },
+          });
+          reinstatable = marked.count === 1;
+        }
+      }
+      return { minor, sessionsToEnd, reinstatable };
     });
 
-    if (refused.count === 0) {
+    if (refusal === null) {
       return;
     }
 
@@ -1042,59 +1241,15 @@ export class GuardianConsentService {
       this.logger.error(`Could not revoke the baseline points of refused minor ${params.minorUserId}: ${String(err)}`);
     }
 
-    const minor = await this.prisma.user.findUnique({
-      where: { id: params.minorUserId },
-      select: { id: true, email: true, displayName: true, accountStatus: true },
-    });
-
-    // Guardian.minorUserId is a real FK with ON DELETE RESTRICT, so a
-    // missing User here is not reachable in practice -- but the Guardian
-    // row has already been refused above, which is the safeguarding-
-    // critical half, so there is nothing further to do and nothing to
-    // notify.
-    if (!minor) {
+    if (!refusal.minor) {
       return;
     }
 
-    // Skip if the account is ALREADY on the deletion path -- typically
-    // because the minor themselves requested deletion (POST
-    // /auth/delete-account) while consent was still outstanding. Calling
-    // startPendingDeletion() again would reset pendingDeletionAt to now,
-    // pushing their existing, earlier 30-day deadline further out; a
-    // guardian refusing consent must never have the side effect of
-    // EXTENDING how long the platform holds a minor's data.
-    let reinstatable = false;
-    if (minor.accountStatus !== 'pending_deletion') {
-      // The one shared primitive that flips accountStatus to
-      // "pending_deletion", stamps pendingDeletionAt and revokes every
-      // session -- reused rather than reimplemented specifically so
-      // AccountDeletionSweepService's existing 30-day grace period, hard
-      // delete, cascade and ConsentAuditRecord retention (Decision Log
-      // #42/#44) then apply byte-for-byte identically, with no new
-      // account state invented for this flow.
-      const startedAt = await this.authService.startPendingDeletion(minor.id);
-      // CH-H34: only an account that was 'active' is reinstatable. A suspended or deactivated one is not:
-      // reinstatement ends in 'active' and must never undo either.
-      if (minor.accountStatus === 'active' && startedAt) {
-        reinstatable = await this.markRefusalDeletion(params.guardianId, startedAt);
-      }
+    if (refusal.sessionsToEnd) {
+      await this.authService.endSessions(refusal.minor.id);
     }
 
-    await this.notifyMinorOfRefusal(minor.email, minor.displayName, params.reason, reinstatable);
-  }
-
-  // Best effort: without the marker the account simply cannot be reinstated (fails closed).
-  private async markRefusalDeletion(guardianId: string, startedAt: Date): Promise<boolean> {
-    try {
-      const marked = await this.prisma.guardian.updateMany({
-        where: { id: guardianId, consentStatus: 'declined' },
-        data: { refusalDeletionAt: startedAt },
-      });
-      return marked.count === 1;
-    } catch (err) {
-      this.logger.error(`Could not record the refusal deletion time for guardian ${guardianId}: ${String(err)}`);
-      return false;
-    }
+    await this.notifyMinorOfRefusal(refusal.minor.email, refusal.minor.displayName, params.reason, refusal.reinstatable);
   }
 
   // Notification failures must never fail the refusal itself -- the

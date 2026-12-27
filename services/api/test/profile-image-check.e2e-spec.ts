@@ -14,6 +14,7 @@ import { StorageService } from '../src/storage/storage.service';
 import { seedDob } from './dob-seed';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { FakeModerationClient, InMemoryStorage, TestMediaProcessor, makeJpeg } from './support/post-media-doubles';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // backend/b036-avatar-cover-check (B-036; Decision Log #411 item 1, #394 A2, #468), against the REAL app and
 // REAL Postgres. External seams are in-memory: the object store (InMemoryStorage), Rekognition
@@ -117,7 +118,7 @@ describe('Avatar and cover image check e2e', () => {
           name: 'Guardian Person',
           email: `guardian-${suffix}@example.com`,
           relationship: 'Parent',
-          consentToken: `consent-${suffix}`,
+          consentTokenHash: hashGuardianToken(`consent-${suffix}`),
           consentTokenExpiresAt: new Date(Date.now() + 48 * 3600 * 1000),
           consentStatus: 'confirmed',
         },

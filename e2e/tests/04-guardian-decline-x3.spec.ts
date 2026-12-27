@@ -10,6 +10,8 @@ import {
   userByEmail,
   userLogin,
   waitForEmail,
+  linkToken,
+  confirmSignupViaApi,
 } from '../support/helpers';
 
 async function guardianPage(browser: Browser): Promise<Page> {
@@ -36,7 +38,9 @@ test.describe.serial('guardian declines three times', () => {
   test('set-up: a 14-year-old registers and signs in via the API to hold a long-lived access token', async ({
     page,
   }) => {
-    await signUpViaUi(page, { email, age: 14, guardian: guardian1, expectUrl: /\/guardian-consent$/ });
+    // CH-H58 (#1327): the form ends on "Check your email"; the account and the guardian's email come once the link is opened.
+    await signUpViaUi(page, { email, age: 14, guardian: guardian1, expectUrl: /\/verify-email\/prompt$/ });
+    await confirmSignupViaApi(email);
     const login = await userLogin(email);
     userId = login.body.user.id;
     accessToken = login.body.accessToken;
@@ -68,10 +72,13 @@ test.describe.serial('guardian declines three times', () => {
     const consent = await waitForEmail(guardian1.email, 'guardian-consent', 1);
     const page = await guardianPage(browser);
     await page.goto(linkPath(consent.data.link));
-    await page.getByLabel(/I confirm I am this account holder/).check();
-    await page.getByRole('button', { name: 'I consent' }).click();
-    await expect(page.getByRole('alert')).toContainText(/declined or withdrawn/);
+    await expect(page.getByRole('heading', { name: 'This approval link can’t be used' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'I consent' })).toHaveCount(0);
     await page.context().close();
+    const refused = await api('POST', '/auth/guardian-consent', {
+      body: { consentToken: linkToken(consent.data.link) },
+    });
+    expect(refused.status).toBeGreaterThanOrEqual(400);
     expect((await userByEmail(email)).guardian.consentStatus).toBe('declined');
   });
 
@@ -118,7 +125,7 @@ test.describe.serial('guardian declines three times', () => {
     expect(g.consentStatus).toBe('pending');
     expect(g.declineCount).toBe(1);
     // The OLD link no longer resolves a request.
-    const oldToken = new URL(first).searchParams.get('token')!;
+    const oldToken = linkToken(first);
     const probe = await api('GET', '/auth/guardian-consent/request-summary', { headers: { 'x-consent-token': oldToken } });
     expect(probe.status).toBeGreaterThanOrEqual(400);
   });
@@ -217,7 +224,7 @@ test.describe.serial('guardian declines three times', () => {
 
   test('decline 3: a 4th decline / confirm attempt cannot reopen the account', async ({ browser }) => {
     const consent = await waitForEmail(guardian3.email, 'guardian-consent');
-    const token = new URL(consent.data.link).searchParams.get('token')!;
+    const token = linkToken(consent.data.link);
     const res = await api('POST', '/auth/guardian-consent', { body: { consentToken: token } });
     expect(res.status).toBe(400);
     expect((await userByEmail(email)).guardian.consentStatus).toBe('declined');

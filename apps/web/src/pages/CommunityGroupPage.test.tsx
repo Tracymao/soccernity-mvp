@@ -283,3 +283,99 @@ describe("CommunityGroupPage: Try again", () => {
     expect(screen.getByRole("alert").textContent).toMatch(/couldn.t load this group.s members/i);
   });
 });
+
+describe("CommunityGroupPage: the roster is for members", () => {
+  const MEMBERS_ONLY = () =>
+    new CommunityGroupsApiError("Join this group to see its members.", { status: 403, code: "group_members_only" });
+  const LINE = "Join this group to see its members.";
+
+  it("a 403 group_members_only shows one quiet line: no error styling, no alert, no retry button, and the member count stays", async () => {
+    seedSession("test-token");
+    vi.mocked(getCommunityGroupById).mockResolvedValueOnce(BALLERS);
+    vi.mocked(getCommunityGroupMembers).mockReset().mockRejectedValueOnce(MEMBERS_ONLY());
+
+    renderPage();
+
+    const line = await screen.findByText(LINE);
+    expect(line.getAttribute("role")).toBe("status");
+    expect(line.className).not.toMatch(/error/);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("button", { name: /try again|retry/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /load more members/i })).toBeNull();
+    expect(screen.getAllByText("1,284 members").length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("after Join the roster is read again and the list replaces the line", async () => {
+    seedSession("test-token");
+    vi.mocked(getCommunityGroupById).mockResolvedValueOnce(BALLERS);
+    vi.mocked(getCommunityGroupMembers)
+      .mockReset()
+      .mockRejectedValueOnce(MEMBERS_ONLY())
+      .mockResolvedValueOnce({ items: [MEMBER], nextCursor: null });
+    vi.mocked(joinCommunityGroup).mockResolvedValueOnce({ groupId: "group-1", joined: true, memberCount: 1285 });
+
+    renderPage();
+    await screen.findByText(LINE);
+
+    fireEvent.click(screen.getByRole("button", { name: "Join group" }));
+
+    expect(await screen.findByText("Kemi Alabi")).not.toBeNull();
+    expect(screen.queryByText(LINE)).toBeNull();
+    expect(getCommunityGroupMembers).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(getCommunityGroupMembers).mock.calls[1]).toEqual(["test-token", "group-1"]);
+  });
+
+  it("after Leave the list is cleared (and its Load more gone) and the line returns", async () => {
+    seedSession("test-token");
+    vi.mocked(getCommunityGroupById).mockResolvedValueOnce({ ...BALLERS, joined: true });
+    vi.mocked(getCommunityGroupMembers)
+      .mockReset()
+      .mockResolvedValueOnce({ items: [MEMBER], nextCursor: "cursor-1" })
+      .mockRejectedValueOnce(MEMBERS_ONLY());
+    vi.mocked(leaveCommunityGroup).mockResolvedValueOnce({ groupId: "group-1", joined: false, memberCount: 1283 });
+
+    renderPage();
+    await screen.findByText("Kemi Alabi");
+
+    fireEvent.click(screen.getByRole("button", { name: "Leave group" }));
+
+    expect(await screen.findByText(LINE)).not.toBeNull();
+    expect(screen.queryByText("Kemi Alabi")).toBeNull();
+    expect(screen.queryByRole("button", { name: /load more members/i })).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("any other roster failure behaves as before: the error and Try again on first load, the roster kept on a failed refresh", async () => {
+    seedSession("test-token");
+    vi.mocked(getCommunityGroupById).mockResolvedValueOnce(BALLERS);
+    vi.mocked(getCommunityGroupMembers).mockReset().mockRejectedValueOnce(new CommunityGroupsApiError("boom", { status: 500 }));
+    renderPage();
+    expect((await screen.findByRole("alert")).textContent).toMatch(/couldn.t load this group.s members/i);
+    expect(screen.getByRole("button", { name: "Try again" })).not.toBeNull();
+    expect(screen.queryByText(LINE)).toBeNull();
+    cleanup();
+
+    // a 403 with a different code is not the members-only answer
+    vi.mocked(getCommunityGroupById).mockResolvedValueOnce(BALLERS);
+    vi.mocked(getCommunityGroupMembers)
+      .mockReset()
+      .mockRejectedValueOnce(new CommunityGroupsApiError("nope", { status: 403, code: "guardian_consent_pending" }));
+    renderPage();
+    expect((await screen.findByRole("alert")).textContent).toMatch(/couldn.t load this group.s members/i);
+    expect(screen.queryByText(LINE)).toBeNull();
+    cleanup();
+
+    vi.mocked(getCommunityGroupById).mockResolvedValueOnce({ ...BALLERS, joined: true });
+    vi.mocked(getCommunityGroupMembers)
+      .mockReset()
+      .mockResolvedValueOnce({ items: [MEMBER], nextCursor: null })
+      .mockRejectedValueOnce(new CommunityGroupsApiError("boom", { status: 500 }));
+    vi.mocked(leaveCommunityGroup).mockResolvedValueOnce({ groupId: "group-1", joined: false, memberCount: 1283 });
+    renderPage();
+    await screen.findByText("Kemi Alabi");
+    fireEvent.click(screen.getByRole("button", { name: "Leave group" }));
+    await waitFor(() => expect(getCommunityGroupMembers).toHaveBeenCalledTimes(2));
+    expect(screen.getByText("Kemi Alabi")).not.toBeNull();
+    expect(screen.queryByText(LINE)).toBeNull();
+  });
+});

@@ -226,3 +226,42 @@ describe('cancel and the "is open" notice', () => {
     expect(t.tx.notification.updateMany).not.toHaveBeenCalled();
   });
 });
+
+// The audit step of a transition runs inside the transition's own transaction, only when something changed.
+describe('the audit step of a transition', () => {
+  it('runs once with the transaction client and the updated row when the status moves, after the update', async () => {
+    const t = setup({ status: 'draft' });
+    const audit = jest.fn().mockResolvedValue(undefined);
+    await t.service.open('c1', undefined, audit);
+    expect(audit).toHaveBeenCalledTimes(1);
+    expect(audit).toHaveBeenCalledWith(t.tx, expect.objectContaining({ id: 'c1', status: 'open' }));
+    expect(t.update.mock.invocationCallOrder[0]).toBeLessThan(audit.mock.invocationCallOrder[0]);
+  });
+
+  it('does not run for a repeat that changes nothing', async () => {
+    const t = setup({ status: 'open' });
+    const audit = jest.fn();
+    await t.service.open('c1', undefined, audit);
+    expect(audit).not.toHaveBeenCalled();
+  });
+
+  it('does not run for a refused transition, and a failing step fails the transition', async () => {
+    const refused = setup({ status: 'published' });
+    const audit = jest.fn();
+    await expect(refused.service.open('c1', undefined, audit)).rejects.toBeDefined();
+    expect(audit).not.toHaveBeenCalled();
+    const t = setup({ status: 'draft' });
+    await expect(t.service.open('c1', undefined, jest.fn().mockRejectedValue(new Error('audit down')))).rejects.toThrow('audit down');
+  });
+
+  it('extendClosingDate runs it only when a date moved', async () => {
+    const t = setup({ status: 'open' });
+    const audit = jest.fn().mockResolvedValue(undefined);
+    await t.service.extendClosingDate('c1', { closesAt: at('2026-12-23T00:00:00Z') }, undefined, audit);
+    expect(audit).toHaveBeenCalledTimes(1);
+    expect(audit).toHaveBeenCalledWith(t.tx, expect.objectContaining({ closesAt: at('2026-12-23T00:00:00Z') }));
+    audit.mockClear();
+    await t.service.extendClosingDate('c1', { closesAt: at('2026-12-23T00:00:00Z') }, undefined, audit);
+    expect(audit).not.toHaveBeenCalled();
+  });
+});

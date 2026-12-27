@@ -6,6 +6,7 @@ import { AdminTokenService } from '../src/modules/admin/token/admin-token.servic
 import { TokenService } from '../src/modules/auth/token/token.service';
 import { seedDob } from './dob-seed';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // B-056 (Decision Log #472): GET /admin/dashboard/latest-posts against the REAL app, real Postgres, real guards.
 //
@@ -138,11 +139,11 @@ describe('GET /admin/dashboard/latest-posts (real Postgres)', () => {
 
       const confirmedMinor = await user({ isMinor: true, dateOfBirth: seedDob('2010-01-01') });
       await prisma().guardian.create({
-        data: { minorUserId: confirmedMinor.id, name: 'G', email: 'g1@example.com', relationship: 'Parent', consentToken: `c-${rand()}`, consentTokenExpiresAt: new Date(Date.now() + 86_400_000), consentStatus: 'confirmed' },
+        data: { minorUserId: confirmedMinor.id, name: 'G', email: 'g1@example.com', relationship: 'Parent', consentTokenHash: hashGuardianToken(`c-${rand()}`), consentTokenExpiresAt: new Date(Date.now() + 86_400_000), consentStatus: 'confirmed' },
       });
       const pendingMinor = await user({ isMinor: true, dateOfBirth: seedDob('2010-01-01') });
       await prisma().guardian.create({
-        data: { minorUserId: pendingMinor.id, name: 'G', email: 'g2@example.com', relationship: 'Parent', consentToken: `c-${rand()}`, consentTokenExpiresAt: new Date(Date.now() + 86_400_000), consentStatus: 'pending' },
+        data: { minorUserId: pendingMinor.id, name: 'G', email: 'g2@example.com', relationship: 'Parent', consentTokenHash: hashGuardianToken(`c-${rand()}`), consentTokenExpiresAt: new Date(Date.now() + 86_400_000), consentStatus: 'pending' },
       });
       const under16 = await user({ isMinor: true, isUnder16: true, dateOfBirth: seedDob('2014-01-01') });
       const deactivated = await user({ accountStatus: 'deactivated' });

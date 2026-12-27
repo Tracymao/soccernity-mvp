@@ -4,7 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { POST_NOT_REMOVED } from '../moderation/content-removal.filters';
 import { CONTEST_ELIGIBLE_USER } from './contest-eligibility';
 import { ContestLifecycleService } from './contest-lifecycle.service';
-import { ContestVotingService } from './contest-voting.service';
+import { ContestVotingService, visibleEntryWhere } from './contest-voting.service';
 
 // backend/w7-contest (B-091). The voting rules on a mocked database: the window, the eligibility
 // filter on the count, the one-vote rule, the toggle, and the races. The behaviour against real
@@ -189,15 +189,43 @@ describe('ContestVotingService.castVote', () => {
   });
 });
 
+// One answer for an entry the caller cannot see: missing, post removed, restricted or inactive author, blocked either
+// way. The service puts all of it in ONE lookup filter, so the cases are the same call and the same 404.
+describe('ContestVotingService: an entry the caller cannot see is one 404', () => {
+  const viewerFilter = visibleEntryWhere('voter-1');
+
+  it.each([
+    ['missing, removed, restricted author or blocked all return no row', null],
+  ])('%s', async (_name, row) => {
+    for (const method of ['castVote', 'retractVote'] as const) {
+      const { prisma, service } = build();
+      prisma.contestEntry.findUnique.mockResolvedValue(row);
+      const error = await service[method]('voter-1', 'entry-1').catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(NotFoundException);
+      expect((error as NotFoundException).message).toBe('Contest entry not found');
+      expect(prisma.contestEntry.findUnique).toHaveBeenCalledTimes(1);
+      expect(prisma.contestVote.create).not.toHaveBeenCalled();
+    }
+  });
+
+  it('the lookup carries the removed-post, author-visibility and block conditions', async () => {
+    const { prisma, service } = build();
+    await service.castVote('voter-1', 'entry-1');
+    const where = prisma.contestEntry.findUnique.mock.calls[0][0].where;
+    expect(where).toEqual({ id: 'entry-1', ...viewerFilter });
+    expect(where.post).toEqual({ is: POST_NOT_REMOVED });
+    expect(JSON.stringify(where.user)).toContain('consentStatus');
+    expect(JSON.stringify(where.user)).toContain('blocksMade');
+  });
+});
+
 describe('ContestVotingService.castVote: a removed entry (B-300, Decision Log #488)', () => {
   it('refuses a vote on an entry whose post a moderator removed, inside the locked transaction, writing nothing', async () => {
     const { prisma, service } = build();
     prisma.contestEntry.count.mockResolvedValue(0); // the post is removed by the time the round lock is held
-    await expect(service.castVote('voter-1', 'entry-1')).rejects.toMatchObject({
-      response: expect.objectContaining({ code: 'contest_entry_not_votable' }),
-    });
+    await expect(service.castVote('voter-1', 'entry-1')).rejects.toBeInstanceOf(NotFoundException);
     expect(prisma.contestEntry.count).toHaveBeenCalledWith({
-      where: { id: 'entry-1', post: { is: POST_NOT_REMOVED } },
+      where: { id: 'entry-1', ...visibleEntryWhere('voter-1') },
     });
     expect(prisma.$queryRaw).toHaveBeenCalled(); // the round FOR SHARE lock was taken first
     expect(prisma.contestVote.create).not.toHaveBeenCalled();

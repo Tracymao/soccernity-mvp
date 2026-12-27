@@ -35,6 +35,27 @@ describe('PostMediaConfig', () => {
     expect(c.uploadLinkTtlSeconds).toBe(POST_MEDIA_DEFAULTS.uploadLinkTtlSeconds);
   });
 
+  it('the confirm limits, the ffmpeg time limit and the report-counting limits have their defaults and read overrides', () => {
+    const c = cfg();
+    expect(c.confirmConcurrency).toBe(1);
+    expect(c.videoConfirmsPerHour).toBe(3);
+    expect(c.ffmpegTimeoutMs).toBe(180_000);
+    expect(c.reportMinAccountAgeDays).toBe(3);
+    expect(c.reportAuthorHideCapPerDay).toBe(5);
+    const o = cfg({
+      POST_MEDIA_CONFIRM_CONCURRENCY: '2',
+      POST_MEDIA_VIDEO_CONFIRMS_PER_HOUR: '5',
+      POST_MEDIA_FFMPEG_TIMEOUT_SECONDS: '60',
+      MEDIA_REPORT_MIN_ACCOUNT_AGE_DAYS: '7',
+      MEDIA_REPORT_AUTHOR_HIDE_CAP_PER_DAY: '10',
+    });
+    expect([o.confirmConcurrency, o.videoConfirmsPerHour, o.ffmpegTimeoutMs, o.reportMinAccountAgeDays, o.reportAuthorHideCapPerDay]).toEqual([
+      2, 5, 60_000, 7, 10,
+    ]);
+    // A nonsense value falls back to the default.
+    expect(cfg({ POST_MEDIA_CONFIRM_CONCURRENCY: '0' }).confirmConcurrency).toBe(1);
+  });
+
   describe('moderation thresholds', () => {
     it('a minor uploader gets stricter defaults than an adult', () => {
       const c = cfg();

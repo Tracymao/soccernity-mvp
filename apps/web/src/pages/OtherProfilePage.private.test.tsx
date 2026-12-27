@@ -56,6 +56,7 @@ function profile(over: Partial<PublicProfile> = {}): PublicProfile {
     avatarUrl: null,
     coverUrl: "https://cdn.example/cover.jpg",
     isFollowing: false,
+    followRequested: false,
     viewerHasBlocked: false,
     viewerHasMuted: false,
     isPrivate: false,
@@ -64,9 +65,11 @@ function profile(over: Partial<PublicProfile> = {}): PublicProfile {
   };
 }
 
-// What the server returns for a non-follower of a private owner (backend PR #689).
+// What the server returns for a non-follower of a private owner (backend PR #689). Decision Log #935 (founder
+// reversal of #934's one change): the minimal card keeps the person's approved picture, so it carries avatarUrl.
 function privateCard(over: Partial<PublicProfile> = {}): PublicProfile {
   return profile({
+    avatarUrl: "https://cdn.example/a.jpg",
     bio: null,
     country: null,
     coverUrl: null,
@@ -112,6 +115,8 @@ describe("a private profile, seen by a non-follower (PV1 / PV5)", () => {
     expect(PRIVATE_PROFILE_BODY).toBe("Follow to see their profile, posts and activity.");
     expect(screen.getByText(PRIVATE_PROFILE_BODY)).not.toBeNull();
     expect(screen.getByRole("button", { name: "Follow" })).not.toBeNull();
+    // The approved picture the server sent is drawn on the private card (Decision Log #935).
+    expect(document.querySelector(".profile-header__avatar-image")).not.toBeNull();
     // The neutral band replaces the cover; no picture is drawn from the (null) cover.
     expect(document.querySelector(".other-profile__private-band")).not.toBeNull();
     expect(document.querySelector(".profile-cover")).toBeNull();
@@ -126,11 +131,19 @@ describe("a private profile, seen by a non-follower (PV1 / PV5)", () => {
     expect(screen.queryByRole("button", { name: "Saved" })).toBeNull();
   });
 
-  it("draws the initials when there is no picture, and the picture when the server returns one", async () => {
+  it("draws the picture when the server returns one, and the default avatar when there is none", async () => {
+    vi.mocked(getPublicProfile).mockResolvedValue(privateCard({ avatarUrl: null }));
+    renderAt();
+    await screen.findByRole("heading", { name: "tobi_9" });
+    expect(document.querySelector(".profile-header__avatar svg.sn-default-avatar")).not.toBeNull();
+    expect(document.querySelector(".profile-header__avatar-image")).toBeNull();
+    cleanup();
+
     vi.mocked(getPublicProfile).mockResolvedValue(privateCard({ avatarUrl: "https://cdn.example/a.jpg" }));
     renderAt();
     await screen.findByRole("heading", { name: "tobi_9" });
     expect(document.querySelector(".profile-header__avatar-image")).not.toBeNull();
+    expect(document.querySelector(".profile-header__avatar svg.sn-default-avatar")).toBeNull();
   });
 
   it("has no Message button, and a More menu with ONLY Report user and Block", async () => {
@@ -161,6 +174,18 @@ describe("a private profile, seen by a non-follower (PV1 / PV5)", () => {
 
     await waitFor(() => expect(createReport).toHaveBeenCalledTimes(1));
     expect(vi.mocked(createReport).mock.calls[0][1]).toMatchObject({ targetType: "user", targetId: "u2" });
+  });
+
+  it("closing the report dialog returns focus to the menu button and sends nothing", async () => {
+    vi.mocked(getPublicProfile).mockResolvedValue(privateCard());
+    renderAt();
+    const more = await screen.findByRole("button", { name: "More options" });
+    fireEvent.click(more);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Report user" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(createReport).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(more);
   });
 
   it("Block opens the existing confirmation for this user", async () => {
@@ -239,7 +264,7 @@ describe("a profile that is not private is unchanged", () => {
     expect(screen.queryByTestId("private-profile")).toBeNull();
     expect(screen.queryByText(PRIVATE_PROFILE_TITLE)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "More options" }));
-    expect(screen.getAllByRole("menuitem").map((el) => el.textContent)).toEqual(["Copy Profile Link", "Mute tobi_9", "Block tobi_9"]);
+    expect(screen.getAllByRole("menuitem").map((el) => el.textContent)).toEqual(["Copy Profile Link", "Mute tobi_9", "Report user", "Block tobi_9"]);
   });
 
   it("a follower of a private person sees the normal profile with no extra mark", async () => {

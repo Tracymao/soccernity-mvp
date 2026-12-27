@@ -88,6 +88,7 @@ import ContinuePage from "../pages/ContinuePage";
 import ClubPickerRoute from "../pages/signup/ClubPickerRoute";
 import ProfilePage from "../pages/ProfilePage";
 import NotificationCentrePage from "../pages/NotificationCentrePage";
+import FollowRequestsPage from "../pages/followRequests/FollowRequestsPage";
 import FeatureOnHomePage from "../pages/talents/FeatureOnHomePage";
 import GuardianFeaturePage from "../pages/talents/GuardianFeaturePage";
 import GuardianTeamPage from "../pages/grassroots/GuardianTeamPage";
@@ -170,8 +171,8 @@ const pageRoutes: RouteObject[] = [
       { path: "continue", element: <ContinuePage /> },
       // Guardian withdrawal (B-080 / B-112, Decision Log #414 item 1): a guardian taking back consent.
       // The guardian has no account, so this is under the logo-only Top Bar like the Figma frames
-      // (6654:2 and the five that follow). `?token=` is the withdrawal email's link and pre-fills the
-      // code; the consent email links here without a token. See GuardianWithdrawalPage.tsx.
+      // (6654:2 and the five that follow). A link token (after `#`, or `?token=` on links already sent) is the
+      // withdrawal email's link and pre-fills the code; the consent email links here without a token. See GuardianWithdrawalPage.tsx.
       { path: "guardian-consent/withdraw", element: <GuardianWithdrawalPage /> },
       // CH-H34: a guardian reinstates a closed account within the 30 days (request form and emailed link).
       { path: "guardian-consent/reinstate", element: <GuardianReinstatementPage /> },
@@ -189,8 +190,8 @@ const pageRoutes: RouteObject[] = [
       { path: "guardian-consent/tournament/withdraw", element: <GuardianTournamentWithdrawPage /> },
       // User two-factor recovery (B-278; backend B-276, Decision Log #455, #456): the pages the lost-device
       // recovery emails link to. Nobody is signed in here (the person cannot sign in; a guardian has no
-      // account), so they sit under the logo-only Top Bar like the guardian pages. `?token=` selects the
-      // request; each page reads its link on load (no side effects) and only changes anything on a button press.
+      // account), so they sit under the logo-only Top Bar like the guardian pages. The token after `#` (see
+      // useRecoveryToken) selects the request; each page reads its link on load (no side effects) and only changes anything on a button press.
       { path: "two-factor-recovery/confirm", element: <RecoveryConfirmPage /> },
       { path: "two-factor-recovery/cancel", element: <RecoveryCancelPage /> },
       { path: "two-factor-recovery/guardian", element: <RecoveryGuardianPage /> },
@@ -447,6 +448,8 @@ const pageRoutes: RouteObject[] = [
       // finalized Figma design (Decision Log #279). No site footer — not
       // in the Figma frame, matching Community/Clubs/Grassroots/Banter.
       { path: "notifications", element: <NotificationCentrePage /> },
+      // Follow requests: the account under 18 approves or declines the adults who asked to follow it.
+      { path: "follow-requests", element: <FollowRequestsPage /> },
       { path: "feature-on-home/:postId", element: <FeatureOnHomePage /> },
 
       // Settings (Decision Log #230 consolidated structure). SettingsLayout

@@ -622,7 +622,8 @@ changes).
 deactivated / `pending_deletion` account — the same treatment a
 restricted-pending minor already gets, checked before the minor branch
 since it applies regardless of age. Separately, `getFollowers` /
-`getFollowing` filter their **list entries** to `accountStatus: 'active'`
+`getFollowing` filter their **list entries** to the shared visible-author rule (`accountStatus: 'active'` and not a minor
+without confirmed guardian consent)
 (`follower: { is: {...} }` / `followee: { is: {...} }`), so a
 follower/followee who has since deactivated drops out of an active
 target's list. There is no follower/following count field, so nothing
@@ -683,10 +684,19 @@ section documents — neither constant is exported from its own module):
 
 - **`accountStatus: 'active'` only** — a deactivated, `pending_deletion`,
   `suspended`, or anonymized (`'deleted'`) account is never suggested.
+- **Adults are never shown an under-18** (founder decision 2026-12-19) — the
+  caller's own `isMinor` is read fresh; a caller who is not a minor, or who
+  cannot be read, gets `isMinor: false` added to the query. A child caller sees
+  the list as before. People search follows the same rule (founder decision 2026-12-24, `search/README.md`). Profiles
+  and the rosters are unchanged.
 - **Restricted-pending minors excluded** — a minor with no *confirmed*
   guardian consent is invisible here, the same "hide via absence, never
   a distinct signal" treatment `assertFollowGraphVisible` above and
   `search.service.ts`'s own filter already give this exact case.
+- **Only finished profiles** (founder decision 2026-12-26): an account with
+  no username is left out in the query (`username: { not: null }`), for every
+  caller, so the list still fills up to its limit with named people. Follower,
+  following and member lists are unchanged.
 - **The caller themselves, excluded** (`id: { not: callerId }`).
 - **Every user the caller already follows, excluded**
   (`followedBy: { none: { followerId: callerId } }` — `followedBy` is
@@ -919,3 +929,114 @@ removal path here: `UserAvatarService` / `UserCoverService` (replace, delete), `
 (`profile-image-evidence.util.ts`). **This does not stop the person replacing or deleting their picture, or deleting
 their account: the database row follows the normal rules and only the stored file is kept.** A deferral is written to
 `PostMediaDeferredDeletion` in the same transaction where one exists.
+
+## One visible-author rule (`visible-author.ts`)
+
+`visibleAuthorWhere(allowed)` is the Prisma `where` fragment and `isVisibleAuthor(user, allowed)` the plain-object
+predicate; they agree. It means "the account state the surface allows (`active`, or `active` and anonymised for
+post/comment authors) AND NOT a minor whose guardian consent is not confirmed". Anonymised accounts have no guardian
+row, so they are not held to the consent test. Followers, following, suggestions, search (people and posts), club and
+group members, the leaderboard, comments, saved posts, competition and contest lists, and the roster use it, and so do
+their counts. `visible-author.spec.ts` reads one fixture (adult, confirmed minor, pending minor, declined minor, plus
+withdrawn, deactivated and anonymised) through each surface. Stored counters (`commentCount`, `memberCount`) are not
+adjusted by the filter.
+
+`visible-or-not-found.ts` holds `assertVisibleOrNotFound` and `visibleUserWhere`: one read where a missing user, a
+user blocked either way, an inactive account and a restricted minor all give the same 404. `POST /users/:id/block`
+and report creation use it; follow and unfollow use it through `assertUserExists`.
+
+## Guardian contact on `GET /users/:id/public-profile`: two brakes (W2-D)
+
+`GET /users/:id/public-profile` (class-level `JwtAuthGuard`: sign-in only) is the only route that returns another person's
+guardian contact (`guardianContactFor`). No route returns it without sign-in. The public tournament, talents, search, blog
+and contest routes were checked: none returns a guardian email or contact (tournament and talents code reads the address
+only to send consent emails or to compare a hash, and never puts it in a response).
+
+Two brakes decide whether a viewer is shown it (`guardian-contact-gate.service.ts`; the numbers are in
+`guardian-contact-ceiling.constants.ts`). They only withhold: the body is otherwise identical, `guardianContact` is `null`,
+and no field is added.
+
+1. **The viewer must be verified and have a complete profile.** The same two tests as `EmailVerifiedGuard`
+   (`isEmailVerified`) and `ProfileCompleteGuard` (`isProfileComplete`), read fresh from Postgres.
+2. **A daily ceiling of different minors' contacts per viewer.** 50 in a rolling 24 hours for an account under 28 days old,
+   200 after. Since Decision Log #954 this is the same count as the daily limit on different under-18 people shown
+   through lists (next section, `minors-seen-gate.service.ts`): `GuardianContactGate.mayShow` checks the two prerequisites,
+   then asks `MinorsSeenGate.allowedAmong` about the one minor. A viewer who has been shown that many different under-18
+   people through lists and contacts stops being shown guardian contacts for the rest of the rolling 24 hours, and the other
+   way round. The same minor shown again does not count twice.
+3. **Redis down: nothing is shown** (fail closed) and the failure goes to Sentry.
+
+Not affected: a person's own profile (a minor still sees their own guardian contact), and staff routes (they do not use
+`getPublicProfile`). A contact is still never shown once the minor turns 18 or when the profile is private.
+
+## Daily limit on different under-18 people shown (`minors-seen-gate.service.ts`, Decision Log #954)
+
+One count per adult account of how many DIFFERENT under-18 people it is shown through the club and Community Group member
+lists, other people's follower and following lists, and the guardian contact above (same Redis set
+`guardian-contact:viewed:<viewerId>`, one Lua script, 50 for an account under 28 days old and 200 after;
+`guardian-contact-ceiling.constants.ts`). `MinorsSeenGate.allowedAmong(viewer, minorIds)` returns the ids the viewer may be
+shown now. Past the limit those under-18 people are left out of the page for the rest of the rolling 24 hours; adults are
+never affected, a viewer under 18 is never limited, nothing in a response says a limit exists, and `nextCursor`, counts and
+shapes are unchanged (a page may come back shorter).
+
+People search is not one of these places (founder decision 2026-12-24): an adult never finds an under-18 there, so it
+shows no children to adults and adds nothing to the count (`search/README.md`).
+
+- **Where:** after every other filter, once the page is read (`minors-seen-filter.util.ts`): both rosters (after the
+  members-only check), and `getFollowers` / `getFollowing` for someone else's list. The viewer's own lists are not
+  limited. Not covered: people search (it shows an adult no under-18 at all), profiles by id,
+  Suggested, leaderboard, contest entries, feed, comments, the follow request flow, staff and admin routes.
+- **Followed:** an under-18 person the viewer already follows is shown and not counted. A page with no under-18 row makes no
+  Redis call. The viewer's `isMinor` and `createdAt` are read fresh from Postgres; an unreadable viewer counts as an adult
+  with a new account. `isMinor` is read internally and never returned.
+- **Reporting:** the first refusal in a UTC day writes one log line (`minors_seen_ceiling_reached`, account id, count, limit)
+  and one Sentry message with the count only. **Redis down:** nobody under 18 is shown (fail closed), reported to Sentry.
+
+## Follow requests and follow pacing (`follow-pacing.*`, `follow-request.service.ts`)
+
+**Follow requests.** When an adult account follows a current minor (`User.isMinor`), `followUser` creates a
+`FollowRequest` (`pending | approved | declined`, unique on the pair) instead of a `Follow` and answers
+`{ following: false, requested: true }`. The minor gets one `follow_request` notification (at most one per requester per
+24 hours; their notification options apply, so `follow_request` is one of the suppressible types). Everything else is a
+direct follow as before: a minor following anyone, anyone following an adult, and every adult who already follows a
+minor (no re-approval). Comments on a minor's public posts, team joins and direct messages are unchanged.
+
+- `GET /users/me/follow-requests` (pending, newest first, keyset cursor), `POST /users/me/follow-requests/:id/approve`
+  and `.../decline`. Only the target can act; anyone else, a missing id, an answered request and a requester the minor
+  cannot see all give the same 404. Approving creates the `Follow` row, marks the request approved and writes one
+  `follow_request_approved` notification for the requester, in one transaction. Declining tells the requester nothing.
+  Both routes carry `GuardianConsentGuard` (like every social write). Approving is not counted by the pacing.
+- A declined request cannot be repeated for 30 days (`FOLLOW_REQUEST_REPEAT_AFTER_DECLINE_DAYS`); until then pressing
+  Follow answers the same words as a pending one and writes nothing. After 30 days the same row goes back to pending.
+  A request approved earlier and followed by an unfollow starts a new request.
+- Pending and declined requests are in no follower count, follower list or feed. `GET /users/:id/public-profile`
+  carries `followRequested` next to `isFollowing` (true for a pending request, or a decline under 30 days old).
+  The rule lives in `follow-request-state.util.ts` (`followRequestStillCounts`, re-exported from `users.service.ts`,
+  and the batched `followRequestedAmong` and `followedAmong`), so the feed's `author.followRequested`, the club
+  members' `followRequested` and the Community Group members' `isFollowing` / `followRequested` give the same yes/no.
+- `DELETE /users/:id/follow` also cancels a pending request, never a declined one. Blocking either way deletes the
+  pending requests between the two accounts. At 18 the rule stops applying: pending requests are no longer listed or
+  approvable (nothing is deleted). If a date-of-birth correction turns an adult into a minor, existing followers stay.
+- The anonymiser deletes a person's requests in both directions (like `Follow`); the data export lists the requests the
+  person sent that are still waiting (`pendingFollowRequests`: id and public name only).
+
+**Follow pacing.** Every new follow an account creates (a direct follow of an adult or a minor, or a request to a
+minor) counts against a daily and an hourly limit that depend on the age of the account, and on nothing else.
+The numbers are in `follow-pacing.constants.ts` (one typed table, pinned by `follow-pacing.constants.spec.ts`):
+
+| Tier | Account age | Per day (rolling 24 hours) | Per hour |
+|---|---|---|---|
+| new | under 28 days | 20 on day 0 rising evenly to 100 on day 27 | 10 |
+| established | 28 to 179 days | 150 on day 28 rising evenly to 200 on day 179 | 25 |
+| well established | 180 days or more | 200 on day 180 rising evenly to 500 on day 365, then 500 | 50 |
+
+Order of work in `followUser`: self-follow 400; read the caller's own row; **read the two counters** and, at or over
+either limit, answer 429 ("You're following people too quickly. Please wait a little and try again.", with `Retry-After`) before
+the target is looked at, so the answer is the same for a missing, blocked, restricted or ordinary target; then the one
+visibility read for the target. A follow or request that is actually created takes a slot with one Redis Lua
+check-and-increment (`FollowPacingService.reserve`, two sorted sets per account), inside the transaction and after the
+row exists; losing the race gives the same 429 and rolls the transaction back. Pressing Follow on someone already
+followed or already requested creates nothing and takes no slot; unfollow then follow counts again. Redis down: a
+generic 503 and a Sentry report. Role `admin` accounts are not paced. A limit hit writes one JSON log line (tier and
+which limit, no ids).
+

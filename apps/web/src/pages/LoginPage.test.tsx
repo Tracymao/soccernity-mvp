@@ -3,9 +3,13 @@
 // page on EVERY login -- including one whose guardian has declined -- and
 // never on /community.
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import LoginPage from "./LoginPage";
+import { dropSignInPassword, readSignInPassword } from "./inactiveSignIn";
 
 vi.mock("../api/auth", async () => {
   const actual = await vi.importActual<typeof import("../api/auth")>("../api/auth");
@@ -183,5 +187,82 @@ describe("LoginPage returnTo", () => {
     submit();
     expect(await screen.findByRole("alert")).not.toBeNull();
     expect(screen.queryByTestId("search-url")).toBeNull();
+  });
+});
+
+describe("LoginPage and a deactivated account", () => {
+  function InactiveStub() {
+    return <p data-testid="inactive-state">{JSON.stringify(useLocation().state)}</p>;
+  }
+
+  it("puts the email, and no password, in router state; the password is held in memory", async () => {
+    dropSignInPassword();
+    vi.mocked(login).mockRejectedValue(new AuthApiError("Deactivated.", { status: 401, code: "account_deactivated" }));
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/account/inactive" element={<InactiveStub />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    submit();
+    expect((await screen.findByTestId("inactive-state")).textContent).toBe('{"email":"tobi@example.com"}');
+    expect(readSignInPassword()).toBe("longenough1");
+  });
+
+  it("says to sign in again when the inactive page sent the person back", () => {
+    render(
+      <MemoryRouter initialEntries={[{ pathname: "/login", state: { signInToReactivate: true } }]}>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("status").textContent).toBe("Sign in again to reactivate your account.");
+  });
+
+  it("shows no such line on an ordinary visit", () => {
+    renderLogin();
+    expect(screen.queryByText(/sign in again to reactivate/i)).toBeNull();
+  });
+});
+
+describe("LoginPage after a delete request", () => {
+  const NOTE = "Your account is scheduled for deletion in 30 days. Sign in before then to cancel it.";
+
+  it.each([
+    [true, NOTE],
+    [false, "Your account is scheduled for deletion in 30 days."],
+    [undefined, "Your account is scheduled for deletion in 30 days."],
+  ])("shows the note for cancelBySignIn %s", (cancelBySignIn, note) => {
+    render(
+      <MemoryRouter initialEntries={[{ pathname: "/login", state: { deletionRequested: true, cancelBySignIn } }]}>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("status").textContent).toBe(note);
+  });
+
+  it("shows no note on an ordinary visit", () => {
+    renderLogin();
+    expect(screen.queryByText(NOTE)).toBeNull();
+  });
+});
+
+describe("LoginPage notices", () => {
+  it("the deletion note is above the form and keeps the form's field gap below it", () => {
+    render(
+      <MemoryRouter initialEntries={[{ pathname: "/login", state: { deletionRequested: true, cancelBySignIn: false } }]}>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+    const note = screen.getByRole("status");
+    expect(note.textContent).toContain("Your account is scheduled for deletion");
+    expect(note.className).toBe("sn-login__notice");
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "LoginPage.css"), "utf8");
+    expect(css).toMatch(/\n\.sn-login__notice \{\n {2}margin-bottom: var\(--auth-field-gap\);\n\}/);
   });
 });

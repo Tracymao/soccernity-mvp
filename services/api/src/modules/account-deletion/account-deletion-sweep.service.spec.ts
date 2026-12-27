@@ -34,7 +34,9 @@ function buildPrismaMock(opts: { held?: boolean } = {}) {
     pushSubscription: { deleteMany: jest.fn() },
     // B-280: the withhold-guardian-notices flag goes with the anonymised account.
     guardianNoticeWithhold: { deleteMany: jest.fn() },
+    dobCorrectionRequest: { deleteMany: jest.fn() },
     follow: { deleteMany: jest.fn() },
+    followRequest: { deleteMany: jest.fn() },
     // B-039: Block rows (both directions) are removed with the user's other relationship rows.
     block: { deleteMany: jest.fn() },
     mute: { deleteMany: jest.fn() },
@@ -127,6 +129,26 @@ describe('AccountDeletionSweepService', () => {
     });
   });
 
+  describe('anonymizeUser caller step in the same transaction', () => {
+    it('runs the given step once, with the transaction client, after the anonymising writes', async () => {
+      const prisma = buildPrismaMock();
+      const step = jest.fn().mockResolvedValue(undefined);
+      await new AccountDeletionSweepService(prisma).anonymizeUser('user-1', false, undefined, undefined, step);
+      expect(step).toHaveBeenCalledTimes(1);
+      expect((prisma as unknown as { $transaction: jest.Mock }).$transaction).toHaveBeenCalledTimes(1);
+      expect((prisma.contactEnquiry.deleteMany as unknown as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(step.mock.invocationCallOrder[0]);
+    });
+
+    it('a failing step fails the whole anonymisation (nothing is half-recorded)', async () => {
+      const prisma = buildPrismaMock();
+      await expect(
+        new AccountDeletionSweepService(prisma).anonymizeUser('user-1', false, undefined, undefined, async () => {
+          throw new Error('audit write failed');
+        }),
+      ).rejects.toThrow('audit write failed');
+    });
+  });
+
   // B-280 (Decision Log #458): the "withhold guardian notices" flag goes with the anonymised account.
   describe('anonymizeUser withhold-guardian-notices flag (B-280)', () => {
     it('deletes the flag row inside the anonymising transaction (the admin immediate delete uses the same method)', async () => {
@@ -142,6 +164,20 @@ describe('AccountDeletionSweepService', () => {
       const prisma = buildPrismaMock();
       await new AccountDeletionSweepService(prisma).minimiseHeldUser('user-1');
       expect(prisma.guardianNoticeWithhold.deleteMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('anonymizeUser pending date-of-birth corrections', () => {
+    it('deletes the account\'s pending corrections (an encrypted date and guardian details) when it anonymises', async () => {
+      const prisma = buildPrismaMock();
+      await new AccountDeletionSweepService(prisma).anonymizeUser('user-1', true);
+      expect(prisma.dobCorrectionRequest.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
+    });
+
+    it('leaves them alone for a held (minimised) account', async () => {
+      const prisma = buildPrismaMock();
+      await new AccountDeletionSweepService(prisma).minimiseHeldUser('user-1');
+      expect(prisma.dobCorrectionRequest.deleteMany).not.toHaveBeenCalled();
     });
   });
 
@@ -576,6 +612,9 @@ describe('AccountDeletionSweepService', () => {
       expect(prisma.pushSubscription.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
       expect(prisma.follow.deleteMany).toHaveBeenCalledWith({
         where: { OR: [{ followerId: 'user-1' }, { followeeId: 'user-1' }] },
+      });
+      expect(prisma.followRequest.deleteMany).toHaveBeenCalledWith({
+        where: { OR: [{ requesterId: 'user-1' }, { targetId: 'user-1' }] },
       });
       expect(prisma.block.deleteMany).toHaveBeenCalledWith({
         where: { OR: [{ blockerId: 'user-1' }, { blockedId: 'user-1' }] },

@@ -155,9 +155,11 @@ test.describe.serial('admin username reviews', () => {
     await ed.goto(`${URLS.admin}/dashboard`);
     await expect(ed.getByRole('link', { name: 'Activity' })).toBeVisible();
     await expect(ed.getByRole('link', { name: 'Username reviews' })).toHaveCount(0);
-    // The server still enforces it: the list answers an editor with a 403, shown as the load error.
+    // Opened by address it is the no-access page; the server refuses an editor the list too.
     await ed.goto(`${URLS.admin}/username-reviews`);
-    await expect(ed.getByText('Couldn’t load the review requests')).toBeVisible();
+    await expect(ed.getByTestId('no-access').getByRole('heading', { name: 'You don’t have access to this page.', exact: true })).toBeVisible();
+    await expect(ed.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+    expect((await api('GET', '/admin/username-reviews', { token: editor.token })).status).toBe(403);
     await ed.context().close();
   });
 

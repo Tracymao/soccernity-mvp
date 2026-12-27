@@ -174,7 +174,7 @@ export default function SuspectedIllegalListPage() {
             </div>
             <div>
               <button type="button" className="mod-btn mod-btn--outline" onClick={reload}>
-                Retry
+                Try again
               </button>
             </div>
           </>

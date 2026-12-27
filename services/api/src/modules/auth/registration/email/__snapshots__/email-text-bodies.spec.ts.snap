@@ -1,9 +1,19 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
+exports[`plain-text email bodies account-deletion-cancelled is unchanged 1`] = `
+"Hi Ada,
+
+You signed in to your Soccernity account while it was waiting to be deleted, so the deletion is cancelled. Your account and everything in it are as you left them.
+
+If this wasn't you, reset your password now: https://app.soccernity.com/forgot-password
+
+Then contact us at support@soccernity.com."
+`;
+
 exports[`plain-text email bodies account-deletion-requested is unchanged 1`] = `
 "Hi Ada,
 
-We have received your request to delete your Soccernity account. Your account is now closed: you have been signed out everywhere and can no longer sign in.
+We have received your request to delete your Soccernity account. Your account is now closed and you have been signed out everywhere. If you change your mind, sign back in with your password within 30 days and the deletion is cancelled.
 
 After 30 days your account is anonymised. Your name, email address, phone number and profile details are removed or replaced, and the account can no longer be used. Posts, comments and messages you wrote are not deleted; they stay and are shown as "[deleted user]". Your likes, follows, saved posts, notifications and memberships of rooms, groups and clubs are removed.
 
@@ -315,14 +325,26 @@ Their name has come down from the tournament pages, and the emergency contact yo
 If you did not mean to do this, contact support@soccernity.com."
 `;
 
+exports[`plain-text email bodies guardian-tournament-withdraw-link is unchanged 1`] = `
+"Hi,
+
+You asked for a new link to withdraw your approval of @sample_player playing for Sample Rovers in Sample Cup.
+
+Withdraw with this link: https://app.soccernity.com/guardian-consent/tournament/withdraw#token=sample
+
+An earlier link will no longer work. This link does not expire. Keep this email if you may need it."
+`;
+
 exports[`plain-text email bodies login-lockout-notice is unchanged 1`] = `
 "Hi,
 
-Someone entered the wrong password for your Soccernity account several times, so we have temporarily paused further sign-in attempts.
+Your Soccernity account is temporarily locked because the wrong password was entered for it several times.
 
-If this was you, there is nothing to do.
+To set a new password and unlock it, use this link. It can be used once:
 
-If it was not you, reset your password: https://app.soccernity.com/forgot-password"
+https://app.soccernity.com/reset-password?token=sample
+
+If you remember your password, you can ignore this email and sign in again after a while."
 `;
 
 exports[`plain-text email bodies member-invitation is unchanged 1`] = `
@@ -393,6 +415,24 @@ Outcome: Content removed
 The content you reported was found to break Soccernity's community guidelines and has been removed.
 
 For privacy reasons we can't share further details about any action taken on another account."
+`;
+
+exports[`plain-text email bodies signup-confirm is unchanged 1`] = `
+"Confirm your email address to finish creating your Soccernity account:
+
+https://app.soccernity.com/verify-email#token=sample
+
+The link works for 24 hours. If you did not ask for this, you can safely ignore this email and no account will be created."
+`;
+
+exports[`plain-text email bodies signup-existing-account is unchanged 1`] = `
+"Someone asked to create a Soccernity account with this email address, but it already has one. Nothing has been created or changed.
+
+To sign in: https://app.soccernity.com/login
+
+If you forgot your password: https://app.soccernity.com/forgot-password
+
+If this was not you, you can ignore this email."
 `;
 
 exports[`plain-text email bodies staff-account-created is unchanged 1`] = `
