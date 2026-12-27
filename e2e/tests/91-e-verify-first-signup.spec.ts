@@ -98,12 +98,9 @@ test.describe('verify-first sign-up (Q4)', () => {
     await expect(page.getByRole('link', { name: 'Contact support' })).toHaveAttribute('href', /^mailto:support@soccernity\.com/);
     await expect(page.getByRole('alert')).toHaveCount(0);
 
-    // No session of any kind, and no account.
+    // No session of any kind.
     expect(await heldAccessToken(page)).toBeNull();
     expect(await refreshCookie(page)).toBeUndefined();
-    expect(await userByEmail(email)).toBeNull();
-    const login = await userLogin(email);
-    expect(login.status).toBe(401);
 
     // What is stored: one pending sign-up, live for about 24 hours, nothing in plain.
     const row = await waitForPendingSignup(email);
@@ -125,6 +122,11 @@ test.describe('verify-first sign-up (Q4)', () => {
     expect(linkTokenHash(linkToken(mail.data.link))).toBe(row.tokenHash);
     expect(sentCount(email, 'signup-confirm')).toBe(1);
     expect(emailsFor(email, 'verify-email')).toHaveLength(0);
+
+    // No account, read once the work that follows the 202 has run (the row and the email above).
+    expect(await userByEmail(email)).toBeNull();
+    const login = await userLogin(email);
+    expect(login.status).toBe(401);
   });
 
   test('e2: the answer to POST /auth/register is the same 202 and the same words for a new address, an existing account and a different spelling', async () => {

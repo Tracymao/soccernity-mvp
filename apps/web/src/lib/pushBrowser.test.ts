@@ -174,12 +174,20 @@ describe("removeThisBrowserPush (the sign-out privacy rule)", () => {
     await expect(removeThisBrowserPush("t")).resolves.toBeUndefined();
   });
 
-  it("does not wait longer than a few seconds for a hanging server", async () => {
-    vi.useFakeTimers();
+  it("does not wait for the server at all", async () => {
     installPushBrowser(fakeSubscription());
     fetchMock.mockReturnValue(new Promise(() => undefined));
+    await expect(removeThisBrowserPush("t")).resolves.toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not wait longer than half a second for a hanging browser unsubscribe", async () => {
+    vi.useFakeTimers();
+    const hanging = fakeSubscription();
+    hanging.unsubscribe.mockReturnValue(new Promise(() => undefined));
+    installPushBrowser(hanging);
     const done = removeThisBrowserPush("t");
-    await vi.advanceTimersByTimeAsync(3100);
+    await vi.advanceTimersByTimeAsync(600);
     await expect(done).resolves.toBeUndefined();
   });
 });

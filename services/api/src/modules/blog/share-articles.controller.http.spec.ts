@@ -2,6 +2,7 @@ import { INestApplication, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
+import { RedisService } from '../../redis/redis.service';
 import { ArticlesController } from './articles.controller';
 import { BlogService } from './blog.service';
 import { ShareArticlesController } from './share-articles.controller';
@@ -41,6 +42,8 @@ describe('ShareArticlesController (HTTP layer)', () => {
       providers: [
         { provide: BlogService, useValue: new BlogService({ article: { findFirst } } as never) },
         { provide: ConfigService, useValue: { get: (key: string) => env[key] } },
+        // ArticlesController's text-search limit needs it; no request here has a q.
+        { provide: RedisService, useValue: {} },
       ],
     }).compile();
     app = moduleRef.createNestApplication();

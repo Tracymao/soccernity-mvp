@@ -180,3 +180,8 @@ export function searchPosts(q: string, cursor?: string, limit?: number): Promise
   const qs = buildQuery({ q, scope: "posts", cursor, limit });
   return get(`/search${qs}`);
 }
+
+// GET /search?q=&scope=posts&sort=trending -- recent matching posts, most likes and comments first. One page.
+export function searchTrendingPosts(q: string): Promise<SearchResultPage<SearchPostResult>> {
+  return get(`/search${buildQuery({ q, scope: "posts", sort: "trending" })}`);
+}

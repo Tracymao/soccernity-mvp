@@ -94,6 +94,7 @@ describe("the five cookie routes (B-246)", () => {
     expect(init.credentials).toBe("include");
     expect(init.body).toBeUndefined();
     expect(headers.get("Authorization")).toBeNull();
+    expect(init.keepalive).toBe(true);
   });
 
   it("logout never throws, even when the network is down", async () => {

@@ -110,6 +110,8 @@ export async function adminLogout(accessToken: string | null): Promise<void> {
       },
       credentials: "include",
       body: JSON.stringify({}),
+      // keepalive: the request still reaches the server if the page is left or closed straight away.
+      keepalive: true,
     });
   } catch {
     /* ignore — local session is cleared by the caller either way */

@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { api, db, loginViaUi, me, registerViaApi, uniqueUsername, verifyEmailViaApi, type Account } from '../support/helpers';
 
 // B-061 (Decision Log #472 (d) and (i)): the Direct Messages and Your Posts leaves under Privacy, in real
@@ -27,6 +27,16 @@ const settingsOf = async (acct: Account) => {
   const { token } = await me(acct);
   return (await api('GET', '/users/me/settings', { token })).body;
 };
+
+// The page shows the new choice before the save is answered (the radio and the switch stay usable while saving), so a
+// read of the stored value has to wait for the PATCH itself.
+async function pressAndSave(page: Page, target: Locator): Promise<void> {
+  const [saved] = await Promise.all([
+    page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/users/me/settings') && r.request().method() === 'PATCH'),
+    target.click(),
+  ]);
+  expect(saved.status()).toBe(200);
+}
 
 test.describe.serial('Privacy leaves: Direct Messages and Your Posts', () => {
   let owner: Account;
@@ -64,7 +74,7 @@ test.describe.serial('Privacy leaves: Direct Messages and Your Posts', () => {
     await expect(page.getByText(/This can only make messaging stricter/)).toBeVisible();
     await shot(page, '01-direct-messages-default-desktop');
 
-    await page.getByText('No one', { exact: true }).click();
+    await pressAndSave(page, page.getByText('No one', { exact: true }));
     await expect(page.getByRole('radio', { name: /no one/i })).toBeChecked();
     await expect(page.getByRole('radio', { name: /no one/i })).toBeEnabled();
     expect((await settingsOf(owner)).dmPermission).toBe('none');
@@ -79,7 +89,7 @@ test.describe.serial('Privacy leaves: Direct Messages and Your Posts', () => {
     const refused = await api('POST', '/conversations', { token, body: { recipientId: owner.userId } });
     expect(refused.status).toBe(404);
 
-    await page.getByText('Everyone the rules allow', { exact: true }).click();
+    await pressAndSave(page, page.getByText('Everyone the rules allow', { exact: true }));
     await expect(page.getByRole('radio', { name: /everyone the rules allow/i })).toBeChecked();
     await expect(page.getByRole('radio', { name: /everyone the rules allow/i })).toBeEnabled();
     expect((await settingsOf(owner)).dmPermission).toBe('everyone');
@@ -113,7 +123,7 @@ test.describe.serial('Privacy leaves: Direct Messages and Your Posts', () => {
     await expect(sw).toHaveAttribute('aria-checked', 'false');
     await shot(page, '04-your-posts-off-desktop');
 
-    await sw.click();
+    await pressAndSave(page, sw);
     await expect(sw).toHaveAttribute('aria-checked', 'true');
     await expect(sw).toBeEnabled();
     expect((await settingsOf(owner)).mediaSensitive).toBe(true);
@@ -125,7 +135,7 @@ test.describe.serial('Privacy leaves: Direct Messages and Your Posts', () => {
     // The other setting is untouched by this one.
     expect((await settingsOf(owner)).dmPermission).toBe('everyone');
 
-    await sw.click();
+    await pressAndSave(page, sw);
     await expect(sw).toHaveAttribute('aria-checked', 'false');
     await expect(sw).toBeEnabled();
     expect((await settingsOf(owner)).mediaSensitive).toBe(false);

@@ -233,8 +233,10 @@ export async function signUpViaUi(page: Page, input: SignUpInput): Promise<Dob> 
  */
 export async function openMessagesWindow(page: Page) {
   const bar = page.getByRole('button', { name: /^Messages/, expanded: false });
-  if (await bar.count()) await bar.click();
   const panel = page.getByRole('complementary', { name: 'Messages' });
+  // count() does not wait: first let the page draw the bar (or an already open window).
+  await expect(bar.or(panel).first()).toBeVisible();
+  if (await bar.count()) await bar.click();
   await expect(panel).toBeVisible();
   return panel;
 }

@@ -1259,6 +1259,10 @@ export class UsersService {
   // without confirmed guardian consent -- the same one search, follower lists and member lists use. The caller
   // themselves and every user they already follow are excluded too.
   //
+  // Founder decision 2026-12-26: only finished profiles are suggested, to every caller. An account with no username has
+  // no public name of its own, so it is left out in the query itself and the list still fills up to its limit with
+  // named people. Follower, following and member lists are unchanged.
+  //
   // Founder decision 2026-12-19: an adult is never shown an under-18 here. The caller's own `isMinor` is read fresh
   // (not from the token); a caller who is not a minor, or who cannot be read, is treated as an ADULT, so children are
   // left out. A child (under 18) caller sees the list exactly as before. People search follows the same rule
@@ -1277,6 +1281,7 @@ export class UsersService {
     const rows = await this.prisma.user.findMany({
       where: {
         id: { not: callerId },
+        username: { not: null },
         ...(callerIsMinor ? {} : { isMinor: false }),
         AND: [visibleAuthorWhere()],
         followedBy: { none: { followerId: callerId } },

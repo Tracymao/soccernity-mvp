@@ -20,7 +20,7 @@ codebase before that PR).
 ## Endpoint
 
 ```
-GET /search?q=&scope=&cursor=&limit=&adultsOnly=
+GET /search?q=&scope=&sort=&cursor=&limit=&adultsOnly=
 ```
 
 Genuinely public — no sign-in is required on `SearchController` (it reads
@@ -44,6 +44,13 @@ query" line.
   `clubs/dto/list-clubs-query.dto.ts`). Default page size 20, max 50.
   `cursor` is only meaningful when `scope` is also given — see
   "Response shape" below.
+
+`sort=trending` (Decision Log #996) is for the Search page's Trending tab. It
+needs `scope=posts` and takes no `cursor` (400 otherwise). It reads the newest
+200 matching posts from the trending window (48 hours) and returns them ranked
+by likes plus comments, newest first on a tie, as one page with
+`nextCursor: null`. The post visibility rules are the same code as the
+newest-first search.
 
 ### Who sees what (W2-D; people results changed by founder decision 2026-12-24)
 

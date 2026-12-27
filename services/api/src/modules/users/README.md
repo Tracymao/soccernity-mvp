@@ -693,6 +693,10 @@ section documents — neither constant is exported from its own module):
   guardian consent is invisible here, the same "hide via absence, never
   a distinct signal" treatment `assertFollowGraphVisible` above and
   `search.service.ts`'s own filter already give this exact case.
+- **Only finished profiles** (founder decision 2026-12-26): an account with
+  no username is left out in the query (`username: { not: null }`), for every
+  caller, so the list still fills up to its limit with named people. Follower,
+  following and member lists are unchanged.
 - **The caller themselves, excluded** (`id: { not: callerId }`).
 - **Every user the caller already follows, excluded**
   (`followedBy: { none: { followerId: callerId } }` — `followedBy` is

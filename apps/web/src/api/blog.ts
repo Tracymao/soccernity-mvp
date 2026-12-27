@@ -105,11 +105,14 @@ export async function listArticles(options?: {
   categoryId?: string;
   categorySlug?: string;
   cursor?: string;
+  /** Text to look for in the title, excerpt or body (2 to 64 characters). */
+  q?: string;
 }): Promise<ArticleListPage> {
   const params = new URLSearchParams();
   if (options?.categoryId) params.set("categoryId", options.categoryId);
   if (options?.categorySlug) params.set("categorySlug", options.categorySlug);
   if (options?.cursor) params.set("cursor", options.cursor);
+  if (options?.q) params.set("q", options.q);
   const qs = params.toString();
   return get<ArticleListPage>(`/articles${qs ? `?${qs}` : ""}`);
 }

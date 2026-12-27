@@ -1,4 +1,6 @@
 import { openCursor, sealCursor } from '../../signed-cursor/signed-cursor';
+import { escapeLike } from '../../db/escape-like';
+import { withStatementTimeout } from '../../db/statement-timeout';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -223,12 +225,22 @@ export class BlogService {
       });
     }
 
-    const rows = await this.prisma.article.findMany({
+    const q = query.q?.trim();
+    if (q) {
+      const contains = { contains: escapeLike(q), mode: 'insensitive' as const };
+      conditions.push({ OR: [{ title: contains }, { excerpt: contains }, { body: contains }] });
+    }
+
+    const findArgs = {
       where: { AND: conditions },
       select: PUBLIC_ARTICLE_SELECT,
-      orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
+      orderBy: [{ publishedAt: 'desc' as const }, { id: 'desc' as const }],
       take: limit + 1,
-    });
+    };
+    // A text query reads article bodies, so it runs under the same time limit as search.
+    const rows = q
+      ? await withStatementTimeout(this.prisma, 'article-search', (tx) => tx.article.findMany(findArgs))
+      : await this.prisma.article.findMany(findArgs);
 
     const hasMore = rows.length > limit;
     const pageRows = hasMore ? rows.slice(0, limit) : rows;

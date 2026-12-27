@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from '@playwright/test';
 import {
   GUARDIAN,
   clearBrowserSession,
@@ -54,6 +54,8 @@ test('capture: minor pending, verify prompt, guardian page, declined, approved, 
   await gp.goto(linkPath(consent.data.link));
   await shot(gp, '06-guardian-confirm-page');
   await gp.getByRole('button', { name: 'I do not consent' }).click();
+  // Wait for the answer: closing the page or reopening the request before the decision is saved leaves it pending.
+  await expect(gp.getByRole('heading', { name: 'Your decision has been recorded' })).toBeVisible();
   await shot(gp, '07-guardian-decision-recorded');
   await gp.context().close();
   await page.reload();
@@ -65,6 +67,7 @@ test('capture: minor pending, verify prompt, guardian page, declined, approved, 
   await g2.goto(linkPath(second.data.link));
   await g2.getByLabel(/I confirm I am this account holder/).check();
   await g2.getByRole('button', { name: 'I consent' }).click();
+  await expect(g2.getByRole('heading', { name: /can continue$/ })).toBeVisible();
   await shot(g2, '09-guardian-thank-you');
   await g2.context().close();
   await page.goto('/guardian-consent');

@@ -353,6 +353,52 @@ describe('SearchService', () => {
     });
   });
 
+  describe('searchTrendingPosts (GET /search?scope=posts&sort=trending)', () => {
+    it('applies every post visibility rule searchPosts applies, limited to the trending window', async () => {
+      const now = new Date('2026-09-10T12:00:00.000Z');
+      const clock = { now: () => now };
+      const newest = buildPrismaMock();
+      const trending = buildPrismaMock();
+
+      await new SearchService(newest, clock).searchPosts('chelsea', undefined, 20, 'viewer-1');
+      await new SearchService(trending, clock).searchTrendingPosts('chelsea', 20, 'viewer-1');
+
+      const usual = (newest.post.findMany as jest.Mock).mock.calls[0][0].where.AND;
+      const ranked = (trending.post.findMany as jest.Mock).mock.calls[0][0].where.AND;
+      expect(ranked).toEqual([...usual, { createdAt: { gte: new Date('2026-09-08T12:00:00.000Z') } }]);
+    });
+
+    it('ranks by likes plus comments, newest first on a tie, one page with no cursor', async () => {
+      const prisma = buildPrismaMock();
+      // As the database returns them: newest first.
+      (prisma.post.findMany as jest.Mock).mockResolvedValue([
+        postRow({ id: 'quiet', likeCount: 0, commentCount: 0 }),
+        postRow({ id: 'tie-new', likeCount: 2, commentCount: 1 }),
+        postRow({ id: 'busy', likeCount: 5, commentCount: 4 }),
+        postRow({ id: 'tie-old', likeCount: 3, commentCount: 0 }),
+      ]);
+
+      const page = await new SearchService(prisma).searchTrendingPosts('chelsea', 3);
+
+      expect(page.items.map((item) => item.id)).toEqual(['busy', 'tie-new', 'tie-old']);
+      expect(page.nextCursor).toBeNull();
+    });
+
+    it('is only accepted with scope=posts and without a cursor', async () => {
+      const prisma = buildPrismaMock();
+      const service = new SearchService(prisma);
+
+      await expect(service.search({ q: 'chelsea', sort: 'trending' })).rejects.toBeInstanceOf(BadRequestException);
+      await expect(service.search({ q: 'chelsea', scope: 'clubs', sort: 'trending' })).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      await expect(
+        service.search({ q: 'chelsea', scope: 'posts', sort: 'trending', cursor: 'abc' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.post.findMany).not.toHaveBeenCalled();
+    });
+  });
+
   describe('searchPosts', () => {
     it('excludes posts by a non-active (and non-deleted/anonymized) author', async () => {
       const prisma = buildPrismaMock();

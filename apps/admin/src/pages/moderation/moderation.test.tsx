@@ -140,7 +140,18 @@ describe("ModerationQueuePage", () => {
     expect(screen.getByText("open")).not.toBeNull();
   });
 
-  it("says who is told after a decision and after an appeal", async () => {
+  const pageWords = () => (document.body.textContent ?? "").replace(/\s+/g, " ");
+  const APPEALS_PARAGRAPH =
+    "Appeals are reviewed by a different admin or moderator than the one who made the original decision. The reported person is emailed the outcome of an appeal and gets a notice in the app. If they are under 18, their guardian is emailed too, unless guardian notices are switched off for the account. The person who reported is not told.";
+  const OPEN_PARAGRAPHS = [
+    "Remove Content hides the reported post, comment or message from everyone but the moderators. Suspend User suspends the account behind a user, post, comment or message report, after you confirm. Warn User and Dismiss Report record the decision and change nothing on the reported account or content.",
+    "The person who reported is emailed the outcome and gets a notice in the app. Deactivating a room sends them no email, and someone who reported without an account gets only the email.",
+    "The reported person gets a notice in the app that does not say what was decided, even when the report is dismissed. When Suspend User suspends their account, they are also emailed. If they are under 18, their guardian is emailed about every decision except a dismissal, unless guardian notices are switched off for the account.",
+    "Reports made from Contact enquiries tell nobody.",
+  ];
+  const BY_ID_NOTE = "Reported content and the reporter are shown by id. Names and a content preview are not shown in the queue.";
+
+  it("Open Reports says what a decision does and who is told, and nothing about appeals", async () => {
     vi.mocked(listReports).mockResolvedValueOnce({ items: [openReport()], nextCursor: null });
 
     render(
@@ -150,18 +161,49 @@ describe("ModerationQueuePage", () => {
     );
 
     await screen.findByText("Harassment or bullying");
-    const words = (document.body.textContent ?? "").replace(/\s+/g, " ");
-    expect(words).toContain(
-      "The reported person is emailed the outcome of an appeal and gets a notice in the app. If they are under 18, their guardian is emailed too, unless guardian notices are switched off for the account. The person who reported is not told.",
-    );
-    expect(words).toContain(
-      "The person who reported is emailed the outcome and gets a notice in the app. Deactivating a room sends them no email, and someone who reported without an account gets only the email.",
-    );
-    expect(words).toContain(
-      "The reported person gets a notice in the app that does not say what was decided, even when the report is dismissed. When Suspend User suspends their account, they are also emailed. If they are under 18, their guardian is emailed about every decision except a dismissal, unless guardian notices are switched off for the account.",
-    );
-    expect(words).toContain("Reports made from Contact enquiries tell nobody.");
+    const words = pageWords();
+    for (const paragraph of OPEN_PARAGRAPHS) expect(words).toContain(paragraph);
+    expect(words).toContain(BY_ID_NOTE);
+    expect(words).not.toContain("Appeals are reviewed");
+    expect(words).not.toContain("The person who reported is not told.");
     expect(words).not.toMatch(/both parties|Both the reporter/);
+  });
+
+  it("Appeals says who is told after an appeal, and none of the open-report text", async () => {
+    vi.mocked(listReports).mockResolvedValueOnce({ items: [actionedReportWithAppeal()], nextCursor: null });
+
+    render(
+      <MemoryRouter initialEntries={["/?tab=appeals"]}>
+        <ModerationQueuePage />
+      </MemoryRouter>,
+    );
+
+    await screen.findByText("Harassment or bullying");
+    const words = pageWords();
+    expect(words).toContain(APPEALS_PARAGRAPH);
+    expect(words).toContain(BY_ID_NOTE);
+    for (const paragraph of OPEN_PARAGRAPHS) expect(words).not.toContain(paragraph);
+    expect(words).not.toContain("Warn User");
+  });
+
+  it("swaps the text when the tab is changed", async () => {
+    vi.mocked(listReports).mockResolvedValue({ items: [], nextCursor: null });
+
+    render(
+      <MemoryRouter>
+        <ModerationQueuePage />
+      </MemoryRouter>,
+    );
+
+    await screen.findByText("No open reports");
+    fireEvent.click(screen.getByRole("button", { name: "Appeals" }));
+    await screen.findByText("No pending appeals");
+    expect(pageWords()).toContain(APPEALS_PARAGRAPH);
+    expect(pageWords()).not.toContain("Reports made from Contact enquiries tell nobody.");
+    fireEvent.click(screen.getByRole("button", { name: "Open Reports" }));
+    await screen.findByText("No open reports");
+    expect(pageWords()).not.toContain("Appeals are reviewed");
+    expect(pageWords()).toContain("Reports made from Contact enquiries tell nobody.");
   });
 
   it("switches to the Appeals tab and filters to appealStatus === 'pending' only", async () => {
@@ -203,7 +245,7 @@ describe("ModerationQueuePage", () => {
     expect(await screen.findByText("No open reports")).not.toBeNull();
   });
 
-  it("says which actions are enforced and which only record the decision", async () => {
+  it("says which actions are enforced and which change nothing", async () => {
     vi.mocked(listReports).mockResolvedValueOnce({ items: [openReport()], nextCursor: null });
 
     render(
@@ -213,8 +255,9 @@ describe("ModerationQueuePage", () => {
     );
 
     expect(
-      await screen.findByText(/only record the decision/i),
+      await screen.findByText(/Warn User and Dismiss Report record the decision and change nothing on the reported account or content\./),
     ).not.toBeNull();
+    expect(screen.queryByText(/only record the decision/i)).toBeNull();
   });
 
   it("shows severity and a 'Concerns a minor' flag on a row that carries them", async () => {

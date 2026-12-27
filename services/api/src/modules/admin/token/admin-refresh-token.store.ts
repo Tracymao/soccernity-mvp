@@ -59,6 +59,8 @@ export interface ConsumedAdminRefreshToken {
 const adminTokenKey = (id: string) => `admin:refresh:token:${id}`;
 const adminUsedTombstoneKey = (id: string) => `admin:refresh:used:${id}`;
 const adminFamilyKey = (familyId: string) => `admin:refresh:family:${familyId}`;
+// Set when a sign-in is signed out, so a rotation still in flight cannot add a token to it (see issue()).
+const adminEndedFamilyKey = (familyId: string) => `admin:refresh:ended-family:${familyId}`;
 const adminSessionsKey = (adminId: string) => `admin:refresh:admin:${adminId}`;
 // B-305: per-admin "sessions revoked at" marker (whole seconds), in the admin:* namespace like everything else here.
 const adminRevokedAtKey = (adminId: string) => `admin:revoked-at:admin:${adminId}`;
@@ -118,6 +120,8 @@ export class AdminRefreshTokenStore {
     await this.redis.expire(adminFamilyKey(resolvedFamilyId), ttlSeconds);
     await this.redis.sadd(adminSessionsKey(adminId), id);
     await this.redis.expire(adminSessionsKey(adminId), ttlSeconds);
+    // A rotation that overlapped a sign-out gets a token that is already dead.
+    if (familyId && (await this.redis.get(adminEndedFamilyKey(familyId)))) await this.redis.del(adminTokenKey(id));
 
     return {
       token: `${id}.${secret}`,
@@ -188,11 +192,20 @@ export class AdminRefreshTokenStore {
     return record.persistent === true;
   }
 
-  // Single-session logout.
+  // Single-session logout: ends the whole sign-in the token belongs to, that is every token rotated from the same
+  // login. The token may already have been rotated away (its tombstone still names the sign-in). The secret is
+  // checked first, as in verifyAndConsume. Other sign-ins of the same account are not touched.
   async revokeToken(rawToken: string): Promise<void> {
     const parsed = parseRawToken(rawToken);
     if (!parsed) return;
-    await this.redis.del(adminTokenKey(parsed.id));
+    // Live record first: a rotation writes the tombstone BEFORE it removes the live record.
+    const raw = (await this.redis.get(adminTokenKey(parsed.id))) ?? (await this.redis.get(adminUsedTombstoneKey(parsed.id)));
+    if (!raw) return;
+    const record = JSON.parse(raw) as StoredAdminRefreshToken;
+    if (!secretMatchesHash(parsed.secret, record.secretHash)) return;
+    // Marker BEFORE the family is read, so a token issued at the same moment is caught by one side or the other.
+    await this.redis.set(adminEndedFamilyKey(record.familyId), '1', 'PX', ADMIN_REFRESH_TOKEN_REUSE_DETECTION_WINDOW_MS);
+    await this.revokeFamily(record.familyId);
   }
 
   // Revokes every token descended from one login (used on detected reuse).

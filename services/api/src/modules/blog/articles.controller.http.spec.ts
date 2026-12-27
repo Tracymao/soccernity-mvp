@@ -1,6 +1,7 @@
 import { INestApplication, NotFoundException, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
+import { RedisService } from '../../redis/redis.service';
 import { ArticlesController } from './articles.controller';
 import { BlogService } from './blog.service';
 
@@ -14,10 +15,16 @@ describe('ArticlesController (HTTP layer)', () => {
   let app: INestApplication;
   const blogService = { listArticles: jest.fn(), getArticleById: jest.fn() };
 
+  // The text-search limit's counter: [how many so far, seconds left in the window].
+  const redis = { eval: jest.fn().mockResolvedValue([1, 60]) };
+
   async function buildApp() {
     const moduleRef = await Test.createTestingModule({
       controllers: [ArticlesController],
-      providers: [{ provide: BlogService, useValue: blogService }],
+      providers: [
+        { provide: BlogService, useValue: blogService },
+        { provide: RedisService, useValue: redis },
+      ],
     }).compile();
 
     const nestApp = moduleRef.createNestApplication();
@@ -42,6 +49,31 @@ describe('ArticlesController (HTTP layer)', () => {
       await request(app.getHttpServer()).get('/articles').expect(200);
 
       expect(blogService.listArticles).toHaveBeenCalledWith({});
+    });
+
+    it('passes q through, counting it against the per-address text-search limit', async () => {
+      blogService.listArticles.mockResolvedValue({ items: [], nextCursor: null });
+
+      await request(app.getHttpServer()).get('/articles').query({ q: 'derby' }).expect(200);
+
+      expect(blogService.listArticles).toHaveBeenCalledWith({ q: 'derby' });
+      expect(redis.eval).toHaveBeenCalledTimes(1);
+    });
+
+    it('refuses a text query over the limit, and never counts a plain listing', async () => {
+      blogService.listArticles.mockResolvedValue({ items: [], nextCursor: null });
+      redis.eval.mockResolvedValue([61, 30]);
+
+      await request(app.getHttpServer()).get('/articles').query({ q: 'derby' }).expect(429);
+      await request(app.getHttpServer()).get('/articles').expect(200);
+
+      expect(redis.eval).toHaveBeenCalledTimes(1);
+      redis.eval.mockResolvedValue([1, 60]);
+    });
+
+    it('rejects a q shorter than 2 characters', async () => {
+      await request(app.getHttpServer()).get('/articles').query({ q: 'a' }).expect(400);
+      expect(blogService.listArticles).not.toHaveBeenCalled();
     });
 
     it('passes categoryId/categorySlug/cursor/limit query params through to the service', async () => {

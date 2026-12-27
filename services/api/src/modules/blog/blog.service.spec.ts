@@ -71,6 +71,23 @@ describe('BlogService', () => {
       expect(call.orderBy).toEqual([{ publishedAt: 'desc' }, { id: 'desc' }]);
     });
 
+    it('q matches the title, excerpt or body, on top of the published filter, under a time limit', async () => {
+      const prisma = buildPrismaMock();
+      const transaction = jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma));
+      Object.assign(prisma, { $transaction: transaction, $executeRaw: jest.fn().mockResolvedValue(0) });
+      const service = new BlogService(prisma);
+
+      await service.listArticles({ q: ' 100% derby ' });
+
+      const call = (prisma.article.findMany as jest.Mock).mock.calls[0][0];
+      const contains = { contains: '100\\% derby', mode: 'insensitive' };
+      expect(call.where.AND).toEqual([
+        { status: 'published', publishedAt: { not: null } },
+        { OR: [{ title: contains }, { excerpt: contains }, { body: contains }] },
+      ]);
+      expect(transaction).toHaveBeenCalledTimes(1);
+    });
+
     it('never selects authorAdminId or status directly — only authorAdmin.fullName', async () => {
       const prisma = buildPrismaMock();
       const service = new BlogService(prisma);

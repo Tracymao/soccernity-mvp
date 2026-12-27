@@ -138,3 +138,48 @@ describe('AdminRefreshTokenStore', () => {
     });
   });
 });
+
+describe('AdminRefreshTokenStore: single-session sign-out', () => {
+  let store: AdminRefreshTokenStore;
+
+  beforeEach(() => {
+    store = new AdminRefreshTokenStore(new InMemoryRedisFake());
+  });
+
+  // One sign-in that has been rotated once: `first` is used up, `second` is the live token.
+  async function rotatedSignIn() {
+    const first = await store.issue('admin-1', 'editor', ONE_DAY_SECONDS);
+    await store.verifyAndConsume(first.token);
+    const second = await store.issue('admin-1', 'editor', ONE_DAY_SECONDS, first.familyId);
+    return { first, second };
+  }
+
+  it('ends the rotated token too when the sign-out carries an earlier one', async () => {
+    const { first, second } = await rotatedSignIn();
+    const elsewhere = await store.issue('admin-1', 'editor', ONE_DAY_SECONDS);
+
+    await store.revokeToken(first.token);
+
+    await expect(store.verifyAndConsume(second.token)).rejects.toBeInstanceOf(InvalidRefreshTokenError);
+    await expect(store.verifyAndConsume(elsewhere.token)).resolves.toMatchObject({ adminId: 'admin-1' });
+  });
+
+  it('gives a dead token to a rotation that overlaps the sign-out', async () => {
+    const first = await store.issue('admin-1', 'editor', ONE_DAY_SECONDS);
+    await store.verifyAndConsume(first.token);
+
+    await store.revokeToken(first.token);
+    const late = await store.issue('admin-1', 'editor', ONE_DAY_SECONDS, first.familyId);
+
+    await expect(store.verifyAndConsume(late.token)).rejects.toBeInstanceOf(InvalidRefreshTokenError);
+  });
+
+  it('does nothing for a right id with a wrong secret', async () => {
+    const { first, second } = await rotatedSignIn();
+
+    await store.revokeToken(`${first.token.split('.')[0]}.wrong-secret`);
+    await store.revokeToken(`${second.token.split('.')[0]}.wrong-secret`);
+
+    await expect(store.verifyAndConsume(second.token)).resolves.toMatchObject({ adminId: 'admin-1' });
+  });
+});

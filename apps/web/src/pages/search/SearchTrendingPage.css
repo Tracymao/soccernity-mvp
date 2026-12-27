@@ -371,11 +371,67 @@
   cursor: default;
 }
 
+/* --- Trending, News and Sport tabs ---------------------------------------- */
+
+.search-page__topic-list,
+.search-page__news-list,
+.search-page__fixture-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 11px;
+  background: var(--sn-background-surface);
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-lg);
+}
+
+.search-page__topic-list li {
+  border-bottom: 1px solid var(--sn-icon-inactive);
+}
+
+.search-page__topic-list li:last-child {
+  border-bottom: none;
+}
+
+.search-page__topic {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 8px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.search-page__topic-name {
+  font: 600 var(--sn-text-body-size)/var(--sn-text-body-line) var(--sn-font-ui);
+  color: var(--sn-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.search-page__topic-count {
+  font: 600 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-ui);
+  color: var(--sn-text-secondary);
+}
+
+.search-page__more-link {
+  display: inline-block;
+  min-height: 44px;
+  margin-top: 8px;
+  line-height: 44px;
+  font: 600 var(--sn-text-body-sm-size)/44px var(--sn-font-ui);
+  color: var(--sn-brand-navy);
+}
+
 /* Keyboard ring on everything you can tab to in this sheet. The page has no other :focus-visible source
    (styles/global.css and socialControls.css carry none for these classes). */
 .search-page__chip:focus-visible,
 .search-page__load-more:focus-visible,
 .search-page__retry:focus-visible,
+.search-page__topic:focus-visible,
+.search-page__more-link:focus-visible,
 .search-page-status a:focus-visible,
 .search-page__club-row:focus-visible,
 .search-page__user-link:focus-visible,
