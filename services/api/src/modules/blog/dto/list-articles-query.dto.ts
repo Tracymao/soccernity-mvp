@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
+import { IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { BLOG_MAX_PAGE_SIZE } from '../blog.constants';
 
 // GET /articles?categoryId=&categorySlug=&cursor=&limit= — NO AUTH
@@ -37,4 +37,11 @@ export class ListPublicArticlesQueryDto {
   @IsString()
   @MaxLength(160)
   categorySlug?: string;
+
+  // Text to look for in the title, excerpt or body (case-insensitive). Combines with the category filters.
+  @IsOptional()
+  @IsString()
+  @MinLength(2)
+  @MaxLength(64)
+  q?: string;
 }

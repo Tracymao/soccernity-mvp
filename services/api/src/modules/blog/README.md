@@ -15,6 +15,12 @@ All three are genuinely public — **no guard at all**, not a guard that
 always passes. No route here has ever required a `JwtAuthGuard` or an
 `AdminJwtAuthGuard`.
 
+- `GET /articles?q=` (2 to 64 characters, Decision Log #996) keeps only
+  articles whose title, excerpt or body contains the text, ignoring case. It
+  combines with the category filters and paginates the same way. The Search
+  page's News tab uses it. A query with `q` runs under the search statement
+  time limit and is limited to 60 a minute per address; listing without `q`
+  is not limited.
 - `GET /articles?categoryId=&categorySlug=&cursor=&limit=` — published
   articles only (`Article.status === 'published'`), newest-published-first,
   keyset-paginated (Section 5.5: default 20 / max 50). `categoryId` (a

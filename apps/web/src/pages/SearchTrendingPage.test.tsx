@@ -44,10 +44,10 @@ import { getSuggestedUsers } from "../api/users";
 
 vi.mock("../api/search", async () => {
   const actual = await vi.importActual<typeof import("../api/search")>("../api/search");
-  return { ...actual, searchAll: vi.fn(), searchUsers: vi.fn(), searchClubs: vi.fn(), searchPosts: vi.fn() };
+  return { ...actual, searchAll: vi.fn(), searchUsers: vi.fn(), searchClubs: vi.fn(), searchPosts: vi.fn(), searchTrendingPosts: vi.fn() };
 });
 
-import { searchAll, searchUsers, searchClubs, searchPosts } from "../api/search";
+import { searchAll, searchUsers, searchClubs, searchPosts, searchTrendingPosts } from "../api/search";
 import { seedSession, clearSession } from "../test/session";
 import { buildLoginLink } from "../lib/returnTo";
 
@@ -78,6 +78,8 @@ beforeEach(() => {
   vi.mocked(searchUsers).mockReset();
   vi.mocked(searchClubs).mockReset();
   vi.mocked(searchPosts).mockReset();
+  vi.mocked(searchTrendingPosts).mockReset();
+  vi.mocked(searchTrendingPosts).mockResolvedValue({ items: [], nextCursor: null });
   vi.mocked(getTrending).mockReset();
   vi.mocked(getTrending).mockResolvedValue({ items: [] });
   vi.mocked(getFeed).mockReset();
@@ -127,7 +129,7 @@ describe("SearchTrendingPage", () => {
     expect(screen.queryByRole("tab", { name: "Sport" })).toBeNull();
   });
 
-  it("clicking a filter chip only changes which one is highlighted — no network call (visual-only in this PR)", () => {
+  it("marks the chosen tab as selected", () => {
     seedSession(fakeAccessToken());
     renderPage();
 
@@ -137,7 +139,7 @@ describe("SearchTrendingPage", () => {
     fireEvent.click(trendingTab);
 
     expect(trendingTab.getAttribute("aria-selected")).toBe("true");
-    expect(searchAll).not.toHaveBeenCalled();
+    expect(screen.getByRole("tab", { name: "For you" }).getAttribute("aria-selected")).toBe("false");
   });
 
   it("renders all desktop side cards and the videos carousel as real components — no placeholder regions remain", () => {
@@ -362,6 +364,145 @@ describe("SearchTrendingPage", () => {
 });
 
 // Decision Log #568 (code-only): the page reads the q URL parameter.
+// Each filter tab changes what is shown (Decision Log #996). Phone width keeps the side cards, which call
+// the same endpoints, out of the way.
+describe("SearchTrendingPage -- filter tabs", () => {
+  const post = {
+    id: "p9",
+    contentText: "Derby goal of the season",
+    author: { id: "u2", publicName: "Bola Ade" },
+    createdAt: new Date().toISOString(),
+    likeCount: 40,
+    commentCount: 9,
+  };
+  const article = {
+    id: "a1",
+    title: "Derby preview",
+    excerpt: "Both sides are unbeaten.",
+    publishedAt: "2026-12-01T10:00:00.000Z",
+    category: { id: "cat1", name: "Grassroots", slug: "grassroots" },
+    author: "Jane Editor",
+    coverImage: null,
+  };
+  function match(id: string, home: string, away: string, competition: string) {
+    return {
+      id,
+      competition,
+      league: { id: "l1", name: competition, season: null, round: null },
+      venue: null,
+      kickoffTime: "2026-12-27T15:00:00.000Z",
+      status: "scheduled",
+      homeScore: null,
+      awayScore: null,
+      homeTeam: { id: `${id}-h`, name: home, logo: null },
+      awayTeam: { id: `${id}-a`, name: away, logo: null },
+    } as never;
+  }
+
+  function open(tab: string, path = "/search") {
+    renderPage(path);
+    fireEvent.click(screen.getByRole("tab", { name: tab }));
+  }
+
+  beforeEach(() => {
+    seedSession(fakeAccessToken());
+    setViewport(400);
+    vi.mocked(searchAll).mockResolvedValue(emptyResults());
+  });
+
+  it("Trending with nothing searched lists the trending topics; choosing one searches for it", async () => {
+    vi.mocked(getTrending).mockResolvedValue({ items: [{ tag: "derby", postCount: 3, score: 2 }] });
+    open("Trending");
+
+    fireEvent.click(await screen.findByRole("button", { name: /#derby/ }));
+
+    await waitFor(() => expect(searchTrendingPosts).toHaveBeenCalledWith("#derby"));
+    expect((screen.getByLabelText(/search players, clubs, posts/i) as HTMLInputElement).value).toBe("#derby");
+    expect(searchAll).not.toHaveBeenCalled();
+  });
+
+  it("Trending with a search shows the trending posts, not the people and clubs", async () => {
+    vi.mocked(searchTrendingPosts).mockResolvedValue({ items: [post], nextCursor: null });
+    open("Trending", "/search?q=derby");
+
+    expect(await screen.findByText("Derby goal of the season")).not.toBeNull();
+    expect(screen.queryByRole("heading", { name: "People" })).toBeNull();
+    expect(searchTrendingPosts).toHaveBeenCalledWith("derby");
+  });
+
+  it("News lists articles, and searches them for the typed words", async () => {
+    vi.mocked(listArticles).mockResolvedValue({ items: [article], nextCursor: null });
+    open("News");
+
+    expect((await screen.findByRole("link", { name: /Derby preview/ })).getAttribute("href")).toBe("/blog/a1");
+    expect(listArticles).toHaveBeenCalledWith(undefined);
+
+    fireEvent.change(screen.getByLabelText(/search players, clubs, posts/i), { target: { value: "derby" } });
+
+    await waitFor(() => expect(listArticles).toHaveBeenCalledWith({ q: "derby" }));
+    await new Promise((r) => setTimeout(r, 350));
+    // Typing on News does not run the people/clubs/posts search.
+    expect(searchAll).not.toHaveBeenCalled();
+  });
+
+  it("News searches a chosen topic by its word, without the #", async () => {
+    open("News", "/search?q=%23derby");
+    await waitFor(() => expect(listArticles).toHaveBeenCalledWith({ q: "derby" }));
+  });
+
+  it("News says so when nothing matches", async () => {
+    open("News", "/search?q=zzz");
+    expect(await screen.findByText(/no news for/i)).not.toBeNull();
+  });
+
+  it("Sport (desktop) shows matching clubs and only the matching fixtures, ignoring accents", async () => {
+    setViewport(1200);
+    vi.mocked(listFixtures).mockResolvedValue({
+      items: [match("m1", "São Paulo", "Santos", "Brasileirão"), match("m2", "Fulham", "Leeds", "Championship")],
+      nextCursor: null,
+    });
+    vi.mocked(searchClubs).mockResolvedValue({
+      items: [{ id: "c1", name: "Sao Paulo Lagos", league: null, country: null, logoUrl: null, memberCount: 1 }],
+      nextCursor: null,
+    });
+    open("Sport", "/search?q=sao%20paulo");
+
+    expect(await screen.findByRole("link", { name: /Sao Paulo Lagos/ })).not.toBeNull();
+    const list = await waitFor(() => {
+      const el = document.querySelector(".search-page__fixture-list");
+      expect(el).not.toBeNull();
+      return el as HTMLElement;
+    });
+    expect(list.textContent).toContain("São Paulo");
+    expect(list.textContent).not.toContain("Fulham");
+    expect(searchClubs).toHaveBeenCalledWith("sao paulo");
+  });
+
+  it("Sport with nothing searched shows today's fixtures and no club search", async () => {
+    setViewport(1200);
+    open("Sport");
+    await waitFor(() => expect(screen.getAllByText("No fixtures today.").length).toBeGreaterThan(0));
+    expect(searchClubs).not.toHaveBeenCalled();
+    expect(screen.getByRole("link", { name: "See all on Sports Hub" }).getAttribute("href")).toBe("/sports-hub");
+  });
+
+  it("For you searches again for words typed on another tab", async () => {
+    vi.mocked(searchAll).mockResolvedValue({
+      ...emptyResults(),
+      users: { items: [{ id: "u1", publicName: "Ada Obi" }], nextCursor: null },
+    });
+    open("News");
+    fireEvent.change(screen.getByLabelText(/search players, clubs, posts/i), { target: { value: "ada" } });
+    await waitFor(() => expect(listArticles).toHaveBeenCalledWith({ q: "ada" }));
+    expect(searchAll).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("tab", { name: "For you" }));
+
+    expect(await screen.findByText("Ada Obi")).not.toBeNull();
+    expect(searchAll).toHaveBeenCalledWith("ada");
+  });
+});
+
 describe("SearchTrendingPage -- q URL parameter", () => {
   const field = () => screen.getByLabelText(/search players, clubs, posts/i) as HTMLInputElement;
 
