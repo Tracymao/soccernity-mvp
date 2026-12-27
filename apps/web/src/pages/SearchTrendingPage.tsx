@@ -3,24 +3,12 @@
 // Mobile" (5780:8581), "Soccernity-MVP" file (weZWWqggy9j13eX8bhFgs6).
 // Route: /search.
 //
-// SCOPE OF THIS PR: only the search field + filter chip tabs are built
-// here, wired to the real GET /search (Build Plan Section 4.7,
-// api/search.ts — resolves Decision Log #139's parked people-search need
-// for NewConversationPage.tsx too, see that file's own updated header
-// comment). Built desktop-only side cards: right-rail "Trends for you"
-// (search/TrendsForYou.tsx, public GET /trending), left-rail "Trending
-// News" (search/TrendingNewsPanel.tsx, GET /articles) and right-rail
-// "Fixtures" (search/FixturesPanel.tsx, GET /sports/fixtures), and left-rail
-// "Suggested" people (search/SuggestedPeoplePanel.tsx, GET /users/suggested,
-// Follow via POST /users/:id/follow) and the "Videos from Leaderboard" carousel
-// (search/VideosCarousel.tsx, GET /posts/feed filtered to video posts, views via
-// POST /posts/:id/view); the mobile frame has none of these
-// sidebars, so they are not mounted (and never fetch) on mobile. The "For you"
-// personalised feed content shown under the chips on both Figma frames is
-// likewise not
-// built here — no endpoint backs it, and it wasn't part of this task's
-// scope either — so the results area shows either real search results or
-// a plain "search above" prompt, never a fake feed.
+// The search field and the filter tabs are wired to the real GET /search (Build Plan Section 4.7,
+// api/search.ts). Desktop-only side cards: right-rail "Trends for you" (search/TrendsForYou.tsx, GET /trending),
+// left-rail "Trending News" (search/TrendingNewsPanel.tsx, GET /articles), right-rail "Fixtures"
+// (search/FixturesPanel.tsx, GET /sports/fixtures), left-rail "Suggested" people
+// (search/SuggestedPeoplePanel.tsx) and the "Videos from Leaderboard" carousel (search/VideosCarousel.tsx);
+// the mobile frame has none of these sidebars, so they are not mounted (and never fetch) on mobile.
 //
 // LOGIN REQUIRED, same family as CommunityPage.tsx / BanterPage.tsx —
 // Decision Log #152's site-wide login-gating for the Community/Bants
@@ -31,13 +19,12 @@
 // SCREEN a logged-out visitor may reach, not what the API requires. The
 // search calls below carry the signed-in session (api/search.ts).
 //
-// Filter chips (mobile: For you/Trending/News; desktop: For you/Trending/
-// News/Sport) GENUINELY DIFFER between the two frames — not reconciled
-// into one shared set. They are visual-only in this PR: clicking one
-// changes which chip is highlighted, but doesn't change what's shown
-// below, since none of the four tabs' own content (a personalised feed,
-// a trending-posts feed, a news feed, a sport feed) is wired yet. A
-// future PR can make them drive real content once that content exists.
+// Filter tabs (mobile: For you/Trending/News; desktop adds Sport -- the two frames differ). Each one
+// changes what is shown below the field (Decision Log #996):
+//   For you   people, clubs and posts matching the search (nothing is personalised)
+//   Trending  search/TrendingTab.tsx -- trending topics, or recent matching posts by likes and comments
+//   News      search/NewsTab.tsx -- published articles, narrowed by the search
+//   Sport     search/SportTab.tsx -- matching clubs and today's fixtures
 //
 // Desktop search field — a disclosed departure from the literal Figma
 // node. The frame's own top search-field node (2896:4714) is leftover,
@@ -52,7 +39,6 @@
 // — the same fix the mobile build session for this page already applied
 // to its own copy of this node (see CLAUDE.md's Decision Log #132 entry:
 // "composer row → search field").
-import { safeImageUrl } from "../lib/safeImageUrl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { buildLoginLink } from "../lib/returnTo";
@@ -63,7 +49,6 @@ import {
   searchPosts,
   SearchApiError,
   type SearchAllResult,
-  type SearchClubResult,
   type SearchScope,
 } from "../api/search";
 import { getStoredAccessToken, decodeAccessToken } from "../lib/session";
@@ -73,6 +58,11 @@ import TrendingNewsPanel from "./search/TrendingNewsPanel";
 import FixturesPanel from "./search/FixturesPanel";
 import SuggestedPeoplePanel from "./search/SuggestedPeoplePanel";
 import VideosCarousel from "./search/VideosCarousel";
+import PostRow from "./search/PostRow";
+import ClubRow from "./search/ClubRow";
+import TrendingTab from "./search/TrendingTab";
+import NewsTab from "./search/NewsTab";
+import SportTab from "./search/SportTab";
 import "./search/SearchTrendingPage.css";
 import LoadingState from "../components/loading/LoadingState";
 import DefaultAvatar from "../components/DefaultAvatar/DefaultAvatar";
@@ -91,27 +81,16 @@ const FILTER_LABELS: Record<FilterChip, string> = {
   sport: "Sport",
 };
 
-function clubPlace(club: SearchClubResult): string {
-  const place = [club.league, club.country].filter(Boolean).join(" • ");
-  return place || "Independent";
-}
-
-function relativeTime(iso: string): string {
-  const then = new Date(iso).getTime();
-  if (Number.isNaN(then)) return "";
-  const secs = Math.round((Date.now() - then) / 1000);
-  if (secs < 60) return "just now";
-  if (secs < 3600) return `${Math.floor(secs / 60)}m`;
-  if (secs < 86400) return `${Math.floor(secs / 3600)}h`;
-  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-}
-
 export default function SearchTrendingPage() {
   const token = getStoredAccessToken();
   const decoded = token ? decodeAccessToken(token) : null;
   const isMobile = useIsMobile();
 
   const [activeFilter, setActiveFilter] = useState<FilterChip>("for-you");
+  // There is no Sport tab on a phone: a window narrowed while on it goes back to For you.
+  const filter: FilterChip = isMobile && activeFilter === "sport" ? "for-you" : activeFilter;
+  const filterRef = useRef<FilterChip>(filter);
+  filterRef.current = filter;
 
   // Decision Log #568 (code-only): the page reads and writes the `q` URL parameter so the header
   // search box (and a shared link) can open a search.
@@ -159,16 +138,26 @@ export default function SearchTrendingPage() {
       setSearchError(null);
       return;
     }
+    // The other tabs load their own content from activeQuery; For you searches again when it is opened.
+    if (filterRef.current !== "for-you") {
+      setSearchState("idle");
+      setResults(null);
+      setSearchError(null);
+      return;
+    }
     if (!retry) {
       setSearchState("loading");
       setSearchError(null);
     }
     try {
       const page = await searchAll(trimmed);
+      // A later search has started since: this answer is for an old query.
+      if (lastRunRef.current !== trimmed) return;
       setResults(page);
       setSearchError(null);
       setSearchState("loaded");
     } catch (err) {
+      if (lastRunRef.current !== trimmed) return;
       setSearchError(err instanceof SearchApiError ? err.message : "Couldn't search right now.");
       setSearchState("error");
     }
@@ -199,6 +188,18 @@ export default function SearchTrendingPage() {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
   }, [queryInput, activeQuery, runSearch, signedIn]);
+
+  // Back on For you with a search that was made while another tab was open.
+  useEffect(() => {
+    if (!signedIn || filter !== "for-you") return;
+    if (activeQuery.length >= 2 && searchState === "idle" && !results) void runSearch(activeQuery);
+  }, [signedIn, filter, activeQuery, searchState, results, runSearch]);
+
+  // A trending topic was chosen: it goes in the field and is searched at once.
+  function pickTopic(topic: string) {
+    setQueryInput(topic);
+    void runSearch(topic);
+  }
 
   const [retrying, setRetrying] = useState(false);
   async function retrySearch() {
@@ -260,6 +261,11 @@ export default function SearchTrendingPage() {
   }
 
   const filters = isMobile ? MOBILE_FILTERS : DESKTOP_FILTERS;
+  // What the Trending, News and Sport tabs search for: the field's text once it is long enough, else nothing.
+  const tabQuery = activeQuery.length >= 2 ? activeQuery : "";
+  // Articles, clubs and teams are not tagged, so a chosen topic ("#derby") searches them for the word.
+  const word = tabQuery.replace(/^#+/, "");
+  const wordQuery = word.length >= 2 ? word : tabQuery;
   const noResults = results && results.users.items.length === 0 && results.clubs.items.length === 0 && results.posts.items.length === 0;
 
   return (
@@ -291,8 +297,8 @@ export default function SearchTrendingPage() {
                 key={f}
                 type="button"
                 role="tab"
-                aria-selected={activeFilter === f}
-                className={`search-page__chip${activeFilter === f ? " search-page__chip--active" : ""}`}
+                aria-selected={filter === f}
+                className={`search-page__chip${filter === f ? " search-page__chip--active" : ""}`}
                 onClick={() => setActiveFilter(f)}
               >
                 {FILTER_LABELS[f]}
@@ -300,19 +306,23 @@ export default function SearchTrendingPage() {
             ))}
           </div>
 
-          {!isMobile && <VideosCarousel />}
+          {filter === "trending" && <TrendingTab query={tabQuery} onPickTopic={pickTopic} />}
+          {filter === "news" && <NewsTab query={wordQuery} />}
+          {filter === "sport" && <SportTab query={wordQuery} />}
 
-          {searchState === "idle" && (
+          {filter === "for-you" && !isMobile && <VideosCarousel />}
+
+          {filter === "for-you" && searchState === "idle" && (
             <p className="search-page__status" role="status">
               Search for players, clubs, or posts above.
             </p>
           )}
 
-          {searchState === "loading" && (
+          {filter === "for-you" && searchState === "loading" && (
             <LoadingState variant="section" className="search-page__status" label="Searching…" />
           )}
 
-          {searchState === "error" && (
+          {filter === "for-you" && searchState === "error" && (
             <p className="search-page__status search-page__status--error" role="alert">
               {searchError}
               <button type="button" className="search-page__retry" onClick={retrySearch} disabled={retrying}>
@@ -321,13 +331,13 @@ export default function SearchTrendingPage() {
             </p>
           )}
 
-          {searchState === "loaded" && results && noResults && (
+          {filter === "for-you" && searchState === "loaded" && results && noResults && (
             <p className="search-page__status" role="status">
               No results for &ldquo;{activeQuery}&rdquo;.
             </p>
           )}
 
-          {searchState === "loaded" && results && !noResults && (
+          {filter === "for-you" && searchState === "loaded" && results && !noResults && (
             <div className="search-page__results">
               <section className="search-page__group">
                 <h2 className="search-page__group-title">People</h2>
@@ -374,21 +384,7 @@ export default function SearchTrendingPage() {
                 ) : (
                   <ul className="search-page__club-list">
                     {results.clubs.items.map((c) => (
-                      <li key={c.id}>
-                        <Link to={`/clubs/${c.id}`} className="search-page__club-row">
-                          {safeImageUrl(c.logoUrl) ? (
-                            <img src={safeImageUrl(c.logoUrl) as string} alt="" className="search-page__club-badge" width={40} height={40} />
-                          ) : (
-                            <span className="search-page__club-badge search-page__club-badge--initial" aria-hidden="true">
-                              {c.name.trim()[0]?.toUpperCase() ?? "?"}
-                            </span>
-                          )}
-                          <span className="search-page__club-meta">
-                            <span className="search-page__club-name">{c.name}</span>
-                            <span className="search-page__club-place">{clubPlace(c)}</span>
-                          </span>
-                        </Link>
-                      </li>
+                      <ClubRow key={c.id} club={c} />
                     ))}
                   </ul>
                 )}
@@ -406,20 +402,7 @@ export default function SearchTrendingPage() {
                 ) : (
                   <ul className="search-page__post-list">
                     {results.posts.items.map((p) => (
-                      <li key={p.id} className="search-page__post-row">
-                        <div className="search-page__post-header">
-                          <span className="search-page__avatar" aria-hidden="true">
-                            <DefaultAvatar />
-                          </span>
-                          <span className="search-page__post-author">{p.author.publicName}</span>
-                          <span className="search-page__post-time">{relativeTime(p.createdAt)}</span>
-                        </div>
-                        <p className="search-page__post-text">{p.contentText}</p>
-                        <div className="search-page__post-stats">
-                          <span>{p.commentCount} comments</span>
-                          <span>{p.likeCount} likes</span>
-                        </div>
-                      </li>
+                      <PostRow key={p.id} post={p} />
                     ))}
                   </ul>
                 )}

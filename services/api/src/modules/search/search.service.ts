@@ -16,7 +16,8 @@ import {
   encodeSearchPostCursor,
 } from './cursor.util';
 import { SearchQueryDto } from './dto/search-query.dto';
-import { SEARCH_DEFAULT_PAGE_SIZE, SEARCH_MAX_PAGE_SIZE } from './search.constants';
+import { SEARCH_DEFAULT_PAGE_SIZE, SEARCH_MAX_PAGE_SIZE, SEARCH_TRENDING_CANDIDATES } from './search.constants';
+import { TRENDING_WINDOW_HOURS } from './trending.constants';
 import { PUBLIC_NAME_SELECT, publicNameContains, toPublicUser } from '../users/public-name.util';
 import { postProfileVisibleTo } from '../users/profile-visibility.util';
 import { POST_NOT_REMOVED } from '../moderation/content-removal.util';
@@ -220,6 +221,12 @@ export class SearchService {
       // ordered lists it continues.
       throw new BadRequestException('cursor requires scope to be specified');
     }
+    if (query.sort && scope !== 'posts') {
+      throw new BadRequestException('sort requires scope=posts');
+    }
+    if (query.sort && query.cursor) {
+      throw new BadRequestException('sort does not take a cursor');
+    }
 
     // One short transaction with a statement time limit around everything the search reads (db/statement-timeout.ts).
     return withStatementTimeout(this.prisma, 'search', async (tx) => {
@@ -238,7 +245,9 @@ export class SearchService {
         case 'clubs':
           return this.searchClubs(q, query.cursor, limit, viewerId, tx);
         case 'posts':
-          return this.searchPosts(q, query.cursor, limit, viewerId, tx);
+          return query.sort === 'trending'
+            ? this.searchTrendingPosts(q, limit, viewerId, tx)
+            : this.searchPosts(q, query.cursor, limit, viewerId, tx);
       }
     });
   }
@@ -344,32 +353,7 @@ export class SearchService {
   ): Promise<SearchResultPage<SearchPostResult>> {
     const opened = openCursor(cursor, SCOPE_POSTS, !!viewerId);
     if (opened.exhausted) return { items: [], nextCursor: null };
-    const now = this.clock.now();
-    const filters: Prisma.PostWhereInput[] = [
-      ACTIVE_AUTHOR_SEARCH_FILTER,
-      // Signed in: not a blocked person either way. Signed out: posts by adults only (a minor's posts are not
-      // searchable by someone with no account).
-      ...(viewerId
-        ? [{ author: { is: notBlockedWith(viewerId) } } as Prisma.PostWhereInput]
-        : [{ author: { is: ADULT_ONLY_USER_FILTER } } as Prisma.PostWhereInput]),
-      // A FINAL contest entry is invisible to everyone but its author until the reveal
-      // (Post.visibleFrom, backend/w7-contest): search must not leak it either.
-      {
-        OR: [
-          { visibleFrom: null },
-          { visibleFrom: { lte: now } },
-          ...(viewerId ? [{ authorId: viewerId }] : []),
-        ],
-      },
-      // A post with uploaded media still under review is visible to its author only (Decision Log #419).
-      postMediaVisibleTo(viewerId),
-      // B-060 (Public profile toggle): a private author's posts are not searchable by a non-follower (an anonymous
-      // searcher is a stranger to every private profile). Banter Room posts and Contest entries are exempt.
-      postProfileVisibleTo(viewerId),
-      // B-289 (Decision Log #483): a post a moderator removed is not searchable.
-      POST_NOT_REMOVED,
-      { contentText: { contains: escapeLike(q), mode: 'insensitive' } },
-    ];
+    const filters = this.postSearchFilters(q, viewerId, this.clock.now());
     if (opened.inner) {
       const c = decodeSearchPostCursor(opened.inner);
       filters.push({
@@ -394,6 +378,55 @@ export class SearchService {
         : null;
 
     return { items, nextCursor };
+  }
+
+  // Every rule about which posts a search may show, shared by the newest-first and the trending post searches.
+  private postSearchFilters(q: string, viewerId: string | undefined, now: Date): Prisma.PostWhereInput[] {
+    return [
+      ACTIVE_AUTHOR_SEARCH_FILTER,
+      // Signed in: not a blocked person either way. Signed out: posts by adults only (a minor's posts are not
+      // searchable by someone with no account).
+      ...(viewerId
+        ? [{ author: { is: notBlockedWith(viewerId) } } as Prisma.PostWhereInput]
+        : [{ author: { is: ADULT_ONLY_USER_FILTER } } as Prisma.PostWhereInput]),
+      // A FINAL contest entry is invisible to everyone but its author until the reveal
+      // (Post.visibleFrom, backend/w7-contest): search must not leak it either.
+      {
+        OR: [
+          { visibleFrom: null },
+          { visibleFrom: { lte: now } },
+          ...(viewerId ? [{ authorId: viewerId }] : []),
+        ],
+      },
+      // A post with uploaded media still under review is visible to its author only (Decision Log #419).
+      postMediaVisibleTo(viewerId),
+      // B-060 (Public profile toggle): a private author's posts are not searchable by a non-follower (an anonymous
+      // searcher is a stranger to every private profile). Banter Room posts and Contest entries are exempt.
+      postProfileVisibleTo(viewerId),
+      // B-289 (Decision Log #483): a post a moderator removed is not searchable.
+      POST_NOT_REMOVED,
+      { contentText: { contains: escapeLike(q), mode: 'insensitive' } },
+    ];
+  }
+
+  // Posts matching q from the trending window, most likes plus comments first (newest first on a tie). One page.
+  async searchTrendingPosts(
+    q: string,
+    limit: number,
+    viewerId?: string,
+    db: SearchDb = this.prisma,
+  ): Promise<SearchResultPage<SearchPostResult>> {
+    const now = this.clock.now();
+    const since = new Date(now.getTime() - TRENDING_WINDOW_HOURS * 60 * 60 * 1000);
+    const rows = await db.post.findMany({
+      where: { AND: [...this.postSearchFilters(q, viewerId, now), { createdAt: { gte: since } }] },
+      select: SEARCH_POST_SELECT,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: SEARCH_TRENDING_CANDIDATES,
+    });
+    // A stable sort over the newest-first rows keeps newest first within equal engagement.
+    const ranked = [...rows].sort((a, b) => b.likeCount + b.commentCount - (a.likeCount + a.commentCount));
+    return { items: ranked.slice(0, limit).map(toSearchPostResult), nextCursor: null };
   }
 
   // `q` is validated at the DTO layer on its RAW length (2-100,

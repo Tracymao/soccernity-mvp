@@ -7,3 +7,6 @@
 // README.md's "one service or two" section).
 export const BLOG_DEFAULT_PAGE_SIZE = 20;
 export const BLOG_MAX_PAGE_SIZE = 50;
+
+// GET /articles?q= only (article-search-limit.guard.ts).
+export const ARTICLE_SEARCH_IP_LIMIT = { scope: 'article-search', max: 60, windowSeconds: 60 } as const;

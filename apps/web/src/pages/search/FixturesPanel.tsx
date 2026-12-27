@@ -54,6 +54,23 @@ function describeError(err: unknown): string {
   return err instanceof SportsApiError ? err.message : "Couldn't load fixtures right now.";
 }
 
+// One match, linking to its match centre. Also used by the Sport tab (SportTab.tsx).
+export function FixtureRow({ match }: { match: MatchSummary }) {
+  return (
+    <li className="fixtures-card__row">
+      <Link to={`/sports-hub/matches/${match.id}`} className="fixtures-card__link">
+        <span className="fixtures-card__team fixtures-card__team--home">{match.homeTeam.name}</span>
+        <Crest team={match.homeTeam} />
+        <span className="fixtures-card__time">
+          {hasScore(match) ? `${match.homeScore} - ${match.awayScore}` : formatKickoffTime(match.kickoffTime)}
+        </span>
+        <Crest team={match.awayTeam} />
+        <span className="fixtures-card__team fixtures-card__team--away">{match.awayTeam.name}</span>
+      </Link>
+    </li>
+  );
+}
+
 export default function FixturesPanel() {
   const fetchFixtures = useCallback(async () => (await listFixtures(todayIso())).items.slice(0, FIXTURES_COUNT), []);
   const feed = useRailFeed(fetchFixtures, undefined, describeError);
@@ -87,17 +104,7 @@ export default function FixturesPanel() {
       {items.length > 0 && (
         <ul className="trends-card__list">
           {items.map((match) => (
-            <li key={match.id} className="fixtures-card__row">
-              <Link to={`/sports-hub/matches/${match.id}`} className="fixtures-card__link">
-                <span className="fixtures-card__team fixtures-card__team--home">{match.homeTeam.name}</span>
-                <Crest team={match.homeTeam} />
-                <span className="fixtures-card__time">
-                  {hasScore(match) ? `${match.homeScore} - ${match.awayScore}` : formatKickoffTime(match.kickoffTime)}
-                </span>
-                <Crest team={match.awayTeam} />
-                <span className="fixtures-card__team fixtures-card__team--away">{match.awayTeam.name}</span>
-              </Link>
-            </li>
+            <FixtureRow key={match.id} match={match} />
           ))}
         </ul>
       )}
