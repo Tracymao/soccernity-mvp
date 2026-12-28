@@ -41,9 +41,10 @@ let tokenVersion = 0;
 // person signed out is not adopted.
 let endCount = 0;
 // Bumped when the session this tab was showing ends WITHOUT the person ending it here: another tab signed out,
-// or this tab's own renewal was rejected. app/RootLayout.tsx rebuilds the routed tree when it changes, so nothing
-// loaded for the old session stays on screen. A tab that signs out itself (log out, deactivate, delete, email
-// change) does not bump it and keeps its confirmation screen; a token renewal never does.
+// another account was signed in on this browser, or this tab's own renewal was rejected. layout/RootLayout.tsx
+// rebuilds the routed tree when it changes, so nothing loaded for the old session stays on screen. A tab that signs
+// out itself (log out, deactivate, delete, email change) does not bump it and keeps its confirmation screen; a
+// token renewal for the same account never does.
 let resetCount = 0;
 
 type ChannelMessage = { type: "token"; accessToken: string } | { type: "signout" };
@@ -68,10 +69,7 @@ function getChannel(): BroadcastChannel | null {
         setToken(null);
       } else if (message.type === "token" && typeof message.accessToken === "string") {
         // Only a tab that has (or is restoring) a session adopts it.
-        if (accessToken !== null || restoring) {
-          tokenVersion += 1;
-          setToken(message.accessToken);
-        }
+        if (accessToken !== null || restoring) adoptToken(message.accessToken);
       }
     };
   } catch {
@@ -94,6 +92,26 @@ function setToken(next: string | null): void {
   // A33-A: the "deletion cancelled" banner never outlives the session it was shown for.
   if (next === null) clearDeletionCancelledNotice();
   for (const listener of [...listeners]) listener();
+}
+
+// True when both tokens can be read and they name different people.
+export function isDifferentAccount(first: string, second: string): boolean {
+  const from = decodeAccessToken(first)?.sub;
+  const to = decodeAccessToken(second)?.sub;
+  return from !== undefined && to !== undefined && from !== to;
+}
+
+// Takes a token that came from a renewal or from another tab. The refresh cookie is shared, so it can belong to
+// someone else by now (they signed in in another tab without logging out first). Everything this tab has loaded is
+// then the earlier person's: their session here is over, and the screen is rebuilt for the new account.
+function adoptToken(next: string): void {
+  tokenVersion += 1;
+  if (accessToken !== null && isDifferentAccount(accessToken, next)) {
+    endCount += 1;
+    resetCount += 1;
+    clearDeletionCancelledNotice();
+  }
+  setToken(next);
 }
 
 // Starts listening on the channel as early as possible (main.tsx) so a message
@@ -123,13 +141,15 @@ export function storeSession(tokens: SessionTokens): void {
   // A new sign-in replaces the cookie: an earlier, unconfirmed sign-out no longer applies.
   clearSignOutPending();
   setToken(tokens.accessToken);
+  // Tabs that are signed in must hear of it: the cookie they renew with is now this account's. A signed-out tab
+  // ignores it.
+  post({ type: "token", accessToken: tokens.accessToken });
 }
 
 // Used by silentRefresh.ts after a successful rotation: sets the token, bumps
 // the version and tells the other tabs.
 export function replaceAccessToken(next: string): void {
-  tokenVersion += 1;
-  setToken(next);
+  adoptToken(next);
   post({ type: "token", accessToken: next });
 }
 
@@ -197,6 +217,12 @@ export function __setSessionChannelNameForTests(name: string): void {
 
 export function getSessionChannelName(): string {
   return channelName;
+}
+
+// Test-only: a signed-in starting state, without telling the other tabs (src/test/session.ts).
+export function __seedSessionForTests(token: string): void {
+  clearSignOutPending();
+  setToken(token);
 }
 
 // Test-only: forget everything this module holds (tokens, listeners'

@@ -16,7 +16,7 @@ const realFetch = window.fetch;
 function base64Url(value: object): string {
   return btoa(JSON.stringify(value)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
-const token = (n = 1) => `${base64Url({ alg: "none" })}.${base64Url({ sub: "user-1", role: "fan", n })}.sig`;
+const token = (n = 1, sub = "user-1") => `${base64Url({ alg: "none" })}.${base64Url({ sub, role: "fan", n })}.sig`;
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -25,7 +25,11 @@ function json(body: unknown, status = 200): Response {
 // Turned on by the rejected-renewal case: every signed call, and the renewal, answer 401.
 let rejected = false;
 
-async function backend(input: Parameters<typeof fetch>[0]): Promise<Response> {
+// Whose token the request carries: the second account sees its own notifications, not the first's.
+const isSecondAccount = (init?: Parameters<typeof fetch>[1]) =>
+  new Headers(init?.headers).get("Authorization") === `Bearer ${token(1, "user-9")}`;
+
+async function backend(input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]): Promise<Response> {
   const path = String(input).slice(API.length).split("?")[0];
   if (rejected) return json({ message: "Unauthorized" }, 401);
   if (path === "/notifications/unread-count") return json({ count: 1 });
@@ -38,7 +42,7 @@ async function backend(input: Parameters<typeof fetch>[0]): Promise<Response> {
           read: false,
           createdAt: "2026-12-27T10:00:00.000Z",
           payloadRefId: "actor-1",
-          data: { actor: { id: "actor-1", publicName: "Jane Doe" } },
+          data: { actor: { id: "actor-1", publicName: isSecondAccount(init) ? "Second Friend" : "Jane Doe" } },
         },
       ],
       nextCursor: null,
@@ -217,5 +221,37 @@ describe("this tab's own renewal", () => {
 
     await waitFor(() => expect(heldAccessToken()).toBeNull());
     expect(await screen.findByText(/log in to see your messages/i)).not.toBeNull();
+  });
+});
+
+// Signing in as someone else in a second tab, without logging out first (the cookie is shared).
+describe("another account signing in in another tab", () => {
+  it("replaces the earlier account's notifications with the new account's", async () => {
+    seedSession(token());
+    renderAt("/notifications");
+    expect(await screen.findByText("Jane Doe")).not.toBeNull();
+
+    await fromOtherTab({ type: "token", accessToken: token(1, "user-9") });
+
+    expect(await screen.findByText("Second Friend")).not.toBeNull();
+    expect(screen.queryByText("Jane Doe")).toBeNull();
+  });
+
+  it("drops what was typed, the open dialog and the name held in router state", async () => {
+    seedSession(token());
+    const router = renderAt({
+      pathname: "/messages/convo-1",
+      state: { otherParticipant: { id: "user-2", publicName: "Ada Obi" } },
+    });
+    const box = (await screen.findByRole("textbox", { name: "Write a message" })) as HTMLTextAreaElement;
+    fireEvent.change(box, { target: { value: "Private draft" } });
+    fireEvent.click(screen.getByRole("button", { name: "Conversation options" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /delete chat/i }));
+
+    await fromOtherTab({ type: "token", accessToken: token(1, "user-9") });
+
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Delete this chat?" })).toBeNull());
+    expect(screen.queryByDisplayValue("Private draft")).toBeNull();
+    expect(router.state.location.state).toBeNull();
   });
 });
