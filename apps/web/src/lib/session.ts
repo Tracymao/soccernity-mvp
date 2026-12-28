@@ -40,6 +40,11 @@ let tokenVersion = 0;
 // Bumped every time the session ends (here or in another tab), so a renewal that was already on its way when the
 // person signed out is not adopted.
 let endCount = 0;
+// Bumped when the session this tab was showing ends WITHOUT the person ending it here: another tab signed out,
+// or this tab's own renewal was rejected. app/RootLayout.tsx rebuilds the routed tree when it changes, so nothing
+// loaded for the old session stays on screen. A tab that signs out itself (log out, deactivate, delete, email
+// change) does not bump it and keeps its confirmation screen; a token renewal never does.
+let resetCount = 0;
 
 type ChannelMessage = { type: "token"; accessToken: string } | { type: "signout" };
 
@@ -58,6 +63,8 @@ function getChannel(): BroadcastChannel | null {
       if (!message || typeof message !== "object") return;
       if (message.type === "signout") {
         endCount += 1;
+        // A tab with no session holds nothing of it: leave it (and whatever is typed in it) alone.
+        if (accessToken !== null) resetCount += 1;
         setToken(null);
       } else if (message.type === "token" && typeof message.accessToken === "string") {
         // Only a tab that has (or is restoring) a session adopts it.
@@ -144,6 +151,13 @@ export function clearStoredSession(): void {
 
 let pendingSessionEndWork: Promise<void> | null = null;
 
+// The server rejected this tab's renewal (silentRefresh.ts): the same end of session as clearStoredSession(),
+// and this tab's screen is cleared too, because nothing here asked for it.
+export function endRejectedSession(): void {
+  if (accessToken !== null) resetCount += 1;
+  clearStoredSession();
+}
+
 // The async work clearStoredSession() just started (push cleanup), or null if there was none.
 // Never rejects. Sign-out uses it to run POST /auth/logout after the cleanup.
 export function takePendingSessionEndWork(): Promise<void> | null {
@@ -152,9 +166,8 @@ export function takePendingSessionEndWork(): Promise<void> | null {
   return work;
 }
 
-// Clears this tab without telling the others -- for a failed refresh, where
-// every other tab will find out for itself (and a broadcast could race a
-// legitimate sign-in in another tab).
+// Clears this tab without telling the others. App code does not call it (a rejected renewal goes through
+// endRejectedSession above); the unit tests use it to start a case signed out.
 export function dropSessionLocally(): void {
   setToken(null);
 }
@@ -169,6 +182,10 @@ export function getSessionVersion(): number {
 
 export function getSessionEndCount(): number {
   return endCount;
+}
+
+export function getSessionResetCount(): number {
+  return resetCount;
 }
 
 // Test-only: BroadcastChannel delivers between worker threads of the same
@@ -191,6 +208,7 @@ export function __resetSessionForTests(): void {
   restoring = false;
   tokenVersion = 0;
   endCount = 0;
+  resetCount = 0;
   clearSignOutPending();
   if (channel) {
     try {

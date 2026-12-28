@@ -15,8 +15,8 @@
 //   2. installSilentRefresh() -- wraps window.fetch once (main.tsx). When a
 //      request to the API carrying the CURRENT access token comes back 401, it
 //      refreshes and replays the request ONCE with the new token. If the
-//      refresh itself is rejected the in-memory session is dropped and the
-//      original 401 is returned, so each page's "signed out" handling applies.
+//      refresh itself is rejected the session is ended, the screen is rebuilt
+//      signed out (app/RootLayout.tsx) and the original 401 is returned.
 //
 // Limits (B-244/B-262): 10 refreshes per token and 240 per IP per 60 s. One
 // refresh is in flight per tab at a time, and a request is replayed at most
@@ -34,7 +34,7 @@ import { logoutSession } from "../api/auth";
 import { TWO_FACTOR_INCORRECT_PASSWORD, TWO_FACTOR_INVALID_CODE, errorBodyCode } from "../api/twoFactorCodes";
 import { COOKIE_MODE_HEADERS } from "./cookieMode";
 import {
-  clearStoredSession,
+  endRejectedSession,
   getSessionEndCount,
   getStoredAccessToken,
   replaceAccessToken,
@@ -265,7 +265,7 @@ export function installSilentRefresh(): void {
       // 401 = expired / revoked / reuse detected: the session is over. A 403 or
       // a 5xx leaves it alone so a transient or configuration error does not
       // log the user out.
-      if (outcome === "signed-out") clearStoredSession();
+      if (outcome === "signed-out") endRejectedSession();
       if (outcome !== "ok") return response;
       currentToken = getStoredAccessToken();
     }
