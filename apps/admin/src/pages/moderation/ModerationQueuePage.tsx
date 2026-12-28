@@ -222,8 +222,8 @@ export default function ModerationQueuePage() {
                 gets only the email.
               </p>
               <p>
-                The reported person gets a notice in the app that does not say what was decided, even
-                when the report is dismissed. When Suspend User suspends their account, they are also
+                The reported person gets a notice in the app that says what was decided. They are not
+                told about a dismissed report. When Suspend User suspends their account, they are also
                 emailed. If they are under 18, their guardian is emailed about every decision except a
                 dismissal, unless guardian notices are switched off for the account.
               </p>
