@@ -1346,6 +1346,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1001 | none (no B-ID added) | Yes (2026-12-28); FA-3 run 1 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: faded navy borders and fills in the article image frames now use `color/icon/inactive`, as the CSS does; states that cannot be seen are marked "not needed"; older pre-refresh Clubs frames are left in place. See Section 531. |
 | #1002 | none (no B-ID added) | Yes (2026-12-27); founder decision: no full Playwright suite is run on the real domains, because the manual sign-in checks there and the clean full run cover it. This answers runbook question F19 and replaces the full-suite part of B-248 and B-267 (a); the sign-in checks on the real domains stay. See Section 532. |
 | #1003 | none (no B-ID added) | Yes (2026-12-28); founder decision: the reported person's four action notices (content removed, warning, suspension, room deactivated) say "If you disagree, contact us." and open Contact Us. Adds to #997; reporter, appeal result, under review and fallback rows are unchanged. See Section 532. |
+| #1004 | none (no B-ID added) | Yes (2026-12-28); FA-3 run 2 of the full Figma pass, carrying out #998 by founder instruction. The standing check's node count now leaves out what is inside component instances, so it repeats between runs. For the founder's review on the pull request: frames follow the code where a shot differs from it. See Section 533. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9774,3 +9775,11 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - The Admin Console text about the reported person (Open Reports and Report Detail) now says they get a notice that says what was decided, and that they are not told about a dismissed report (#997). On the founder's instruction it also no longer says that deactivating a room sends the reporter no email.
 - Browser journeys added for the changes merged since the last full run (`e2e/tests/94-a` to `94-e`).
 - Launch gate results recorded in `docs/launch-gate-runbook.md` from founder statements and founder-supervised checks: 6.5, 6.11 (closed), 6.12 and 6.15 passed; step 6.12's wording about the card step was corrected to match the code. Runs and totals: `docs/qa-prelaunch-fx15-report.md`.
+
+## 533. Updates 2026-12-28 (FA-3 run 2 of the full Figma pass: more admin frames from the state ledger; no B-ID; Decision Log #1004; counter: register size unchanged)
+
+- 60 new frames on page `0:1` (the run's cap), all admin, and 1 admin frame fixed in place.
+- Covered: competitions (create, manage, list), contact enquiries and enquiry detail, contest overview and cycle detail.
+- Ledger rows left "to check": 626 admin, 1,585 web. Full record, method per row and founder notes: `docs/figma-fa3-run-2-report.md`.
+- The original 5,278 top-level ids are unchanged and in order. The one node count change among them is the fixed frame.
+- No code changed. Dark mode not checked.
