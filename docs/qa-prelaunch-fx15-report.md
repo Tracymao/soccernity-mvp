@@ -13,6 +13,9 @@ branch afterwards; no product code, spec or workflow changed, so the runs stand.
 
 ## Result
 
+**The admin sentences changed after the runs below (`e8337aea`), so the whole suite is being run again. That run will
+count; this section will be updated with it.**
+
 **Clean.** The whole suite ran to the end in three parts: **1,967 passed, 0 failed, 0 flaky, 4 skipped** (1,971 tests),
 and every skip is by design. Spec 16 (clock pinned) and spec 24 (two-factor enforced) passed alone. CI passed on the
 `main` commit this branch starts from. No product defect was found by the runs.
@@ -43,10 +46,11 @@ An earlier CI run on `main` ([52295605238](https://github.com/Tracymao/soccernit
    fallback rows are unchanged. The wording stays draft until safeguarding review.
 
 **Other sentences about who is told.** No other admin or web sentence says the reported person is not told what was
-decided. Two neighbouring admin sentences are out of date for a different reason and were **not** changed, because they
-were not listed: "Deactivating a room sends them no email" (Open Reports) and "Deactivating the room sends them no
-email." (Report Detail). Since #1429 the reporter does get an email when a room is deactivated; spec `94-c` shows it.
-It needs the founder's decision.
+decided. Two neighbouring admin sentences were out of date for a different reason: they said deactivating a room sends
+the reporter no email, and since #1429 it does. They were not on the list, so they were reported first and corrected on
+the founder's instruction (`e8337aea`): the clause is removed from Open Reports ("Someone who reported without an
+account gets only the email.") and the sentence is removed from Report Detail. The sentence before each already says the
+reporter is emailed. Spec `94-c` checks both pages.
 
 ## Part 2: browser cover for every product change since `aa9be84`
 
@@ -130,7 +134,8 @@ None. No file had to be run again.
 Visible changes since `aa9be84`.
 
 1. **Admin Report Detail and Moderation Queue, Open Reports.** "The reported person gets a notice in the app that says
-   what was decided. They are not told about a dismissed report." (FX15)
+   what was decided. They are not told about a dismissed report." The words about a deactivated room sending no email
+   are gone from both. (FX15)
 2. **Web notifications, the reported person's four action rows.** Each ends "If you disagree, contact us." and opens
    Contact Us. (FX15)
 3. **Web notifications, report outcomes.** A worded row for each outcome on both sides, with the whistle icon, in place

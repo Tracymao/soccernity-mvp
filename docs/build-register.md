@@ -9771,6 +9771,6 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 
 - Decision Log #1002: no full Playwright suite is run on the real domains. Where B-248 and B-267 (a) above ask for one, this replaces that part; the sign-in, refresh and sign-out checks on the real domains stay (runbook step 6.5).
 - Decision Log #1003: the reported person's four action notices end "If you disagree, contact us." and open Contact Us. The wording stays draft until safeguarding review.
-- The Admin Console text about the reported person (Open Reports and Report Detail) now says they get a notice that says what was decided, and that they are not told about a dismissed report (#997).
+- The Admin Console text about the reported person (Open Reports and Report Detail) now says they get a notice that says what was decided, and that they are not told about a dismissed report (#997). On the founder's instruction it also no longer says that deactivating a room sends the reporter no email.
 - Browser journeys added for the changes merged since the last full run (`e2e/tests/94-a` to `94-e`).
 - Launch gate results recorded in `docs/launch-gate-runbook.md` from founder statements and founder-supervised checks: 6.5, 6.11 (closed), 6.12 and 6.15 passed; step 6.12's wording about the card step was corrected to match the code. Runs and totals: `docs/qa-prelaunch-fx15-report.md`.
