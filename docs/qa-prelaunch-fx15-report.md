@@ -5,8 +5,11 @@ Date: 2026-12-28 (UTC). Branch `fix/fx15-notices-records-run`, from `origin/main
 are merged in it.
 
 **Measured commit: `1ddf28add23cf7e388def95f3ac31cb60152be13`** (branch head). `origin/main` had not moved when the
-runs started, so there was nothing to merge. Every Playwright run below was made on that commit, one at a time,
-through the "E2E Playwright (on demand)" workflow.
+runs started, so there was nothing to merge. Every Playwright run below was made on that commit (runs (b) and (c) on a
+later commit that differs only in documents), one at a time, through the "E2E Playwright (on demand)" workflow.
+
+PR #1434 (documents and Figma ledgers only) merged into `main` while the runs were going. It was merged into this
+branch afterwards; no product code, spec or workflow changed, so the runs stand.
 
 ## Result
 
@@ -36,7 +39,7 @@ An earlier CI run on `main` ([52295605238](https://github.com/Tracymao/soccernit
    moderation service and `moderation-notification.util.ts` (Decision Log #997). The sentence now reads: "The reported
    person gets a notice in the app that says what was decided. They are not told about a dismissed report."
 2. **The reported person's four action notices** (content removed, warning, suspension, room deactivated) now end
-   "If you disagree, contact us." and open Contact Us (Decision Log #1002). Reporter, appeal result, under review and
+   "If you disagree, contact us." and open Contact Us (Decision Log #1003). Reporter, appeal result, under review and
    fallback rows are unchanged. The wording stays draft until safeguarding review.
 
 **Other sentences about who is told.** No other admin or web sentence says the reported person is not told what was
@@ -107,6 +110,20 @@ The 26 extra tests are the new `94-` files. The staff upload spec that step 6.10
 ### Failures
 
 None. No file had to be run again.
+
+## Records
+
+- Register Section 532 and Decision Log #1002 (no full suite on the real domains) and #1003 (the line "If you
+  disagree, contact us."); one status-log bullet.
+- `docs/launch-gate-runbook.md`: result lines for 6.5, 6.10, 6.11 (now closed), 6.12 and 6.15, the summary table, the
+  card step wording in 6.12, and runbook question F19 marked answered. The 6.5, 6.11 (a), 6.12 and 6.15 results are
+  founder statements and founder-supervised checks; this session did not verify them.
+
+## Not covered, and worth knowing
+
+- Nothing in this branch was checked on staging or on the real domains.
+- A suspended account cannot sign in, so its "Account suspended" row, with "If you disagree, contact us.", can be read
+  only once the account is active again. Spec `94-c` reinstates the account before reading it.
 
 ## For the UI/UX session (Figma)
 
