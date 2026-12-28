@@ -3,10 +3,11 @@
 // bar is mounted once for every route and keeps its state across them.
 //
 // It also clears the screen when the session ends without the person ending it
-// in this tab: another tab signed out, or this tab's renewal was rejected
-// (lib/session.ts, getSessionResetCount). Most pages read the token once and
-// keep what they loaded, so the whole routed tree (header, menus, dialogs, page)
-// is thrown away and mounted again, signed out. Router state goes too, because
+// in this tab: another tab signed out, another account was signed in on this
+// browser, or this tab's renewal was rejected (lib/session.ts,
+// getSessionResetCount). Most pages read the token once and keep what they
+// loaded, so the whole routed tree (header, menus, dialogs, page) is thrown away
+// and mounted again for whoever is signed in now. Router state goes too, because
 // it can carry private details (the other person in a conversation, an email
 // address). The emailed-link pages (app/sessionResetRoutes.ts) are left as they
 // are. A token renewal does not change the count, so nothing is rebuilt and typed input

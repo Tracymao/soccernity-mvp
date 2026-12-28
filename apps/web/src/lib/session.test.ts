@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   clearStoredSession,
   getSessionChannelName,
+  getSessionEndCount,
+  getSessionResetCount,
   dropSessionLocally,
   getStoredAccessToken,
   initSessionChannel,
@@ -10,7 +12,7 @@ import {
   storeSession,
   subscribeSession,
 } from "./session";
-import { clearSession } from "../test/session";
+import { clearSession, seedSession } from "../test/session";
 
 // The cross-tab channel is real here: a second BroadcastChannel instance on the
 // same name stands in for "another tab" (Node delivers between instances).
@@ -21,6 +23,11 @@ function nextMessage(): Promise<unknown> {
   return new Promise((resolve) => {
     otherTab.onmessage = (event: MessageEvent) => resolve(event.data);
   });
+}
+
+// A readable access token, as the API issues them: `sub` is the account.
+function tokenFor(sub: string, n = 1): string {
+  return `header.${btoa(JSON.stringify({ sub, role: "fan", n }))}.signature`;
 }
 
 async function flush(): Promise<void> {
@@ -84,16 +91,43 @@ describe("the in-memory session (B-246)", () => {
 
 describe("cross-tab hand-off over the BroadcastChannel", () => {
   it("a token rotated here is broadcast to the other tabs", async () => {
-    storeSession({ accessToken: "a1" });
+    seedSession("a1");
     const message = nextMessage();
     replaceAccessToken("a2");
     expect(await message).toEqual({ type: "token", accessToken: "a2" });
   });
 
-  it("a fresh sign-in is NOT broadcast (a signed-out tab must not be signed in by another tab)", async () => {
+  it("a fresh sign-in is broadcast, so a tab signed in as someone else hears of it", async () => {
+    const message = nextMessage();
     storeSession({ accessToken: "a1" });
-    await flush();
-    expect(received).toEqual([]);
+    expect(await message).toEqual({ type: "token", accessToken: "a1" });
+  });
+
+  it.each([
+    ["another tab", (next: string) => otherTab.postMessage({ type: "token", accessToken: next })],
+    ["this tab's renewal", (next: string) => replaceAccessToken(next)],
+  ])("a token for a different account from %s ends the earlier account's session here", async (_from, arrive) => {
+    storeSession({ accessToken: tokenFor("user-1") });
+    const resets = getSessionResetCount();
+    const ends = getSessionEndCount();
+
+    arrive(tokenFor("user-2"));
+
+    await vi.waitFor(() => expect(getStoredAccessToken()).toBe(tokenFor("user-2")));
+    expect(getSessionResetCount()).toBe(resets + 1);
+    expect(getSessionEndCount()).toBe(ends + 1);
+  });
+
+  it("a renewed token for the same account, and this tab's own sign-in as another, reset nothing", async () => {
+    storeSession({ accessToken: tokenFor("user-1", 1) });
+    const resets = getSessionResetCount();
+
+    replaceAccessToken(tokenFor("user-1", 2));
+    otherTab.postMessage({ type: "token", accessToken: tokenFor("user-1", 3) });
+    await vi.waitFor(() => expect(getStoredAccessToken()).toBe(tokenFor("user-1", 3)));
+    storeSession({ accessToken: tokenFor("user-2") });
+
+    expect(getSessionResetCount()).toBe(resets);
   });
 
   it("a tab that has a session adopts a token another tab rotated", async () => {
@@ -116,18 +150,18 @@ describe("cross-tab hand-off over the BroadcastChannel", () => {
   });
 
   it("signing out in one tab signs out the others", async () => {
-    storeSession({ accessToken: "a1" });
+    seedSession("a1");
     const message = nextMessage();
     clearStoredSession();
     expect(await message).toEqual({ type: "signout" });
 
-    storeSession({ accessToken: "a2" });
+    seedSession("a2");
     otherTab.postMessage({ type: "signout" });
     await vi.waitFor(() => expect(getStoredAccessToken()).toBeNull());
   });
 
   it("dropping the session locally (a rejected refresh) does not broadcast a sign-out", async () => {
-    storeSession({ accessToken: "a1" });
+    seedSession("a1");
     dropSessionLocally();
     await flush();
     expect(received).toEqual([]);
