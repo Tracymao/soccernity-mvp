@@ -129,7 +129,8 @@ describe("deletion-cancelled banner", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
-    expect(screen.queryByTestId("deletion-cancelled-banner")).toBeNull();
+    // Waited for: the click can land before the banner has subscribed to the notice, and it then redraws a tick later.
+    await waitFor(() => expect(screen.queryByTestId("deletion-cancelled-banner")).toBeNull());
     expect(screen.getByRole("heading", { name: "Community page" })).not.toBeNull();
   });
 

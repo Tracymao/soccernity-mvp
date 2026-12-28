@@ -1340,6 +1340,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #995 | none (no B-ID added) | Yes (2026-12-26); default accepted by the founder: follower and following names look like links. Built in FX13 (PR #1422). |
 | #996 | none (no B-ID added) | Yes (2026-12-27); founder instruction: the filter tabs on `/search` filter the results (For you: plain search; Trending; News; Sport). Built on PR #1425, see Section 526. |
 | #997 | none (no B-ID added) | Yes (2026-12-27); founder instruction: the reported person is never told about a dismissed report. No in-app notification is created for them, and existing ones are hidden. This departs from Build Plan 8.4 ("both parties are notified of the outcome"); the reporter is still told. See Section 527. |
+| #998 | none (no B-ID added) | Yes (2026-12-28); founder decisions, for the full Figma pass: (1) "mobile" means the phone-width web (390px); (2) every state gets a frame; (3) dark mode follows and is designed and built before launch. (3) replaces the 2026-11-22 timing ("after launch") that `docs/trn-4f2-report.md` and `docs/trn-4o2-report.md` mention; no earlier Decision Log entry records that timing, so no Status needed a forward pointer. See Section 528. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9729,3 +9730,11 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Decision Log #997: the reported person is never told about a dismissed report (departs from Build Plan 8.4). The Build Plan document is not edited here.
 - The retention purge also deletes a dismissed report's notification rows for anyone but the reporter, so they cannot reappear once the report is gone.
 - The reporter's outcome email now covers `room_deactivated`; before, it threw and no email was sent.
+
+## 528. Updates 2026-12-28 (FA-1 of the full Figma pass: web state ledger and screenshots; no B-ID; Decision Log #998; counter: register size unchanged)
+
+- `docs/figma-full-ledger-web.tsv` lists 1,594 web states, one row each, with the code line, the identifying words and the shots. Figma ids are empty and every row reads "to check". This covers `apps/web`, not the Admin Console.
+- Shots: 59 states keep their `web-states-sweep-3` pictures (both widths). 2,992 new JPEGs are in `docs/screens/web-states-sweep-4/`, from `apps/web/src/pages/pagesSweepStatesFull*` (gated by `SWEEP_STATES=1`, mocked API, made-up data). An old shot was kept only where a fresh run of the old runner drew the same pixels. 13 rows have no shot (not built, not reachable, or no look of their own; the reason is in the note) and 52 have one width only.
+- The missing-wording list named in the brief was not attached, so it was rebuilt: 2,918 strings from `apps/web/src` checked against page `0:1` (read only), 648 not found in a visible, non-archived node. Screen-reader-only labels were left out. `docs/figma-full-missing-wording-web.tsv` gives each string a ledger row, or says why it is not a state.
+- PR #1429 merged during the pass. Its report-outcome notification rows are in the ledger; their wording was checked only against frames named for notifications, activity, reports, appeals and moderation.
+- No product code changed. Nothing changed in Figma.
