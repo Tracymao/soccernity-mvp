@@ -1342,6 +1342,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #997 | none (no B-ID added) | Yes (2026-12-27); founder instruction: the reported person is never told about a dismissed report. No in-app notification is created for them, and existing ones are hidden. This departs from Build Plan 8.4 ("both parties are notified of the outcome"); the reporter is still told. See Section 527. |
 | #998 | none (no B-ID added) | Yes (2026-12-28); founder decisions, for the full Figma pass: (1) "mobile" means the phone-width web (390px); (2) every state gets a frame; (3) dark mode follows and is designed and built before launch. (3) replaces the 2026-11-22 timing ("after launch") that `docs/trn-4f2-report.md` and `docs/trn-4o2-report.md` mention; no earlier Decision Log entry records that timing, so no Status needed a forward pointer. See Section 528. |
 | #999 | none (no B-ID added) | Yes (2026-12-28); founder instruction: fix push alerts staying on after switching accounts without logging out. How it is done is for the founder's review on the pull request: the web app keeps one `localStorage` key, `sn_push_owner`, holding only the account id of whoever turned push on in this browser, and removed with the subscription. Include this key in the cookie and storage audit (as #991 asks for `sn_signout_pending`). See Section 529. |
+| #1000 | none (no B-ID added) | Yes (2026-12-28); FA-2 of the full Figma pass, carrying out the founder decisions in #998 for the Admin Console. Admin shots are 1280 only. A state with a frame in `docs/figma-a32g-ledger.tsv` reads "exists"; every other state reads "to check", because the A32-C map is a guess. See Section 530. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9745,3 +9746,12 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Signing in as a second account without logging out left the first account's push subscription on in that browser, and the server refuses to move it to the second account.
 - The web app now turns it off when another account takes over: in a tab that held the first account it also removes the server row; in any other tab it turns it off in the browser and the row goes at the next send (404 or 410).
 - Not covered: a session that expires while no tab is open leaves alerts on until someone else signs in; a subscription made before this change has no recorded account and is only caught by a tab that held it.
+
+## 530. Updates 2026-12-28 (FA-2 of the full Figma pass: admin state ledger and screenshots; no B-ID; Decision Log #1000; counter: register size unchanged)
+
+- `docs/figma-full-ledger-admin.tsv` has 1,068 rows: 1,049 Admin Console states and 19 pieces of wording that no screen can show (the reason is in the note). 251 rows read "exists" with their A32-G frame id, 817 read "to check". An id on a "to check" row is an unverified A32-C match.
+- Shots: 714 rows reuse a `web-states-sweep-3` picture, kept only where a fresh run of the old runner on today's code drew the same pixels. 309 new JPEGs are in `docs/screens/web-states-sweep-4/` with an `admin-` prefix (167 retakes of changed screens, 142 states not drawn before), from `apps/web/src/pages/adminSweepStatesFull*` (gated by `SWEEP_STATES=1`, mocked API, made-up data).
+- 25 old states no longer render as they were written (mostly a role now gets the No access page); each row shows what the screen draws today.
+- 20 rows have no 1280 shot: the 19 above and the narrow-only Menu panel.
+- The attached missing-wording list was not attached, so it was rebuilt from `apps/admin/src` against page `0:1` (read only): 556 strings not found in a visible, non-archived node. `docs/figma-full-missing-wording-admin.tsv` gives each a ledger row, or says why it is not a state.
+- `apps/web/src/pages/pagesSweepStates.test.ts` gained only an export block, so the new files can reuse its mocks. No product code changed. Nothing changed in Figma.
