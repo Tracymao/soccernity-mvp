@@ -1343,6 +1343,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #998 | none (no B-ID added) | Yes (2026-12-28); founder decisions, for the full Figma pass: (1) "mobile" means the phone-width web (390px); (2) every state gets a frame; (3) dark mode follows and is designed and built before launch. (3) replaces the 2026-11-22 timing ("after launch") that `docs/trn-4f2-report.md` and `docs/trn-4o2-report.md` mention; no earlier Decision Log entry records that timing, so no Status needed a forward pointer. See Section 528. |
 | #999 | none (no B-ID added) | Yes (2026-12-28); founder instruction: fix push alerts staying on after switching accounts without logging out. How it is done is for the founder's review on the pull request: the web app keeps one `localStorage` key, `sn_push_owner`, holding only the account id of whoever turned push on in this browser, and removed with the subscription. Include this key in the cookie and storage audit (as #991 asks for `sn_signout_pending`). See Section 529. |
 | #1000 | none (no B-ID added) | Yes (2026-12-28); FA-2 of the full Figma pass, carrying out the founder decisions in #998 for the Admin Console. Admin shots are 1280 only. A state with a frame in `docs/figma-a32g-ledger.tsv` reads "exists"; every other state reads "to check", because the A32-C map is a guess. See Section 530. |
+| #1001 | none (no B-ID added) | Yes (2026-12-28); FA-3 run 1 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: faded navy borders and fills in the article image frames now use `color/icon/inactive`, as the CSS does; states that cannot be seen are marked "not needed"; older pre-refresh Clubs frames are left in place. See Section 531. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9755,3 +9756,11 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - 20 rows have no 1280 shot: the 19 above and the narrow-only Menu panel.
 - The attached missing-wording list was not attached, so it was rebuilt from `apps/admin/src` against page `0:1` (read only): 556 strings not found in a visible, non-archived node. `docs/figma-full-missing-wording-admin.tsv` gives each a ledger row, or says why it is not a state.
 - `apps/web/src/pages/pagesSweepStates.test.ts` gained only an export block, so the new files can reuse its mocks. No product code changed. Nothing changed in Figma.
+
+## 531. Updates 2026-12-28 (FA-3 run 1 of the full Figma pass: first frames from the state ledgers; no B-ID; Decision Log #1001; counter: register size unchanged)
+
+- 60 new frames on page `0:1` (the run's cap), all admin. 29 admin frames and 20 web age-proof frames fixed in place.
+- The web age-proof frames no longer say the upload takes a PDF.
+- Ledger rows left "to check": 697 admin, 1,585 web. Full record, method per row and founder notes: `docs/figma-fa3-run-1-report.md`.
+- The original 5,158 top-level ids are unchanged and in order. The total node count could not be compared (reason in the report).
+- No code changed. Dark mode not checked.
