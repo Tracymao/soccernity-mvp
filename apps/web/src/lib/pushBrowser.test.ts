@@ -11,7 +11,9 @@ import {
   unsubscribeThisBrowser,
   urlBase64ToUint8Array,
 } from "./pushBrowser";
-import { clearStoredSession, storeSession, takePendingSessionEndWork } from "./session";
+import { readPushOwner, rememberPushOwner } from "./pushOwner";
+import { clearStoredSession, replaceAccessToken, storeSession, takePendingSessionEndWork } from "./session";
+import { clearSession, seedSession } from "../test/session";
 
 type FetchInit = NonNullable<Parameters<typeof fetch>[1]>;
 
@@ -229,3 +231,88 @@ describe("clearStoredSession starts the cleanup", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
+
+// Switching accounts without logging out (the next person signs in over the first one's session).
+describe("another account taking over this browser", () => {
+  const tokenFor = (sub: string, n = 1) => `header.${btoa(JSON.stringify({ sub, role: "fan", n }))}.signature`;
+  let fetchMock: ReturnType<typeof vi.fn>;
+  let existing: ReturnType<typeof fakeSubscription>;
+  beforeEach(() => {
+    fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+    window.localStorage.clear();
+    clearSession();
+    existing = fakeSubscription();
+    installPushBrowser(existing);
+  });
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+  it.each([
+    ["a sign-in in this tab", (next: string) => storeSession({ accessToken: next })],
+    ["a token from a renewal or another tab", (next: string) => replaceAccessToken(next)],
+  ])("removes the earlier account's subscription and server row on %s", async (_from, arrive) => {
+    seedSession(tokenFor("user-1"));
+
+    arrive(tokenFor("user-2"));
+    await settle();
+
+    expect(existing.unsubscribe).toHaveBeenCalledTimes(1);
+    const [, init] = fetchMock.mock.calls[0] as [string, FetchInit];
+    expect(init.method).toBe("DELETE");
+    expect((init.headers as Record<string, string>).Authorization).toBe(`Bearer ${tokenFor("user-1")}`);
+    expect(readPushOwner()).toBeNull();
+  });
+
+  it.each([
+    ["a sign-in", (next: string) => storeSession({ accessToken: next })],
+    ["a restored session", (next: string) => replaceAccessToken(next)],
+  ])("turns it off in the browser on %s in a tab that never held the earlier account", async (_from, arrive) => {
+    rememberPushOwner("user-1");
+
+    arrive(tokenFor("user-2"));
+    await settle();
+
+    expect(existing.unsubscribe).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled(); // no token for user-1: the server drops the row on its next send
+    expect(readPushOwner()).toBeNull();
+  });
+
+  it("keeps the subscription of the account that turned it on: its sign-in and renewals", async () => {
+    rememberPushOwner("user-1");
+
+    storeSession({ accessToken: tokenFor("user-1") });
+    replaceAccessToken(tokenFor("user-1", 2));
+    await settle();
+
+    expect(existing.unsubscribe).not.toHaveBeenCalled();
+    expect(readPushOwner()).toBe("user-1");
+  });
+
+  it("keeps the new account's own subscription when an old tab of another account catches up", async () => {
+    seedSession(tokenFor("user-1"));
+    rememberPushOwner("user-2");
+
+    replaceAccessToken(tokenFor("user-2"));
+    await settle();
+
+    expect(existing.unsubscribe).not.toHaveBeenCalled();
+  });
+
+  it("leaves a subscription of unknown owner alone when nobody's session is being replaced", async () => {
+    storeSession({ accessToken: tokenFor("user-2") });
+    await settle();
+    expect(existing.unsubscribe).not.toHaveBeenCalled();
+  });
+
+  it("forgets the owner when the subscription is removed at sign-out", async () => {
+    seedSession(tokenFor("user-1"));
+    rememberPushOwner("user-1");
+
+    clearStoredSession();
+    await takePendingSessionEndWork();
+    await settle();
+
+    expect(readPushOwner()).toBeNull();
+  });
+});
+

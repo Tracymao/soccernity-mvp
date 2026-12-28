@@ -5,6 +5,7 @@
 // The browser is the source of truth for "is THIS browser subscribed": there is no server read.
 import { deletePushSubscription } from "../api/push";
 import type { BrowserPushSubscription } from "../api/push";
+import { forgetPushOwner } from "./pushOwner";
 
 export const SERVICE_WORKER_URL = "/sw.js";
 
@@ -73,9 +74,13 @@ export async function subscribeThisBrowser(publicKey: string): Promise<PushSubsc
 // Turns THIS browser's subscription off locally. Returns the endpoint that was removed, or null.
 export async function unsubscribeThisBrowser(): Promise<string | null> {
   const subscription = await currentSubscription();
-  if (!subscription) return null;
+  if (!subscription) {
+    forgetPushOwner();
+    return null;
+  }
   const endpoint = subscription.endpoint;
   await subscription.unsubscribe();
+  forgetPushOwner();
   return endpoint;
 }
 
@@ -90,7 +95,8 @@ const SIGN_OUT_LOCAL_WAIT_MS = 500;
 //      instead of waiting for the push service to answer 404/410 on the next send.
 // The returned promise settles after step 1 (capped wait). Step 2 carries on by itself: sign-out
 // must not wait on the network.
-// Called from lib/session.ts clearStoredSession(), so it covers every way a session ends.
+// Called from lib/session.ts: by clearStoredSession(), so it covers every way a session ends, and when another
+// account takes over from the one this tab held.
 export async function removeThisBrowserPush(accessToken: string): Promise<void> {
   const removal = unsubscribeThisBrowser()
     .then((endpoint) => {

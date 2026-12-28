@@ -112,8 +112,12 @@ export default function ClubSearch({
     setActive(-1);
   }
 
-  // Crossing the breakpoint while open starts again closed, rather than turning a popover into a sheet.
+  // Crossing the breakpoint while open starts again closed, rather than turning a popover into a sheet. Only a
+  // change counts: a mount effect can run after the field is already on screen and focused, and would close it.
+  const previousIsMobile = useRef(isMobile);
   useEffect(() => {
+    if (previousIsMobile.current === isMobile) return;
+    previousIsMobile.current = isMobile;
     close();
   }, [isMobile]);
 
