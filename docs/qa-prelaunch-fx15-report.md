@@ -4,21 +4,17 @@ Date: 2026-12-28 (UTC). Branch `fix/fx15-notices-records-run`, from `origin/main
 **`031e828e9ef9fd5bb334397df35b6d291fb174c1`** (fresh clone). PRs #1425, #1428, #1429, #1430, #1431, #1432 and #1433
 are merged in it.
 
-**Measured commit: `1ddf28add23cf7e388def95f3ac31cb60152be13`** (branch head). `origin/main` had not moved when the
-runs started, so there was nothing to merge. Every Playwright run below was made on that commit (runs (b) and (c) on a
-later commit that differs only in documents), one at a time, through the "E2E Playwright (on demand)" workflow.
+**Measured commit: `e8337aea3e41734d4f6793cb5e0a51cd0fccc947`**, the last commit that changes product code or specs.
+Every Playwright run was made through the "E2E Playwright (on demand)" workflow on this branch, one at a time.
 
-PR #1434 (documents and Figma ledgers only) merged into `main` while the runs were going. It was merged into this
-branch afterwards; no product code, spec or workflow changed, so the runs stand.
+PR #1434 (documents and Figma ledgers only) merged into `main` during the first runs and was merged into this branch
+before `e8337aea`.
 
 ## Result
 
-**The admin sentences changed after the runs below (`e8337aea`), so the whole suite is being run again. That run will
-count; this section will be updated with it.**
-
-**Clean.** The whole suite ran to the end in three parts: **1,967 passed, 0 failed, 0 flaky, 4 skipped** (1,971 tests),
-and every skip is by design. Spec 16 (clock pinned) and spec 24 (two-factor enforced) passed alone. CI passed on the
-`main` commit this branch starts from. No product defect was found by the runs.
+**Clean.** The whole suite ran to the end in three parts at `e8337aea`: **1,967 passed, 0 failed, 0 flaky, 4 skipped**
+(1,971 tests), and every skip is by design. Spec 16 (clock pinned) and spec 24 (two-factor enforced) passed alone on
+the same code. CI passed on the `main` commit this branch starts from. No product defect was found by the runs.
 
 ## CI on main
 
@@ -73,19 +69,32 @@ documents, not the product.
 
 ## Part 3: runs
 
+### The counting runs
+
 | Run | Inputs | Link | Passed | Failed | Flaky | Skipped | Test minutes |
 |---|---|---|---|---|---|---|---|
-| New specs alone | `spec_filter=94-a-search 94-b-second 94-c-report 94-d-push 94-e-club` | [52330868865](https://github.com/Tracymao/soccernity-mvp/actions/runs/52330868865) | 26 | 0 | 0 | 0 | 2.8 |
-| (a) whole suite, combined | all empty or off | [52331957366](https://github.com/Tracymao/soccernity-mvp/actions/runs/52331957366) | 1967 | 0 | 0 | 4 | 270.2 |
-| (a) part 1 of 3 | | | 619 | 0 | 0 | 4 | 87.8 |
-| (a) part 2 of 3 | | | 267 | 0 | 0 | 0 | 87.4 |
-| (a) part 3 of 3 | | | 1081 | 0 | 0 | 0 | 94.9 |
-| (b) spec 16 alone | `spec_filter=16-fc8-final-week`, `test_clock_iso=2026-11-26T10:00:00Z` | [52349654012](https://github.com/Tracymao/soccernity-mvp/actions/runs/52349654012) | 9 | 0 | 0 | 0 | 1.2 |
-| (c) spec 24 alone | `spec_filter=24-b271-admin-two-factor`, `admin_2fa_enforced=true` | [52350478061](https://github.com/Tracymao/soccernity-mvp/actions/runs/52350478061) | 6 | 0 | 0 | 1 | 0.7 |
+| (a) whole suite, combined | all empty or off | [52353595237](https://github.com/Tracymao/soccernity-mvp/actions/runs/52353595237) | 1967 | 0 | 0 | 4 | 259.5 |
+| (a) part 1 of 3 | | | 619 | 0 | 0 | 4 | 86.6 |
+| (a) part 2 of 3 | | | 267 | 0 | 0 | 0 | 93.0 |
+| (a) part 3 of 3 | | | 1081 | 0 | 0 | 0 | 79.9 |
+| (b) spec 16 alone | `spec_filter=16-fc8-final-week`, `test_clock_iso=2026-11-26T10:00:00Z` | [52370534196](https://github.com/Tracymao/soccernity-mvp/actions/runs/52370534196) | 9 | 0 | 0 | 0 | 1.3 |
+| (c) spec 24 alone | `spec_filter=24-b271-admin-two-factor`, `admin_2fa_enforced=true` | [52371237997](https://github.com/Tracymao/soccernity-mvp/actions/runs/52371237997) | 6 | 0 | 0 | 1 | 0.8 |
 
-The figures are read from each run's `results.json` (downloaded artifacts). No part reported a run error. The suite
-runs with no retries, so a pass is a first-time pass. Run (a) took 1 h 38 min from dispatch to the combined total.
-Runs (b) and (c) ran on `c806ca81`, which differs from `1ddf28ad` only in documents.
+(a) ran on `e8337aea`; (b) and (c) ran on `bd6f246c`, which differs from it only in documents. The figures are read
+from each run's `results.json` (downloaded artifacts). No part reported a run error. The suite runs with no retries, so
+a pass is a first-time pass. Run (a) took 1 h 36 min from dispatch to the combined total.
+
+### Earlier runs on this branch
+
+| Run | Commit | Link | Passed | Failed | Flaky | Skipped |
+|---|---|---|---|---|---|---|
+| New specs alone | `1ddf28ad` | [52330868865](https://github.com/Tracymao/soccernity-mvp/actions/runs/52330868865) | 26 | 0 | 0 | 0 |
+| Whole suite | `1ddf28ad` | [52331957366](https://github.com/Tracymao/soccernity-mvp/actions/runs/52331957366) | 1967 | 0 | 0 | 4 |
+| Spec 16 alone | `c806ca81` | [52349654012](https://github.com/Tracymao/soccernity-mvp/actions/runs/52349654012) | 9 | 0 | 0 | 0 |
+| Spec 24 alone | `c806ca81` | [52350478061](https://github.com/Tracymao/soccernity-mvp/actions/runs/52350478061) | 6 | 0 | 0 | 1 |
+| Spec `94-c` alone | `e8337aea` | [52353015161](https://github.com/Tracymao/soccernity-mvp/actions/runs/52353015161) | 10 | 0 | 0 | 0 |
+
+The whole suite was run a second time only because the admin sentences and spec `94-c` changed after the first.
 
 ### Skips, all by design
 
@@ -99,17 +108,17 @@ Runs (b) and (c) ran on `c806ca81`, which differs from `1ddf28ad` only in docume
 
 ### Comparison with the last clean run (FX14, `aa9be84`)
 
-| | FX14 (`aa9be84`) | This run (`1ddf28ad`) |
+| | FX14 (`aa9be84`) | This run (`e8337aea`) |
 |---|---|---|
 | Tests | 1,945 | 1,971 |
 | Passed | 1941 | 1967 |
 | Failed | 0 | 0 |
 | Flaky | 0 | 0 |
 | Skipped | 4 | 4 |
-| Test minutes | 255.8 | 270.2 |
+| Test minutes | 255.8 | 259.5 |
 
 The 26 extra tests are the new `94-` files. The staff upload spec that step 6.10 asks for by name
-(`68-admin-media-upload`) ran and passed.
+(`68-admin-media-upload`) ran and passed (9 of 9).
 
 ### Failures
 
