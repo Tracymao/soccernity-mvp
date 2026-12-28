@@ -1340,6 +1340,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #995 | none (no B-ID added) | Yes (2026-12-26); default accepted by the founder: follower and following names look like links. Built in FX13 (PR #1422). |
 | #996 | none (no B-ID added) | Yes (2026-12-27); founder instruction: the filter tabs on `/search` filter the results (For you: plain search; Trending; News; Sport). Built on PR #1425, see Section 526. |
 | #997 | none (no B-ID added) | Yes (2026-12-27); founder instruction: the reported person is never told about a dismissed report. No in-app notification is created for them, and existing ones are hidden. This departs from Build Plan 8.4 ("both parties are notified of the outcome"); the reporter is still told. See Section 527. |
+| #999 | none (no B-ID added) | Yes (2026-12-28); founder instruction: fix push alerts staying on after switching accounts without logging out. How it is done is for the founder's review on the pull request: the web app keeps one `localStorage` key, `sn_push_owner`, holding only the account id of whoever turned push on in this browser, and removed with the subscription. Include this key in the cookie and storage audit (as #991 asks for `sn_signout_pending`). See Section 529. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9729,3 +9730,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Decision Log #997: the reported person is never told about a dismissed report (departs from Build Plan 8.4). The Build Plan document is not edited here.
 - The retention purge also deletes a dismissed report's notification rows for anyone but the reporter, so they cannot reappear once the report is gone.
 - The reporter's outcome email now covers `room_deactivated`; before, it threw and no email was sent.
+
+## 529. Updates 2026-12-28 (push alerts after an account switch; founder instruction of 2026-12-28; no B-ID; Decision Log #999; counter: register size unchanged)
+
+- Signing in as a second account without logging out left the first account's push subscription on in that browser, and the server refuses to move it to the second account.
+- The web app now turns it off when another account takes over: in a tab that held the first account it also removes the server row; in any other tab it turns it off in the browser and the row goes at the next send (404 or 410).
+- Not covered: a session that expires while no tab is open leaves alerts on until someone else signs in; a subscription made before this change has no recorded account and is only caught by a tab that held it.

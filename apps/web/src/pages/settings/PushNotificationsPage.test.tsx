@@ -168,6 +168,20 @@ describe("PushNotificationsPage: turning on", () => {
     expect(savePushSubscription).toHaveBeenCalledWith(TOKEN, PAYLOAD);
   });
 
+  it("records which account turned it on, so another account signing in can be told apart", async () => {
+    window.localStorage.clear();
+    const token = `header.${btoa(JSON.stringify({ sub: "user-7", role: "fan" }))}.signature`;
+    seedSession(token);
+    currentPermission.mockReturnValue("granted");
+    subscribeThisBrowser.mockResolvedValue(fakeSubscription());
+    renderPage();
+
+    fireEvent.click(await toggle());
+
+    await waitFor(() => expect(window.localStorage.getItem("sn_push_owner")).toBe("user-7"));
+    expect(savePushSubscription).toHaveBeenCalledWith(token, PAYLOAD);
+  });
+
   it("does not ask again when permission is already granted", async () => {
     currentPermission.mockReturnValue("granted");
     const requestPermission = vi.fn();

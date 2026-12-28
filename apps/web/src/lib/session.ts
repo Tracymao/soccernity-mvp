@@ -20,7 +20,8 @@
 // one tab signs out the rest.
 
 import { clearDeletionCancelledNotice } from "./deletionCancelledNotice";
-import { isPushSupported, removeThisBrowserPush } from "./pushBrowser";
+import { isPushSupported, removeThisBrowserPush, unsubscribeThisBrowser } from "./pushBrowser";
+import { readPushOwner } from "./pushOwner";
 import { clearSignOutPending } from "./signOutPending";
 
 let channelName = "sn-session";
@@ -105,13 +106,33 @@ export function isDifferentAccount(first: string, second: string): boolean {
 // someone else by now (they signed in in another tab without logging out first). Everything this tab has loaded is
 // then the earlier person's: their session here is over, and the screen is rebuilt for the new account.
 function adoptToken(next: string): void {
+  const previous = accessToken;
   tokenVersion += 1;
-  if (accessToken !== null && isDifferentAccount(accessToken, next)) {
+  if (previous !== null && isDifferentAccount(previous, next)) {
     endCount += 1;
     resetCount += 1;
     clearDeletionCancelledNotice();
   }
   setToken(next);
+  handOverPush(previous, next);
+}
+
+// The same privacy rule as at sign-out (clearStoredSession), for a session that is replaced without one: this
+// browser's push subscription must not go on delivering the earlier person's alerts to the person now signed in.
+// `previous` is the token this tab held, or null if it had none.
+function handOverPush(previous: string | null, next: string): void {
+  if (!isPushSupported()) return;
+  const account = decodeAccessToken(next)?.sub;
+  if (account === undefined) return;
+  const owner = readPushOwner();
+  if (owner === account) return; // theirs: they turned it on here
+  if (previous !== null) {
+    // This tab held the earlier account, so its token can also remove the server's row.
+    if (isDifferentAccount(previous, next)) void removeThisBrowserPush(previous);
+  } else if (owner !== null) {
+    // Left by an account whose token is gone: turn it off in the browser; the server drops the row on its next send.
+    void unsubscribeThisBrowser().catch(() => undefined);
+  }
 }
 
 // Starts listening on the channel as early as possible (main.tsx) so a message
@@ -140,7 +161,9 @@ export interface SessionTokens {
 export function storeSession(tokens: SessionTokens): void {
   // A new sign-in replaces the cookie: an earlier, unconfirmed sign-out no longer applies.
   clearSignOutPending();
+  const previous = accessToken;
   setToken(tokens.accessToken);
+  handOverPush(previous, tokens.accessToken);
   // Tabs that are signed in must hear of it: the cookie they renew with is now this account's. A signed-out tab
   // ignores it.
   post({ type: "token", accessToken: tokens.accessToken });
