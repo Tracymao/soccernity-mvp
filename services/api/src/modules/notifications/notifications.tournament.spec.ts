@@ -14,6 +14,7 @@ function service(players: unknown[], rows: unknown[]) {
     notification: { findMany: jest.fn().mockResolvedValue(rows), count: jest.fn().mockResolvedValue(0) },
     block: { findMany: jest.fn().mockResolvedValue([]) },
     tournamentPlayer: { findMany: jest.fn().mockResolvedValue(players) },
+    $queryRaw: jest.fn().mockResolvedValue([]),
   } as unknown as PrismaService;
   return { prisma, service: new NotificationsService(prisma) };
 }

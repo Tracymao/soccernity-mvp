@@ -19,6 +19,14 @@ import { AGE_PROOF_REASON_SENTENCES } from '../tournaments/tournament-player.con
 import { PROFILE_IMAGE_KINDS, ProfileImageKind } from '../users/user-image-review.service';
 import { POST_MEDIA_APPROVED_NOTIFICATION_TYPE, POST_MEDIA_NOTIFICATION_TYPES } from '../post-media/post-media-review.constants';
 import { USERNAME_REVIEW_NOTIFICATION_TYPE, UsernameReviewOutcome } from '../username-review/username-review.constants';
+import {
+  dismissedReportNoticeFilter,
+  MODERATION_DECISION_NOTIFICATION_TYPE,
+  ModerationNotice,
+  ModerationNoticeReport,
+  parseModerationNoticeRef,
+  resolveModerationNotice,
+} from '../moderation/moderation-notification.util';
 
 // The seven real MVP notification types — see schema.prisma's own comment
 // on Notification.type for the authoritative list and where each is
@@ -218,7 +226,10 @@ export type NotificationData =
   | { media: { id: string; kind: string } }
   // username_review_decided (B-139 part (c), Decision Log #467): payloadRefId is the outcome. The admin's reason is
   // NOT here or anywhere the user can read it.
-  | { usernameReview: { outcome: UsernameReviewOutcome } };
+  | { usernameReview: { outcome: UsernameReviewOutcome } }
+  // moderation_decision: payloadRefId is the Report id. The reader's side and the outcome, and NOTHING else about the
+  // report or the other party (moderation-notification.util.ts).
+  | { moderation: ModerationNotice };
 
 export interface NotificationView {
   id: string;
@@ -258,7 +269,7 @@ export class NotificationsService {
   ): Promise<NotificationPage> {
     const limit = Math.min(query.limit ?? NOTIFICATIONS_DEFAULT_PAGE_SIZE, NOTIFICATIONS_MAX_PAGE_SIZE);
 
-    const hidden = await notificationBlockHiddenFilter(this.prisma, userId);
+    const hidden = await this.hiddenFilter(userId);
     // Decision Log #578 (CH-H13): an approved-media notification is never shown, old rows included.
     const base: Prisma.NotificationWhereInput = { userId, type: { not: POST_MEDIA_APPROVED_NOTIFICATION_TYPE }, ...hidden };
     const where: Prisma.NotificationWhereInput = query.cursor
@@ -292,9 +303,9 @@ export class NotificationsService {
   // resolved 20-item page it will never render.
   async getUnreadCount(
     userId: string,
-    hiddenByBlock?: Prisma.NotificationWhereInput,
+    alreadyHidden?: Prisma.NotificationWhereInput,
   ): Promise<number> {
-    const hidden = hiddenByBlock ?? (await notificationBlockHiddenFilter(this.prisma, userId));
+    const hidden = alreadyHidden ?? (await this.hiddenFilter(userId));
     return this.prisma.notification.count({
       where: { userId, read: false, type: { not: POST_MEDIA_APPROVED_NOTIFICATION_TYPE }, ...hidden },
     });
@@ -313,7 +324,7 @@ export class NotificationsService {
     // B-197: a row hidden by a Block is not visible to its owner, so it is the
     // same 404 as a missing row (and is left untouched).
     const row = await this.prisma.notification.findFirst({
-      where: { id: notificationId, userId, ...(await notificationBlockHiddenFilter(this.prisma, userId)) },
+      where: { id: notificationId, userId, ...(await this.hiddenFilter(userId)) },
       select: NOTIFICATION_ROW_SELECT,
     });
     if (!row) {
@@ -335,17 +346,29 @@ export class NotificationsService {
   // caller. Mirrors MessagingService.markConversationRead's own
   // `{ markedRead }` shape.
   async markAllRead(userId: string): Promise<{ markedRead: number }> {
-    // B-197: rows hidden by a Block are left untouched (and not counted).
+    // B-197: rows hidden from the reader (hiddenFilter) are left untouched (and not counted).
     const result = await this.prisma.notification.updateMany({
       where: {
         userId,
         read: false,
         type: { not: POST_MEDIA_APPROVED_NOTIFICATION_TYPE },
-        ...(await notificationBlockHiddenFilter(this.prisma, userId)),
+        ...(await this.hiddenFilter(userId)),
       },
       data: { read: true },
     });
     return { markedRead: result.count };
+  }
+
+  // Rows their owner must not see: those from a blocked pair (B-197) and the reported person's rows for a dismissed
+  // report. One where-fragment, used by every read and by read-all.
+  private async hiddenFilter(userId: string): Promise<Prisma.NotificationWhereInput> {
+    const parts = (
+      await Promise.all([
+        notificationBlockHiddenFilter(this.prisma, userId),
+        dismissedReportNoticeFilter(this.prisma, userId),
+      ])
+    ).filter((part) => Object.keys(part).length > 0);
+    return parts.length > 1 ? { AND: parts } : (parts[0] ?? {});
   }
 
   private buildCursorFilter(raw: string): Prisma.NotificationWhereInput {
@@ -449,6 +472,17 @@ export class NotificationsService {
         })
       : [];
     const tournamentMatchById = new Map(tournamentMatches.map((m) => [m.id, m]));
+    // moderation_decision: one query, only when the page has one. Only these three columns are ever read.
+    const reportRefIds = [
+      ...new Set(refIdsFor([MODERATION_DECISION_NOTIFICATION_TYPE]).map((r) => parseModerationNoticeRef(r).reportId)),
+    ];
+    const reports = reportRefIds.length
+      ? await this.prisma.report.findMany({
+          where: { id: { in: reportRefIds } },
+          select: { id: true, reporterId: true, status: true, actionTaken: true },
+        })
+      : [];
+    const reportById = new Map(reports.map((r) => [r.id, r]));
     // Outside the batch below only to keep that readable: still one query, and only when a page needs it.
     const competitions = competitionRefIds.length
       ? await this.prisma.competition.findMany({ where: { id: { in: competitionRefIds } }, select: { id: true, name: true } })
@@ -590,7 +624,11 @@ export class NotificationsService {
       type: row.type,
       read: row.read,
       createdAt: row.createdAt,
-      payloadRefId: row.payloadRefId,
+      // The stored ref may carry an appeal result after the report id; clients get the report id, as before.
+      payloadRefId:
+        row.type === MODERATION_DECISION_NOTIFICATION_TYPE && row.payloadRefId
+          ? parseModerationNoticeRef(row.payloadRefId).reportId
+          : row.payloadRefId,
       data: this.resolveOne(row, {
         postById,
         userById,
@@ -605,6 +643,7 @@ export class NotificationsService {
         teamById,
         tournamentPlayerById,
         tournamentMatchById,
+        reportById,
       }),
     }));
   }
@@ -664,6 +703,7 @@ export class NotificationsService {
           status: string;
         }
       >;
+      reportById: Map<string, ModerationNoticeReport>;
     },
   ): NotificationData | null {
     if (!row.payloadRefId) {
@@ -803,6 +843,11 @@ export class NotificationsService {
             awayPenalties: m.awayPenalties,
           },
         };
+      }
+      case MODERATION_DECISION_NOTIFICATION_TYPE: {
+        const { reportId } = parseModerationNoticeRef(row.payloadRefId);
+        const moderation = resolveModerationNotice(row.payloadRefId, row.userId, lookups.reportById.get(reportId));
+        return moderation ? { moderation } : null;
       }
       case 'age_milestone':
         return { milestone: row.payloadRefId };

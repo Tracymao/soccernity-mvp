@@ -571,7 +571,9 @@ describe('ReportRetentionService - the order of the deletion', () => {
     const r = await service.purgeDue(NOW);
     expect(r.deletedReports).toBe(1);
     expect(r.deletedPosts).toBe(1);
-    expect(calls.slice(0, 6)).toEqual([
+    // The first delete is the dismissed report's notices to the reported person (the fixture is a dismissed report).
+    expect(calls.slice(0, 7)).toEqual([
+      'notification.deleteMany',
       'recordDeferrals',
       'hashtag.updateMany',
       'hashtag.updateMany',
@@ -597,6 +599,7 @@ describe('ReportRetentionService - the order of the deletion', () => {
     expect(r.deletedMessages).toBe(1);
     expect(r.deletedConversations).toBe(1);
     expect(calls).toEqual([
+      'notification.deleteMany',
       'message.delete',
       'reportContextMessage.deleteMany',
       'conversation.deleteMany',
@@ -616,15 +619,25 @@ describe('ReportRetentionService - the order of the deletion', () => {
     });
     const r = await service.purgeDue(NOW);
     expect(r.deletedComments).toBe(1);
-    expect(calls).toEqual(['comment.deleteMany', 'reportContextMessage.deleteMany', 'accountHold.updateMany', 'contactEnquiry.updateMany', 'report.delete']);
+    expect(calls).toEqual(['notification.deleteMany', 'comment.deleteMany', 'reportContextMessage.deleteMany', 'accountHold.updateMany', 'contactEnquiry.updateMany', 'report.delete']);
     expect(db.post.delete).not.toHaveBeenCalled();
   });
 
-  it('a report that removed nothing (dismissed) deletes just the report and its context rows', async () => {
-    const { service, calls } = build();
+  it('a report that removed nothing (dismissed) deletes just the report, its context rows and the reported person\'s notices', async () => {
+    const { service, calls, db } = build();
     const r = await service.purgeDue(NOW);
     expect(r.deletedReports).toBe(1);
-    expect(calls).toEqual(['reportContextMessage.deleteMany', 'accountHold.updateMany', 'contactEnquiry.updateMany', 'report.delete']);
+    expect(calls).toEqual(['notification.deleteMany', 'reportContextMessage.deleteMany', 'accountHold.updateMany', 'contactEnquiry.updateMany', 'report.delete']);
+    // #997: everyone's but the reporter's, and only the rows that hold the bare report id.
+    expect(db.notification.deleteMany).toHaveBeenCalledWith({
+      where: { type: 'moderation_decision', payloadRefId: 'r1', userId: { not: 'u-reporter' } },
+    });
+  });
+
+  it('an actioned report keeps every moderation_decision notification', async () => {
+    const { service, db } = build({ candidates: [report({ status: 'actioned', reviewedAt: monthsAgo(80) })] });
+    expect((await service.purgeDue(NOW)).deletedReports).toBe(1);
+    expect(db.notification.deleteMany).not.toHaveBeenCalled();
   });
 
   it('never reads or writes AdminActionLog (the fake database does not even have one)', async () => {

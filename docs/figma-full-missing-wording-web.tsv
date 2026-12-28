@@ -1,0 +1,659 @@
+string ({} = a value filled in at run time)	code file:line	state id in the ledger	note
+Could not reach the Soccernity server. Please try again shortly.	apps/web/src/api/auth.ts:194	login-error-wrong-password	matched by words only
+This account has been deactivated.	apps/web/src/api/auth.ts:220		not a state: LoginPage routes to the Inactive Account page; message never drawn
+Something went wrong signing you in.	apps/web/src/api/auth.ts:226	login-error-wrong-password	matched by words only
+That email and password don't match.	apps/web/src/api/auth.ts:228	login-error-wrong-password	matched by words only
+Too many sign-in attempts. Please wait a little while and try again.	apps/web/src/api/auth.ts:231	login-error-wrong-password	matched by words only
+Invalid or expired consent token	apps/web/src/api/auth.ts:268		not a state: only compared against the server message, then replaced
+Too many attempts. Please wait a minute and try again.	apps/web/src/api/auth.ts:273	guardian-confirm-error	matched by words only
+Couldn't reach the Soccernity server. Please try again shortly.	apps/web/src/api/auth.ts:307	two-factor-recovery-request-error	matched by words only
+Card verification isn't available right now. Please try again later.	apps/web/src/api/auth.ts:348	guardian-confirm-card-start-error	matched by words only
+Couldn't update the guardian email. Please try again.	apps/web/src/api/auth.ts:486	change-guardian-email-error	matched by words only
+Couldn't send that request	apps/web/src/api/auth.ts:511		not a state: page shows its own wording (server text only for the 429 limit)
+Couldn't complete that request	apps/web/src/api/auth.ts:621	guardian-reinstate-request-error	matched by words only
+We couldn't reactivate this account. The password may be wrong, or the account is scheduled for deletion.	apps/web/src/api/auth.ts:843	inactive-account-choices-error	matched by words only
+Couldn't reactivate your account. Please try again shortly.	apps/web/src/api/auth.ts:844	inactive-account-choices-error	matched by words only
+Couldn't reach the Soccernity server. The account service may not be available yet. Try again shortly.	apps/web/src/api/auth.ts:991	signup-register-error	matched by words only
+Registration failed	apps/web/src/api/auth.ts:1009	signup-register-error	matched by words only
+Couldn't create that room	apps/web/src/api/banter.ts:152	banter-create-dialog-error	matched by words only
+Couldn't search rooms	apps/web/src/api/banter.ts:203		not a state: searchRooms has no caller
+Couldn't load your rooms	apps/web/src/api/banter.ts:217	banter-load-more-error	
+Couldn't load that room	apps/web/src/api/banter.ts:228		not a state: the page shows its own wording (load error / not-found)
+Couldn't join that room	apps/web/src/api/banter.ts:238	banter-join-error	matched by words only
+Couldn't leave that room	apps/web/src/api/banter.ts:248	banter-join-error	matched by words only
+Couldn't post in that room	apps/web/src/api/banter.ts:275	banter-room-post-error	
+Couldn't load topics	apps/web/src/api/banter.ts:348		not a state: the page shows its own wording
+Couldn't load that club	apps/web/src/api/clubs.ts:159		not a state: the page shows its own wording (load error / not-found)
+Couldn't load this club's feed	apps/web/src/api/clubs.ts:188	club-fan-page-feed-error	matched by words only
+Couldn't load this club's members	apps/web/src/api/clubs.ts:226	club-fan-page-members-error	matched by words only
+Couldn't join that club	apps/web/src/api/clubs.ts:252	clubs-join-error	matched by words only
+Couldn't leave that club	apps/web/src/api/clubs.ts:276	clubs-join-error	matched by words only
+Couldn't create that group	apps/web/src/api/community-groups.ts:158	community-group-create-error	matched by words only
+Couldn't load that group	apps/web/src/api/community-groups.ts:194		not a state: the page shows its own wording (load error / not-found)
+Couldn't join that group	apps/web/src/api/community-groups.ts:230	community-group-join-error	matched by words only
+Couldn't leave that group	apps/web/src/api/community-groups.ts:241	community-group-join-error	matched by words only
+The request was refused	apps/web/src/api/competitions.ts:237		not a state: refusalText picks its own sentence; never uses the message
+Couldn't send that message	apps/web/src/api/contact.ts:70	community-messages-chat-send-error	matched by words only
+Couldn't load that contest	apps/web/src/api/contest.ts:311		not a state: the page shows its own wording (load error / not-found)
+Couldn't record your vote	apps/web/src/api/contest.ts:332	contest-voting-vote-error	matched by words only
+Couldn't remove your vote	apps/web/src/api/contest.ts:339	contest-voting-vote-error	matched by words only
+Couldn't submit that contest entry	apps/web/src/api/contest.ts:350	community-composer-contest-entry-error	
+Couldn't submit your final entry	apps/web/src/api/contest.ts:368	community-final-entry-error	matched by words only
+Couldn't load the final week	apps/web/src/api/contest.ts:424		not a state: failure is swallowed; nothing is drawn
+Couldn't record that view	apps/web/src/api/contest.ts:440		not a state: failure is swallowed; nothing is drawn
+Couldn't load the pinned entry	apps/web/src/api/contest.ts:446		not a state: failure is swallowed; nothing is drawn
+Couldn't start the data export	apps/web/src/api/dataExport.ts:98		not a state: the page shows its own wording (server words only for two-factor codes or no connection)
+Couldn't check the data export	apps/web/src/api/dataExport.ts:107		not a state: the page shows its own wording (server words only for two-factor codes or no connection)
+Couldn't download the data export	apps/web/src/api/dataExport.ts:116		not a state: the page shows its own wording (server words only for two-factor codes or no connection)
+Couldn't start the email change	apps/web/src/api/emailChange.ts:71	change-email-form-error	matched by words only
+Couldn't confirm the email change	apps/web/src/api/emailChange.ts:90		not a state: the page shows its own wording
+Couldn't load your saved posts	apps/web/src/api/feed.ts:259	profile-own-saved-error	matched by words only
+Couldn't publish that post	apps/web/src/api/feed.ts:297	community-composer-error	matched by words only
+Couldn't like that post	apps/web/src/api/feed.ts:306	community-post-action-error	
+Couldn't remove that like	apps/web/src/api/feed.ts:315	community-post-action-error	
+Couldn't save that post	apps/web/src/api/feed.ts:324	community-post-action-error	
+Couldn't unsave that post	apps/web/src/api/feed.ts:333	community-post-action-error	
+Couldn't add that comment	apps/web/src/api/feed.ts:357	community-post-comment-add-error	matched by words only
+Couldn't update that comment	apps/web/src/api/feed.ts:398	community-post-comment-add-error	matched by words only
+Couldn't load that post	apps/web/src/api/feed.ts:425		not a state: the page shows its own wording (load error / not-found)
+Couldn't report that view	apps/web/src/api/feed.ts:452		not a state: failure is swallowed; nothing is drawn
+Couldn't register that team	apps/web/src/api/grassroots.ts:255	grassroots-register-error	matched by words only
+Couldn't load teams	apps/web/src/api/grassroots.ts:270	grassroots-error	matched by words only
+Couldn't load this team's fixtures	apps/web/src/api/grassroots.ts:300	grassroots-team-fixtures-error	matched by words only
+Couldn't load the fixtures waiting for you	apps/web/src/api/grassroots.ts:316		not a state: the page shows its own wording
+Couldn't accept that fixture	apps/web/src/api/grassroots.ts:328	grassroots-team-waiting-accept-error	matched by words only
+Couldn't decline that fixture	apps/web/src/api/grassroots.ts:339	grassroots-team-waiting-accept-error	matched by words only
+Couldn't withdraw that fixture	apps/web/src/api/grassroots.ts:349		not a state: the page shows its own wording
+Couldn't schedule that fixture	apps/web/src/api/grassroots.ts:363	grassroots-schedule-error-message	matched by words only
+Couldn't load that fixture	apps/web/src/api/grassroots.ts:373	grassroots-fixture-error	matched by words only
+Couldn't record that result	apps/web/src/api/grassroots.ts:394	grassroots-fixture-action-error	
+Couldn't update the fixture status	apps/web/src/api/grassroots.ts:414	grassroots-fixture-action-error	
+Couldn't cancel that fixture	apps/web/src/api/grassroots.ts:426	grassroots-fixture-action-error	
+Couldn't start that conversation	apps/web/src/api/messaging.ts:228	new-message-start-error	matched by words only
+Couldn't save that edit	apps/web/src/api/messaging.ts:306	conversation-edit-error	
+Couldn't delete that message	apps/web/src/api/messaging.ts:326	conversation-delete-error	
+Couldn't delete that chat	apps/web/src/api/messaging.ts:336	conversation-delete-chat-error	
+Couldn't mark that conversation read	apps/web/src/api/messaging.ts:348		not a state: the page shows its own wording
+You're sending reports too quickly. Please wait a moment and try again.	apps/web/src/api/moderation.ts:141	community-report-dialog-error	matched by words only
+Please log in again to send a report.	apps/web/src/api/moderation.ts:142	community-report-dialog-error	matched by words only
+Couldn't submit that report. Check your choices and try again.	apps/web/src/api/moderation.ts:143	community-report-dialog-error	matched by words only
+Notification settings request failed	apps/web/src/api/notificationSettings.ts:45		not a state: the page shows its own wording
+Couldn't load your unread count	apps/web/src/api/notifications.ts:238		not a state: failure is swallowed; nothing is drawn
+Couldn't mark that notification read	apps/web/src/api/notifications.ts:252		not a state: failure is swallowed; nothing is drawn
+Couldn't mark your notifications read	apps/web/src/api/notifications.ts:264		not a state: failure is swallowed; nothing is drawn
+Please choose a JPEG, PNG or WebP picture, or an MP4, WebM or MOV video.	apps/web/src/api/postMedia.ts:59	community-media-error-type	matched by words only
+Couldn't start that upload	apps/web/src/api/postMedia.ts:165		not a state: upload tray shows its own wording
+Couldn't finish that upload	apps/web/src/api/postMedia.ts:171		not a state: upload tray shows its own wording
+Couldn't check that upload	apps/web/src/api/postMedia.ts:177		not a state: failure is swallowed; nothing is drawn
+Couldn't remove that file	apps/web/src/api/postMedia.ts:183	community-media-remove-error	matched by words only
+Couldn't send that report	apps/web/src/api/postMedia.ts:197	community-media-report-error	matched by words only
+The upload didn't go through.	apps/web/src/api/postMedia.ts:228		not a state: upload tray shows its own wording
+Upload cancelled	apps/web/src/api/postMedia.ts:232		not a state: cancelled upload is silent
+Push request failed	apps/web/src/api/push.ts:57		not a state: the page shows its own wording
+Log in to set a kickoff alert.	apps/web/src/api/sports.ts:396		not a state: the page shows its own wording
+Couldn't load that match	apps/web/src/api/tournamentMatches.ts:299		not a state: the page shows its own wording (load error / not-found)
+Couldn't load your fixtures	apps/web/src/api/tournamentMatches.ts:413	tournament-entry-fixtures-error	matched by words only
+Couldn't load the team sheet	apps/web/src/api/tournamentMatches.ts:461	tournament-team-sheet-error	matched by words only
+Couldn't save the team sheet	apps/web/src/api/tournamentMatches.ts:476	tournament-team-sheet-save-error	matched by words only
+Couldn't send your report	apps/web/src/api/tournamentMatches.ts:485	tournament-result-report-error	matched by words only
+Couldn't add that player	apps/web/src/api/tournamentPlayers.ts:224	tournament-add-players-row-error	matched by words only
+Couldn't remove that player	apps/web/src/api/tournamentPlayers.ts:233	tournament-entry-players-action-error	matched by words only
+Couldn't send the link	apps/web/src/api/tournamentPlayers.ts:239	tournament-entry-players-action-error	matched by words only
+Couldn't withdraw your consent	apps/web/src/api/tournamentPlayers.ts:259	tournament-adult-consent-save-error	
+Couldn't load this request	apps/web/src/api/tournamentPlayers.ts:307		not a state: the page shows its own wording (load error / not-found)
+Couldn't send the request	apps/web/src/api/tournamentPlayers.ts:351		not a state: failure is swallowed; nothing is drawn
+Couldn't load the squad	apps/web/src/api/tournamentPlayers.ts:362		not a state: the page shows its own wording (load error / not-found)
+Couldn't load that tournament	apps/web/src/api/tournaments.ts:165		not a state: the page shows its own wording (load error / not-found)
+Couldn't load that list	apps/web/src/api/tournaments.ts:171	profile-own-followers-error	matched by words only
+Couldn't send that entry	apps/web/src/api/tournaments.ts:199	tournament-enter-error-message	matched by words only
+Couldn't withdraw that entry	apps/web/src/api/tournaments.ts:208	grassroots-my-entries-withdraw-error	matched by words only
+Couldn't load your entries	apps/web/src/api/tournaments.ts:213	grassroots-my-entries-error	matched by words only
+Two-factor authentication is already on.	apps/web/src/api/twoFactor.ts:74		not a state: page reloads the two-factor status instead of showing it
+Two-factor authentication is not on.	apps/web/src/api/twoFactor.ts:77	two-factor-settings-turn-off-wrong-password	matched by words only
+This setup has expired.	apps/web/src/api/twoFactor.ts:80	two-factor-settings-setup-expired	matched by words only
+Couldn't start two-factor setup.	apps/web/src/api/twoFactor.ts:96	two-factor-settings-start-wrong-password	matched by words only
+Couldn't make new backup codes.	apps/web/src/api/twoFactor.ts:108	two-factor-settings-new-codes-wrong-password	matched by words only
+Couldn't turn off two-factor authentication.	apps/web/src/api/twoFactor.ts:114	two-factor-settings-turn-off-wrong-password	matched by words only
+That didn't work.	apps/web/src/api/twoFactorRecovery.ts:120	two-factor-recovery-request-error	matched by words only
+Couldn't load the review status	apps/web/src/api/usernameReview.ts:67		not a state: failure is swallowed; nothing is drawn
+Couldn't load that profile	apps/web/src/api/users.ts:205		not a state: the page shows its own wording
+Couldn't save those changes	apps/web/src/api/users.ts:220	edit-profile-save-error	matched by words only
+Couldn't load followers	apps/web/src/api/users.ts:234	profile-own-followers-error	matched by words only
+Couldn't load following	apps/web/src/api/users.ts:248	profile-own-followers-error	
+Couldn't follow that user	apps/web/src/api/users.ts:288	profile-other-follow-error	matched by words only
+Couldn't unfollow that user	apps/web/src/api/users.ts:299	profile-other-follow-error	
+Couldn't load follow requests	apps/web/src/api/users.ts:321	follow-requests-load-more-error	matched by words only
+That took too long. Check your connection and try again.	apps/web/src/api/users.ts:380	edit-profile-picture-upload-error	matched by words only
+The upload was cancelled.	apps/web/src/api/users.ts:420		not a state: cancelled upload is silent
+Couldn't remove that picture	apps/web/src/api/users.ts:461	create-profile-image-error	matched by words only
+Couldn't block that user	apps/web/src/api/users.ts:528	profile-other-block-dialog-error	matched by words only
+Couldn't mute that person	apps/web/src/api/users.ts:569	profile-other-mute-error	matched by words only
+Couldn't unmute that person	apps/web/src/api/users.ts:576	profile-other-mute-error	matched by words only
+Couldn't load your muted accounts	apps/web/src/api/users.ts:584		not a state: the page shows its own wording
+chat threads scroll to the newest message; an arrow to the top fights that	apps/web/src/components/BackToTop/backToTopRoutes.ts:16		not a state: code note
+a Banter room is a chat thread (the /banter room list stays on the length rule)	apps/web/src/components/BackToTop/backToTopRoutes.ts:17		not a state: code note
+settings leaf; two-factor page	apps/web/src/components/BackToTop/backToTopRoutes.ts:42		not a state: code note
+Couldn't block that user.	apps/web/src/components/block/BlockUserDialog.tsx:52	profile-other-block-dialog-error	
+1 message from the chat was included with your report.	apps/web/src/components/report/ReportContextStep.tsx:57	conversation-report-done	matched by words only
+This is not available for this video.	apps/web/src/components/talents/FeatureOnHomeSetting.tsx:48	feature-on-home-unavailable	
+Your guardian did not allow this clip.	apps/web/src/components/talents/FeatureOnHomeSetting.tsx:51	feature-on-home-guardian-declined	
+LinkedIn	apps/web/src/layout/Footer.tsx:50		not a state: no href, so the LinkedIn entry is not rendered
+Your account is scheduled for deletion in 30 days.	apps/web/src/lib/deletionNotice.ts:10	login-deletion-requested-note	matched by words only
+Sign in before then to cancel it.	apps/web/src/lib/deletionNotice.ts:11	login-deletion-requested-note	matched by words only
+Canvas is not available	apps/web/src/lib/imageCrop.ts:124		not a state: the page shows its own wording (cover crop error)
+Could not encode the cropped image	apps/web/src/lib/imageCrop.ts:128		not a state: the page shows its own wording (cover crop error)
+This isn't available for your account yet.	apps/web/src/lib/under16.ts:16	community-post-comment-refused	matched by words only
+Couldn't update that follow.	apps/web/src/lib/useFollowToggle.ts:20	community-post-action-error	matched by words only
+Couldn't load more rooms.	apps/web/src/pages/BanterPage.tsx:319	banter-load-more-error	
+Log in to join the conversation on Bants.	apps/web/src/pages/BanterPage.tsx:332	banter-signed-out	
+Loading rooms...	apps/web/src/pages/BanterPage.tsx:443	banter-loading	
+You haven't joined any rooms yet.	apps/web/src/pages/BanterPage.tsx:464	banter-my-bants-empty	
+Report room	apps/web/src/pages/BanterPage.tsx:493		not a state: menu label only; a single target opens the dialog straight away
+Couldn't post in this room.	apps/web/src/pages/BanterRoomPage.tsx:231	banter-room-post-error	
+Log in to view this room.	apps/web/src/pages/BanterRoomPage.tsx:240	banter-room-signed-out	
+Loading room...	apps/web/src/pages/BanterRoomPage.tsx:248	banter-room-loading	
+Room not found.	apps/web/src/pages/BanterRoomPage.tsx:260	banter-room-not-found	
+Back to all rooms	apps/web/src/pages/BanterRoomPage.tsx:260	banter-room-not-found	
+Loading posts...	apps/web/src/pages/BanterRoomPage.tsx:396	banter-room-feed-loading	
+Show less	apps/web/src/pages/BlogPage.tsx:101	blog-see-more-expanded	
+No articles match that search.	apps/web/src/pages/BlogPage.tsx:259	blog-search-empty	
+Couldn't load articles for this category. Please try again shortly.	apps/web/src/pages/BlogPage.tsx:272	blog-category-error	
+Log in to view this club.	apps/web/src/pages/ClubFanPage.tsx:208	club-fan-page-signed-out	
+Couldn't load this club's feed.	apps/web/src/pages/ClubFanPage.tsx:300	club-fan-page-feed-error	
+Loading members...	apps/web/src/pages/ClubFanPage.tsx:334	club-fan-page-members-loading	
+Couldn't load this club's members.	apps/web/src/pages/ClubFanPage.tsx:338	club-fan-page-members-error	
+Join this club to see its members.	apps/web/src/pages/ClubFanPage.tsx:343	club-fan-page-members-only	
+No members to show yet.	apps/web/src/pages/ClubFanPage.tsx:348	club-fan-page-members-empty	
+Couldn't load more clubs.	apps/web/src/pages/ClubsPage.tsx:124	clubs-load-more-error	
+Log in to browse clubs.	apps/web/src/pages/ClubsPage.tsx:137	clubs-signed-out	
+Log in to view this group.	apps/web/src/pages/CommunityGroupPage.tsx:209	community-group-signed-out	
+Loading group...	apps/web/src/pages/CommunityGroupPage.tsx:216	community-group-loading	
+Group not found.	apps/web/src/pages/CommunityGroupPage.tsx:227	community-group-not-found	
+Back to all groups	apps/web/src/pages/CommunityGroupPage.tsx:227	community-group-not-found	
+Join this group to see its members.	apps/web/src/pages/CommunityGroupPage.tsx:313	community-group-members-only	
+Couldn't load more groups.	apps/web/src/pages/CommunityGroupsPage.tsx:185	community-groups-load-more-error	
+Log in to browse Community Groups.	apps/web/src/pages/CommunityGroupsPage.tsx:220	community-groups-signed-out	
+Loading groups...	apps/web/src/pages/CommunityGroupsPage.tsx:319	community-groups-loading	
+Log in to see your Community feed.	apps/web/src/pages/CommunityPage.tsx:184	community-signed-out	
+Loading your feed...	apps/web/src/pages/CommunityPage.tsx:233	community-loading	
+Your feed is quiet. Post something above, or follow players and clubs to see their posts here.	apps/web/src/pages/CommunityPage.tsx:247	community-empty	
+Your entry for week	apps/web/src/pages/ContestPage.tsx:95	contest-week-entries-entered	
+is in. It's locked for this round. You can enter again when next week's challenge opens.	apps/web/src/pages/ContestPage.tsx:95	contest-week-entries-entered	
+s top entries are up for a vote. Votes alone decide the week's top 3. Voting closes at	apps/web/src/pages/ContestPage.tsx:112	contest-week-voting	
+Vote now	apps/web/src/pages/ContestPage.tsx:116	contest-week-voting	
+There is nothing to vote on this week.	apps/web/src/pages/ContestPage.tsx:127	contest-week-forfeited	
+Week 4 final: finalists are uploading	apps/web/src/pages/ContestPage.tsx:173	contest-final-upload	
+Finalists upload a new video on days 22 to 24. Entries stay hidden from everyone but their owner until the reveal at	apps/web/src/pages/ContestPage.tsx:175	contest-final-upload	
+Upload your final entry	apps/web/src/pages/ContestPage.tsx:184	contest-final-upload	
+Every finalist's entry is now visible. Likes and comments decide the final ranking until the end of the month. Follow the live order on the Leaderboard's Contest tab.	apps/web/src/pages/ContestPage.tsx:195	contest-final-live	
+No final this month	apps/web/src/pages/ContestPage.tsx:204	contest-no-final	
+No weekly winner came through this month, so there is no Week 4 final.	apps/web/src/pages/ContestPage.tsx:206	contest-no-final	
+This month's contest is over	apps/web/src/pages/ContestPage.tsx:214	contest-completed	
+See the month's overall top 3 below and on the Leaderboard.	apps/web/src/pages/ContestPage.tsx:218	contest-completed	
+Log in to see this month's contest.	apps/web/src/pages/ContestPage.tsx:255	contest-logged-out	
+Loading the contest...	apps/web/src/pages/ContestPage.tsx:262	contest-loading	
+Couldn't load the contest. Please try again shortly.	apps/web/src/pages/ContestPage.tsx:269	contest-error	
+Log in to vote in the contest.	apps/web/src/pages/ContestVotingPage.tsx:149	contest-voting-logged-out	
+Loading the entries...	apps/web/src/pages/ContestVotingPage.tsx:155	contest-voting-loading	
+Voting isn't open right now. Votes open after the entry window closes and lock at 20:00 on days 7, 14 and 21.	apps/web/src/pages/ContestVotingPage.tsx:181	contest-voting-not-open	
+Back to the Contest	apps/web/src/pages/ContestVotingPage.tsx:185	contest-voting-not-open	
+There are no entries to vote on yet.	apps/web/src/pages/ContestVotingPage.tsx:201	contest-voting-empty	
+e.g. Striker	apps/web/src/pages/CreateCommunityGroupPage.tsx:50	community-group-create-position	
+e.g. Coaching	apps/web/src/pages/CreateCommunityGroupPage.tsx:51	community-group-create-career	
+Log in to create a group.	apps/web/src/pages/CreateCommunityGroupPage.tsx:70	community-group-create-signed-out	
+Couldn't create that group.	apps/web/src/pages/CreateCommunityGroupPage.tsx:98	community-group-create-error	
+Your account is awaiting guardian consent, so you can't create a group yet.	apps/web/src/pages/CreateCommunityGroupPage.tsx:187	community-group-create-consent-error	
+Enter your full name.	apps/web/src/pages/CreateProfilePage.tsx:185	create-profile-error	
+Username must be 3-30 characters: letters, numbers and underscores only.	apps/web/src/pages/CreateProfilePage.tsx:189	create-profile-error	
+Couldn't save your profile. Please try again.	apps/web/src/pages/CreateProfilePage.tsx:215	create-profile-error	
+Something went wrong sending that. Please try again in a moment.	apps/web/src/pages/ForgotPasswordPage.tsx:30	forgot-password-error	
+Too many requests. Please wait a little while and try again.	apps/web/src/pages/ForgotPasswordPage.tsx:32	forgot-password-error	
+Couldn't start the match.	apps/web/src/pages/GrassrootsFixturePage.tsx:227	grassroots-fixture-action-error	
+Couldn't cancel the fixture.	apps/web/src/pages/GrassrootsFixturePage.tsx:245	grassroots-fixture-action-error	
+This fixture has already been answered.	apps/web/src/pages/GrassrootsFixturePage.tsx:268	grassroots-fixture-action-error	
+Couldn't withdraw it. Try again.	apps/web/src/pages/GrassrootsFixturePage.tsx:271	grassroots-fixture-action-error	
+Couldn't save the result.	apps/web/src/pages/GrassrootsFixturePage.tsx:297	grassroots-fixture-action-error	
+Loading fixture...	apps/web/src/pages/GrassrootsFixturePage.tsx:314	grassroots-fixture-loading	
+Fixture not found.	apps/web/src/pages/GrassrootsFixturePage.tsx:322	grassroots-fixture-not-found	
+Back to teams	apps/web/src/pages/GrassrootsFixturePage.tsx:322	grassroots-fixture-not-found	
+Couldn't load that fixture. Please try again shortly.	apps/web/src/pages/GrassrootsFixturePage.tsx:332	grassroots-fixture-error	
+Your account is awaiting guardian consent, so you can't update this fixture yet.	apps/web/src/pages/GrassrootsFixturePage.tsx:350	grassroots-fixture-consent-error	
+This fixture is over. The score below is on your team page.	apps/web/src/pages/GrassrootsFixturePage.tsx:482	grassroots-fixture-full-time	
+Match in play	apps/web/src/pages/GrassrootsFixturePage.tsx:552	grassroots-fixture-live	
+The match is live. Set the final score and end the match to save it.	apps/web/src/pages/GrassrootsFixturePage.tsx:555	grassroots-fixture-live	
+Only a team organiser can start this match or log its result.	apps/web/src/pages/GrassrootsFixturePage.tsx:607	grassroots-fixture-not-organiser	
+Cancelling...	apps/web/src/pages/GrassrootsFixturePage.tsx:699	grassroots-fixture-cancelling	
+Loading teams...	apps/web/src/pages/GrassrootsPage.tsx:176	grassroots-loading	
+Couldn't load teams. Please try again shortly.	apps/web/src/pages/GrassrootsPage.tsx:181	grassroots-error	
+Teams can only be created by someone aged 18 or over	apps/web/src/pages/GrassrootsRegisterTeamPage.tsx:50	grassroots-register-under-age	
+Couldn't register that team.	apps/web/src/pages/GrassrootsRegisterTeamPage.tsx:129	grassroots-register-error	
+You're now this team's organiser	apps/web/src/pages/GrassrootsRegisterTeamPage.tsx:145	grassroots-register-success-reclaimed	
+was already on Soccernity without an organiser, so you've taken it over.	apps/web/src/pages/GrassrootsRegisterTeamPage.tsx:150	grassroots-register-success-reclaimed	
+Your account is awaiting guardian consent, so you can't register a team yet.	apps/web/src/pages/GrassrootsRegisterTeamPage.tsx:277	grassroots-register-consent-error	
+Couldn't schedule that fixture.	apps/web/src/pages/GrassrootsScheduleFixturePage.tsx:185	grassroots-schedule-error-message	
+Couldn't accept that fixture. Please try again.	apps/web/src/pages/GrassrootsTeamPage.tsx:255	grassroots-team-waiting-accept-error	
+Couldn't decline that fixture. Please try again.	apps/web/src/pages/GrassrootsTeamPage.tsx:271	grassroots-team-waiting-accept-error	
+Loading team...	apps/web/src/pages/GrassrootsTeamPage.tsx:301	grassroots-team-loading	
+Couldn't load this team. Please try again shortly.	apps/web/src/pages/GrassrootsTeamPage.tsx:325	grassroots-team-error	
+Loading fixtures...	apps/web/src/pages/GrassrootsTeamPage.tsx:484	grassroots-team-fixtures-loading	
+Couldn't load this team's fixtures.	apps/web/src/pages/GrassrootsTeamPage.tsx:489	grassroots-team-fixtures-error	
+Load more fixtures	apps/web/src/pages/GrassrootsTeamPage.tsx:594	grassroots-team-page	
+This link is invalid or has expired. Ask the account holder to resend the approval request from their account.	apps/web/src/pages/GuardianConsentConfirmPage.tsx:102	guardian-confirm-error	
+Anything {name} chooses to post	apps/web/src/pages/GuardianConsentConfirmPage.tsx:161	guardian-confirm-form	
+{possessive} profile will not be indexed by Google or shown to logged-out visitors.	apps/web/src/pages/GuardianConsentConfirmPage.tsx:173	guardian-confirm-form	
+Only accounts {name} follows can start a direct message.	apps/web/src/pages/GuardianConsentConfirmPage.tsx:177	guardian-confirm-form	
+{name} named you as their parent or guardian.	apps/web/src/pages/GuardianConsentConfirmPage.tsx:189	guardian-confirm-form	
+You were named as the parent or guardian for a new Soccernity account.	apps/web/src/pages/GuardianConsentConfirmPage.tsx:190	guardian-confirm-form-no-summary	
+This link is missing its approval token. Please use the exact link from the email you received.	apps/web/src/pages/GuardianConsentConfirmPage.tsx:316	guardian-confirm-missing-token	
+Log in to see your guardian consent status.	apps/web/src/pages/GuardianConsentPage.tsx:272	guardian-consent-status-signed-out	
+Loading your account status...	apps/web/src/pages/GuardianConsentPage.tsx:289	guardian-consent-status-loading	
+This page only applies to accounts registered as under 18. There's nothing to show here for your account.	apps/web/src/pages/GuardianConsentPage.tsx:301	guardian-consent-status-not-a-minor	
+No matches today. See	apps/web/src/pages/HomePage.tsx:156	home-strip-empty	
+all fixtures on Sports Hub	apps/web/src/pages/HomePage.tsx:156	home-strip-empty	
+Couldn't reactivate your account. Please try again.	apps/web/src/pages/InactiveAccountPage.tsx:125	inactive-account-choices-error	
+This step has expired. Select Delete account to try again.	apps/web/src/pages/InactiveAccountPage.tsx:175	inactive-account-choices-error	
+This step has expired. Select Activate account to try again.	apps/web/src/pages/InactiveAccountPage.tsx:194	inactive-account-choices-error	
+Deleting starts a 30-day grace period. After 30 days, your account and everything in it are permanently deleted and can't be recovered.	apps/web/src/pages/InactiveAccountPage.tsx:244	inactive-account-delete-confirm	
+Your request has been received. You have 30 days to sign back in and cancel before your account is permanently deleted. Taking you to the login page...	apps/web/src/pages/InactiveAccountPage.tsx:289	inactive-account-deleted	
+The link may be old. Use the link in the latest email.	apps/web/src/pages/InvitationOptOutPage.tsx:65	opt-out-invalid	
+We couldn't do that just now. Try again in a moment.	apps/web/src/pages/InvitationOptOutPage.tsx:69	opt-out-failed	
+Enter both your email and password.	apps/web/src/pages/LoginPage.tsx:104	login-error-missing-fields	
+Something went wrong signing you in. Please try again.	apps/web/src/pages/LoginPage.tsx:139	login-error-wrong-password	
+Your sign-in expired. Please log in again.	apps/web/src/pages/LoginPage.tsx:155	login-error-wrong-password	
+Sign in again to reactivate your account.	apps/web/src/pages/LoginPage.tsx:181	login-sign-in-to-reactivate-note	
+Logging in...	apps/web/src/pages/LoginPage.tsx:249	login-submitting	
+No messages yet. Say hello.	apps/web/src/pages/MessagesPage.tsx:51	messages-list	
+Couldn't load more conversations.	apps/web/src/pages/MessagesPage.tsx:126	messages-load-more-error	
+Log in to see your messages.	apps/web/src/pages/MessagesPage.tsx:135	messages-signed-out	
+Loading your messages...	apps/web/src/pages/MessagesPage.tsx:150	messages-loading	
+of the Contest is open. Post your entry.	apps/web/src/pages/NotificationCentrePage.tsx:254	notifications-contest-rows	
+voting closes soon. Cast your vote.	apps/web/src/pages/NotificationCentrePage.tsx:258	notifications-contest-rows	
+result is in. See the winners.	apps/web/src/pages/NotificationCentrePage.tsx:262	notifications-contest-rows	
+You're a finalist	apps/web/src/pages/NotificationCentrePage.tsx:265	notifications-contest-rows	
+is live. See the finalists' entries.	apps/web/src/pages/NotificationCentrePage.tsx:267	notifications-contest-rows	
+this month. See the final result.	apps/web/src/pages/NotificationCentrePage.tsx:271	notifications-contest-rows	
+The final result	apps/web/src/pages/NotificationCentrePage.tsx:272	notifications-contest-rows	
+is in. See this month's winners.	apps/web/src/pages/NotificationCentrePage.tsx:272	notifications-contest-rows	
+upload your final entry before the deadline at 23:59:59 on day 24.	apps/web/src/pages/NotificationCentrePage.tsx:275	notifications-contest-rows	
+wasn't approved. See why in Edit Profile	apps/web/src/pages/NotificationCentrePage.tsx:291	notifications-media-decisions	
+wasn't approved. See why on your post	apps/web/src/pages/NotificationCentrePage.tsx:295	notifications-media-decisions	
+s consent to play in{}was withdrawn	apps/web/src/pages/NotificationCentrePage.tsx:338	notifications-guardian-and-tournament	
+This notification is no longer available.	apps/web/src/pages/NotificationCentrePage.tsx:501	notifications-unavailable-and-unknown-rows	
+Couldn't load more notifications.	apps/web/src/pages/NotificationCentrePage.tsx:584	notifications-load-more-error	
+Log in to see your notifications.	apps/web/src/pages/NotificationCentrePage.tsx:621	notifications-signed-out	
+Loading notifications...	apps/web/src/pages/NotificationCentrePage.tsx:669	notifications-loading	
+Log in to view this profile.	apps/web/src/pages/OtherProfilePage.tsx:137	profile-other-signed-out	
+Loading this profile...	apps/web/src/pages/OtherProfilePage.tsx:145	profile-other-loading	
+Couldn't load this profile. Please try again shortly.	apps/web/src/pages/OtherProfilePage.tsx:153	profile-other-error	
+You're now following them, but we couldn't refresh the profile. Reload the page.	apps/web/src/pages/OtherProfilePage.tsx:181	profile-other-refresh-failed	
+Couldn't start that conversation.	apps/web/src/pages/OtherProfilePage.tsx:199	profile-other-mute-error	
+Profile link copied.	apps/web/src/pages/OtherProfilePage.tsx:210	profile-other-link-copied	
+Couldn't unmute that person.	apps/web/src/pages/OtherProfilePage.tsx:230	profile-other-mute-error	
+Couldn't mute that person.	apps/web/src/pages/OtherProfilePage.tsx:230	profile-other-mute-error	
+Log in to see this post.	apps/web/src/pages/PostPage.tsx:90	post-page-signed-out	
+Log in to manage your privacy settings.	apps/web/src/pages/PrivacySettingsPage.tsx:137	privacy-settings-signed-out	
+Loading your settings...	apps/web/src/pages/PrivacySettingsPage.tsx:144	privacy-settings-loading	
+Couldn't load your guardian approval status right now.	apps/web/src/pages/PrivacySettingsPage.tsx:289	privacy-settings-under-18-status-failed	
+Couldn't load that list.	apps/web/src/pages/ProfilePage.tsx:141	profile-own-followers-error	
+Log in to view your profile.	apps/web/src/pages/ProfilePage.tsx:178	profile-own-signed-out	
+Couldn't load your profile. Please try again shortly.	apps/web/src/pages/ProfilePage.tsx:192	profile-own-error	
+Nobody here yet.	apps/web/src/pages/ProfilePage.tsx:283	profile-own-followers-empty	
+A user account	apps/web/src/pages/ReportPage.tsx:45	report-empty	
+A Bants room	apps/web/src/pages/ReportPage.tsx:46	report-empty	
+We couldn't reset your password with that link. It may have expired. Request a new one.	apps/web/src/pages/ResetPasswordPage.tsx:27	reset-password-error	
+Passwords do not match.	apps/web/src/pages/ResetPasswordPage.tsx:51	reset-password-validation-error	
+This reset link is missing or invalid. Request a new one from the	apps/web/src/pages/ResetPasswordPage.tsx:75	reset-password-missing-token	
+Log in to search Soccernity.	apps/web/src/pages/SearchTrendingPage.tsx:257	search-signed-out	
+No results for "	apps/web/src/pages/SearchTrendingPage.tsx:336	search-no-results	
+No people found.	apps/web/src/pages/SearchTrendingPage.tsx:345	search-results-group-empty	
+Load more people	apps/web/src/pages/SearchTrendingPage.tsx:375	search-results	
+No clubs found.	apps/web/src/pages/SearchTrendingPage.tsx:383	search-results-group-empty	
+Load more clubs	apps/web/src/pages/SearchTrendingPage.tsx:393	search-results	
+No posts found.	apps/web/src/pages/SearchTrendingPage.tsx:401	search-results-group-empty	
+No live matches{}right now.	apps/web/src/pages/SportsHubPage.tsx:287	sh-live-empty	
+No matches{}today.	apps/web/src/pages/SportsHubPage.tsx:288	sh-today-empty	
+No matches{}on this date.	apps/web/src/pages/SportsHubPage.tsx:289	sh-past-date-empty	
+No leagues match that search.	apps/web/src/pages/SportsHubPage.tsx:361	sh-league-search-empty	
+Link expired or gone to junk?	apps/web/src/pages/VerifyEmailPage.tsx:117	verify-email-invalid	
+Links can expire, and the email may be in your spam or junk folder. Sign in and we will take you to a page where you can ask for a new email.	apps/web/src/pages/VerifyEmailPage.tsx:118	verify-email-invalid	
+The link may have expired. Use "Resend verification email" below to get a new one, and check your spam or junk folder.	apps/web/src/pages/VerifyEmailPromptPage.tsx:37	verify-email-prompt-signup	
+We sent you a verification link.	apps/web/src/pages/VerifyEmailPromptPage.tsx:89	verify-email-prompt-no-address	
+Your account is created once you have opened it. Then sign in to continue.	apps/web/src/pages/VerifyEmailPromptPage.tsx:92	verify-email-prompt-signup	
+I've confirmed, sign in	apps/web/src/pages/VerifyEmailPromptPage.tsx:118	verify-email-prompt-signup	
+No other topics to pick from yet.	apps/web/src/pages/banter/AddTopicsSheet.tsx:201	banter-add-topics-none	
+Couldn't remove this room from My Bants.	apps/web/src/pages/banter/BanterJoinButton.tsx:67	banter-room-add-error	
+Couldn't add this room to My Bants.	apps/web/src/pages/banter/BanterJoinButton.tsx:68	banter-room-add-error	
+Couldn't leave that room.	apps/web/src/pages/banter/BanterJoinButton.tsx:70	banter-join-error	
+Couldn't join that room.	apps/web/src/pages/banter/BanterJoinButton.tsx:71	banter-join-error	
+Remove from My Bants	apps/web/src/pages/banter/BanterJoinButton.tsx:109		not a state: native title tooltip
+add rooms to My Bants	apps/web/src/pages/banter/BanterJoinButton.tsx:121	banter-room-add-refused	
+Couldn't create that room.	apps/web/src/pages/banter/CreateTopicDialog.tsx:134	banter-create-dialog-error	
+Checking your club memberships...	apps/web/src/pages/banter/CreateTopicDialog.tsx:212	banter-create-dialog-checking-clubs	
+Club rooms are only for clubs you're a member of. Join a club to create one.	apps/web/src/pages/banter/CreateTopicDialog.tsx:215	banter-create-dialog-no-clubs	
+Couldn't check your club memberships, so club rooms are unavailable.	apps/web/src/pages/banter/CreateTopicDialog.tsx:220	banter-create-dialog-clubs-error	
+Reactivating...	apps/web/src/pages/banter/RoomStatusControls.tsx:126	banter-room-reactivating	
+From" must be on or before "To".	apps/web/src/pages/banter/banterFilters.ts:38	banter-filters-date-error	
+Article not found	apps/web/src/pages/blog/ArticleDetailPage.tsx:137	article-not-found	
+That article doesn't exist, isn't published, or the link is wrong.	apps/web/src/pages/blog/ArticleDetailPage.tsx:139	article-not-found	
+← Back to Blog	apps/web/src/pages/blog/ArticleDetailPage.tsx:142	article-not-found	
+Couldn't load this article. Please try again shortly.	apps/web/src/pages/blog/ArticleDetailPage.tsx:151	article-error	
+Couldn't leave that club.	apps/web/src/pages/clubs/ClubJoinButton.tsx:40	clubs-join-error	
+Couldn't join that club.	apps/web/src/pages/clubs/ClubJoinButton.tsx:40	clubs-join-error	
+Couldn't submit your final entry.	apps/web/src/pages/community/FinalWeekPanel.tsx:124	community-final-entry-error	
+Try again later; the window is open until 23:59:59 on day 24.	apps/web/src/pages/community/FinalWeekPanel.tsx:177	community-final-entry-uploads-off	
+Video attached to this post	apps/web/src/pages/community/MediaElement.tsx:31	competition-enter-post-states	matched by words only
+That file is already under review	apps/web/src/pages/community/MediaUploadTray.tsx:47	community-media-error-already-under-review	
+That file wasn't approved before	apps/web/src/pages/community/MediaUploadTray.tsx:49	community-media-error-already-under-review	
+A moderator is checking this file. It won't appear on your post until it's approved.	apps/web/src/pages/community/MediaUploadTray.tsx:155	community-media-under-review	
+Post without it	apps/web/src/pages/community/MediaUploadTray.tsx:164	community-media-under-review	
+People who follow me	apps/web/src/pages/community/OwnPostMenu.tsx:177	community-post-comment-settings	
+Couldn't update that comment.	apps/web/src/pages/community/PostCard.tsx:158	community-post-comment-add-error	
+Couldn't load more comments.	apps/web/src/pages/community/PostCard.tsx:263	community-post-comments-load-more-error	
+Couldn't add that comment.	apps/web/src/pages/community/PostCard.tsx:289	community-post-comment-add-error	
+This post is a Contest entry	apps/web/src/pages/community/PostCard.tsx:343	community-post-contest-label	
+Hidden by the post author. Only you can see this.	apps/web/src/pages/community/PostCard.tsx:490	community-post-comments-own-post	
+Report comment	apps/web/src/pages/community/PostCard.tsx:503		not a state: menu label only; a single target opens the dialog straight away
+Loading comments...	apps/web/src/pages/community/PostCard.tsx:513	community-post-comments-loading	
+No comments yet. Be the first.	apps/web/src/pages/community/PostCard.tsx:515	community-post-comments-empty	
+Load more comments	apps/web/src/pages/community/PostCard.tsx:519	community-post-comments-open	
+Comments are turned off for this post.	apps/web/src/pages/community/PostCard.tsx:552	community-post-comments-off	
+Couldn't publish that post.	apps/web/src/pages/community/PostComposer.tsx:155	community-composer-error	
+Your entry was sent, but we could not save "Feature on Home". Try it from the post menu.	apps/web/src/pages/community/PostComposer.tsx:166	community-composer-contest-entry-error	
+One contest entry per week	apps/web/src/pages/community/PostComposer.tsx:244	community-composer-contest-tab	
+You've entered this week's contest (week	apps/web/src/pages/community/PostComposer.tsx:261	community-composer-contest-already-entered	
+Your entry is locked in You can enter again when next week's round opens.	apps/web/src/pages/community/PostComposer.tsx:261	community-composer-contest-already-entered	
+You can't enter this week's contest right now.	apps/web/src/pages/community/PostComposer.tsx:267	community-composer-contest-cannot-enter	
+Your entry is in for this week's contest.	apps/web/src/pages/community/PostComposer.tsx:318	community-composer-contest-success	
+That file isn't available to report any more.	apps/web/src/pages/community/PostMedia.tsx:108	community-media-report-error	
+Couldn't send that report.	apps/web/src/pages/community/PostMedia.tsx:110	community-media-report-error	
+Couldn't remove that file.	apps/web/src/pages/community/PostMedia.tsx:262	community-own-media-remove-error	
+Video not approved	apps/web/src/pages/community/PostMedia.tsx:289	community-own-media-rejected	
+Your post stays hidden from other people until every video has been approved. Remove this video or choose another.	apps/web/src/pages/community/PostMedia.tsx:297	community-own-media-rejected	
+Couldn't send that message.	apps/web/src/pages/community/messages/ChatWindow.tsx:237	community-messages-chat-send-error	
+Loading messages...	apps/web/src/pages/community/messages/ChatWindow.tsx:291	community-messages-chat-loading	
+This conversation isn't available.	apps/web/src/pages/community/messages/ChatWindow.tsx:296	community-messages-chat-not-found	
+Load earlier messages	apps/web/src/pages/community/messages/ChatWindow.tsx:315	conversation-load-earlier	matched by words only
+No messages yet. Say hello below.	apps/web/src/pages/community/messages/ChatWindow.tsx:321	community-messages-chat-empty	
+No conversations match that name.	apps/web/src/pages/community/messages/MessagesSidebar.tsx:150	community-messages-window-no-match	
+No messages yet	apps/web/src/pages/community/messages/MessagesSidebar.tsx:164	community-messages-window	
+You can add one video to a post.	apps/web/src/pages/community/useMediaUploads.ts:226	community-media-notice-one-video	matched by words only
+You can add up to{}pictures to a post.	apps/web/src/pages/community/useMediaUploads.ts:232	community-media-notice-one-video	matched by words only
+Your account is restricted pending guardian consent, so you can't	apps/web/src/pages/community/writeRefusal.tsx:57	community-post-comment-refused	
+You can't do that right now.	apps/web/src/pages/community/writeRefusal.tsx:86	community-post-comment-refused	
+Couldn't leave that group.	apps/web/src/pages/community-groups/GroupJoinButton.tsx:63	community-group-join-error	
+Couldn't join that group.	apps/web/src/pages/community-groups/GroupJoinButton.tsx:64	community-group-join-error	
+a group yet.	apps/web/src/pages/community-groups/GroupJoinButton.tsx:87	community-group-join-consent-error	
+Couldn't load more. Please try again.	apps/web/src/pages/competitions/competitionCopy.ts:21	leaderboard-competition-show-more-error	matched by words only
+Log in to see competitions.	apps/web/src/pages/competitions/competitionCopy.ts:22	competitions-logged-out	matched by words only
+Entries are scored by Soccernity.	apps/web/src/pages/competitions/competitionCopy.ts:49	competition-detail-open-can-enter	
+That didn't work. Please try again.	apps/web/src/pages/competitions/competitionCopy.ts:86	competition-enter-refused	matched by words only
+Picks are closed for this competition.	apps/web/src/pages/competitions/competitionCopy.ts:92	competition-predict-closed	matched by words only
+Previous entry	apps/web/src/pages/competitions/competitionCopy.ts:99	competition-predict-multi-entry	matched by words only
+Next entry	apps/web/src/pages/competitions/competitionCopy.ts:100	competition-predict-multi-entry	matched by words only
+That entry isn't available.	apps/web/src/pages/competitions/competitionCopy.ts:101	competition-predict-closed	matched by words only
+Add both scores to save.	apps/web/src/pages/competitions/competitionCopy.ts:110	competition-predict-incomplete	matched by words only
+Loading your posts...	apps/web/src/pages/competitions/competitionCopy.ts:119	competition-enter-loading	matched by words only
+Couldn't load more posts. Please try again.	apps/web/src/pages/competitions/competitionCopy.ts:121	competition-enter-older-error	matched by words only
+Writing a post for a competition. Post it, then choose it to enter.	apps/web/src/pages/competitions/competitionCopy.ts:138	community-competition-compose-banner	matched by words only
+Back without posting	apps/web/src/pages/competitions/competitionCopy.ts:139	community-competition-compose-banner	matched by words only
+Voting hasn't opened yet.	apps/web/src/pages/competitions/competitionCopy.ts:146	competition-vote-not-open	matched by words only
+Voting isn't open.	apps/web/src/pages/competitions/competitionCopy.ts:147	contest-voting-not-open	matched by words only
+Your old vote was removed, but this one wasn't saved. Vote again.	apps/web/src/pages/competitions/competitionCopy.ts:151	competition-vote-move-half	matched by words only
+That entry can no longer be voted on.	apps/web/src/pages/competitions/competitionCopy.ts:152	competition-vote-not-votable	matched by words only
+This file can't be shown yet.	apps/web/src/pages/competitions/competitionCopy.ts:154	competition-vote-media-unavailable	matched by words only
+That post can't be entered.	apps/web/src/pages/competitions/competitionCopy.ts:164	competition-enter-refused	matched by words only
+That post is no longer available.	apps/web/src/pages/competitions/competitionCopy.ts:165	competition-enter-refused	matched by words only
+You can only enter your own post.	apps/web/src/pages/competitions/competitionCopy.ts:166	competition-enter-refused	matched by words only
+This is your last entry for this competition.	apps/web/src/pages/competitions/competitionCopy.ts:182	competition-enter-confirm	matched by words only
+Saved:	apps/web/src/pages/competitions/competitionCopy.ts:187	community-post-liked-saved-following	matched by words only
+Your account can't enter competitions right now.	apps/web/src/pages/competitions/competitionCopy.ts:199	competition-detail-closed	matched by words only
+Verify your email address to enter.	apps/web/src/pages/competitions/competitionCopy.ts:201	competition-detail-closed	matched by words only
+Finish setting up your profile to enter.	apps/web/src/pages/competitions/competitionCopy.ts:202	competition-detail-closed	matched by words only
+Loading the results...	apps/web/src/pages/competitions/competitionCopy.ts:294	leaderboard-competition-loading	matched by words only
+Call the scores for the weekend.	apps/web/src/pages/competitions/testData.ts:14		not a state: test data
+Log in to see past contests.	apps/web/src/pages/contest/PastContestPage.tsx:45	contest-past-logged-out	matched by words only
+Loading this contest...	apps/web/src/pages/contest/PastContestPage.tsx:51	contest-past-loading	matched by words only
+We couldn't find that contest.	apps/web/src/pages/contest/PastContestPage.tsx:62	contest-past-detail-not-found	
+Couldn't load this contest. Please try again shortly.	apps/web/src/pages/contest/PastContestPage.tsx:63	contest-past-detail-not-found	
+No winners this week.	apps/web/src/pages/contest/PastContestPage.tsx:112	contest-past-detail-no-winners	
+Loading past contests...	apps/web/src/pages/contest/PastContestsPage.tsx:68	contest-past-loading	
+Confirming your new email address...	apps/web/src/pages/email-change/EmailChangeConfirmPage.tsx:80	email-change-confirm-working	
+We couldn't confirm your email	apps/web/src/pages/email-change/EmailChangeConfirmPage.tsx:115	email-change-confirm-error	
+Something went wrong on our side. Your email hasn't changed yet. Try again.	apps/web/src/pages/email-change/EmailChangeConfirmPage.tsx:116	email-change-confirm-error	
+This request is no longer there.	apps/web/src/pages/followRequests/FollowRequestActions.tsx:32	notifications-follow-request-error	
+Couldn't load more requests.	apps/web/src/pages/followRequests/FollowRequestsPage.tsx:48	follow-requests-load-more-error	
+Midfielder	apps/web/src/pages/grassroots/TeamRoster.tsx:34	grassroots-roster-active	
+Couldn't add that player.	apps/web/src/pages/grassroots/tournaments/AddTournamentPlayersPage.tsx:176	tournament-add-players-row-error	
+Sign in to add players	apps/web/src/pages/grassroots/tournaments/AddTournamentPlayersPage.tsx:204	tournament-add-players-signed-out	
+Only a team's organiser can add its players. Sign in to carry on.	apps/web/src/pages/grassroots/tournaments/AddTournamentPlayersPage.tsx:204	tournament-add-players-signed-out	
+Loading the roster...	apps/web/src/pages/grassroots/tournaments/AddTournamentPlayersPage.tsx:206	tournament-add-players-loading	
+We couldn't load more of the roster.	apps/web/src/pages/grassroots/tournaments/AddTournamentPlayersPage.tsx:283	tournament-add-players-show-more-error	
+That's everyone on the roster.	apps/web/src/pages/grassroots/tournaments/AddTournamentPlayersPage.tsx:284	tournament-add-players-show-more-end	
+Sign in to say yes	apps/web/src/pages/grassroots/tournaments/AdultConsentPage.tsx:46	tournament-adult-consent-signed-out	
+Only you can say yes to playing. Sign in to carry on.	apps/web/src/pages/grassroots/tournaments/AdultConsentPage.tsx:46	tournament-adult-consent-signed-out	
+Please send a photo of the document (JPG, PNG or WEBP, up to 5 MB). If it is a PDF, take a screenshot or a photo of it.	apps/web/src/pages/grassroots/tournaments/AgeProofPage.tsx:41	tournament-age-proof-bad-type	
+A photo of any legal document that shows your name and date of birth, for example a passport, a birth certificate or a school ID.	apps/web/src/pages/grassroots/tournaments/AgeProofPage.tsx:67	tournament-age-proof-upload	
+JPG, PNG or WEBP, up to 5 MB. If your document is a PDF, take a screenshot or a photo of it.	apps/web/src/pages/grassroots/tournaments/AgeProofPage.tsx:70	tournament-age-proof-upload	
+Choose a photo of your document, or drop it here.	apps/web/src/pages/grassroots/tournaments/AgeProofPage.tsx:196	tournament-age-proof-upload	
+Sign in to upload your age proof	apps/web/src/pages/grassroots/tournaments/AgeProofPage.tsx:227	tournament-age-proof-signed-out	
+Your age proof is private to you. Sign in to carry on.	apps/web/src/pages/grassroots/tournaments/AgeProofPage.tsx:227	tournament-age-proof-signed-out	
+Leg	apps/web/src/pages/grassroots/tournaments/BracketView.tsx:26	tournament-bracket-list	
+Loading your teams...	apps/web/src/pages/grassroots/tournaments/EnterTeamPage.tsx:134	tournament-enter-teams-loading	
+Couldn't load your teams. Please try again shortly.	apps/web/src/pages/grassroots/tournaments/EnterTeamPage.tsx:138	tournament-enter-teams-error	
+and is waiting for approval. You can follow it under My entries.	apps/web/src/pages/grassroots/tournaments/EnterTeamPage.tsx:163	tournament-enter-success	
+Couldn't send that entry.	apps/web/src/pages/grassroots/tournaments/EnterTeamPage.tsx:193	tournament-enter-error-message	
+Check consent status	apps/web/src/pages/grassroots/tournaments/EnterTeamPage.tsx:262	tournament-enter-consent-error	
+Couldn't load your fixtures.	apps/web/src/pages/grassroots/tournaments/EntryMatchesPanel.tsx:66	tournament-entry-fixtures-error	
+Loading your fixtures...	apps/web/src/pages/grassroots/tournaments/EntryMatchesPanel.tsx:96	tournament-entry-fixtures-loading	
+Your fixtures appear here once the organisers have published them.	apps/web/src/pages/grassroots/tournaments/EntryMatchesPanel.tsx:128	tournament-entry-fixtures-empty	
+Choose a match to name the players for.	apps/web/src/pages/grassroots/tournaments/EntryMatchesPanel.tsx:136	tournament-entry-team-sheet-choose	
+Time to be confirmed	apps/web/src/pages/grassroots/tournaments/EntryMatchesPanel.tsx:147	tournament-fixtures-list	matched by words only
+Couldn't withdraw that entry.	apps/web/src/pages/grassroots/tournaments/MyEntriesSection.tsx:52	grassroots-my-entries-withdraw-error	
+Loading your entries...	apps/web/src/pages/grassroots/tournaments/MyEntriesSection.tsx:78	grassroots-my-entries-loading	
+Couldn't load your entries. Please try again shortly.	apps/web/src/pages/grassroots/tournaments/MyEntriesSection.tsx:81	grassroots-my-entries-error	
+Loading your tournaments...	apps/web/src/pages/grassroots/tournaments/MyTournamentsPage.tsx:99	tournament-mine-loading	
+Couldn't send your report.	apps/web/src/pages/grassroots/tournaments/ResultReport.tsx:59	tournament-result-report-error	
+The organisers have looked at your report.	apps/web/src/pages/grassroots/tournaments/ResultReport.tsx:93	tournament-result-report-resolved	
+Reporting a problem with this result is closed.	apps/web/src/pages/grassroots/tournaments/ResultReport.tsx:142	tournament-result-report-closed	
+Goals for	apps/web/src/pages/grassroots/tournaments/StandingsTables.tsx:34		not a state: native title tooltip
+Goals against	apps/web/src/pages/grassroots/tournaments/StandingsTables.tsx:35		not a state: native title tooltip
+Couldn't load the team sheet.	apps/web/src/pages/grassroots/tournaments/TeamSheetEditor.tsx:82	tournament-team-sheet-error	
+Shirt numbers are whole numbers. Check	apps/web/src/pages/grassroots/tournaments/TeamSheetEditor.tsx:127	tournament-team-sheet-validation	
+Shirt numbers must be different whole numbers from	apps/web/src/pages/grassroots/tournaments/TeamSheetEditor.tsx:129	tournament-team-sheet-validation	
+Two players have shirt number{}. Each number can be used once.	apps/web/src/pages/grassroots/tournaments/TeamSheetEditor.tsx:130	tournament-team-sheet-validation	
+Couldn't save the team sheet.	apps/web/src/pages/grassroots/tournaments/TeamSheetEditor.tsx:151	tournament-team-sheet-save-error	
+Loading the team sheet...	apps/web/src/pages/grassroots/tournaments/TeamSheetEditor.tsx:173	tournament-team-sheet-loading	
+Team sheet for	apps/web/src/pages/grassroots/tournaments/TeamSheetEditor.tsx:182	tournament-team-sheet-editor	
+No cleared players yet. Players appear here once they are cleared for the tournament.	apps/web/src/pages/grassroots/tournaments/TeamSheetEditor.tsx:193	tournament-team-sheet-no-players	
+Team sheet saved.	apps/web/src/pages/grassroots/tournaments/TeamSheetEditor.tsx:262	tournament-team-sheet-saved	
+Loading the squad...	apps/web/src/pages/grassroots/tournaments/TournamentAreaPage.tsx:96	tournament-area-squad-loading	
+We couldn't load this squad.	apps/web/src/pages/grassroots/tournaments/TournamentAreaPage.tsx:102	tournament-area-squad-error	
+No approved teams yet	apps/web/src/pages/grassroots/tournaments/TournamentAreaPage.tsx:233	tournament-area-empty	
+A team shows here once an admin has approved its entry.	apps/web/src/pages/grassroots/tournaments/TournamentAreaPage.tsx:234	tournament-area-empty	
+own goal)	apps/web/src/pages/grassroots/tournaments/TournamentMatchPage.tsx:122	tournament-match-played	
+No results yet	apps/web/src/pages/grassroots/tournaments/TournamentMatchesPage.tsx:163	tournament-results-empty	
+Results appear here once matches have been played and the organisers have published them.	apps/web/src/pages/grassroots/tournaments/TournamentMatchesPage.tsx:166	tournament-results-empty	
+Couldn't load more matches.	apps/web/src/pages/grassroots/tournaments/TournamentMatchesPage.tsx:187	tournament-fixtures-show-more-error	
+That's every match.	apps/web/src/pages/grassroots/tournaments/TournamentMatchesPage.tsx:188	tournament-fixtures-show-more-end	
+No stages have been added yet.	apps/web/src/pages/grassroots/tournaments/TournamentPage.tsx:89	tournament-page-empty	
+Nothing has been added here yet.	apps/web/src/pages/grassroots/tournaments/TournamentPage.tsx:126	tournament-page-empty	
+Couldn't remove that player.	apps/web/src/pages/grassroots/tournaments/TournamentPlayersPanel.tsx:64	tournament-entry-players-action-error	
+Couldn't send the link.	apps/web/src/pages/grassroots/tournaments/TournamentPlayersPanel.tsx:79	tournament-entry-players-action-error	
+Loading the players...	apps/web/src/pages/grassroots/tournaments/TournamentPlayersPanel.tsx:99	tournament-entry-players-loading	
+Couldn't load the players. Please try again shortly.	apps/web/src/pages/grassroots/tournaments/TournamentPlayersPanel.tsx:103	tournament-entry-players-error	
+Go to the Bracket tab	apps/web/src/pages/grassroots/tournaments/TournamentStagePage.tsx:196	tournament-tables-no-table-stage	
+Go to the Tables tab	apps/web/src/pages/grassroots/tournaments/TournamentStagePage.tsx:196	tournament-bracket-no-bracket-stage	
+Couldn't load more of the table.	apps/web/src/pages/grassroots/tournaments/TournamentStagePage.tsx:219	tournament-tables-show-more-error	
+That's every table.	apps/web/src/pages/grassroots/tournaments/TournamentStagePage.tsx:220	tournament-tables-show-more-end	
+Couldn't load tournaments. Please try again shortly.	apps/web/src/pages/grassroots/tournaments/TournamentsListPage.tsx:91	tournaments-error	
+A tournament shows here once it is open for teams to enter.	apps/web/src/pages/grassroots/tournaments/TournamentsListPage.tsx:102	tournaments-empty	
+Walkover:{}awarded the win	apps/web/src/pages/grassroots/tournaments/matchShared.tsx:49	tournament-results-list	matched by words only
+Millbrook Pitch 2	apps/web/src/pages/grassroots/tournaments/matchTestData.ts:30		not a state: test data
+Alder Park	apps/web/src/pages/grassroots/tournaments/matchTestData.ts:31		not a state: test data
+Beacon Town	apps/web/src/pages/grassroots/tournaments/matchTestData.ts:32		not a state: test data
+Cedar Vale	apps/web/src/pages/grassroots/tournaments/matchTestData.ts:49		not a state: test data
+Millbrook Pitch 1	apps/web/src/pages/grassroots/tournaments/matchTestData.ts:52		not a state: test data
+Not open yet	apps/web/src/pages/grassroots/tournaments/tournamentShared.tsx:86	tournament-page-not-open	
+This tournament has not opened yet.	apps/web/src/pages/grassroots/tournaments/tournamentShared.tsx:119	tournament-page-not-open	
+That card could not be verified. Please try another card.	apps/web/src/pages/guardian-consent/CardVerificationPanel.tsx:48	guardian-confirm-card-error	
+Verification could not be completed. Please try again.	apps/web/src/pages/guardian-consent/CardVerificationPanel.tsx:56	guardian-confirm-card-error	
+Verify with this card	apps/web/src/pages/guardian-consent/CardVerificationPanel.tsx:71	guardian-confirm-card-form	
+Card verification could not be started.	apps/web/src/pages/guardian-consent/CardVerificationPanel.tsx:116	guardian-confirm-card-start-error	
+Enter your guardian's full name.	apps/web/src/pages/guardian-consent/ChangeGuardianEmailPage.tsx:101	change-guardian-email-error	
+Enter a valid email address for your guardian.	apps/web/src/pages/guardian-consent/ChangeGuardianEmailPage.tsx:105	change-guardian-email-error	
+Log in to change your guardian's email.	apps/web/src/pages/guardian-consent/ChangeGuardianEmailPage.tsx:141	change-guardian-email-signed-out	
+This only applies to accounts registered as under 18.	apps/web/src/pages/guardian-consent/ChangeGuardianEmailPage.tsx:157	change-guardian-email-not-a-minor	
+Sending a new email asks the new guardian to approve. Earlier declines still count.	apps/web/src/pages/guardian-consent/ChangeGuardianEmailPage.tsx:275	change-guardian-email-form	
+Checking your link...	apps/web/src/pages/guardian-consent/GuardianReinstatementPage.tsx:76	guardian-reinstate-checking	
+Week{}voting is open. Votes lock at	apps/web/src/pages/leaderboard/ContestBoard.tsx:83	leaderboard-contest-winners	
+Week{}was forfeited: there is nothing to vote on.	apps/web/src/pages/leaderboard/ContestBoard.tsx:85	leaderboard-contest-winners	
+No final this month: no weekly winner came through.	apps/web/src/pages/leaderboard/ContestBoard.tsx:95	leaderboard-contest-no-winner	
+Open the Contest page	apps/web/src/pages/leaderboard/ContestBoard.tsx:211	leaderboard-contest-error	
+See how Contest works	apps/web/src/pages/leaderboard/ContestBoard.tsx:219	leaderboard-contest-no-contest	
+The finalists are being confirmed.	apps/web/src/pages/leaderboard/ContestBoard.tsx:293	leaderboard-contest-finalists-confirming	
+This month's contest is over.	apps/web/src/pages/leaderboard/ContestBoard.tsx:309	leaderboard-contest-no-winner	
+Loading the leaderboard...	apps/web/src/pages/leaderboard/LeaderboardSkeleton.tsx:16	leaderboard-loading	
+No rank change figure for the last 7 days	apps/web/src/pages/leaderboard/rankChange.ts:35	leaderboard-overall	matched by words only
+Rank unchanged over the last 7 days	apps/web/src/pages/leaderboard/rankChange.ts:38	leaderboard-overall	matched by words only
+over the last 7 days	apps/web/src/pages/leaderboard/rankChange.ts:42	leaderboard-overall	matched by words only
+Down{}over the last 7 days	apps/web/src/pages/leaderboard/rankChange.ts:44	leaderboard-overall	matched by words only
+Log in to view this conversation.	apps/web/src/pages/messages/ConversationPage.tsx:236	conversation-signed-out	
+Loading conversation...	apps/web/src/pages/messages/ConversationPage.tsx:244	conversation-loading	
+Conversation not found.	apps/web/src/pages/messages/ConversationPage.tsx:256	conversation-not-found	
+Back to messages	apps/web/src/pages/messages/ConversationPage.tsx:256	conversation-not-found	
+Log in to message people.	apps/web/src/pages/messages/NewConversationPage.tsx:159	new-message-signed-out	
+No one matches "	apps/web/src/pages/messages/NewConversationPage.tsx:208	new-message-no-results	
+Report message	apps/web/src/pages/messages/actions/ActionUi.tsx:342		not a state: menu label only; a single target opens the dialog straight away
+This message can't be edited.	apps/web/src/pages/messages/actions/messageActionRules.ts:98	conversation-edit-error	matched by words only
+Only the sender can edit a message.	apps/web/src/pages/messages/actions/messageActionRules.ts:99	conversation-edit-error	matched by words only
+Only the sender can delete a message for everyone.	apps/web/src/pages/messages/actions/messageActionRules.ts:102	conversation-delete-error	matched by words only
+Couldn't mark this chat as read.	apps/web/src/pages/messages/actions/messageActionRules.ts:104	conversation-toast-mark-read-error	matched by words only
+Marked as read.	apps/web/src/pages/messages/actions/messageActionRules.ts:105	conversation-toast-marked-read	matched by words only
+We couldn't crop that image. Try another one.	apps/web/src/pages/profile/CoverCropDialog.tsx:184	cover-crop-error	
+We couldn't open that image	apps/web/src/pages/profile/CoverCropDialog.tsx:228	cover-crop-load-failed	
+Choose a JPEG, PNG or WebP file and try again.	apps/web/src/pages/profile/CoverCropDialog.tsx:231	cover-crop-load-failed	
+A username can't be removed. You can change it to a different one.	apps/web/src/pages/profile/EditProfileModal.tsx:183	edit-profile-username-invalid	
+Couldn't save those changes.	apps/web/src/pages/profile/EditProfileModal.tsx:218	edit-profile-save-error	
+Your account has been deactivated. You'll need to reactivate it to log in again.	apps/web/src/pages/profile/EditProfileModal.tsx:278	edit-profile-deactivate-done	
+Your request has been received. Your account will be processed for deletion.	apps/web/src/pages/profile/EditProfileModal.tsx:314	edit-profile-delete-done	
+e.g. goalie_9	apps/web/src/pages/profile/EditProfileModal.tsx:388	edit-profile-form	
+Profile updated.	apps/web/src/pages/profile/EditProfileModal.tsx:496	edit-profile-saved	
+Your session ended, so we couldn't upload that. Sign in again and try once more.	apps/web/src/pages/profile/ProfileImageControl.tsx:99	create-profile-image-session-ended	
+Couldn't remove that	apps/web/src/pages/profile/ProfileImageControl.tsx:336	create-profile-image-error	
+Couldn't load more saved posts.	apps/web/src/pages/profile/SavedPostsTab.tsx:77	profile-own-saved-load-more-error	
+Loading your saved posts...	apps/web/src/pages/profile/SavedPostsTab.tsx:89	profile-own-saved-loading	
+Couldn't load your saved posts.	apps/web/src/pages/profile/SavedPostsTab.tsx:96	profile-own-saved-error	
+Too many attempts. Wait a minute and try again.	apps/web/src/pages/profile/usernameReviewCopy.ts:52	username-review-error-too-many	matched by words only
+There is no username removal to ask a review of.	apps/web/src/pages/profile/usernameReviewCopy.ts:53	username-review-error-could-not-send	matched by words only
+Couldn't load news right now.	apps/web/src/pages/search/NewsTab.tsx:12	search-news-tab-error	
+Loading news...	apps/web/src/pages/search/NewsTab.tsx:23	search-news-tab-loading	
+No news for "	apps/web/src/pages/search/NewsTab.tsx:34	search-news-tab-empty	
+Couldn't load fixtures right now.	apps/web/src/pages/search/SportTab.tsx:44	search-sport-tab-error	
+No fixtures today match "	apps/web/src/pages/search/SportTab.tsx:106	search-sport-tab-empty	
+Couldn't load suggestions right now.	apps/web/src/pages/search/SuggestedPeoplePanel.tsx:84	search-rails-error	matched by words only
+Refresh suggestions	apps/web/src/pages/search/SuggestedPeoplePanel.tsx:113		not a state: screen-reader only (aria-label on the refresh icon button)
+Loading suggestions...	apps/web/src/pages/search/SuggestedPeoplePanel.tsx:117	search-rails-loading	matched by words only
+Refresh news	apps/web/src/pages/search/TrendingNewsPanel.tsx:56		not a state: screen-reader only (aria-label on the refresh icon button)
+Loading trends...	apps/web/src/pages/search/TrendingTab.tsx:27	search-trending-tab-loading	
+No trending posts for "	apps/web/src/pages/search/TrendingTab.tsx:73	search-trending-tab-posts-empty	
+Refresh trends	apps/web/src/pages/search/TrendsForYou.tsx:61		not a state: screen-reader only (aria-label on the refresh icon button)
+Couldn't load videos right now.	apps/web/src/pages/search/VideosCarousel.tsx:97	search-videos-error	
+Loading videos...	apps/web/src/pages/search/VideosCarousel.tsx:140	search-videos-loading	
+Video by	apps/web/src/pages/search/VideosCarousel.tsx:188	search-videos-populated	
+Log in to manage accessibility settings.	apps/web/src/pages/settings/AccessibilityPage.tsx:26	settings-accessibility-signed-out	
+Enter a phone number with 7 to 20 digits, spaces or dashes.	apps/web/src/pages/settings/AccountInformationPage.tsx:28	account-information-phone-invalid	
+Phone number saved.	apps/web/src/pages/settings/AccountInformationPage.tsx:29	account-information-saved	
+Saving changes isn't available until your guardian has approved your account.	apps/web/src/pages/settings/AccountInformationPage.tsx:30	account-information-form-error	
+Verify your email address before you save changes.	apps/web/src/pages/settings/AccountInformationPage.tsx:31	account-information-form-error	
+We couldn't save your phone number. Try again.	apps/web/src/pages/settings/AccountInformationPage.tsx:32	account-information-form-error	
+We couldn't load your account details. Try again.	apps/web/src/pages/settings/AccountInformationPage.tsx:33	account-information-load-failed	
+Not built yet.	apps/web/src/pages/settings/AccountOverviewPage.tsx:79	settings-account-row-not-built	
+Log in to manage blocked users.	apps/web/src/pages/settings/BlockedUsersPage.tsx:100	blocked-users-signed-out	
+Loading your blocked users...	apps/web/src/pages/settings/BlockedUsersPage.tsx:147	blocked-users-loading	
+That code didn't work. Check it and try again.	apps/web/src/pages/settings/ChangeEmailPage.tsx:50	change-email-two-factor-code-wrong	
+Changing your email isn't available until your guardian has approved your account.	apps/web/src/pages/settings/ChangeEmailPage.tsx:51	change-email-consent-pending	
+Too many attempts. Please wait a while and try again.	apps/web/src/pages/settings/ChangeEmailPage.tsx:52	change-email-form-error	
+We couldn't send the link right now. Try again later.	apps/web/src/pages/settings/ChangeEmailPage.tsx:53	change-email-form-error	
+We couldn't start the email change. Try again.	apps/web/src/pages/settings/ChangeEmailPage.tsx:54	change-email-form-error	
+Enter one of your backup codes.	apps/web/src/pages/settings/ChangeEmailPage.tsx:359	change-email-two-factor-backup	
+Have your authenticator app again?	apps/web/src/pages/settings/ChangeEmailPage.tsx:381	change-email-two-factor-backup	
+Use the app code instead.	apps/web/src/pages/settings/ChangeEmailPage.tsx:391	change-email-two-factor-backup	
+Enter your current password.	apps/web/src/pages/settings/ChangePasswordPage.tsx:31	change-password-field-errors	
+Couldn't save your represented club. Try again.	apps/web/src/pages/settings/ClubRepresentationPage.tsx:95	which-club-save-failed	
+Log in to choose your represented club.	apps/web/src/pages/settings/ClubRepresentationPage.tsx:104	which-club-signed-out	
+Loading your clubs...	apps/web/src/pages/settings/ClubRepresentationPage.tsx:111	which-club-loading	
+We couldn't start your data export. Try again.	apps/web/src/pages/settings/DataExportPage.tsx:54	data-export-form-error	
+We couldn't download your file. Try again.	apps/web/src/pages/settings/DataExportPage.tsx:55	data-export-download-failed	
+Checking your data export...	apps/web/src/pages/settings/DataExportPage.tsx:283	data-export-checking	
+Downloading...	apps/web/src/pages/settings/DataExportPage.tsx:360	data-export-downloading	
+Two-factor code	apps/web/src/pages/settings/DataExportPage.tsx:481	data-export-two-factor	
+Enter the 6-digit code from your authenticator app, or a backup code.	apps/web/src/pages/settings/DataExportPage.tsx:502	data-export-two-factor-typing	
+Log in to manage data usage settings.	apps/web/src/pages/settings/DataUsagePage.tsx:38	data-usage-signed-out	
+You can only cancel by signing in if your guardian approves your account before then.	apps/web/src/pages/settings/DeleteAccountPage.tsx:47	delete-account-done-guardian-pending	
+Your account is scheduled for deletion. It will be permanently deleted unless you sign back in within 30 days.	apps/web/src/pages/settings/DeleteAccountPage.tsx:52	delete-account-done	
+Your guardian has not approved your account yet, so you can only cancel by signing back in if they approve it within those 30 days.	apps/web/src/pages/settings/DeleteAccountPage.tsx:147	delete-account-guardian-pending	
+Log in to manage display settings.	apps/web/src/pages/settings/DisplayDensityPage.tsx:42	display-density-signed-out	
+Log in to manage your display, language, and region settings.	apps/web/src/pages/settings/DisplaySettingsPage.tsx:56	display-settings-signed-out	
+Log in to manage email notifications.	apps/web/src/pages/settings/EmailNotificationsPage.tsx:58	email-notifications-signed-out	
+Log in to manage your language settings.	apps/web/src/pages/settings/LanguagePage.tsx:42	language-settings-signed-out	
+Loading the people you've muted...	apps/web/src/pages/settings/MutedAccountsList.tsx:93	muted-accounts-list-loading	
+Log in to manage muted accounts.	apps/web/src/pages/settings/MutedAccountsPage.tsx:33	muted-accounts-signed-out	
+Log in to manage your notification filters.	apps/web/src/pages/settings/NotificationFiltersPage.tsx:30	notification-filters-signed-out	
+Log in to manage your notification preferences.	apps/web/src/pages/settings/NotificationPreferencesPage.tsx:66	notification-preferences-signed-out	
+Couldn't turn off push notifications. Check your connection and try again.	apps/web/src/pages/settings/PushNotificationsPage.tsx:215	push-notifications-turn-off-failed	
+Log in to manage push notifications.	apps/web/src/pages/settings/PushNotificationsPage.tsx:224	push-notifications-signed-out	
+Log in to manage your account security.	apps/web/src/pages/settings/SecurityOverviewPage.tsx:39	security-overview-signed-out	
+Log in to manage your settings.	apps/web/src/pages/settings/SettingsLandingPage.tsx:38	settings-landing-signed-out	
+Couldn't load your details right now.	apps/web/src/pages/settings/SettingsLandingPage.tsx:62	settings-landing-load-failed	
+This setup has expired. Start again.	apps/web/src/pages/settings/TwoFactorAuthPage.tsx:77	two-factor-settings-setup-expired	
+Authenticator app:	apps/web/src/pages/settings/TwoFactorAuthPage.tsx:101	two-factor-settings-off	
+Log in to manage two-factor authentication.	apps/web/src/pages/settings/TwoFactorAuthPage.tsx:172	two-factor-settings-signed-out	
+Loading your two-factor settings...	apps/web/src/pages/settings/TwoFactorAuthPage.tsx:295	two-factor-settings-loading	
+1 backup code left.	apps/web/src/pages/settings/TwoFactorAuthPage.tsx:333	two-factor-settings-on	
+Key copied.	apps/web/src/pages/settings/TwoFactorAuthPage.tsx:433	two-factor-settings-setup-key-copied	
+Codes copied.	apps/web/src/pages/settings/TwoFactorAuthPage.tsx:513	two-factor-settings-backup-codes-copied	
+Two-factor authentication adds a code from your authenticator app to logging in.	apps/web/src/pages/settings/TwoFactorAuthPage.tsx:545	two-factor-settings-start-password	
+Enter a valid date of birth.	apps/web/src/pages/signup/AgeGateStep.tsx:81	signup-age-gate-error	
+Select the country you live in.	apps/web/src/pages/signup/AgeGateStep.tsx:92	signup-age-gate-error	
+Creating account...	apps/web/src/pages/signup/RegisterStep.tsx:217	signup-register-submitting	
+No events of this type yet.	apps/web/src/pages/sports-hub/CommentaryFeed.tsx:47	mc-commentary-filter-empty	
+Match finished	apps/web/src/pages/sports-hub/KickoffAlertButton.tsx:41	sh-alert-card-finished	
+Click to turn off	apps/web/src/pages/sports-hub/KickoffAlertButton.tsx:58	sh-alert-card-tooltip-on	
+Loading match events...	apps/web/src/pages/sports-hub/MatchCentrePage.tsx:208	mc-commentary-loading	
+Loading team statistics...	apps/web/src/pages/sports-hub/MatchCentrePage.tsx:254	mc-stats-loading	
+Coach:	apps/web/src/pages/sports-hub/MatchCentrePage.tsx:420	mc-lineups-list-fallback	
+Starting XI	apps/web/src/pages/sports-hub/MatchCentrePage.tsx:421	mc-lineups-list-fallback	
+Missing players	apps/web/src/pages/sports-hub/MatchCentrePage.tsx:423	mc-lineups-list-fallback	
+Loading lineups...	apps/web/src/pages/sports-hub/MatchCentrePage.tsx:430	mc-lineups-loading	
+Expected lineups	apps/web/src/pages/sports-hub/MatchCentrePage.tsx:442	mc-lineups-expected-no-data	
+Loading match momentum...	apps/web/src/pages/sports-hub/MatchCentrePage.tsx:501	mc-momentum-loading	
+Loading head-to-head record...	apps/web/src/pages/sports-hub/MatchCentrePage.tsx:550	mc-h2h-loading	
+Champions League place	apps/web/src/pages/sports-hub/MatchCentrePage.tsx:567		not a state: native title tooltip and screen-reader only; the visible legend uses server labels
+Europa League place	apps/web/src/pages/sports-hub/MatchCentrePage.tsx:568		not a state: native title tooltip and screen-reader only; the visible legend uses server labels
+Relegation place	apps/web/src/pages/sports-hub/MatchCentrePage.tsx:569		not a state: native title tooltip and screen-reader only; the visible legend uses server labels
+Loading top scorers...	apps/web/src/pages/sports-hub/MatchCentrePage.tsx:688	mc-standings-loading	
+Loading video clips...	apps/web/src/pages/sports-hub/MatchCentrePage.tsx:726	mc-video-loading	
+Top scorers aren't available for this match: no league information.	apps/web/src/pages/sports-hub/MatchCentrePage.tsx:866	mc-standings-no-league	
+minutes:	apps/web/src/pages/sports-hub/MomentumChart.tsx:39	two-factor-recovery-request-error	matched by words only
+No spell recorded	apps/web/src/pages/sports-hub/MomentumChart.tsx:116	mc-momentum-no-spell	
+followed by	apps/web/src/pages/sports-hub/MomentumChart.tsx:129	mc-momentum-populated	
+Loading stories...	apps/web/src/pages/sports-hub/RecentStories.tsx:31	sh-stories-loading	
+Substitution:	apps/web/src/pages/sports-hub/Substitution.tsx:23	mc-lineups-populated	matched by words only
+Penalty goal	apps/web/src/pages/sports-hub/SummaryTimeline.tsx:10		not a state: native title tooltip / screen-reader only (event icon)
+Unknown scorer	apps/web/src/pages/sports-hub/SummaryTimeline.tsx:51	mc-summary-populated	
+pen)	apps/web/src/pages/sports-hub/SummaryTimeline.tsx:52	two-factor-recovery-request-sent	matched by words only
+Back to notifications	apps/web/src/pages/talents/FeatureOnHomePage.tsx:21	feature-on-home-off	
+Video from	apps/web/src/pages/talents/GuardianFeaturePage.tsx:65		not a state: screen-reader only (video player aria-label)
+You did not allow this clip.	apps/web/src/pages/talents/GuardianFeaturePage.tsx:67	guardian-feature-declined	
+Enter your email and password.	apps/web/src/pages/twoFactor/TwoFactorRecoveryRequest.tsx:110	two-factor-recovery-request-error	
+Recovery isn't available right now. Please try again in a few minutes.	apps/web/src/pages/twoFactor/TwoFactorRecoveryRequest.tsx:121	two-factor-recovery-request-error	
+Room deactivated. The room you reported was found to break Soccernity's community guidelines and was deactivated.	apps/web/src/pages/notifications/moderationDecisionCopy.ts:34	notifications-moderation-reporter-rows	added by PR #1429; checked only against frames named for notifications, activity, reports, appeals and moderation
+Your report is being looked at again.	apps/web/src/pages/notifications/moderationDecisionCopy.ts:41	notifications-moderation-reporter-rows	added by PR #1429; checked only against frames named for notifications, activity, reports, appeals and moderation
+There was an update about a report.	apps/web/src/pages/notifications/moderationDecisionCopy.ts:17	notifications-moderation-reporter-rows	added by PR #1429; checked only against frames named for notifications, activity, reports, appeals and moderation
+Content removed. Your content was found to break Soccernity's community guidelines and was removed.	apps/web/src/pages/notifications/moderationDecisionCopy.ts:22	notifications-moderation-reported-rows	added by PR #1429; checked only against frames named for notifications, activity, reports, appeals and moderation
+Warning issued. Your account was given a warning for breaking Soccernity's community guidelines.	apps/web/src/pages/notifications/moderationDecisionCopy.ts:26	notifications-moderation-reported-rows	added by PR #1429; checked only against frames named for notifications, activity, reports, appeals and moderation
+Account suspended. Your account was suspended for breaking Soccernity's community guidelines.	apps/web/src/pages/notifications/moderationDecisionCopy.ts:30	notifications-moderation-reported-rows	added by PR #1429; checked only against frames named for notifications, activity, reports, appeals and moderation
+Room deactivated. Your Banter Room was found to break Soccernity's community guidelines and was deactivated.	apps/web/src/pages/notifications/moderationDecisionCopy.ts:34	notifications-moderation-reported-rows	added by PR #1429; checked only against frames named for notifications, activity, reports, appeals and moderation
+Appeal reviewed. The original decision has been upheld, so no change has been made.	apps/web/src/pages/notifications/moderationDecisionCopy.ts:61	notifications-moderation-reported-rows	added by PR #1429; checked only against frames named for notifications, activity, reports, appeals and moderation
+Appeal reviewed. The original decision was overturned and the report was sent back to be decided again.	apps/web/src/pages/notifications/moderationDecisionCopy.ts:61	notifications-moderation-reported-rows	added by PR #1429; checked only against frames named for notifications, activity, reports, appeals and moderation
+A decision about your account is being looked at again.	apps/web/src/pages/notifications/moderationDecisionCopy.ts:68	notifications-moderation-reported-rows	added by PR #1429; checked only against frames named for notifications, activity, reports, appeals and moderation

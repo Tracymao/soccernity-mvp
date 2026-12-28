@@ -1339,6 +1339,11 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #994 | none (no B-ID added) | Yes (2026-12-26); default accepted by the founder: the Moderation queue text shows on the tab it describes. Built in FX13 (PR #1422). |
 | #995 | none (no B-ID added) | Yes (2026-12-26); default accepted by the founder: follower and following names look like links. Built in FX13 (PR #1422). |
 | #996 | none (no B-ID added) | Yes (2026-12-27); founder instruction: the filter tabs on `/search` filter the results (For you: plain search; Trending; News; Sport). Built on PR #1425, see Section 526. |
+| #997 | none (no B-ID added) | Yes (2026-12-27); founder instruction: the reported person is never told about a dismissed report. No in-app notification is created for them, and existing ones are hidden. This departs from Build Plan 8.4 ("both parties are notified of the outcome"); the reporter is still told. See Section 527. |
+| #998 | none (no B-ID added) | Yes (2026-12-28); founder decisions, for the full Figma pass: (1) "mobile" means the phone-width web (390px); (2) every state gets a frame; (3) dark mode follows and is designed and built before launch. (3) replaces the 2026-11-22 timing ("after launch") that `docs/trn-4f2-report.md` and `docs/trn-4o2-report.md` mention; no earlier Decision Log entry records that timing, so no Status needed a forward pointer. See Section 528. |
+| #999 | none (no B-ID added) | Yes (2026-12-28); founder instruction: fix push alerts staying on after switching accounts without logging out. How it is done is for the founder's review on the pull request: the web app keeps one `localStorage` key, `sn_push_owner`, holding only the account id of whoever turned push on in this browser, and removed with the subscription. Include this key in the cookie and storage audit (as #991 asks for `sn_signout_pending`). See Section 529. |
+| #1000 | none (no B-ID added) | Yes (2026-12-28); FA-2 of the full Figma pass, carrying out the founder decisions in #998 for the Admin Console. Admin shots are 1280 only. A state with a frame in `docs/figma-a32g-ledger.tsv` reads "exists"; every other state reads "to check", because the A32-C map is a guess. See Section 530. |
+| #1001 | none (no B-ID added) | Yes (2026-12-28); FA-3 run 1 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: faded navy borders and fills in the article image frames now use `color/icon/inactive`, as the CSS does; states that cannot be seen are marked "not needed"; older pre-refresh Clubs frames are left in place. See Section 531. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9721,3 +9726,41 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Also updated: the old "How Contest works" paragraph in 30 Contest frames.
 - Differences seen in the first round were answered by the founder the same day. The `/search` filter tabs now filter (Decision Log #996: application code, `GET /search?scope=posts&sort=trending` and `GET /articles?q=`; the Build Plan Section 4 table is not edited here). Figma brought up to date: Admin Report Detail frames, between-weeks winners, rail card times, default avatars, past contest usernames.
 - Third round, same pull request: the Trending, News and Sport states of Search are drawn (seven frames, `8563:296580` to `8564:297347`), and sample full names on web-app screens are now usernames. Admin, email, guardian, consent and typed-field content is unchanged. Detail in the report.
+
+## 527. Updates 2026-12-27 (report outcome notifications and the deactivated-room email; founder instruction of 2026-12-27; no B-ID; Decision Log #997; counter: register size unchanged)
+
+- A `moderation_decision` notification used to read "You have a new notification". `GET /notifications` now returns the reader's side (reporter or reported person) and the outcome, and nothing else, and the web app words a row for each. The wording is draft until safeguarding review. No new screens.
+- Decision Log #997: the reported person is never told about a dismissed report (departs from Build Plan 8.4). The Build Plan document is not edited here.
+- The retention purge also deletes a dismissed report's notification rows for anyone but the reporter, so they cannot reappear once the report is gone.
+- The reporter's outcome email now covers `room_deactivated`; before, it threw and no email was sent.
+
+## 528. Updates 2026-12-28 (FA-1 of the full Figma pass: web state ledger and screenshots; no B-ID; Decision Log #998; counter: register size unchanged)
+
+- `docs/figma-full-ledger-web.tsv` lists 1,594 web states, one row each, with the code line, the identifying words and the shots. Figma ids are empty and every row reads "to check". This covers `apps/web`, not the Admin Console.
+- Shots: 59 states keep their `web-states-sweep-3` pictures (both widths). 2,992 new JPEGs are in `docs/screens/web-states-sweep-4/`, from `apps/web/src/pages/pagesSweepStatesFull*` (gated by `SWEEP_STATES=1`, mocked API, made-up data). An old shot was kept only where a fresh run of the old runner drew the same pixels. 13 rows have no shot (not built, not reachable, or no look of their own; the reason is in the note) and 52 have one width only.
+- The missing-wording list named in the brief was not attached, so it was rebuilt: 2,918 strings from `apps/web/src` checked against page `0:1` (read only), 648 not found in a visible, non-archived node. Screen-reader-only labels were left out. `docs/figma-full-missing-wording-web.tsv` gives each string a ledger row, or says why it is not a state.
+- PR #1429 merged during the pass. Its report-outcome notification rows are in the ledger; their wording was checked only against frames named for notifications, activity, reports, appeals and moderation.
+- No product code changed. Nothing changed in Figma.
+
+## 529. Updates 2026-12-28 (push alerts after an account switch; founder instruction of 2026-12-28; no B-ID; Decision Log #999; counter: register size unchanged)
+
+- Signing in as a second account without logging out left the first account's push subscription on in that browser, and the server refuses to move it to the second account.
+- The web app now turns it off when another account takes over: in a tab that held the first account it also removes the server row; in any other tab it turns it off in the browser and the row goes at the next send (404 or 410).
+- Not covered: a session that expires while no tab is open leaves alerts on until someone else signs in; a subscription made before this change has no recorded account and is only caught by a tab that held it.
+
+## 530. Updates 2026-12-28 (FA-2 of the full Figma pass: admin state ledger and screenshots; no B-ID; Decision Log #1000; counter: register size unchanged)
+
+- `docs/figma-full-ledger-admin.tsv` has 1,068 rows: 1,049 Admin Console states and 19 pieces of wording that no screen can show (the reason is in the note). 251 rows read "exists" with their A32-G frame id, 817 read "to check". An id on a "to check" row is an unverified A32-C match.
+- Shots: 714 rows reuse a `web-states-sweep-3` picture, kept only where a fresh run of the old runner on today's code drew the same pixels. 309 new JPEGs are in `docs/screens/web-states-sweep-4/` with an `admin-` prefix (167 retakes of changed screens, 142 states not drawn before), from `apps/web/src/pages/adminSweepStatesFull*` (gated by `SWEEP_STATES=1`, mocked API, made-up data).
+- 25 old states no longer render as they were written (mostly a role now gets the No access page); each row shows what the screen draws today.
+- 20 rows have no 1280 shot: the 19 above and the narrow-only Menu panel.
+- The attached missing-wording list was not attached, so it was rebuilt from `apps/admin/src` against page `0:1` (read only): 556 strings not found in a visible, non-archived node. `docs/figma-full-missing-wording-admin.tsv` gives each a ledger row, or says why it is not a state.
+- `apps/web/src/pages/pagesSweepStates.test.ts` gained only an export block, so the new files can reuse its mocks. No product code changed. Nothing changed in Figma.
+
+## 531. Updates 2026-12-28 (FA-3 run 1 of the full Figma pass: first frames from the state ledgers; no B-ID; Decision Log #1001; counter: register size unchanged)
+
+- 60 new frames on page `0:1` (the run's cap), all admin. 29 admin frames and 20 web age-proof frames fixed in place.
+- The web age-proof frames no longer say the upload takes a PDF.
+- Ledger rows left "to check": 697 admin, 1,585 web. Full record, method per row and founder notes: `docs/figma-fa3-run-1-report.md`.
+- The original 5,158 top-level ids are unchanged and in order. The total node count could not be compared (reason in the report).
+- No code changed. Dark mode not checked.

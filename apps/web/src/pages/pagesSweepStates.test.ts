@@ -4182,3 +4182,25 @@ const a32NarrowStates = (): StateDef[] => {
 suite("a32-admin-narrow", () => {
   it("captures the admin narrow retakes", () => runAll(a32NarrowStates()), 3600000);
 });
+
+// FA-2: the admin mocks, fixtures and runner, for adminSweepStatesFull*.test.ts to add states with.
+export {
+  A32, ADMIN_AS, ADM_ME, ADM_TOLA, ADM_LAST, ADMIN_ME, admJwt, runAll, get, post, patch, m, ok, fail, seq,
+  rtGet, rtTournament, rtStage, rtKnockout, rtCounts, RT, RT_BASE, RT_RUNNING, RM, MPATH, rmGet, rmDetail, rmStaff,
+  ENTERED, DISPUTED, DEPENDENT, PLAYED_21, MATCH_READY, MATCHES_ROUTE, listMocks, listPage, score, goEnter, addScorer,
+  submitResult, F4_ROUTE, f4Click, F4_FRESH, F4_GEN_ROUTE, F4_GEN_ALL_PATH, f4Preview, F4_PROG_ROUTE, f4ProgMocks,
+  f4Progress, F4_ADD_ROUTE, f4AddMocks, f4FillMatch, f4Field, F4_ENTRIES_ROUTE, F4_ENTRY_ROUTE, f4EntryList,
+  F4_SCHED_ROUTE, F4_STAND_ROUTE, f4StandMocks, f4Standings, F4_TIED, f4PickNorth, F4_PROOF, F4_REVIEW_ROUTE,
+  f4RMocks, f4DocShown, f4AsideTyped, f3TourFill, f3TourAreas, f3TourPaste,
+  f2Uuid, f2Btn, f2Open, f2DlgBtn, f2DlgFill, f2REASON, f2RGet, f2RPatch, f2RPost, f2Report, f2_R, f2_RPATH,
+  f2_MSG_REPORT, f2AppealRep, f2Decide, f2Hold, f2MiGet, f2Media, f2_MI, f2MiPost, f2SiGet, f2_SI, f2SiList,
+  f2EnqDetail, f2_E, f2_ENQS, f2Held, f2HeldGet, f2SiPath, f1Search, f1SearchResult, f1Report, f1Reports,
+  F1_REPORTS_PATH, f2UrList,
+  f2_U, f2Guardian, f2_MINOR, f2UserGet, f2NoticesGet, f2Withheld, f2Notices, f2_NOT_WITHHELD, f2_NPATH, f2_DOBP, f2DobGet,
+  f2DobPost, f2DobFill, f2DobReview, f2DobConfirm, f2DobApplied, f2_DRP, f2_DOBREQS, f2DrGet, f3Btn, f3Out, f3StaffList,
+  f3Me, f3Tola, f3Last, f3VettedTola, f3Edit, f3VetPatch, f3StatusPatch, f3AddFill, f3AddSubmit, f3AddCreated, f3GivenLabel,
+  f3CapsGet, f3CapsConfirm, F3_CAPS, f3InvReady, f3Counts, f3Attest, f3InvOne, f3ManyTab, f3ManyText, f3InvPost, f3InvList,
+  F3_INVS, f3InvRowAction, F3_PROFILE_READY, F3_TF_ON, f3TfGet, f3ProfileWithPhone, f3OpenTurnOff, f3DlgPassword, f3DisablePost,
+  f3LoginPost, F3_CHALLENGE, f3CodePost, f3Code,
+  cpDetail, cpGet, cpDialog, cpConfirm, cpWrite, CP, CP_PATH, CP_OPEN, CP_CUSTOM, CP_RESULTS, cpEntry, upload, mediaAsset, f3Media, f3Photos, f3ArtMocks, f3CatName, f3CompFill, f3CompReady, F3_MEDIA_ID, F3_MEDIA_PATH, f3CycleGet, f3CycleDetail, f3EditRoute, f3EditReadyText, F3_CYC_PATH, f2Detail2, f2CyGet, f2CyclePath, f2CRound, f2CEntry, f2Expo, f2Expo2, f2Current, f2RejectFilled, F1_ACT_PATH, F1_ACT_READY, F1_ACT_ITEMS, f1ActPage, f1ByParam, f1PickAction, f1Act, f3Cat, f3CatList,
+};
