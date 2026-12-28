@@ -576,7 +576,6 @@ function whoIsToldLine(report: Report): string {
     ? "The person who reported is emailed the outcome and gets a notice in the app."
     : "The person who reported has no account and is emailed the outcome.";
   const lines = [reporter];
-  if (report.targetType === "banter_room") lines.push("Deactivating the room sends them no email.");
   lines.push("The reported person gets a notice in the app that says what was decided. They are not told about a dismissed report.");
   if (isUserSuspensionTarget(report.targetType)) lines.push("When Suspend User suspends their account, they are also emailed.");
   lines.push(

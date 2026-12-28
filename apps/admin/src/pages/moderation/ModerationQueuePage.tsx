@@ -217,9 +217,8 @@ export default function ModerationQueuePage() {
                 nothing on the reported account or content.
               </p>
               <p>
-                The person who reported is emailed the outcome and gets a notice in the app.
-                Deactivating a room sends them no email, and someone who reported without an account
-                gets only the email.
+                The person who reported is emailed the outcome and gets a notice in the app. Someone
+                who reported without an account gets only the email.
               </p>
               <p>
                 The reported person gets a notice in the app that says what was decided. They are not

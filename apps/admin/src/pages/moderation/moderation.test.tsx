@@ -145,7 +145,7 @@ describe("ModerationQueuePage", () => {
     "Appeals are reviewed by a different admin or moderator than the one who made the original decision. The reported person is emailed the outcome of an appeal and gets a notice in the app. If they are under 18, their guardian is emailed too, unless guardian notices are switched off for the account. The person who reported is not told.";
   const OPEN_PARAGRAPHS = [
     "Remove Content hides the reported post, comment or message from everyone but the moderators. Suspend User suspends the account behind a user, post, comment or message report, after you confirm. Warn User and Dismiss Report record the decision and change nothing on the reported account or content.",
-    "The person who reported is emailed the outcome and gets a notice in the app. Deactivating a room sends them no email, and someone who reported without an account gets only the email.",
+    "The person who reported is emailed the outcome and gets a notice in the app. Someone who reported without an account gets only the email.",
     "The reported person gets a notice in the app that says what was decided. They are not told about a dismissed report. When Suspend User suspends their account, they are also emailed. If they are under 18, their guardian is emailed about every decision except a dismissal, unless guardian notices are switched off for the account.",
     "Reports made from Contact enquiries tell nobody.",
   ];
@@ -342,7 +342,7 @@ describe("ReportDetailPage", () => {
     [
       "a Banter Room reported by someone without an account",
       { targetType: "banter_room", reporterId: null, reporterContactEmail: "someone@example.com" },
-      "The person who reported has no account and is emailed the outcome. Deactivating the room sends them no email. The reported person gets a notice in the app that says what was decided. They are not told about a dismissed report. If they are under 18, their guardian is emailed about every decision except a dismissal, unless guardian notices are switched off for the account.",
+      "The person who reported has no account and is emailed the outcome. The reported person gets a notice in the app that says what was decided. They are not told about a dismissed report. If they are under 18, their guardian is emailed about every decision except a dismissal, unless guardian notices are switched off for the account.",
     ],
   ] as const)("says who is told: %s", async (_name, overrides, words) => {
     const report = openReport(overrides);

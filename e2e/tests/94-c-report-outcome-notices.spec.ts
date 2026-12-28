@@ -232,18 +232,30 @@ test.describe('Admin Console: what it says the reported person is told', () => {
     const reporter = await adult('fx-adm-r');
     const reported = await adult('fx-adm-u');
     const reportId = await report(reporter, 'user', reported.userId);
+    const owner = await adult('fx-adm-o');
+    const room = await api('POST', '/banter-rooms', { token: owner.token, body: { name: `Room ${RUN} admin text`, scopeType: 'topic' } });
+    expect([200, 201], JSON.stringify(room.body)).toContain(room.status);
+    const roomReportId = await report(reporter, 'banter_room', room.body.id as string);
     const page = await adminPage(browser);
 
     await page.goto(`${URLS.admin}/moderation`);
     const openText = page.locator('.mod-callout__text');
     await expect(openText).toContainText(ADMIN_SENTENCE);
     await expect(openText).not.toContainText('does not say what was decided');
+    // A deactivated room emails the reporter like every other action, so neither page says otherwise.
+    await expect(openText).toContainText('Someone who reported without an account gets only the email.');
+    await expect(openText).not.toContainText('no email');
 
     await page.goto(`${URLS.admin}/moderation/reports/${reportId}`);
     await expect(page.getByRole('button', { name: 'Dismiss Report' })).toBeVisible();
     const note = page.locator('p.mod-note', { hasText: 'The person who reported is emailed the outcome' });
     await expect(note).toContainText(ADMIN_SENTENCE);
     await expect(note).not.toContainText('does not say what was decided');
+
+    await page.goto(`${URLS.admin}/moderation/reports/${roomReportId}`);
+    await expect(page.getByRole('button', { name: 'Deactivate Room' })).toBeVisible();
+    await expect(note).toContainText(ADMIN_SENTENCE);
+    await expect(note).not.toContainText('no email');
     await page.context().close();
   });
 });
