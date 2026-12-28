@@ -1343,6 +1343,8 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #998 | none (no B-ID added) | Yes (2026-12-28); founder decisions, for the full Figma pass: (1) "mobile" means the phone-width web (390px); (2) every state gets a frame; (3) dark mode follows and is designed and built before launch. (3) replaces the 2026-11-22 timing ("after launch") that `docs/trn-4f2-report.md` and `docs/trn-4o2-report.md` mention; no earlier Decision Log entry records that timing, so no Status needed a forward pointer. See Section 528. |
 | #999 | none (no B-ID added) | Yes (2026-12-28); founder instruction: fix push alerts staying on after switching accounts without logging out. How it is done is for the founder's review on the pull request: the web app keeps one `localStorage` key, `sn_push_owner`, holding only the account id of whoever turned push on in this browser, and removed with the subscription. Include this key in the cookie and storage audit (as #991 asks for `sn_signout_pending`). See Section 529. |
 | #1000 | none (no B-ID added) | Yes (2026-12-28); FA-2 of the full Figma pass, carrying out the founder decisions in #998 for the Admin Console. Admin shots are 1280 only. A state with a frame in `docs/figma-a32g-ledger.tsv` reads "exists"; every other state reads "to check", because the A32-C map is a guess. See Section 530. |
+| #1001 | none (no B-ID added) | Yes (2026-12-27); founder decision: no full Playwright suite is run on the real domains, because the manual sign-in checks there and the clean full run cover it. This answers runbook question F19 and replaces the full-suite part of B-248 and B-267 (a); the sign-in checks on the real domains stay. See Section 531. |
+| #1002 | none (no B-ID added) | Yes (2026-12-28); founder decision: the reported person's four action notices (content removed, warning, suspension, room deactivated) say "If you disagree, contact us." and open Contact Us. Adds to #997; reporter, appeal result, under review and fallback rows are unchanged. See Section 531. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9755,3 +9757,11 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - 20 rows have no 1280 shot: the 19 above and the narrow-only Menu panel.
 - The attached missing-wording list was not attached, so it was rebuilt from `apps/admin/src` against page `0:1` (read only): 556 strings not found in a visible, non-archived node. `docs/figma-full-missing-wording-admin.tsv` gives each a ledger row, or says why it is not a state.
 - `apps/web/src/pages/pagesSweepStates.test.ts` gained only an export block, so the new files can reuse its mocks. No product code changed. Nothing changed in Figma.
+
+## 531. Updates 2026-12-28 (pre-launch FX15: report notice wording, browser cover for recent changes, full run and launch gate records; founder decisions of 2026-12-27 and 2026-12-28; no B-ID; Decision Log #1001 and #1002; counter: register size unchanged)
+
+- Decision Log #1001: no full Playwright suite is run on the real domains. Where B-248 and B-267 (a) above ask for one, this replaces that part; the sign-in, refresh and sign-out checks on the real domains stay (runbook step 6.5).
+- Decision Log #1002: the reported person's four action notices end "If you disagree, contact us." and open Contact Us. The wording stays draft until safeguarding review.
+- The Admin Console text about the reported person (Open Reports and Report Detail) now says they get a notice that says what was decided, and that they are not told about a dismissed report (#997).
+- Browser journeys added for the changes merged since the last full run (`e2e/tests/94-a` to `94-e`).
+- Launch gate results recorded in `docs/launch-gate-runbook.md` from founder statements and founder-supervised checks: 6.5, 6.11 (closed), 6.12 and 6.15 passed; step 6.12's wording about the card step was corrected to match the code. Runs and totals: `docs/qa-prelaunch-fx15-report.md`.
