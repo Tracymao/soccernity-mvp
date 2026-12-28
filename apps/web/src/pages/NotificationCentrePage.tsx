@@ -54,8 +54,9 @@
 //     to /create-profile, which moves a reinstated user on. The admin's reason never reaches the user.
 //   - moderation_decision (report outcomes, Decision Log #997): worded from the reader's side (reporter or
 //     reported person) and the outcome, nothing else (moderationDecisionCopy.ts, DRAFT until safeguarding
-//     review). Not a link: there is no report or appeal screen, so tapping it marks it read. A removed report
-//     (`data: null`) says "There was an update about a report."
+//     review). The reported person's action rows (content removed, warning, suspension, room deactivated) open
+//     /contact. No other row is a link: there is no report or appeal screen, so tapping it marks it read. A removed
+//     report (`data: null`) says "There was an update about a report."
 //   - an unknown type: a generic "You have a new notification" row, not a link.
 //   - `data: null` (a stale/orphaned payloadRefId — Decision Log #290) is
 //     rendered as a generic "This notification is no longer available."
@@ -181,6 +182,9 @@ function linkFor(n: Notification): string | null {
   // routed on from there by the server's own onboarding state.
   if (n.type === "username_review_decided" && "usernameReview" in n.data) return "/create-profile";
   if (n.type === "match_kickoff" && "match" in n.data) return `/sports-hub/matches/${n.data.match.externalRef}`;
+  if (n.type === "moderation_decision" && "moderation" in n.data) {
+    return MODERATION_ROW_COPY[n.data.moderation.side]?.[n.data.moderation.outcome]?.to ?? null;
+  }
   return null;
 }
 
