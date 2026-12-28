@@ -10,7 +10,9 @@ through the "E2E Playwright (on demand)" workflow.
 
 ## Result
 
-RESULT_PLACEHOLDER
+**Clean.** The whole suite ran to the end in three parts: **1,967 passed, 0 failed, 0 flaky, 4 skipped** (1,971 tests),
+and every skip is by design. Spec 16 (clock pinned) and spec 24 (two-factor enforced) passed alone. CI passed on the
+`main` commit this branch starts from. No product defect was found by the runs.
 
 ## CI on main
 
@@ -64,7 +66,47 @@ documents, not the product.
 
 ## Part 3: runs
 
-RUNS_PLACEHOLDER
+| Run | Inputs | Link | Passed | Failed | Flaky | Skipped | Test minutes |
+|---|---|---|---|---|---|---|---|
+| New specs alone | `spec_filter=94-a-search 94-b-second 94-c-report 94-d-push 94-e-club` | [52330868865](https://github.com/Tracymao/soccernity-mvp/actions/runs/52330868865) | 26 | 0 | 0 | 0 | 2.8 |
+| (a) whole suite, combined | all empty or off | [52331957366](https://github.com/Tracymao/soccernity-mvp/actions/runs/52331957366) | 1967 | 0 | 0 | 4 | 270.2 |
+| (a) part 1 of 3 | | | 619 | 0 | 0 | 4 | 87.8 |
+| (a) part 2 of 3 | | | 267 | 0 | 0 | 0 | 87.4 |
+| (a) part 3 of 3 | | | 1081 | 0 | 0 | 0 | 94.9 |
+| (b) spec 16 alone | `spec_filter=16-fc8-final-week`, `test_clock_iso=2026-11-26T10:00:00Z` | [52349654012](https://github.com/Tracymao/soccernity-mvp/actions/runs/52349654012) | 9 | 0 | 0 | 0 | 1.2 |
+| (c) spec 24 alone | `spec_filter=24-b271-admin-two-factor`, `admin_2fa_enforced=true` | [52350478061](https://github.com/Tracymao/soccernity-mvp/actions/runs/52350478061) | 6 | 0 | 0 | 1 | 0.7 |
+
+The figures are read from each run's `results.json` (downloaded artifacts). No part reported a run error. The suite
+runs with no retries, so a pass is a first-time pass. Run (a) took 1 h 38 min from dispatch to the combined total.
+Runs (b) and (c) ran on `c806ca81`, which differs from `1ddf28ad` only in documents.
+
+### Skips, all by design
+
+| Run | Test | Why |
+|---|---|---|
+| (a) | `15-second-run-new-work.spec.ts:630` | needs a fresh API process |
+| (a) | `17-contest-phases-test-clock.spec.ts:582` | single-phase test |
+| (a) | `17-contest-phases-test-clock.spec.ts:589` | single-phase test |
+| (a) | `24-b271-admin-two-factor.spec.ts:380` | needs two-factor enforced; it ran and passed in run (c) |
+| (c) | `24-b271-admin-two-factor.spec.ts:317` | the "Turn off" test cannot run with two-factor enforced; it ran and passed in run (a) |
+
+### Comparison with the last clean run (FX14, `aa9be84`)
+
+| | FX14 (`aa9be84`) | This run (`1ddf28ad`) |
+|---|---|---|
+| Tests | 1,945 | 1,971 |
+| Passed | 1941 | 1967 |
+| Failed | 0 | 0 |
+| Flaky | 0 | 0 |
+| Skipped | 4 | 4 |
+| Test minutes | 255.8 | 270.2 |
+
+The 26 extra tests are the new `94-` files. The staff upload spec that step 6.10 asks for by name
+(`68-admin-media-upload`) ran and passed.
+
+### Failures
+
+None. No file had to be run again.
 
 ## For the UI/UX session (Figma)
 
@@ -82,4 +124,6 @@ Visible changes since `aa9be84`.
 6. **Web, two tabs.** The other tab is redrawn signed out, or for the new account. No new screen. (#1428, #1430)
 7. **Web, push settings and the Leaderboard club search.** Behaviour only; no change to how they look. (#1432)
 
-HELD_PLACEHOLDER
+## Held for the founder
+
+Nothing is held from this run.
