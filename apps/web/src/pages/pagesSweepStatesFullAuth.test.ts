@@ -298,11 +298,15 @@ const guardian = (state: string, ready: string | RegExp, mocks: Mock[], more: Pa
 
 /** A stand-in for Stripe's script: the card fields are a labelled placeholder box. */
 const fakeStripe = (outcome: "hold" | "error" | "ok") => async (pg: Page) => {
+  // Passed as an argument so that the stub script below stays a fixed string.
+  await pg.addInitScript((o: string) => {
+    (window as unknown as { __sweepStripeOutcome: string }).__sweepStripeOutcome = o;
+  }, outcome);
   await pg.route("https://js.stripe.com/**", (route: any) => // eslint-disable-line @typescript-eslint/no-explicit-any
     route.fulfill({
       status: 200,
       contentType: "application/javascript",
-      body: `window.Stripe=function(){var el={mount:function(n){var t=typeof n==="string"?document.querySelector(n):n;t.innerHTML='<div style="border:1px dashed #888;border-radius:8px;padding:34px 16px;text-align:center;color:#666;margin:8px 0 16px">Stripe card fields (placeholder)</div>';},on:function(){},off:function(){},destroy:function(){},update:function(){}};return{elements:function(){return{create:function(){return el},getElement:function(){return el},update:function(){},on:function(){},off:function(){}}},createToken:function(){},createPaymentMethod:function(){},confirmCardPayment:function(){},confirmPayment:function(){var m=${JSON.stringify(outcome)};if(m==="hold")return new Promise(function(){});if(m==="error")return Promise.resolve({error:{message:"Your card was declined."}});return Promise.resolve({});},_registerWrapper:function(){},registerAppInfo:function(){}};};window.Stripe.version="basil";`,
+      body: `window.Stripe=function(){var el={mount:function(n){var t=typeof n==="string"?document.querySelector(n):n;t.innerHTML='<div style="border:1px dashed #888;border-radius:8px;padding:34px 16px;text-align:center;color:#666;margin:8px 0 16px">Stripe card fields (placeholder)</div>';},on:function(){},off:function(){},destroy:function(){},update:function(){}};return{elements:function(){return{create:function(){return el},getElement:function(){return el},update:function(){},on:function(){},off:function(){}}},createToken:function(){},createPaymentMethod:function(){},confirmCardPayment:function(){},confirmPayment:function(){var m=window.__sweepStripeOutcome;if(m==="hold")return new Promise(function(){});if(m==="error")return Promise.resolve({error:{message:"Your card was declined."}});return Promise.resolve({});},_registerWrapper:function(){},registerAppInfo:function(){}};};window.Stripe.version="basil";`,
     }),
   );
 };
