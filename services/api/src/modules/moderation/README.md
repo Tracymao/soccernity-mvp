@@ -509,7 +509,8 @@ comment-only addition to the schema's `Notification.type` comment (the
 column is a plain `String`, same as every other type value; no
 migration needed), covering both events:
 - `actionReport` → notifies **both** the reporter and the reported user
-  (Section 8.4: "both parties are notified of the outcome"). Guarded
+  (Section 8.4: "both parties are notified of the outcome"), except that a
+  **dismissed** report notifies the reporter only (Decision Log #997). Guarded
   against double-notifying the same person on a self-report (reporter ===
   reported user).
 - `decideAppeal` → notifies **only** the reported user (the appellant) of
@@ -523,17 +524,27 @@ Log #189-193), mirroring `contest.service.ts`'s own `contest_win`
 reasoning exactly (there is no identity overlap between the admin actor
 and the `User` recipients).
 
-**Disclosed limitation, not built here**: `notifications.service.ts`'s
-read-side resolution (`GET /notifications`, Decision Log #290/#291) does
-not yet know how to resolve `'moderation_decision'`'s `payloadRefId`
-(the `Report` id) into structured display data — the same
-category of gap that file's own header comment already discloses for
-`like`/`comment` (resolves WHAT, not WHO). A future notifications-service
-pass would need to fetch the `Report` and determine, from the caller's
-own id vs. `reporterId`/the resolved reported-user id, whether this is
-"your report was actioned" or "you were actioned" or "your appeal was
-decided" — genuinely out of this PR's scope (this PR never touches
-`modules/notifications/`).
+**Read side (`GET /notifications`, Decision Log #997).** A `moderation_decision` row's `data`
+is `{ moderation: { side, outcome } }` and nothing else: whether the reader is the reporter or
+the reported person, and the outcome. Never the report reason, a note, or anything about the
+other party. All of the logic is in `moderation-notification.util.ts`:
+
+- An **action** row stores the bare report id and is worded from the report's state **now**, so
+  an old row never shows a decision that no longer stands. A report reopened by an overturned
+  appeal reads `under_review` until it is decided again.
+- An **appeal** row stores `<reportId>:appeal_upheld` / `appeal_overturned` (only the reported
+  person gets one). That result stays true whatever happens to the report later. The API
+  returns `payloadRefId` as the bare report id.
+- A removed report gives `data: null` (the web app words it generically).
+- **The reported person is never told about a dismissed report** (departs from Build Plan 8.4):
+  `actionReport` creates no row for them, rows made before this are hidden from their list,
+  unread count and both mark-read routes, and the retention purge deletes them with the report,
+  because once it is gone nothing would mark them as dismissed.
+
+Limits: an appeal row written before the appeal result was stored reads as the report's current
+state (and is hidden if the report is later dismissed). A dismissed report's row for the
+reported person that was purged **before** this change still shows as the generic line.
+The wording is draft until safeguarding review.
 
 ---
 
@@ -997,7 +1008,8 @@ the old months setting no longer exists).
   it is removed when the object delete succeeds and otherwise left for `RejectedMediaSweepService.processDeferred`, so a failed
   delete is retried and never lost.
 - **Never touched:** `AdminActionLog`; `PointsLedgerEntry` (earned points stay, Decision Log #483); the `moderation_decision`
-  notifications that point at the report (they already degrade to a generic row). `User.suspendedByReportId` is
+  notifications that point at the report (they already degrade to a generic row; the one exception, Decision Log #997: a
+  dismissed report's rows for anyone but the reporter are deleted with it). `User.suspendedByReportId` is
   `ON DELETE SET NULL`: a still-suspended account stays suspended and only loses the link (a manual reinstatement is then the
   only way back; the appeal window has closed by definition).
 - **Known consequences / findings:** a report whose action was recorded with an unclosed sibling, an

@@ -72,6 +72,7 @@ import {
   USER_SUSPENSION_NOT_APPLICABLE_CODE,
   isUserSuspensionTarget,
 } from './moderation.constants';
+import { appealNoticeRef } from './moderation-notification.util';
 
 // B-046 part B: a report made from a Contact Us enquiry carries `source: 'contact_enquiry'` (the key is ABSENT on
 // every other report, so existing response shapes are unchanged).
@@ -1198,7 +1199,8 @@ export class ModerationService {
           data: { userId: report.reporterId, type: 'moderation_decision', payloadRefId: reportId },
         });
       }
-      if (reportedUserId && reportedUserId !== report.reporterId) {
+      // The reported person is never told about a dismissed report.
+      if (reportedUserId && reportedUserId !== report.reporterId && dto.action !== 'dismissed') {
         await tx.notification.create({
           data: { userId: reportedUserId, type: 'moderation_decision', payloadRefId: reportId },
         });
@@ -1322,7 +1324,7 @@ export class ModerationService {
 
       if (reportedUserId) {
         await tx.notification.create({
-          data: { userId: reportedUserId, type: 'moderation_decision', payloadRefId: reportId },
+          data: { userId: reportedUserId, type: 'moderation_decision', payloadRefId: appealNoticeRef(reportId, dto.decision) },
         });
       }
 

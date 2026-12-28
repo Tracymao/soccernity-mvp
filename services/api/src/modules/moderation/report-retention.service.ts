@@ -24,6 +24,7 @@ import {
 } from './report-retention.config';
 import { contestEntryStillCounts } from './contest-entry-retention.util';
 import { resolveReportedUserId } from './report-target.util';
+import { MODERATION_DECISION_NOTIFICATION_TYPE } from './moderation-notification.util';
 
 // backend/b294-report-retention (B-294; Decision Log #487, founder decision of 2026-11-11).
 //
@@ -84,8 +85,9 @@ import { resolveReportedUserId } from './report-target.util';
 // written in the transaction, the object is deleted afterwards and the record removed on success, so a failed delete
 // is retried by RejectedMediaSweepService.processDeferred and is never lost.
 //
-// NEVER TOUCHED: AdminActionLog; PointsLedgerEntry (earned points stay, Decision Log #483); the moderation_decision
-// Notification rows that point at the report (they already degrade to a generic row); the context messages.
+// NEVER TOUCHED: AdminActionLog; PointsLedgerEntry (earned points stay, Decision Log #483); the context messages; the
+// moderation_decision Notification rows that point at the report (they degrade to a generic row, or keep the appeal
+// result they carry), EXCEPT the reported person's rows for a dismissed report, which are deleted with it (#997).
 // User.suspendedByReportId is ON DELETE SET NULL, so a still-suspended account stays suspended and simply loses the
 // link (a manual reinstatement is then the only way back; the appeal window has closed by definition).
 //
@@ -434,6 +436,17 @@ export class ReportRetentionService {
           if (!fresh) return { kind: 'not_due' } as Outcome;
           const { outcome: o, plan } = await this.evaluate(tx, fresh, now, appealWindowDays);
           if (o.kind !== 'delete') return o;
+          // The reported person's rows for a dismissed report are hidden from them only while the report says it was
+          // dismissed (moderation-notification.util.ts), so they go with it. The reporter's own row stays.
+          if (fresh.status === 'reviewed') {
+            await tx.notification.deleteMany({
+              where: {
+                type: MODERATION_DECISION_NOTIFICATION_TYPE,
+                payloadRefId: fresh.id,
+                ...(fresh.reporterId ? { userId: { not: fresh.reporterId } } : {}),
+              },
+            });
+          }
           const applied = await this.applyDeletion(tx, fresh.id, plan);
           objectKeys = applied.keys;
           counts = applied.counts;

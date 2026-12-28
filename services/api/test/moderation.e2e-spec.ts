@@ -235,12 +235,12 @@ describe('Moderation e2e: report -> action -> appeal -> second-reviewer review',
     expect(afterOverturn.appealReviewedByAdminId).toBe(moderatorB.adminId);
 
     // The reported user (only) was notified of the appeal outcome.
-    const appealNotifications = await prisma.notification.findMany({
-      where: { type: 'moderation_decision', payloadRefId: reportId, userId: reported.userId },
+    const reportedNotifications = await prisma.notification.findMany({
+      where: { type: 'moderation_decision', userId: reported.userId },
     });
-    // 1 from the original action + 1 from the appeal decision = 2 total
+    // 1 from the original action + 1 from the appeal decision (which stores the result with the report id) = 2 total
     // for the reported user; the reporter still only has the original 1.
-    expect(appealNotifications.length).toBeGreaterThanOrEqual(1);
+    expect(reportedNotifications.map((n) => n.payloadRefId).sort()).toEqual([reportId, `${reportId}:appeal_overturned`].sort());
     const reporterNotificationCount = await prisma.notification.count({
       where: { type: 'moderation_decision', payloadRefId: reportId, userId: reporter.userId },
     });
