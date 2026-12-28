@@ -16,7 +16,8 @@
 //      request to the API carrying the CURRENT access token comes back 401, it
 //      refreshes and replays the request ONCE with the new token. If the
 //      refresh itself is rejected the session is ended, the screen is rebuilt
-//      signed out (app/RootLayout.tsx) and the original 401 is returned.
+//      signed out (layout/RootLayout.tsx) and the original 401 is returned. A
+//      request is never replayed with another account's token.
 //
 // Limits (B-244/B-262): 10 refreshes per token and 240 per IP per 60 s. One
 // refresh is in flight per tab at a time, and a request is replayed at most
@@ -37,6 +38,7 @@ import {
   endRejectedSession,
   getSessionEndCount,
   getStoredAccessToken,
+  isDifferentAccount,
   replaceAccessToken,
   setSessionRestoring,
 } from "./session";
@@ -270,6 +272,9 @@ export function installSilentRefresh(): void {
       currentToken = getStoredAccessToken();
     }
     if (!currentToken || currentToken === usedToken) return response;
+    // Someone else has signed in on this browser since the request was made: it was the earlier person's (it may
+    // be a write), so it is not sent again in the new person's name.
+    if (isDifferentAccount(usedToken, currentToken)) return response;
 
     const headers = new Headers(init?.headers);
     headers.set("Authorization", `Bearer ${currentToken}`);
