@@ -1351,9 +1351,11 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1006 | none (no B-ID added) | Yes (2026-12-28); founder instruction: add a way to report a Bants room from inside the room. For the founder's review on the pull request: the room's creator is not offered it (their menu keeps that place); the room list is unchanged. Not drawn in Figma. See Section 535. |
 | #1007 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 4 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: frames follow the code where a shot differs from it, two states with no shot are marked "not needed", and loose navy 12% colours are now bound to `color/icon/inactive` (15%). See Section 536. |
 | #1008 | none (no B-ID added) | Yes (2026-12-29); founder instruction: the admin site asks search engines not to index it, on staging and production, and the public site gains a standard contact file. Defaults the founder may change: the contact address in the file and its 12-month expiry (2027-12-29). See Section 537. |
-| #1009 | none (no B-ID added) | Yes (2026-12-29); founder instruction: fix author names being cut off on phones in room posts. For the founder's review on the pull request: at 560px and below Follow sits under the name, and on your own post "Post options" does too, so phone cards are taller; the card is shared, so this changes every post list, not only rooms. Not drawn in Figma. See Section 538. |
+| #1009 | none (no B-ID added) | Yes (2026-12-29); founder instruction: fix author names being cut off on phones in room posts. For the founder's review on the pull request: at 560px and below Follow sits under the name, and on your own post "Post options" does too, so phone cards are taller; the card is shared, so this changes every post list, not only rooms. Not drawn in Figma. See Section 538. **Later:** #1013 (2026-12-29): a long name now wraps at 560px and below instead of being cut. |
 | #1010 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 5 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: frames follow the code where a shot differs from it, the "copy pending legal review" tag is hidden on the sign-in frames, and some older frames still show photos of people. See Section 539. |
 | #1011 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 6 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: frames follow the code where a shot differs from it, existing frames that said the staff password minimum is 8 characters now say 12, and existing moderation frames carry the current notice wording. See Section 540. |
+| #1012 | none (no B-ID added) | Yes (2026-12-29); founder decision: Remove Content, Warn User, Dismiss Report and Deactivate Room ask for confirmation before anything is sent. Suspend User already did; room reactivation and every other action are unchanged. See Section 541. |
+| #1013 | none (no B-ID added) | Yes (2026-12-29); founder decision: on phones a long username in a post card wraps onto another line instead of ending in an ellipsis. Updates #1009. See Section 541. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9832,3 +9834,11 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - 59 new admin frames and 37 existing ones changed: moderation queue, daily point caps, admin profile and two-factor, report detail, set a new password. 123 ledger rows done.
 - Left "to check": 175 admin and 1,585 web rows.
 - Report: `docs/figma-fa3-run-6-report.md`. Figma and docs only.
+
+## 541. Updates 2026-12-29 (FX16: moderation confirmations, small web fixes, dependency updates and the full run; founder instruction of 2026-12-29; no B-ID; Decision Log #1012 and #1013; counter: register size unchanged)
+
+- Remove Content, Warn User, Dismiss Report and Deactivate Room open a confirmation that says who is affected and who is told. Cancel and Escape send nothing.
+- Web: the room list offers no report on your own room; a room that is not active shows "This room is not active. New posts are turned off." in place of the post box; "1 member"; "No rooms yet." when nothing was searched; "Report room" lines up with the title on phones; the sign-in and sign-up side pictures have their space reserved.
+- Long usernames in post cards wrap at 560px and below (#1013). This goes further than #1009, which left about 11 characters readable at 320px.
+- axios, node-forge, semver and vite updated within their major versions; the expired audit allowlist entry removed.
+- Report: `docs/qa-prelaunch-fx16-report.md`.
