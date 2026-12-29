@@ -1,5 +1,6 @@
+import { randomInt } from 'crypto';
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { api, db, dobForAge, fillAgeGate, me, registerViaApi, verifyEmailViaApi } from '../support/helpers';
+import { SAFE_LETTERS, api, db, dobForAge, fillAgeGate, me, registerViaApi, verifyEmailViaApi } from '../support/helpers';
 import { CORS_HEADERS, DESKTOP, MOBILE, RUN, adult, answer, createPost, expectNoSidewaysScroll, follow, signIn, type Verified } from '../support/q5-community';
 
 // Small fixes in the web app, in real Chrome against the real API.
@@ -10,7 +11,7 @@ import { CORS_HEADERS, DESKTOP, MOBILE, RUN, adult, answer, createPost, expectNo
 
 const NARROW = { width: 320, height: 720 } as const;
 // Posts show the username. This one is 29 of the 30 characters a username may have, so it needs more than one line.
-const AUTHOR = `bluepitch_grassroots_fc_${RUN}`;
+const AUTHOR = `bluepitch_grassroots_fc_${Array.from({ length: 5 }, () => SAFE_LETTERS[randomInt(SAFE_LETTERS.length)]).join('')}`;
 
 let viewer: Verified;
 
