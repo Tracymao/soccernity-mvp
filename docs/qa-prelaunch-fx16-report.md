@@ -1,10 +1,11 @@
 # FX16: moderation confirmations, small fixes, dependency updates, the full run and gate records
 
 Date: 2026-12-29 (UTC). Branch `fix/fx16-confirms-small-fixes-run`, from `origin/main` at
-**`75752f398947639d415f5b569fbab623a4853b34`** (fresh clone). PR #1444 was already merged. PR #1450 (documents and
-Figma ledger only) merged during the work and was merged into this branch before the runs.
+**`75752f398947639d415f5b569fbab623a4853b34`** (fresh clone). PR #1444 was already merged. PRs #1450, #1452,
+#1453, #1454, #1456 and #1457 (documents and Figma ledgers only) merged into `main` during the work and were merged
+into this branch.
 
-**Measured commit: `3ba8e8fe168bd402e7357903bd9d089f6cda19e4`**, the last commit that changes product code or specs.
+**Measured commit: `d1fd38ae6b12ff31e2fa8937820756541610f13c`**, the last commit that changes product code or specs.
 
 ## Result
 
@@ -141,8 +142,8 @@ retries, so a pass is a first-time pass.
 | `397f3770` | `95-c` | [52504885819](https://github.com/Tracymao/soccernity-mvp/actions/runs/52504885819) | 7 | 0 |
 
 These were made while the new specs were being written. Every failure was in a new spec's own set-up or locators
-(a wrong button name, the queue showing the reported item's id, an address over the length limit, a test author with
-no username, a feed with no followed author) except one: `95-c`, "clipped by .post__author" at 320px on `a7d9edd4`,
+(a wrong button name, the queue showing the reported item's id, queue rows looked up by the wrong role, an address
+over the length limit, a test author with no username, a feed with no followed author) except one: `95-c`, "clipped by .post__author" at 320px on `a7d9edd4`,
 which is the username wrapping finding described above and is fixed by `397f3770`.
 
 ### Skips, all by design
