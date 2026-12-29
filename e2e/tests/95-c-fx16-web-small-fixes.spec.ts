@@ -9,7 +9,8 @@ import { CORS_HEADERS, DESKTOP, MOBILE, RUN, adult, answer, createPost, expectNo
 // The room page's report control is spec 95-b; the inactive room's line is also in specs 45 and 92-n.
 
 const NARROW = { width: 320, height: 720 } as const;
-const AUTHOR = 'Oluwaseun Adebayo-Clarke';
+// A handle as long as a long real one (usernames are what a post shows).
+const AUTHOR = `bluepitch_${RUN}`;
 
 let viewer: Verified;
 
@@ -17,11 +18,13 @@ test.beforeAll(async () => {
   viewer = await adult('sf-viewer');
 });
 
-async function namedAdult(label: string, displayName: string): Promise<Verified> {
-  const account = await registerViaApi({ age: 30, label, displayName });
+async function namedAdult(label: string, username: string): Promise<Verified> {
+  const account = await registerViaApi({ age: 30, label });
   await verifyEmailViaApi(account);
   const { token } = await me(account);
-  return { ...account, token } as Verified;
+  const res = await api('PATCH', `/users/${account.userId}`, { token, body: { username } });
+  expect(res.status, JSON.stringify(res.body)).toBe(200);
+  return { ...account, token, username };
 }
 
 /** Why the words of `name` cannot all be read, or '' when they can: clipped by a box, or under one of the buttons. */
@@ -74,9 +77,8 @@ test('a post author’s full name is readable at 390 and 320 px: feed, room and 
       await expect(name).toBeVisible();
       await expect(post.getByRole('button', { name: /^Follow/ })).toBeVisible();
       await expect(post.getByRole('button', { name: 'Report', exact: true })).toBeVisible();
-      const shown = (await name.textContent())!.trim();
-      expect(shown.length).toBeGreaterThan(0);
-      expect(await unreadable(name), `${shown} on ${route} at ${size.width}`).toBe('');
+      await expect(name).toHaveText(AUTHOR);
+      expect(await unreadable(name), `${AUTHOR} on ${route} at ${size.width}`).toBe('');
       await expectNoSidewaysScroll(page);
     }
   }
@@ -97,7 +99,7 @@ test('the room list says "1 member", then "2 members"', async ({ page }) => {
   await search.fill(name);
   await expect(meta(page, name)).toHaveText(/·\s1 member$/);
 
-  await page.locator('.banter-room-list li').filter({ hasText: name }).getByRole('button', { name: 'Add to My Bants' }).click();
+  await page.locator('.banter-room-list li').filter({ hasText: name }).getByRole('button', { name: 'Join', exact: true }).click();
   await expect(meta(page, name)).toHaveText(/·\s2 members$/);
 });
 

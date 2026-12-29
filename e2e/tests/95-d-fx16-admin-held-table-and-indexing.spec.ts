@@ -11,7 +11,7 @@ import { settled, sidewaysOverflow } from '../support/q6-admin';
 const DAY = 24 * 60 * 60 * 1000;
 
 test('long names and addresses stay inside their own column of Held investigations', async ({ browser }) => {
-  const label = 'held-table-a-very-long-address-that-has-to-wrap-inside-its-column';
+  const label = 'held-table-a-very-long-address-that-has-to-wrap'; // the longest the address rules take
   const reporter = await registerViaApi({ age: 30, label: 'ht-reporter' });
   const reported: Account = await registerViaApi({
     age: 30,

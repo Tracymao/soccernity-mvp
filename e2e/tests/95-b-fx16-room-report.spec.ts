@@ -104,8 +104,9 @@ test('by keyboard: report a room from its page, once, and a moderator finds it i
   const moderator = await createQaAdmin('moderator', `Room Report Mod ${RUN}`);
   const admin = await adminPageAs(browser, moderator.token);
   await admin.goto(`${URLS.admin}/moderation`);
+  // The queue names the reported thing (here the room) by the start of its id; the report's page by the report's.
   const short = (rows[0].id as string).slice(0, 8);
-  const queueRow = admin.getByRole('row').filter({ hasText: short });
+  const queueRow = admin.getByRole('row').filter({ hasText: room.id.slice(0, 8) });
   await expect(queueRow).toContainText('Bants room');
   await queueRow.getByRole('link', { name: /Review/ }).click();
   await expect(admin.getByRole('heading', { name: `Report #${short}` })).toBeVisible();
