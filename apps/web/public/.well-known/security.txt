@@ -1,0 +1,4 @@
+Contact: mailto:security@soccernity.com
+Expires: 2027-12-29T00:00:00Z
+Preferred-Languages: en
+Canonical: https://soccernity.com/.well-known/security.txt

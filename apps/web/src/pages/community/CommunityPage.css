@@ -724,10 +724,47 @@
     padding: 0 6px;
     gap: 4px;
   }
-  /* The header gives Follow and Report less padding on a phone so the author's name keeps its room
-   * (the hit areas stay 44px: they come from ::before, not from the padding). */
+  /* One row has no room for the name on a phone: beside Follow and Report it got 2px at 320 and was cut at
+   * 390. Follow moves under the name, so the name has the whole row beside Report (or Post options). The
+   * space above Follow is wider than the 7px its ::before hit area reaches up. */
+  .post__head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 12px;
+  }
+  .post__avatar {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: start;
+  }
+  .post__identity {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  /* An open menu takes the place of its trigger, so the trigger's room is held (32px tall, and "Report" is
+   * 57px wide): otherwise the header shrinks and the card jumps under the finger. */
+  .post__report {
+    grid-column: 3;
+    grid-row: 1;
+    min-height: 32px;
+  }
+  .post__follow + .post__report {
+    min-width: 57px;
+  }
   .post__follow {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+    margin-top: 8px;
     padding: 0 12px;
+  }
+  /* Your own post has no Follow, and "Post options" is wide enough to cut the name too: it takes the second
+   * row, kept to the right so that its menu still opens under it. */
+  .post__identity + .post__report {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    justify-self: end;
+    margin-top: 8px;
   }
   .post__report .report-action__trigger {
     padding: 0 8px;

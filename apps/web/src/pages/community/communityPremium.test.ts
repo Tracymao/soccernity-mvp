@@ -175,6 +175,28 @@ describe("focus ring", () => {
   });
 });
 
+describe("post header on a phone", () => {
+  // In one row with Follow and Report the author's name got 2px at 320 and was cut at 390.
+  const phone = new Map<string, string>();
+  postcss.parse(read("community/CommunityPage.css")).walkAtRules("media", (media: AtRule) => {
+    if (media.params !== "(max-width: 560px)") return;
+    media.walkRules((rule: Rule) => {
+      phone.set(rule.selector, (phone.get(rule.selector) ?? "") + rule.toString());
+    });
+  });
+
+  it("puts Follow, or your own post's options, on a second row under the name", () => {
+    expect(phone.get(".post__head")).toContain("display: grid");
+    expect(phone.get(".post__follow")).toContain("grid-row: 2");
+    expect(phone.get(".post__identity + .post__report")).toContain("grid-row: 2");
+  });
+
+  it("holds the trigger's room while its menu is open, so the header does not jump", () => {
+    expect(phone.get(".post__report")).toContain("min-height: 32px");
+    expect(phone.get(".post__follow + .post__report")).toContain("min-width: 57px");
+  });
+});
+
 describe("control sizes", () => {
   const css = read("community/CommunityPage.css");
   const body = (selector: string) => {
