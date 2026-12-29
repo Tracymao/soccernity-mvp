@@ -84,4 +84,6 @@ The only block of 200 top-level nodes whose count changed is the one holding the
 
 ## Next run
 
+- PR #1451 merged after this run's checks: at 560px and below, long usernames in post cards now wrap. Phone post-card frames that still cut a long name short need that change.
+
 Start at file row 272 of `docs/figma-full-ledger-web.tsv`, then row 276 onwards (the remaining upload states).

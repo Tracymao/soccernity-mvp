@@ -3,6 +3,7 @@ import * as path from 'path';
 import { test, expect, type Page } from '@playwright/test';
 import { adminPageAs, api, createQaAdmin, db, verifiedAccount, type QaAdmin, type Verified } from '../support/helpers';
 import { URLS } from '../support/stack';
+import { confirmModeration } from '../support/admin-ui';
 
 // Staff reactivation of a Bants room (backend/room-staff-reactivation, PR #795; Decision Log #515) from the admin
 // report detail: apps/admin/src/pages/moderation/ReportDetailPage.tsx -> ReportedRoomCard.tsx. Real Chrome, real API,
@@ -82,7 +83,7 @@ test.describe.serial('staff reactivate a Bants room from the admin report', () =
     await expect(roomCard(page).getByText('Active', { exact: true })).toBeVisible();
     await expect(reactivateButton(page)).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Deactivate Room', exact: true }).click();
+    await confirmModeration(page, 'Deactivate Room', 'Deactivate this room?');
     await page.waitForURL(`${URLS.admin}/moderation`);
     expect(await roomStatus(roomA)).toBe('inactive');
 

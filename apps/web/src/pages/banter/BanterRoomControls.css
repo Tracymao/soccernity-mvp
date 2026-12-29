@@ -634,6 +634,17 @@
 
 /* A phone: stacked dialog buttons are 52 tall, as on the auth pages. */
 @media (max-width: 820px) {
+  /* On a phone "Report room" can drop under the title. Pull the button back by its own side padding so the words
+   * start where the title does; the padding stays, so the 44px hit area and the hover fill are unchanged. The wider
+   * column gap keeps the same space between the words when the two share a line. */
+  .banter-room-page__title-row.banter-room-page__title-row--report {
+    column-gap: 24px;
+  }
+
+  .banter-room-page__title-row--report .report-action__trigger {
+    margin-left: -12px;
+  }
+
   .banter-room-menu__list {
     min-width: 200px;
   }

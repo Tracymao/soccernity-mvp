@@ -157,6 +157,48 @@ describe("BanterPage", () => {
     expect(screen.getAllByRole("button", { name: "Report" })).toHaveLength(2);
   });
 
+  it("offers no Report on a room the caller created, and offers it on the others", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(getUser).mockResolvedValueOnce(profile());
+    vi.mocked(listRooms).mockResolvedValueOnce(
+      page([room({ id: "room-a", name: "Mine", createdBy: "user-1" }), room({ id: "room-b", name: "Theirs" })]),
+    );
+
+    renderPage();
+
+    const mine = (await screen.findByText("Mine")).closest("li")!;
+    const theirs = screen.getByText("Theirs").closest("li")!;
+    expect(mine.textContent).not.toContain("Report");
+    expect(theirs.textContent).toContain("Report");
+  });
+
+  it("says '1 member' for one and 'members' for any other number", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(getUser).mockResolvedValueOnce(profile());
+    vi.mocked(listRooms).mockResolvedValueOnce(
+      page([room({ id: "a", name: "One", memberCount: 1 }), room({ id: "b", name: "None", memberCount: 0 })]),
+    );
+
+    renderPage();
+
+    expect((await screen.findByText("One")).closest("li")!.textContent).toMatch(/· 1 member(?!s)/);
+    expect(screen.getByText("None").closest("li")!.textContent).toMatch(/· 0 members/);
+  });
+
+  it("says 'No rooms yet.' when nothing was searched or filtered, and keeps the search message otherwise", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(getUser).mockResolvedValueOnce(profile());
+    vi.mocked(listRooms).mockResolvedValue(page([]));
+
+    renderPage();
+
+    expect(await screen.findByText("No rooms yet.")).not.toBeNull();
+    expect(screen.queryByText("No rooms match that search.")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Search rooms by name"), { target: { value: "zzz" } });
+    expect(await screen.findByText("No rooms match that search.")).not.toBeNull();
+    expect(screen.queryByText("No rooms yet.")).toBeNull();
+  });
+
   it("renders the caller's real display name in the profile card, and real rooms from GET /banter-rooms", async () => {
     seedSession(fakeAccessToken());
     vi.mocked(getUser).mockResolvedValueOnce(profile());
@@ -268,7 +310,7 @@ describe("BanterPage", () => {
     vi.mocked(createRoom).mockResolvedValueOnce(room({ id: "new-room", name: "Sunday League Talk", joined: true }));
 
     renderPage();
-    await screen.findByText(/no rooms match that search/i);
+    await screen.findByText(/no rooms yet/i);
 
     fireEvent.click(screen.getByRole("button", { name: "Create a room" }));
     fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Sunday League Talk" } });
@@ -323,7 +365,7 @@ describe("BanterPage", () => {
       vi.mocked(createRoom).mockResolvedValueOnce(room({ id: "new-room", scopeType: "club" }));
 
       renderPage();
-      await screen.findByText(/no rooms match that search/i);
+      await screen.findByText(/no rooms yet/i);
       openCreateForm();
 
       await waitFor(() => expect(clubOption().disabled).toBe(false));
@@ -345,7 +387,7 @@ describe("BanterPage", () => {
       vi.mocked(listJoinedClubs).mockResolvedValueOnce([]);
 
       renderPage();
-      await screen.findByText(/no rooms match that search/i);
+      await screen.findByText(/no rooms yet/i);
       openCreateForm();
 
       expect(await screen.findByText(/join a club to create one/i)).not.toBeNull();
@@ -357,7 +399,7 @@ describe("BanterPage", () => {
       vi.mocked(listJoinedClubs).mockReturnValueOnce(new Promise<ClubSummary[]>(() => {}));
 
       renderPage();
-      await screen.findByText(/no rooms match that search/i);
+      await screen.findByText(/no rooms yet/i);
       openCreateForm();
 
       expect(await screen.findByText(/checking your club memberships/i)).not.toBeNull();
@@ -368,7 +410,7 @@ describe("BanterPage", () => {
       vi.mocked(listJoinedClubs).mockRejectedValueOnce(new Error("network down"));
 
       renderPage();
-      await screen.findByText(/no rooms match that search/i);
+      await screen.findByText(/no rooms yet/i);
       openCreateForm();
 
       expect(await screen.findByText(/couldn.t check your club memberships/i)).not.toBeNull();
@@ -384,7 +426,7 @@ describe("BanterPage", () => {
       vi.mocked(createRoom).mockResolvedValueOnce(room({ id: "new-room", scopeType: "league" }));
 
       renderPage();
-      await screen.findByText(/no rooms match that search/i);
+      await screen.findByText(/no rooms yet/i);
       openCreateForm();
       await waitFor(() => expect(clubOption().disabled).toBe(false));
 
@@ -406,7 +448,7 @@ describe("BanterPage", () => {
       );
 
       renderPage();
-      await screen.findByText(/no rooms match that search/i);
+      await screen.findByText(/no rooms yet/i);
       openCreateForm();
       await waitFor(() => expect(clubOption().disabled).toBe(false));
 
@@ -423,7 +465,7 @@ describe("BanterPage", () => {
       vi.mocked(listJoinedClubs).mockResolvedValueOnce([club()]);
 
       renderPage();
-      await screen.findByText(/no rooms match that search/i);
+      await screen.findByText(/no rooms yet/i);
       openCreateForm();
       await waitFor(() => expect(clubOption().disabled).toBe(false));
 

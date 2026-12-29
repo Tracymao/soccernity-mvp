@@ -694,6 +694,10 @@ describe("Escalate to a report dialog", () => {
 // Report Detail for a report made from an enquiry
 // ---------------------------------------------------------------------------------------------------
 
+// The second step of Remove Content, Warn User, Dismiss Report and Deactivate Room: the confirm button in the dialog.
+const confirmInDialog = (name: string) =>
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name }));
+
 describe("ReportDetailPage for a report made from a Contact Us enquiry", () => {
   const enquiryView = {
     id: ENQUIRY_ID,
@@ -793,6 +797,8 @@ describe("ReportDetailPage for a report made from a Contact Us enquiry", () => {
     renderReport();
 
     fireEvent.click(await screen.findByRole("button", { name: "Dismiss Report" }));
+
+    confirmInDialog("Dismiss Report");
     await waitFor(() => expect(actionReport).toHaveBeenCalledWith(REPORT_ID, "dismissed"));
     expect((await screen.findByTestId("loc")).textContent).toBe("/moderation");
   });
@@ -804,6 +810,7 @@ describe("ReportDetailPage for a report made from a Contact Us enquiry", () => {
 
     fireEvent.change(await screen.findByLabelText("Reason (optional)"), { target: { value: "Spam enquiry" } });
     fireEvent.click(screen.getByRole("button", { name: "Dismiss Report" }));
+    confirmInDialog("Dismiss Report");
     await waitFor(() => expect(actionReport).toHaveBeenCalledWith(REPORT_ID, "dismissed", "Spam enquiry"));
     expect((await screen.findByTestId("loc")).textContent).toBe("/moderation");
   });
@@ -813,10 +820,12 @@ describe("ReportDetailPage for a report made from a Contact Us enquiry", () => {
     vi.mocked(actionReport).mockRejectedValueOnce(new AdminApiError(409, "This report has already been actioned."));
     renderReport();
     fireEvent.click(await screen.findByRole("button", { name: "Dismiss Report" }));
+    confirmInDialog("Dismiss Report");
     expect((await screen.findByRole("alert")).textContent).toBe("This report has already been actioned.");
 
     vi.mocked(actionReport).mockRejectedValueOnce(vettingRequiredError());
     fireEvent.click(screen.getByRole("button", { name: "Dismiss Report" }));
+    confirmInDialog("Dismiss Report");
     expect(await screen.findByText("Restricted: child-safety vetting required")).not.toBeNull();
     expect(screen.queryByRole("button", { name: "Dismiss Report" })).toBeNull();
   });

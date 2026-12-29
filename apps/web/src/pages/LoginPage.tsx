@@ -256,7 +256,8 @@ export default function LoginPage() {
       </div>
 
       <div className="sn-login__hero" aria-hidden="true">
-        <img src={loginHero} alt="" className="sn-login__hero-image" loading="lazy" />
+        {/* The file's own size, so the page keeps the picture's room before it arrives and does not move. */}
+        <img src={loginHero} alt="" width={720} height={900} className="sn-login__hero-image" loading="lazy" />
       </div>
     </div>
   );

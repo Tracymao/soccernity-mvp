@@ -191,6 +191,11 @@ describe("post header on a phone", () => {
     expect(phone.get(".post__identity + .post__report")).toContain("grid-row: 2");
   });
 
+  it("breaks a long username onto another line instead of cutting it", () => {
+    expect(phone.get(".post__author")).toContain("white-space: normal");
+    expect(phone.get(".post__author")).toContain("overflow-wrap: anywhere");
+  });
+
   it("holds the trigger's room while its menu is open, so the header does not jump", () => {
     expect(phone.get(".post__report")).toContain("min-height: 32px");
     expect(phone.get(".post__follow + .post__report")).toContain("min-width: 57px");

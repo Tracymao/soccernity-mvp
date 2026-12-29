@@ -2,7 +2,7 @@
 // R13 7011:57728). The server attaches the reported message to the single-report read only; the queue rows carry none.
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { AdminApiError } from "../../api/adminClient";
 
@@ -245,6 +245,7 @@ describe("Report Detail: message target", () => {
     renderDetail(<ReportDetailPage />, report({ reportedMessage: message() }));
     await screen.findByText("Reported content");
     fireEvent.click(screen.getByRole("button", { name: REPORT_ACTION_LABELS.dismissed }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: REPORT_ACTION_LABELS.dismissed }));
     await waitFor(() => expect(actionReport).toHaveBeenCalledWith("report-open-1234", "dismissed"));
   });
 
