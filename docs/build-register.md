@@ -1357,6 +1357,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1012 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 7 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: the admin ledger has no rows left "to check"; frames follow the code where a shot differs from it; five admin rows are marked "not needed" because no screen can reach their text. See Section 541. |
 | #1013 | none (no B-ID added) | Yes (2026-12-29); founder decision: the Cloudflare and DNS settings for the media host and the domain are recorded in `docs/deployment.md`, with the production promotion checks for them. Default the founder may veto: HSTS on the production media host is `max-age=31536000` with no `includeSubDomains` and no `preload`. See Section 542. |
 | #1014 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 8 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: "[COPY PENDING LEGAL REVIEW]" tags hidden on the web two-factor and recovery frames because no screen shows them (the wording stays pending legal review); verify email frames moved to the signed-out header and brought up to the code's wording. See Section 543. |
+| #1015 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 9 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: a "[COPY PENDING LEGAL REVIEW]" mark taken out of the guardian declined frames because the built page shows none (the wording is not approved by this); change guardian email, delete account confirm and consent loading frames brought up to the code. See Section 544. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9853,3 +9854,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - First web run: 77 web ledger rows done (10 exists, 37 fixed, 30 drawn), 60 new frames; admin rows left to check: 0, web rows left: 1,508 of 1,594.
 - Verify email prompt and invalid-link frames carried out-of-date wording; the frames now match the code. No code changed.
 - Report: `docs/figma-fa3-run-8-report.md`.
+
+## 544. Updates 2026-12-29 (FA-3 run 9 of the full Figma pass; no B-ID; Decision Log #1015; counter: register size unchanged)
+
+- 56 web ledger rows done (18 exists, 8 fixed, 30 drawn), 60 new frames; admin rows left to check: 0, web rows left: 1,452 of 1,594.
+- The change guardian email frames carried an out-of-date warning line; they now match the code. No code changed.
+- Report: `docs/figma-fa3-run-9-report.md`.
