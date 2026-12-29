@@ -76,6 +76,7 @@ import RoomStatusControls from "./banter/RoomStatusControls";
 import RoomTopicsEditor from "./banter/RoomTopicsEditor";
 import PostCard from "./community/PostCard";
 import ReportAction from "./community/ReportAction";
+import { memberLine } from "./banter/memberLine";
 import { MediaAttachButtons, MediaUploadStatus } from "./community/MediaAttach";
 import { useMediaUploads } from "./community/useMediaUploads";
 import "../styles/socialControls.css";
@@ -96,10 +97,6 @@ const SCOPE_LABELS: Record<BanterRoomScopeType, string> = {
   country: "Country",
   topic: "Topic",
 };
-
-function memberLine(count: number): string {
-  return `${count.toLocaleString("en-GB")} ${count === 1 ? "member" : "members"}`;
-}
 
 export default function BanterRoomPage() {
   const { roomId } = useParams<{ roomId: string }>();
@@ -383,33 +380,38 @@ export default function BanterRoomPage() {
           Room feed
         </h2>
 
-        <form className="banter-room-composer" onSubmit={handlePost}>
-          <textarea
-            className="banter-room-composer__input"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder={`Say something to ${room.name}…`}
-            maxLength={MAX_LENGTH}
-            rows={3}
-          />
-          <div className="banter-room-composer__row">
-            <MediaAttachButtons uploads={uploads} />
-            <button
-              type="submit"
-              className="banter-room-composer__submit"
-              disabled={posting || !draft.trim() || !uploads.canPublish}
-            >
-              {posting ? "Posting…" : "Post"}
-            </button>
-          </div>
-          <MediaUploadStatus uploads={uploads} />
-          {postRefusal && <WriteRefusalNotice refusal={postRefusal} verb="post in this room" className="banter-room-composer__error" />}
-          {postError && (
-            <p className="banter-room-composer__error" role="alert">
-              {postError}
-            </p>
-          )}
-        </form>
+        {/* A room that is not active takes no new posts (the API answers 403), so no box is offered. */}
+        {room.status !== "active" ? (
+          <p className="banter-status banter-status--inline">This room is not active. New posts are turned off.</p>
+        ) : (
+          <form className="banter-room-composer" onSubmit={handlePost}>
+            <textarea
+              className="banter-room-composer__input"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder={`Say something to ${room.name}…`}
+              maxLength={MAX_LENGTH}
+              rows={3}
+            />
+            <div className="banter-room-composer__row">
+              <MediaAttachButtons uploads={uploads} />
+              <button
+                type="submit"
+                className="banter-room-composer__submit"
+                disabled={posting || !draft.trim() || !uploads.canPublish}
+              >
+                {posting ? "Posting…" : "Post"}
+              </button>
+            </div>
+            <MediaUploadStatus uploads={uploads} />
+            {postRefusal && <WriteRefusalNotice refusal={postRefusal} verb="post in this room" className="banter-room-composer__error" />}
+            {postError && (
+              <p className="banter-room-composer__error" role="alert">
+                {postError}
+              </p>
+            )}
+          </form>
+        )}
 
         {feedState === "loading" && (
           <LoadingState variant="section" className="banter-status" label="Loading posts…" />
