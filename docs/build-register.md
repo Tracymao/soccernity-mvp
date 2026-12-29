@@ -1359,6 +1359,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1014 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 8 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: "[COPY PENDING LEGAL REVIEW]" tags hidden on the web two-factor and recovery frames because no screen shows them (the wording stays pending legal review); verify email frames moved to the signed-out header and brought up to the code's wording. See Section 543. |
 | #1015 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 9 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: a "[COPY PENDING LEGAL REVIEW]" mark taken out of the guardian declined frames because the built page shows none (the wording is not approved by this); change guardian email, delete account confirm and consent loading frames brought up to the code. See Section 544. |
 | #1016 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 10 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: copy-pending tags taken off the guardian reinstatement and withdrawal frames because the pending copy manifest records those strings as cleared by founder review (not legal sign-off); username review, create profile, email change, club picker and Community frames brought up to the code; one ledger row marked "no screen" because its route does not exist. See Section 545. |
+| #1017 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 11 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: Community post, comment, own-post menu and composer states drawn as card-level frames; disabled Reply and Post buttons in ten older frames were solid navy and are now faded; one code copy slip listed for the founder (no full stop in the "already entered" contest message), not changed. See Section 546. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9867,3 +9868,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - 90 web ledger rows done (11 exists, 48 fixed, 30 drawn, 1 no screen), 60 new frames; admin rows left to check: 0, web rows left: 1,362 of 1,594.
 - The username review and create profile frames had no Sign out link and an old free-text club field; they now match the code. No code changed.
 - Report: `docs/figma-fa3-run-10-report.md`.
+
+## 546. Updates 2026-12-29 (FA-3 run 11 of the full Figma pass; no B-ID; Decision Log #1017; counter: register size unchanged)
+
+- 50 web ledger rows done (14 exists, 4 fixed, 32 drawn), 60 new frames; admin rows left to check: 0, web rows left: 1,312 of 1,594.
+- Older comment and upload frames showed disabled buttons as solid navy; they are now faded. No code changed.
+- Report: `docs/figma-fa3-run-11-report.md`.
