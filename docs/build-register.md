@@ -1361,6 +1361,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1016 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 10 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: copy-pending tags taken off the guardian reinstatement and withdrawal frames because the pending copy manifest records those strings as cleared by founder review (not legal sign-off); username review, create profile, email change, club picker and Community frames brought up to the code; one ledger row marked "no screen" because its route does not exist. See Section 545. |
 | #1017 | none (no B-ID added) | Yes (2026-12-29); founder decision: Remove Content, Warn User, Dismiss Report and Deactivate Room ask for confirmation before anything is sent. Suspend User already did; room reactivation and every other action are unchanged. See Section 546. |
 | #1018 | none (no B-ID added) | Yes (2026-12-29); founder decision: on phones a long username in a post card wraps onto another line instead of ending in an ellipsis. Updates #1009. See Section 546. |
+| #1019 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 11 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: Community post, comment, own-post menu and composer states drawn as card-level frames; disabled Reply and Post buttons in ten older frames were solid navy and are now faded; one code copy slip listed for the founder (no full stop in the "already entered" contest message), not changed. See Section 547. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9876,3 +9877,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Long usernames in post cards wrap at 560px and below (#1018). This goes further than #1009, which left about 11 characters readable at 320px.
 - axios, node-forge, semver and vite updated within their major versions; the expired audit allowlist entry removed.
 - Report: `docs/qa-prelaunch-fx16-report.md`.
+
+## 547. Updates 2026-12-29 (FA-3 run 11 of the full Figma pass; no B-ID; Decision Log #1019; counter: register size unchanged)
+
+- 50 web ledger rows done (14 exists, 4 fixed, 32 drawn), 60 new frames; admin rows left to check: 0, web rows left: 1,312 of 1,594.
+- Older comment and upload frames showed disabled buttons as solid navy; they are now faded. No code changed.
+- Report: `docs/figma-fa3-run-11-report.md`.
