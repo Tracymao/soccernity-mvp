@@ -153,6 +153,13 @@ describe('render.yaml static sites (B-179)', () => {
       else expect(hsts).toBeUndefined();
     });
 
+    it('asks search engines to skip the admin site, and never the web site, by header', () => {
+      const robots = hs.filter((h) => h.name === 'X-Robots-Tag');
+      expect(robots).toEqual(
+        app === 'admin' ? [{ path: '/*', name: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' }] : [],
+      );
+    });
+
     // W1-B: the emailed two-factor recovery link carries its single-use token in the URL fragment of this page.
     if (app === 'web') {
       it('serves the two-factor recovery pages with Cache-Control: no-store and Referrer-Policy: no-referrer', () => {
