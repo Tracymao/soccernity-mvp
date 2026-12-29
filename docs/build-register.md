@@ -1350,6 +1350,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1005 | none (no B-ID added) | Yes (2026-12-28); FA-3 run 3 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: frames follow the code where a shot differs from it, and five states with no shot are marked "not needed". See Section 534. |
 | #1006 | none (no B-ID added) | Yes (2026-12-28); founder instruction: add a way to report a Bants room from inside the room. For the founder's review on the pull request: the room's creator is not offered it (their menu keeps that place); the room list is unchanged. Not drawn in Figma. See Section 535. |
 | #1007 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 4 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: frames follow the code where a shot differs from it, two states with no shot are marked "not needed", and loose navy 12% colours are now bound to `color/icon/inactive` (15%). See Section 536. |
+| #1009 | none (no B-ID added) | Yes (2026-12-29); founder instruction: fix author names being cut off on phones in room posts. For the founder's review on the pull request: at 560px and below Follow sits under the name, and on your own post "Post options" does too, so phone cards are taller; the card is shared, so this changes every post list, not only rooms. Not drawn in Figma. See Section 538. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9804,3 +9805,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - 60 new admin frames and 24 fixed: edit-role vetting, match emergency contact, finish tournament, generate fixtures, held investigations, incorrect-details reports, invitations and invite members. 97 ledger rows done.
 - Left "to check": 405 admin and 1,585 web rows.
 - Report: `docs/figma-fa3-run-4-report.md`. Figma and docs only.
+
+## 538. Updates 2026-12-29 (author names cut off on phones in post cards; founder instruction of 2026-12-29; no B-ID; Decision Log #1009; counter: register size unchanged)
+
+- Beside Follow and Report the author's name had too little room on a phone: 2px at 320px, and "bluepitch_b" was still cut at 390px. The staging retest of #1006 found it in a room; the Community feed had the same fault.
+- At 560px and below the card header is now two rows: avatar, name and Report on the first; Follow (or, on your own post, "Post options") on the second. A very long name still ends in "…". An open menu no longer changes the header height. Wider screens are unchanged. One stylesheet; no behaviour change.
+- Not drawn in Figma: the phone post card frames need the two-row header.
