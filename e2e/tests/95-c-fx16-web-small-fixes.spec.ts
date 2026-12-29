@@ -9,8 +9,8 @@ import { CORS_HEADERS, DESKTOP, MOBILE, RUN, adult, answer, createPost, expectNo
 // The room page's report control is spec 95-b; the inactive room's line is also in specs 45 and 92-n.
 
 const NARROW = { width: 320, height: 720 } as const;
-// A handle as long as a long real one (usernames are what a post shows).
-const AUTHOR = `bluepitch_${RUN}`;
+// Posts show the username. This one is 29 of the 30 characters a username may have, so it needs more than one line.
+const AUTHOR = `bluepitch_grassroots_fc_${RUN}`;
 
 let viewer: Verified;
 
