@@ -188,7 +188,7 @@ jobs:
       - name: Audit production dependencies (gate, High and above)
         # .github/scripts/audit-gate.mjs runs the same `npm audit --omit=dev` per workspace
         # and removes only the time-boxed entries in .github/audit-allowlist.json
-        # (currently GHSA-fc5q-39xc-vjpf, picomatch, no patch published; expires 2026-12-17).
+        # (currently none).
         run: node .github/scripts/audit-gate.mjs services/api apps/web apps/admin packages/shared
 
       - name: Audit including dev dependencies (report only)
