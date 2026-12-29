@@ -1354,6 +1354,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1009 | none (no B-ID added) | Yes (2026-12-29); founder instruction: fix author names being cut off on phones in room posts. For the founder's review on the pull request: at 560px and below Follow sits under the name, and on your own post "Post options" does too, so phone cards are taller; the card is shared, so this changes every post list, not only rooms. Not drawn in Figma. See Section 538. |
 | #1010 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 5 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: frames follow the code where a shot differs from it, the "copy pending legal review" tag is hidden on the sign-in frames, and some older frames still show photos of people. See Section 539. |
 | #1011 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 6 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: frames follow the code where a shot differs from it, existing frames that said the staff password minimum is 8 characters now say 12, and existing moderation frames carry the current notice wording. See Section 540. |
+| #1012 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 7 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: the admin ledger has no rows left "to check"; frames follow the code where a shot differs from it; five admin rows are marked "not needed" because no screen can reach their text. See Section 541. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9832,3 +9833,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - 59 new admin frames and 37 existing ones changed: moderation queue, daily point caps, admin profile and two-factor, report detail, set a new password. 123 ledger rows done.
 - Left "to check": 175 admin and 1,585 web rows.
 - Report: `docs/figma-fa3-run-6-report.md`. Figma and docs only.
+
+## 541. Updates 2026-12-29 (FA-3 run 7 of the full Figma pass: the last admin frames from the state ledger; no B-ID; Decision Log #1012; counter: register size unchanged)
+
+- 60 new admin frames and 3 existing ones changed: match pages, admin search, staff roles, suspected illegal imagery, talent weeks, tournaments, user detail, username reviews. 175 ledger rows done.
+- Left "to check": 0 admin and 1,585 web rows.
+- Report: `docs/figma-fa3-run-7-report.md`. Figma and docs only.
