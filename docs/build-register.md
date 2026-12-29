@@ -1349,6 +1349,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1004 | none (no B-ID added) | Yes (2026-12-28); FA-3 run 2 of the full Figma pass, carrying out #998 by founder instruction. The standing check's node count now leaves out what is inside component instances, so it repeats between runs. For the founder's review on the pull request: frames follow the code where a shot differs from it. See Section 533. |
 | #1005 | none (no B-ID added) | Yes (2026-12-28); FA-3 run 3 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: frames follow the code where a shot differs from it, and five states with no shot are marked "not needed". See Section 534. |
 | #1006 | none (no B-ID added) | Yes (2026-12-28); founder instruction: add a way to report a Bants room from inside the room. For the founder's review on the pull request: the room's creator is not offered it (their menu keeps that place); the room list is unchanged. Not drawn in Figma. See Section 535. |
+| #1007 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 4 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: frames follow the code where a shot differs from it, two states with no shot are marked "not needed", and loose navy 12% colours are now bound to `color/icon/inactive` (15%). See Section 536. |
 | #1008 | none (no B-ID added) | Yes (2026-12-29); founder instruction: the admin site asks search engines not to index it, on staging and production, and the public site gains a standard contact file. Defaults the founder may change: the contact address in the file and its 12-month expiry (2027-12-29). See Section 537. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
@@ -9798,6 +9799,12 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - "Report room" was only on the Bants room list; the room page had no way to report the room.
 - The room page now has "Report room" beside the title, for everyone but the room's creator. It is the same dialog and the same `POST /reports` (`banter_room`) as the list. It is offered on an inactive room too. No API change.
 - Not drawn in Figma: the room page frames need this control.
+
+## 536. Updates 2026-12-29 (FA-3 run 4 of the full Figma pass: more admin frames from the state ledger; no B-ID; Decision Log #1007; counter: register size unchanged)
+
+- 60 new admin frames and 24 fixed: edit-role vetting, match emergency contact, finish tournament, generate fixtures, held investigations, incorrect-details reports, invitations and invite members. 97 ledger rows done.
+- Left "to check": 405 admin and 1,585 web rows.
+- Report: `docs/figma-fa3-run-4-report.md`. Figma and docs only.
 
 ## 537. Updates 2026-12-29 (admin site not indexed; contact file for the public site; founder instruction of 2026-12-29; no B-ID; Decision Log #1008; counter: register size unchanged)
 
