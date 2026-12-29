@@ -1,6 +1,6 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { api, db, dobForAge, fillAgeGate, me, registerViaApi, verifyEmailViaApi } from '../support/helpers';
-import { CORS_HEADERS, DESKTOP, MOBILE, RUN, adult, answer, createPost, expectNoSidewaysScroll, signIn, type Verified } from '../support/q5-community';
+import { CORS_HEADERS, DESKTOP, MOBILE, RUN, adult, answer, createPost, expectNoSidewaysScroll, follow, signIn, type Verified } from '../support/q5-community';
 
 // Small fixes in the web app, in real Chrome against the real API.
 //   post header on phones (PR #1447): community/CommunityPage.css
@@ -60,6 +60,8 @@ test('a post author’s full name is readable at 390 and 320 px: feed, room and 
   });
   expect([200, 201]).toContain(roomPost.status);
   const postId = await createPost(author, `Feed words ${RUN}`);
+  // Following puts the post in the viewer's feed, and "Following" is the widest the button beside the name gets.
+  await follow(viewer, author);
 
   await page.setViewportSize(MOBILE);
   await signIn(page, viewer);
@@ -75,7 +77,7 @@ test('a post author’s full name is readable at 390 and 320 px: feed, room and 
       const post = page.locator('article.post').filter({ hasText: words });
       const name = post.locator('.post__author');
       await expect(name).toBeVisible();
-      await expect(post.getByRole('button', { name: /^Follow/ })).toBeVisible();
+      await expect(post.getByRole('button', { name: 'Following', exact: true })).toBeVisible();
       await expect(post.getByRole('button', { name: 'Report', exact: true })).toBeVisible();
       await expect(name).toHaveText(AUTHOR);
       expect(await unreadable(name), `${AUTHOR} on ${route} at ${size.width}`).toBe('');
