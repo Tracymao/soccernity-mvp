@@ -486,8 +486,8 @@ export default function BanterPage() {
                   joined={room.joined}
                   onToggled={(next) => applyToggle(room.id, next)}
                 />
-                {/* Decision Log #357 — the only path that creates a
-                    banter_room report (POST /reports, JwtAuthGuard only). */}
+                {/* Decision Log #357 — creates a banter_room report (POST /reports,
+                    JwtAuthGuard only). The room page offers the same control. */}
                 <ReportAction
                   accessToken={token}
                   targets={[{ label: "Report room", targetType: "banter_room", targetId: room.id }]}

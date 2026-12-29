@@ -1348,6 +1348,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1003 | none (no B-ID added) | Yes (2026-12-28); founder decision: the reported person's four action notices (content removed, warning, suspension, room deactivated) say "If you disagree, contact us." and open Contact Us. Adds to #997; reporter, appeal result, under review and fallback rows are unchanged. See Section 532. |
 | #1004 | none (no B-ID added) | Yes (2026-12-28); FA-3 run 2 of the full Figma pass, carrying out #998 by founder instruction. The standing check's node count now leaves out what is inside component instances, so it repeats between runs. For the founder's review on the pull request: frames follow the code where a shot differs from it. See Section 533. |
 | #1005 | none (no B-ID added) | Yes (2026-12-28); FA-3 run 3 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: frames follow the code where a shot differs from it, and five states with no shot are marked "not needed". See Section 534. |
+| #1006 | none (no B-ID added) | Yes (2026-12-28); founder instruction: add a way to report a Bants room from inside the room. For the founder's review on the pull request: the room's creator is not offered it (their menu keeps that place); the room list is unchanged. Not drawn in Figma. See Section 535. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9790,3 +9791,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - 60 new admin frames and 24 fixed: contest, dashboard, delete role, date-of-birth correction and its pending list, edit role. 124 ledger rows done.
 - Left "to check": 502 admin and 1,585 web rows.
 - Report: `docs/figma-fa3-run-3-report.md`. Figma and docs only.
+
+## 535. Updates 2026-12-28 (report a Bants room from inside it; founder instruction of 2026-12-28; no B-ID; Decision Log #1006; counter: register size unchanged)
+
+- "Report room" was only on the Bants room list; the room page had no way to report the room.
+- The room page now has "Report room" beside the title, for everyone but the room's creator. It is the same dialog and the same `POST /reports` (`banter_room`) as the list. It is offered on an inactive room too. No API change.
+- Not drawn in Figma: the room page frames need this control.
