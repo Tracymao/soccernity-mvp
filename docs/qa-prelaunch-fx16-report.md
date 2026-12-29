@@ -2,7 +2,7 @@
 
 Date: 2026-12-29 (UTC). Branch `fix/fx16-confirms-small-fixes-run`, from `origin/main` at
 **`75752f398947639d415f5b569fbab623a4853b34`** (fresh clone). PR #1444 was already merged. PRs #1450, #1452,
-#1453, #1454, #1456 and #1457 (documents and Figma ledgers only) merged into `main` during the work and were merged
+#1453, #1454, #1456, #1457 and #1458 (documents and Figma ledgers only) merged into `main` during the work and were merged
 into this branch.
 
 **Measured commit: `d1fd38ae6b12ff31e2fa8937820756541610f13c`**, the last commit that changes product code or specs.
@@ -40,7 +40,7 @@ The spec now uses the crypto generator (`d1fd38ae`).
 Part 2 item 1 (author names cut off on phones) had already been addressed by #1447, so the founder asked for a browser
 check and no styling change. The check showed that about 11 characters of a username fit beside "Report" at 320px and
 about 20 at 390px, while a username may have 30. The founder then chose to wrap long names on phones (Decision Log
-#1017), which this branch does.
+#1018), which this branch does.
 
 ## Part 1: the four confirmations
 
@@ -104,7 +104,7 @@ Files `95-a` to `95-d` are new (20 tests).
 | #1442 | "Report room" on the room page | `95-b`: signed out, the creator, keyboard, one report per person, the report in the moderation queue and acted on, 390px and 320px | `BanterRoomPage.test.tsx` |
 | #1444 | Admin site not indexed; contact file | `95-d`: the meta tag, `robots.txt`, `/.well-known/security.txt` | The `X-Robots-Tag` header comes from `render.yaml`, which no local server reads: `render-static-sites.spec.ts` |
 | #1445 | Held investigations table | `95-d`: long name and address, no overlap or spill at 1440, 1280, 1024 and 390px | `20` (contents of the table) |
-| #1447 and #1017 | Author names on phones | `95-c`: a 29-letter username at 390px and 320px on the feed, a room and a post page | `communityPremium.test.ts` |
+| #1447 and #1018 | Author names on phones | `95-c`: a 29-letter username at 390px and 320px on the feed, a room and a post page | `communityPremium.test.ts` |
 | FX16 | Four confirmations | `95-a`: confirm, Cancel, Escape, double click, the dismiss reason, phone and keyboard. `22` covers the enquiry view. `47`, `55`, `64` and `93-h` now confirm | `actionConfirm.test.tsx` |
 | FX16 | Room list: no Report on your own room | `95-b` | `BanterPage.test.tsx` |
 | FX16 | No post box in a room that is not active | `45`, `92-n` (updated), `95-b` | `BanterRoomPage.test.tsx`; API `feed.service.room-status.spec.ts` |
@@ -193,7 +193,7 @@ From a local agent's report given by the founder; this session did not verify th
 
 ## Records
 
-- Register Section 545 and Decision Log #1016 (four confirmations) and #1017 (long usernames wrap on phones), with a
+- Register Section 546 and Decision Log #1017 (four confirmations) and #1018 (long usernames wrap on phones), with a
   forward pointer on #1009; one status-log bullet.
 - `docs/launch-gate-runbook.md`: result lines for 6.5, 6.10 and 8.2 and the summary table.
 
