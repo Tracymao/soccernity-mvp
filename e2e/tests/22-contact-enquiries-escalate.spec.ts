@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { test, expect, type Page } from '@playwright/test';
 import { api, db, getAdminToken, uniqueEmail } from '../support/helpers';
-import { adminPage } from '../support/admin-ui';
+import { adminPage, confirmModeration } from '../support/admin-ui';
 import { URLS } from '../support/stack';
 
 // B-046 part B (Decision Log #444, #445): the Contact enquiries tab, Enquiry Detail and the Escalate dialog, in real
@@ -221,7 +221,14 @@ test.describe.serial('contact enquiries: the tab, the detail page and escalating
 
     // Dismiss it: back to the queue, the report is dismissed, and nobody is notified (no reported user, no reporter account).
     const before = await db().notification.count({ where: { type: 'moderation_decision' } });
+    // An enquiry report has nobody to tell, and the confirmation says so; Cancel leaves it open.
     await page.getByRole('button', { name: 'Dismiss Report' }).click();
+    const ask = page.getByRole('dialog', { name: 'Dismiss this report?' });
+    await expect(ask).toContainText('The report is closed with no action. Nobody is told.');
+    await ask.getByRole('button', { name: 'Cancel' }).click();
+    await expect(ask).toBeHidden();
+    expect((await db().report.findUnique({ where: { id: reportId } })).status).toBe('open');
+    await confirmModeration(page, 'Dismiss Report', 'Dismiss this report?');
     await expect(page).toHaveURL(`${URLS.admin}/moderation`);
     const dismissed = await db().report.findUnique({ where: { id: reportId } });
     expect(dismissed.status).toBe('reviewed');
