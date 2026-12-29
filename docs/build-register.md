@@ -1351,6 +1351,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1006 | none (no B-ID added) | Yes (2026-12-28); founder instruction: add a way to report a Bants room from inside the room. For the founder's review on the pull request: the room's creator is not offered it (their menu keeps that place); the room list is unchanged. Not drawn in Figma. See Section 535. |
 | #1007 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 4 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: frames follow the code where a shot differs from it, two states with no shot are marked "not needed", and loose navy 12% colours are now bound to `color/icon/inactive` (15%). See Section 536. |
 | #1008 | none (no B-ID added) | Yes (2026-12-29); founder instruction: the admin site asks search engines not to index it, on staging and production, and the public site gains a standard contact file. Defaults the founder may change: the contact address in the file and its 12-month expiry (2027-12-29). See Section 537. |
+| #1009 | none (no B-ID added) | Yes (2026-12-29); founder instruction: fix author names being cut off on phones in room posts. For the founder's review on the pull request: at 560px and below Follow sits under the name, and on your own post "Post options" does too, so phone cards are taller; the card is shared, so this changes every post list, not only rooms. Not drawn in Figma. See Section 538. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9811,3 +9812,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Both admin static sites send `X-Robots-Tag: noindex, nofollow, noarchive`; the admin build also has a `robots.txt` that disallows everything and a robots meta tag.
 - The web build publishes a contact file under `/.well-known/`. Its expiry is a renewal item in `docs/deployment.md`, "Promotion steps".
 - The web site's robots handling is unchanged.
+
+## 538. Updates 2026-12-29 (author names cut off on phones in post cards; founder instruction of 2026-12-29; no B-ID; Decision Log #1009; counter: register size unchanged)
+
+- Beside Follow and Report the author's name had too little room on a phone: 2px at 320px, and "bluepitch_b" was still cut at 390px. The staging retest of #1006 found it in a room; the Community feed had the same fault.
+- At 560px and below the card header is now two rows: avatar, name and Report on the first; Follow (or, on your own post, "Post options") on the second. A very long name still ends in "…". An open menu no longer changes the header height. Wider screens are unchanged. One stylesheet; no behaviour change.
+- Not drawn in Figma: the phone post card frames need the two-row header.
