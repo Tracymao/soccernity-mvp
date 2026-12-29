@@ -612,6 +612,7 @@ describe('Email change (B-059) -- real Postgres + real Redis', () => {
     it("the guardian's address changed to the requested one between request and click: dead link", async () => {
       const minor = await seedUser({ isMinor: true });
       await ask(minor.auth, { password: PASSWORD, newEmail: 'swap@example.com' }).expect(202);
+      await idle();
       await prisma().guardian.update({ where: { minorUserId: minor.id }, data: { email: 'Swap@Example.com' } });
       await confirm(await secretFor('swap@example.com')).expect(400);
       expect((await prisma().user.findUniqueOrThrow({ where: { id: minor.id } })).email).toBe(minor.email);
