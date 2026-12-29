@@ -43,6 +43,7 @@ import BantsProfileCard, { type ProfileCardState } from "./banter/BantsProfileCa
 import BanterJoinButton from "./banter/BanterJoinButton";
 import BanterStatusDot from "./banter/BanterStatusDot";
 import BanterFilterForm from "./banter/BanterFilterForm";
+import { memberLine } from "./banter/memberLine";
 import CreateTopicDialog from "./banter/CreateTopicDialog";
 import {
   NO_BANTER_FILTERS,
@@ -461,7 +462,11 @@ export default function BanterPage() {
           <ul className={animateList ? "banter-room-list banter-room-list--enter" : "banter-room-list"}>
             {visibleRooms.length === 0 && (
               <li className="banter-empty">
-                {category === "mine" ? "You haven't joined any rooms yet." : "No rooms match that search."}
+                {category === "mine"
+                  ? "You haven't joined any rooms yet."
+                  : chips.length > 0
+                    ? "No rooms match that search."
+                    : "No rooms yet."}
               </li>
             )}
             {visibleRooms.map((room) => (
@@ -476,7 +481,7 @@ export default function BanterPage() {
                       {room.name}
                     </span>
                     <span className="banter-room__meta">
-                      {scopeLabel(room.scopeType)} &middot; {room.memberCount.toLocaleString("en-GB")} members
+                      {scopeLabel(room.scopeType)} &middot; {memberLine(room.memberCount)}
                     </span>
                   </span>
                 </Link>
@@ -487,11 +492,14 @@ export default function BanterPage() {
                   onToggled={(next) => applyToggle(room.id, next)}
                 />
                 {/* Decision Log #357 — creates a banter_room report (POST /reports,
-                    JwtAuthGuard only). The room page offers the same control. */}
-                <ReportAction
-                  accessToken={token}
-                  targets={[{ label: "Report room", targetType: "banter_room", targetId: room.id }]}
-                />
+                    JwtAuthGuard only). The room page offers the same control, and, like it, not to the room's
+                    creator (`createdBy`, an opaque user id on every room read). */}
+                {room.createdBy !== decoded.sub && (
+                  <ReportAction
+                    accessToken={token}
+                    targets={[{ label: "Report room", targetType: "banter_room", targetId: room.id }]}
+                  />
+                )}
               </li>
             ))}
           </ul>

@@ -31,7 +31,8 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
         <div className="sn-auth__panel-inner">{children}</div>
       </div>
       <div className="sn-auth__illustration" aria-hidden="true">
-        <img src={authIllustration} alt="" />
+        {/* The file's own size, so the page keeps the picture's room before it arrives and does not move. */}
+        <img src={authIllustration} alt="" width={720} height={900} />
       </div>
     </div>
   );

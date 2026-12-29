@@ -1351,11 +1351,19 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1006 | none (no B-ID added) | Yes (2026-12-28); founder instruction: add a way to report a Bants room from inside the room. For the founder's review on the pull request: the room's creator is not offered it (their menu keeps that place); the room list is unchanged. Not drawn in Figma. See Section 535. |
 | #1007 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 4 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: frames follow the code where a shot differs from it, two states with no shot are marked "not needed", and loose navy 12% colours are now bound to `color/icon/inactive` (15%). See Section 536. |
 | #1008 | none (no B-ID added) | Yes (2026-12-29); founder instruction: the admin site asks search engines not to index it, on staging and production, and the public site gains a standard contact file. Defaults the founder may change: the contact address in the file and its 12-month expiry (2027-12-29). See Section 537. |
-| #1009 | none (no B-ID added) | Yes (2026-12-29); founder instruction: fix author names being cut off on phones in room posts. For the founder's review on the pull request: at 560px and below Follow sits under the name, and on your own post "Post options" does too, so phone cards are taller; the card is shared, so this changes every post list, not only rooms. Not drawn in Figma. See Section 538. |
+| #1009 | none (no B-ID added) | Yes (2026-12-29); founder instruction: fix author names being cut off on phones in room posts. For the founder's review on the pull request: at 560px and below Follow sits under the name, and on your own post "Post options" does too, so phone cards are taller; the card is shared, so this changes every post list, not only rooms. Not drawn in Figma. See Section 538. **Later:** #1018 (2026-12-29): a long name now wraps at 560px and below instead of being cut. |
 | #1010 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 5 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: frames follow the code where a shot differs from it, the "copy pending legal review" tag is hidden on the sign-in frames, and some older frames still show photos of people. See Section 539. |
 | #1011 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 6 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: frames follow the code where a shot differs from it, existing frames that said the staff password minimum is 8 characters now say 12, and existing moderation frames carry the current notice wording. See Section 540. |
 | #1012 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 7 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: the admin ledger has no rows left "to check"; frames follow the code where a shot differs from it; five admin rows are marked "not needed" because no screen can reach their text. See Section 541. |
 | #1013 | none (no B-ID added) | Yes (2026-12-29); founder decision: the Cloudflare and DNS settings for the media host and the domain are recorded in `docs/deployment.md`, with the production promotion checks for them. Default the founder may veto: HSTS on the production media host is `max-age=31536000` with no `includeSubDomains` and no `preload`. See Section 542. |
+| #1014 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 8 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: "[COPY PENDING LEGAL REVIEW]" tags hidden on the web two-factor and recovery frames because no screen shows them (the wording stays pending legal review); verify email frames moved to the signed-out header and brought up to the code's wording. See Section 543. |
+| #1015 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 9 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: a "[COPY PENDING LEGAL REVIEW]" mark taken out of the guardian declined frames because the built page shows none (the wording is not approved by this); change guardian email, delete account confirm and consent loading frames brought up to the code. See Section 544. |
+| #1016 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 10 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: copy-pending tags taken off the guardian reinstatement and withdrawal frames because the pending copy manifest records those strings as cleared by founder review (not legal sign-off); username review, create profile, email change, club picker and Community frames brought up to the code; one ledger row marked "no screen" because its route does not exist. See Section 545. |
+| #1017 | none (no B-ID added) | Yes (2026-12-29); founder decision: Remove Content, Warn User, Dismiss Report and Deactivate Room ask for confirmation before anything is sent. Suspend User already did; room reactivation and every other action are unchanged. See Section 546. |
+| #1018 | none (no B-ID added) | Yes (2026-12-29); founder decision: on phones a long username in a post card wraps onto another line instead of ending in an ellipsis. Updates #1009. See Section 546. |
+| #1019 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 11 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: Community post, comment, own-post menu and composer states drawn as card-level frames; disabled Reply and Post buttons in ten older frames were solid navy and are now faded; one code copy slip listed for the founder (no full stop in the "already entered" contest message), not changed. See Section 547. |
+| #1020 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 12 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: a menu button added to the logged-out phone navbar component, so every frame using it changes; Follow moved under the name on 42 phone post card frames, as the code lays it out; five post page video rows matched to the player state frames, which show the player alone. See Section 548. |
+| #1021 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 13 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: sample striped pictures drawn from the two brand colours for the profile with pictures; Save shown disabled and the field and Save stacked on phone edit bar frames, as the code does; a Load more button added to the two Followers list frames; tab label colours on the new profile frames bound to existing variables. See Section 549. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9846,3 +9854,46 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - `docs/deployment.md`: TLS and Always Use HTTPS on the `soccernity.com` zone, the reason for the `Media nosniff` rule, the DMARC report address and HSTS on the production media host.
 - Production promotion steps: media host checks and a note on CAA records.
 - The web CSP description names the exact account host, as `render.yaml` does. Docs only.
+
+## 543. Updates 2026-12-29 (FA-3 run 8 of the full Figma pass; no B-ID; Decision Log #1014; counter: register size unchanged)
+
+- First web run: 77 web ledger rows done (10 exists, 37 fixed, 30 drawn), 60 new frames; admin rows left to check: 0, web rows left: 1,508 of 1,594.
+- Verify email prompt and invalid-link frames carried out-of-date wording; the frames now match the code. No code changed.
+- Report: `docs/figma-fa3-run-8-report.md`.
+
+## 544. Updates 2026-12-29 (FA-3 run 9 of the full Figma pass; no B-ID; Decision Log #1015; counter: register size unchanged)
+
+- 56 web ledger rows done (18 exists, 8 fixed, 30 drawn), 60 new frames; admin rows left to check: 0, web rows left: 1,452 of 1,594.
+- The change guardian email frames carried an out-of-date warning line; they now match the code. No code changed.
+- Report: `docs/figma-fa3-run-9-report.md`.
+
+## 545. Updates 2026-12-29 (FA-3 run 10 of the full Figma pass; no B-ID; Decision Log #1016; counter: register size unchanged)
+
+- 90 web ledger rows done (11 exists, 48 fixed, 30 drawn, 1 no screen), 60 new frames; admin rows left to check: 0, web rows left: 1,362 of 1,594.
+- The username review and create profile frames had no Sign out link and an old free-text club field; they now match the code. No code changed.
+- Report: `docs/figma-fa3-run-10-report.md`.
+## 546. Updates 2026-12-29 (FX16: moderation confirmations, small web fixes, dependency updates and the full run; founder instruction of 2026-12-29; no B-ID; Decision Log #1017 and #1018; counter: register size unchanged)
+
+- Remove Content, Warn User, Dismiss Report and Deactivate Room open a confirmation that says who is affected and who is told. Cancel and Escape send nothing.
+- Web: the room list offers no report on your own room; a room that is not active shows "This room is not active. New posts are turned off." in place of the post box; "1 member"; "No rooms yet." when nothing was searched; "Report room" lines up with the title on phones; the sign-in and sign-up side pictures have their space reserved.
+- Long usernames in post cards wrap at 560px and below (#1018). This goes further than #1009, which left about 11 characters readable at 320px.
+- axios, node-forge, semver and vite updated within their major versions; the expired audit allowlist entry removed.
+- Report: `docs/qa-prelaunch-fx16-report.md`.
+
+## 547. Updates 2026-12-29 (FA-3 run 11 of the full Figma pass; no B-ID; Decision Log #1019; counter: register size unchanged)
+
+- 50 web ledger rows done (14 exists, 4 fixed, 32 drawn), 60 new frames; admin rows left to check: 0, web rows left: 1,312 of 1,594.
+- Older comment and upload frames showed disabled buttons as solid navy; they are now faded. No code changed.
+- Report: `docs/figma-fa3-run-11-report.md`.
+
+## 548. Updates 2026-12-29 (FA-3 run 12 of the full Figma pass; no B-ID; Decision Log #1020; counter: register size unchanged)
+
+- 82 web ledger rows done (28 exists, 19 fixed, 35 drawn), 59 new frames; admin rows left to check: 0, web rows left: 1,230 of 1,594.
+- Phone post card frames now lay out Follow under the name, and the logged-out phone navbar has its menu button. No code changed.
+- Report: `docs/figma-fa3-run-12-report.md`.
+
+## 549. Updates 2026-12-29 (FA-3 run 13 of the full Figma pass; no B-ID; Decision Log #1021; counter: register size unchanged)
+
+- 52 web ledger rows done (13 exists, 4 fixed, 35 drawn), 60 new frames; admin rows left to check: 0, web rows left: 1,178 of 1,594.
+- The rows cover conversation message menus, edit and delete states, the conversation page states, its menu, toasts and dialogs, New message, and the first own profile states. No code changed.
+- Report: `docs/figma-fa3-run-13-report.md`.

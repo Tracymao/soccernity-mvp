@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { AdminApiError } from "../../api/adminClient";
 
@@ -73,6 +73,10 @@ function renderAt(
     </MemoryRouter>,
   );
 }
+
+// The second step of Remove Content, Warn User, Dismiss Report and Deactivate Room: the confirm button in the dialog.
+const confirmInDialog = (name: string) =>
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name }));
 
 // ---- fixtures ----------------------------------------------------------
 
@@ -367,6 +371,8 @@ describe("ReportDetailPage", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Dismiss Report" }));
 
+    confirmInDialog("Dismiss Report");
+
     await waitFor(() => expect(actionReport).toHaveBeenCalledWith(report.id, "dismissed"));
     await waitFor(() => expect(screen.getByTestId("loc").textContent).toBe("/moderation"));
   });
@@ -380,6 +386,7 @@ describe("ReportDetailPage", () => {
     expect(box.maxLength).toBe(500);
     fireEvent.change(box, { target: { value: "  Not against the rules.  " } });
     fireEvent.click(screen.getByRole("button", { name: "Dismiss Report" }));
+    confirmInDialog("Dismiss Report");
 
     await waitFor(() => expect(actionReport).toHaveBeenCalledWith(report.id, "dismissed", "Not against the rules."));
   });
@@ -391,6 +398,7 @@ describe("ReportDetailPage", () => {
 
     fireEvent.change(await screen.findByLabelText("Reason (optional)"), { target: { value: "Typed then changed mind" } });
     fireEvent.click(screen.getByRole("button", { name: "Warn User" }));
+    confirmInDialog("Warn User");
 
     await waitFor(() => expect(actionReport).toHaveBeenCalledTimes(1));
     expect(vi.mocked(actionReport).mock.calls[0]).toHaveLength(2);
@@ -407,6 +415,8 @@ describe("ReportDetailPage", () => {
     );
 
     fireEvent.click(await screen.findByRole("button", { name: "Warn User" }));
+
+    confirmInDialog("Warn User");
 
     expect(await screen.findByText("This report has already been reviewed")).not.toBeNull();
   });
@@ -495,6 +505,8 @@ describe("ReportDetailPage", () => {
     );
 
     fireEvent.click(await screen.findByRole("button", { name: "Dismiss Report" }));
+
+    confirmInDialog("Dismiss Report");
 
     expect(await screen.findByText("Restricted: child-safety vetting required")).not.toBeNull();
     expect(screen.queryByRole("button", { name: "Dismiss Report" })).toBeNull();

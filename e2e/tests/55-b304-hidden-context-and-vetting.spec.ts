@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto';
 import { test, expect } from '@playwright/test';
 import { adminPageAs, api, createQaAdmin, db, tagged, verifiedAccount, type QaAdmin, type Verified, textMatching } from '../support/helpers';
 import { URLS } from '../support/stack';
+import { confirmModeration } from '../support/admin-ui';
 
 // B-304 (d): hidden message context (B-293, Decision Log #486) and the child-safety vetting rule on the routes that
 // ACT on a message report (B-297, Decision Log #491) and on the three hold routes (B-302, #498, #499), in real Chrome
@@ -118,7 +119,7 @@ test.describe.serial('hidden message context and the vetting rule', () => {
   test('B-297: the admin who is not vetted is refused on Dismiss Report (restricted panel) and the real route answers the coded 403', async ({ browser }) => {
     const page = await adminPageAs(browser, unvetted.token);
     await page.goto(`${URLS.admin}/moderation/reports/${childReport}`);
-    await page.getByRole('button', { name: 'Dismiss Report', exact: true }).click();
+    await confirmModeration(page, 'Dismiss Report', 'Dismiss this report?');
     await expect(page.getByRole('heading', { name: RESTRICTED })).toBeVisible();
     await expect(page.getByText('The server rejected it. Nothing was changed.', { exact: false })).toBeVisible();
 
@@ -189,7 +190,7 @@ test.describe.serial('hidden message context and the vetting rule', () => {
   test('a vetted admin is not blocked: Dismiss Report works in the UI on the same report', async ({ browser }) => {
     const page = await adminPageAs(browser, vetted.token);
     await page.goto(`${URLS.admin}/moderation/reports/${childReport}`);
-    await page.getByRole('button', { name: 'Dismiss Report', exact: true }).click();
+    await confirmModeration(page, 'Dismiss Report', 'Dismiss this report?');
     await expect(page).toHaveURL(`${URLS.admin}/moderation`);
     const row = await db().report.findUnique({ where: { id: childReport } });
     // Dismiss maps onto the existing status enum: dismissed -> 'reviewed' (moderation.service.ts:1044).
@@ -240,7 +241,7 @@ test.describe.serial('hidden message context and the vetting rule', () => {
     const page = await adminPageAs(browser, unvetted.token);
     await page.goto(`${URLS.admin}/moderation/reports/${reportId}`);
     await expect(page.getByText('The reported message is no longer available.')).toBeVisible();
-    await page.getByRole('button', { name: 'Dismiss Report', exact: true }).click();
+    await confirmModeration(page, 'Dismiss Report', 'Dismiss this report?');
     await expect(page.getByRole('heading', { name: RESTRICTED })).toBeVisible();
     await page.context().close();
 

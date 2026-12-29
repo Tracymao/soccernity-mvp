@@ -513,7 +513,7 @@ describe("BanterRoomPage", () => {
     expect(screen.queryByText("Inactive")).toBeNull();
   });
 
-  it("an inactive room shows the grey dot and the 'Inactive' pill, and can still be posted in", async () => {
+  it("an inactive room shows the grey dot and the 'Inactive' pill, and offers no box to post in", async () => {
     seedSession(fakeAccessToken());
     vi.mocked(getRoomById).mockResolvedValueOnce(room({ status: "inactive" }));
     emptyFeed();
@@ -522,8 +522,10 @@ describe("BanterRoomPage", () => {
 
     expect(await screen.findByRole("img", { name: "Inactive room" })).not.toBeNull();
     expect(screen.getByText("Inactive")).not.toBeNull();
-    // Nothing else reads the status server-side (Figma notes, SCOPE OPEN 3).
-    expect(screen.getByPlaceholderText(/say something/i)).not.toBeNull();
+    // The server refuses a post to a room that is not active, so the line takes the box's place.
+    expect(screen.queryByPlaceholderText(/say something/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Post" })).toBeNull();
+    expect(screen.getByText("This room is not active. New posts are turned off.")).not.toBeNull();
   });
 
   // B-071: this test used to seed the room's CREATOR and assert no control existed. The creator now gets

@@ -117,7 +117,7 @@ export default function RegisterStep({ dob, country, isMinor, guardianDetails, i
     }
   }
 
-  const rightPanel = <img src={illustration} alt="" className="signup-split__illustration" />;
+  const rightPanel = <img src={illustration} alt="" width={720} height={900} className="signup-split__illustration" />;
 
   return (
     <SignupSplitScreen variant="light" themeVars={lightAuthThemeVars} rightPanel={rightPanel}>
