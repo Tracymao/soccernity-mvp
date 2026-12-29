@@ -457,6 +457,27 @@ describe('Moderation e2e: report -> action -> appeal -> second-reviewer review',
     expect(untouched?.status).toBe('open');
   });
 
+  it('a second open report about the same banter_room by the same person returns the first one and adds no row', async () => {
+    const reporter = await createUser('room-repeat-reporter');
+    const creator = await createUser('room-repeat-creator');
+    const prisma = getTestPrismaClient();
+    const room = await prisma.banterRoom.create({
+      data: { name: `Room ${rand()}`, scopeType: 'topic', createdBy: creator.userId, memberCount: 1 },
+    });
+    const send = (reason: string) =>
+      request(server())
+        .post('/reports')
+        .set(auth(reporter.accessToken))
+        .send({ targetType: 'banter_room', targetId: room.id, reasonCategory: 'harassment_or_bullying', reason })
+        .expect(201);
+
+    const first = await send('first');
+    const second = await send('second');
+
+    expect(second.body).toEqual(first.body);
+    expect(await prisma.report.count({ where: { targetType: 'banter_room', targetId: room.id } })).toBe(1);
+  });
+
   // ---------- severity (schema/report-severity-escalation-admin-vetting-application) ----------
 
   it('POST /reports defaults severity to medium when omitted, and persists an explicit value when given', async () => {

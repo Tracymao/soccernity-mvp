@@ -741,6 +741,12 @@
     grid-column: 2;
     grid-row: 1;
   }
+  /* A username runs to 30 characters and only about 11 fit beside Report at 320, so here it breaks onto
+   * another line instead of ending in an ellipsis (founder decision 2026-12-29). */
+  .post__author {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   /* An open menu takes the place of its trigger, so the trigger's room is held (32px tall, and "Report" is
    * 57px wide): otherwise the header shrinks and the card jumps under the finger. */
   .post__report {

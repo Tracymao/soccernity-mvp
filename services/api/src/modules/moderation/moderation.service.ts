@@ -501,10 +501,9 @@ export class ModerationService {
   }
 
   // One OPEN report per reporter per message. DEFAULT, founder-veto-able: a repeat while the reporter's earlier
-  // report on the same message is still open returns that existing report (no second row, no error). The other
-  // user-reportable target types have no duplicate check at all (nothing to copy); the nearest precedent is
-  // PostMediaReportService, where a repeat is a success that changes nothing. Serialised per (reporter, message)
-  // by a transaction-level advisory lock so two simultaneous submissions cannot both create a row.
+  // report on the same message is still open returns that existing report (no second row, no error). Every other
+  // target type does the same in createReport; here a repeat may also add context messages. Serialised per
+  // (reporter, message) by a transaction-level advisory lock so two simultaneous submissions cannot both create a row.
   private async createMessageReport(reporterId: string, dto: CreateReportDto, reason: string): Promise<Report> {
     const reported = await this.assertMessageReportable(reporterId, dto.targetId);
     const contextIds = await this.resolveContextMessageIds(reporterId, reported, dto.contextMessageIds);

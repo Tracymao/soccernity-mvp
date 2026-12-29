@@ -24,12 +24,14 @@ import {
 // Rooms have two states only, active and inactive (Decision Log #357); there is no "closed" or "archived" room.
 // Covered: signed out, loading, a room that does not exist, the load error with "Try again", the posts error with
 // "Try again", the loaded room (name, description, topics, scope line), posting, the bookmark toggle, an inactive room
-// (read, but posting and bookmarking are refused with the server's own sentence), a blocked person's posts, author
+// (read, no post box, and posting and bookmarking are refused), a blocked person's posts, author
 // pictures on room posts, an under-16 account, a restricted-pending 16-year-old, and the 390 px layout.
 
 const PIC_HOST = 'https://media.q5-banter.test';
 const noSuchId = '00000000-0000-4000-8000-0000000000bb';
 const INACTIVE_SENTENCE = 'This Banter Room is not active right now. You can still read it, but posting, joining and changing topics are closed.';
+// What the page shows where the post box was (founder decision 2026-12-29).
+const INACTIVE_LINE = 'This room is not active. New posts are turned off.';
 const UNDER_16 = "This isn't available for your account yet.";
 
 // The next GET that matches `url` answers `status`, with the CORS headers a real answer carries so the page sees a real
@@ -337,7 +339,7 @@ test.describe('the room page: reading and posting', () => {
 });
 
 test.describe('an inactive room', () => {
-  test('is still readable, shows its status, and refuses posting and bookmarking with the server’s own sentence', async ({ page }) => {
+  test('is still readable, shows its status, offers no post box, and refuses posting and bookmarking with the server’s own sentence', async ({ page }) => {
     const room = await makeRoom(creator, 'inactive');
     const earlier = `Said before it went quiet ${RUN}`;
     await postInRoom(creator, room.id, earlier);
@@ -351,12 +353,10 @@ test.describe('an inactive room', () => {
     await expect(page.getByText(earlier)).toBeVisible();
 
     const text = `Late post ${RUN} ${Date.now()}`;
-    await page.getByPlaceholder(/say something to/i).fill(text);
-    await page.getByRole('button', { name: 'Post', exact: true }).click();
-    await expect(page.locator('.banter-room-composer__error')).toHaveText(INACTIVE_SENTENCE);
-    // The words stay in the box, so look for a post (an article) with them, not for the text anywhere.
-    await expect(page.locator('article.post').filter({ hasText: text })).toHaveCount(0);
-    expect(await db().post.count({ where: { banterRoomId: room.id, contentText: text } })).toBe(0);
+    // No box for a new post: the page says why instead. The API checks below prove the server still refuses one.
+    await expect(page.getByText(INACTIVE_LINE)).toBeVisible();
+    await expect(page.getByPlaceholder(/say something to/i)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Post', exact: true })).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Add to My Bants' }).click();
     await expect(page.locator('.banter-join__error')).toHaveText(INACTIVE_SENTENCE);
@@ -368,6 +368,7 @@ test.describe('an inactive room', () => {
     expect(viaRoom.body.message).toBe(INACTIVE_SENTENCE);
     const viaPosts = await api('POST', '/posts', { token: reader.token, body: { contentText: text, banterRoomId: room.id } });
     expect(viaPosts.status).toBe(403);
+    expect(await db().post.count({ where: { banterRoomId: room.id, contentText: text } })).toBe(0);
     await shot(page, 'n-room-inactive');
 
     // Reactivating opens it again (the button for it is spec 46; this uses the same endpoint).

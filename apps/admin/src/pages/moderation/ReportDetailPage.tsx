@@ -32,7 +32,7 @@
 // chat involves a child, read by an admin who is not child-safety vetted, shows the hidden-context callout instead of
 // the context and the original text. The page decides none of those rules: the server does, this only mirrors the
 // target-type list and shows what the server returned.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
 import { AdminApiError } from "../../api/adminClient";
@@ -55,6 +55,7 @@ import {
   type ReportAction,
   type ReportedRoom,
 } from "../../api/moderation";
+import ActionConfirmDialog, { type ConfirmableAction } from "./ActionConfirmDialog";
 import EnquiryReportView from "./EnquiryReportView";
 import ReportedMessageFields from "./ReportedMessageFields";
 import ContextMessagesCard from "./ContextMessagesCard";
@@ -95,6 +96,10 @@ export default function ReportDetailPage() {
   const [suspendOpen, setSuspendOpen] = useState(false);
   const [appealOpen, setAppealOpen] = useState(false);
   const [dismissReason, setDismissReason] = useState("");
+  // The action waiting for its confirmation, the button that asked for it, and a guard against sending twice.
+  const [confirming, setConfirming] = useState<ConfirmableAction | null>(null);
+  const openerRef = useRef<HTMLButtonElement | null>(null);
+  const sendingRef = useRef(false);
 
   useEffect(() => {
     // B-045: the active holds come only from the single-report read, and the row the
@@ -178,13 +183,22 @@ export default function ReportDetailPage() {
     </div>
   );
 
-  async function handleAction(action: ReportAction) {
+  // Every action asks first: Suspend User in its own dialog (B-295, Figma 7042:61845), the others in
+  // ActionConfirmDialog. Nothing is sent from here.
+  function handleAction(action: ReportAction, opener: HTMLButtonElement) {
     if (submitting) return;
-    // B-295: suspending an account asks for confirmation first (Figma 7042:61845).
     if (action === "user_suspended") {
       setSuspendOpen(true);
       return;
     }
+    openerRef.current = opener;
+    setConfirming(action);
+  }
+
+  async function sendAction(action: ConfirmableAction) {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+    setConfirming(null);
     setSubmitting(action);
     setActionError(null);
     try {
@@ -205,6 +219,7 @@ export default function ReportDetailPage() {
         );
       }
       setSubmitting(null);
+      sendingRef.current = false;
     }
   }
 
@@ -499,7 +514,7 @@ export default function ReportDetailPage() {
                   key={action}
                   type="button"
                   className={`mod-btn ${action === "dismissed" ? "mod-btn--outline" : "mod-btn--primary"}`}
-                  onClick={() => handleAction(action)}
+                  onClick={(event) => handleAction(action, event.currentTarget)}
                   disabled={submitting !== null}
                 >
                   {submitting === action ? "Saving…" : REPORT_ACTION_LABELS[action]}
@@ -529,6 +544,15 @@ export default function ReportDetailPage() {
         <EscalateReportCard report={report} onEscalated={setReport} />
       </div>
 
+      {confirming ? (
+        <ActionConfirmDialog
+          action={confirming}
+          targetType={report.targetType}
+          onConfirm={() => sendAction(confirming)}
+          onCancel={() => setConfirming(null)}
+          returnFocusTo={openerRef}
+        />
+      ) : null}
       {suspendOpen ? (
         <SuspendAccountDialog
           mode="report"

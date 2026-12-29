@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { test, expect, type Page } from '@playwright/test';
 import { api, db, me, registerViaApi, uniqueUsername, verifyEmailViaApi, type Account, assignUsername } from '../support/helpers';
-import { adminPage } from '../support/admin-ui';
+import { adminPage, confirmModeration } from '../support/admin-ui';
 import { ADMIN_CREDENTIALS, URLS } from '../support/stack';
 
 // B-284 slice: a report about a chat message in the Admin Console (backend/b067-message-report), in real Chrome
@@ -178,7 +178,7 @@ test.describe.serial('admin: reports about a chat message', () => {
       await expect(details.locator('.mod-field', { hasText: 'Reason category' }).locator('.mod-field__value')).toHaveText('Spam or scam');
       await shot(page, '05-detail-gone');
 
-      await page.getByRole('button', { name: 'Dismiss Report' }).click();
+      await confirmModeration(page, 'Dismiss Report', 'Dismiss this report?');
       await expect(page).toHaveURL(`${URLS.admin}/moderation`);
       expect((await db().report.findUnique({ where: { id: goneReport } })).status).toBe('reviewed');
       await page.context().close();

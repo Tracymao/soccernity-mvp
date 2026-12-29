@@ -223,7 +223,7 @@ export default function CreateProfilePage() {
     <SignupSplitScreen
       variant="light"
       themeVars={lightAuthThemeVars}
-      rightPanel={<img src={illustration} alt="" className="signup-split__illustration" />}
+      rightPanel={<img src={illustration} alt="" width={720} height={900} className="signup-split__illustration" />}
     >
       <SignOutButton />
       <h1 className="signup-split__heading">Create your profile</h1>
