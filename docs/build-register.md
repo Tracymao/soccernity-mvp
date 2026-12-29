@@ -1350,7 +1350,8 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1005 | none (no B-ID added) | Yes (2026-12-28); FA-3 run 3 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: frames follow the code where a shot differs from it, and five states with no shot are marked "not needed". See Section 534. |
 | #1006 | none (no B-ID added) | Yes (2026-12-28); founder instruction: add a way to report a Bants room from inside the room. For the founder's review on the pull request: the room's creator is not offered it (their menu keeps that place); the room list is unchanged. Not drawn in Figma. See Section 535. |
 | #1007 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 4 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: frames follow the code where a shot differs from it, two states with no shot are marked "not needed", and loose navy 12% colours are now bound to `color/icon/inactive` (15%). See Section 536. |
-| #1008 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 5 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: frames follow the code where a shot differs from it, the "copy pending legal review" tag is hidden on the sign-in frames, and some older frames still show photos of people. See Section 537. |
+| #1008 | none (no B-ID added) | Yes (2026-12-29); founder instruction: the admin site asks search engines not to index it, on staging and production, and the public site gains a standard contact file. Defaults the founder may change: the contact address in the file and its 12-month expiry (2027-12-29). See Section 537. |
+| #1009 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 5 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: frames follow the code where a shot differs from it, the "copy pending legal review" tag is hidden on the sign-in frames, and some older frames still show photos of people. See Section 538. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9806,7 +9807,13 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Left "to check": 405 admin and 1,585 web rows.
 - Report: `docs/figma-fa3-run-4-report.md`. Figma and docs only.
 
-## 537. Updates 2026-12-29 (FA-3 run 5 of the full Figma pass: more admin frames from the state ledger; no B-ID; Decision Log #1008; counter: register size unchanged)
+## 537. Updates 2026-12-29 (admin site not indexed; contact file for the public site; founder instruction of 2026-12-29; no B-ID; Decision Log #1008; counter: register size unchanged)
+
+- Both admin static sites send `X-Robots-Tag: noindex, nofollow, noarchive`; the admin build also has a `robots.txt` that disallows everything and a robots meta tag.
+- The web build publishes a contact file under `/.well-known/`. Its expiry is a renewal item in `docs/deployment.md`, "Promotion steps".
+- The web site's robots handling is unchanged.
+
+## 538. Updates 2026-12-29 (FA-3 run 5 of the full Figma pass: more admin frames from the state ledger; no B-ID; Decision Log #1009; counter: register size unchanged)
 
 - 58 new admin frames and 102 existing ones changed: sign-in and two-factor, matches, media library, preview and upload, media review. 107 ledger rows done.
 - Left "to check": 298 admin and 1,585 web rows.

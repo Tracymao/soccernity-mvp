@@ -508,7 +508,8 @@ described in step 4. If a final domain differs from this layout, change the API'
   duplicate. Every site sends, on every path: `Content-Security-Policy`, `X-Content-Type-Options: nosniff`,
   `Referrer-Policy: no-referrer` and a `Permissions-Policy` that turns off camera, microphone, geolocation and USB.
   **Production sites also send `Strict-Transport-Security: max-age=31536000; includeSubDomains`; staging does not**
-  (HSTS is sticky: a mistake on staging would otherwise stay in browsers for a year).
+  (HSTS is sticky: a mistake on staging would otherwise stay in browsers for a year). **Both admin sites also send
+  `X-Robots-Tag: noindex, nofollow, noarchive`** to ask search engines not to index them; the web sites do not send it.
 - **CSP.** Deny by default (`default-src 'none'`), `script-src 'self'` with **no** `'unsafe-inline'` and **no**
   `'unsafe-eval'`, `style-src 'self'` and `font-src 'self'` (both apps self-host Inter and Montserrat now, so no font CDN),
   `base-uri 'none'`, `object-src 'none'`, `form-action 'self'`, `frame-ancestors 'none'` (this one only works as a header,
@@ -692,6 +693,8 @@ Agents never open PRs into `staging` or `production`, never push to them, and ne
 4. Merge the PR (use **Create a merge commit**, so `production` keeps a clear record of each promotion).
 5. In Render, wait for each production service (`soccernity-api`, `soccernity-web`, `soccernity-admin`) to show **Live**. The API's `preDeployCommand` runs the database migrations at this point.
 6. Run the manual `Deploy` workflow with environment `production` and confirm `/health` returns `{"status":"ok","database":"connected"}`.
+
+Renewal item: `apps/web/public/.well-known/security.txt` expires on **2027-12-29**; move its `Expires` date forward and promote it before then.
 
 ### Hotfixes
 
