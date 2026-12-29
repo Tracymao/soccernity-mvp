@@ -601,6 +601,18 @@ Staging and production never share an origin.
    stay as they are (post-media README, "Founder steps for the bucket and the edge"). To prove it on staging: publish a file, open its
    address once so the edge holds it, delete the file, then request the address again; it must no longer be served within a minute or two
    (the worker runs every minute). The manual Custom Purge by URL in the Cloudflare dashboard stays as the emergency tool.
+8. **`nosniff` on the media hosts** (a Cloudflare setting; it is not in `render.yaml` or the repository code). Without it the media host
+   sends no `X-Content-Type-Options` (seen on staging, 2026-12-29). In the Cloudflare dashboard, open the `soccernity.com` zone, then
+   **Rules → Overview → Create rule → Response Header Transform Rule** (wording may differ;
+   [Cloudflare's guide](https://developers.cloudflare.com/rules/transform/response-header-modification/create-dashboard/)):
+   - Rule name: `Media nosniff`
+   - Custom filter expression: `(http.host in {"media.staging.soccernity.com" "media.soccernity.com"})`
+   - Modify response header, **Set static**: header `X-Content-Type-Options`, value `nosniff`
+
+   One rule covers both environments. If Cloudflare offers to create a proxied DNS record for either host, do not accept it: the media
+   hosts are custom domains on the R2 buckets. To check: `curl -sI <address of a published file>` must show
+   `x-content-type-options: nosniff`. **Status 2026-12-29:** the founder deployed the rule; a staging picture that Cloudflare had already
+   cached then returned the header, so no purge was needed. The production media host has not been checked.
 
 ### Inputs for the launch-gate runbook (B-180) that cannot be expressed in `render.yaml`
 
