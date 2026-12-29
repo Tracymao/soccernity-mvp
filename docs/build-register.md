@@ -1350,6 +1350,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1005 | none (no B-ID added) | Yes (2026-12-28); FA-3 run 3 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: frames follow the code where a shot differs from it, and five states with no shot are marked "not needed". See Section 534. |
 | #1006 | none (no B-ID added) | Yes (2026-12-28); founder instruction: add a way to report a Bants room from inside the room. For the founder's review on the pull request: the room's creator is not offered it (their menu keeps that place); the room list is unchanged. Not drawn in Figma. See Section 535. |
 | #1007 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 4 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: frames follow the code where a shot differs from it, two states with no shot are marked "not needed", and loose navy 12% colours are now bound to `color/icon/inactive` (15%). See Section 536. |
+| #1008 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 5 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: frames follow the code where a shot differs from it, the "copy pending legal review" tag is hidden on the sign-in frames, and some older frames still show photos of people. See Section 537. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9804,3 +9805,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - 60 new admin frames and 24 fixed: edit-role vetting, match emergency contact, finish tournament, generate fixtures, held investigations, incorrect-details reports, invitations and invite members. 97 ledger rows done.
 - Left "to check": 405 admin and 1,585 web rows.
 - Report: `docs/figma-fa3-run-4-report.md`. Figma and docs only.
+
+## 537. Updates 2026-12-29 (FA-3 run 5 of the full Figma pass: more admin frames from the state ledger; no B-ID; Decision Log #1008; counter: register size unchanged)
+
+- 58 new admin frames and 102 existing ones changed: sign-in and two-factor, matches, media library, preview and upload, media review. 107 ledger rows done.
+- Left "to check": 298 admin and 1,585 web rows.
+- Report: `docs/figma-fa3-run-5-report.md`. Figma and docs only.
