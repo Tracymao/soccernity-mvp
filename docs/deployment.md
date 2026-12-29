@@ -515,7 +515,7 @@ described in step 4. If a final domain differs from this layout, change the API'
   `base-uri 'none'`, `object-src 'none'`, `form-action 'self'`, `frame-ancestors 'none'` (this one only works as a header,
   not a meta tag). React's inline `style` props are allowed because React writes them through the style object model, not as
   an attribute. The rest is per app:
-  - **web:** `connect-src` the API origin, `https://*.r2.cloudflarestorage.com` and `https://*.eu.r2.cloudflarestorage.com` (the browser PUTs uploads to a signed link on
+  - **web:** `connect-src` the API origin, `https://fa6d2be1dc1616bdc010c197e51376f2.eu.r2.cloudflarestorage.com` (the browser PUTs uploads to a signed link on
     the S3 endpoint; the `.eu.` form is the EU-jurisdiction host) and `https://api.stripe.com`; `img-src` `data:`, `blob:` (cover-crop and upload previews) and
     `https://media.soccernity.com` on the production site and `https://media.staging.soccernity.com` on the staging site (that environment's public media bucket); `media-src` the same host; **`img-src` and `media-src` also name the exact R2 account host (Decision Log #925)**, because the owner is shown a short-lived signed link on the S3 endpoint to their own private pending file (profile picture, cover, own post pictures and videos) until it is approved; `script-src` and `frame-src` Stripe
     (`js.stripe.com`, `*.js.stripe.com`, `hooks.stripe.com`), which loads **only on the guardian card step**;
@@ -614,6 +614,19 @@ Staging and production never share an origin.
    `x-content-type-options: nosniff`. **Status 2026-12-29:** the founder deployed the rule; a staging picture that Cloudflare had already
    cached then returned the header, so no purge was needed. The production media host has not been checked.
 
+   **Why the rule exists:** the storage provider does not send the header on its own. The web and admin sites send it on their own
+   pages, but not on files served from the media host.
+9. **TLS on the `soccernity.com` zone** (a Cloudflare setting; performed by the founder for staging, to be repeated for production).
+   In the zone, open **SSL/TLS → Edge Certificates** and set **Minimum TLS Version** to **1.2** and **Always Use HTTPS** to on. Being
+   zone settings, they cover `media.staging.soccernity.com` today and `media.soccernity.com` when it is created. A media custom
+   domain has its own minimum TLS setting, which must not be lower than 1.2: check it on staging, and again on production when
+   `media.soccernity.com` is added.
+10. **DMARC** (Cloudflare DNS, the `_dmarc` record; one record for the domain, not one per environment): the report address is
+    `rua=mailto:dmarc@soccernity.com` and the policy stays `quarantine`.
+11. **HSTS on the production media host** (default, the founder may veto): `max-age=31536000` (one year), with **no**
+    `includeSubDomains` and **no** `preload`, set at the Cloudflare zone's **HSTS** setting when the production media domain is
+    created.
+
 ### Inputs for the launch-gate runbook (B-180) that cannot be expressed in `render.yaml`
 
 - The exact S3 endpoint host is now in `render.yaml` (R106); nothing left here.
@@ -705,6 +718,12 @@ Agents never open PRs into `staging` or `production`, never push to them, and ne
 4. Merge the PR (use **Create a merge commit**, so `production` keeps a clear record of each promotion).
 5. In Render, wait for each production service (`soccernity-api`, `soccernity-web`, `soccernity-admin`) to show **Live**. The API's `preDeployCommand` runs the database migrations at this point.
 6. Run the manual `Deploy` workflow with environment `production` and confirm `/health` returns `{"status":"ok","database":"connected"}`.
+7. **Media host** (once the production media domain `media.soccernity.com` exists): request one real published file and check that
+   HTTP goes to HTTPS in one hop, TLS 1.1 is refused, `cache-control` is `public, max-age=31536000, immutable` and
+   `x-content-type-options` is `nosniff`. On staging, publish a test file and then delete it: its address must stop being served
+   within a few minutes.
+
+CAA records: add only after checking Render's and Cloudflare's current certificate authority lists, and confirm a renewal still works afterwards.
 
 Renewal item: `apps/web/public/.well-known/security.txt` expires on **2027-12-29**; move its `Expires` date forward and promote it before then.
 

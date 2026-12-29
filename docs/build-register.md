@@ -1355,6 +1355,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1010 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 5 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: frames follow the code where a shot differs from it, the "copy pending legal review" tag is hidden on the sign-in frames, and some older frames still show photos of people. See Section 539. |
 | #1011 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 6 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: frames follow the code where a shot differs from it, existing frames that said the staff password minimum is 8 characters now say 12, and existing moderation frames carry the current notice wording. See Section 540. |
 | #1012 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 7 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: the admin ledger has no rows left "to check"; frames follow the code where a shot differs from it; five admin rows are marked "not needed" because no screen can reach their text. See Section 541. |
+| #1013 | none (no B-ID added) | Yes (2026-12-29); founder decision: the Cloudflare and DNS settings for the media host and the domain are recorded in `docs/deployment.md`, with the production promotion checks for them. Default the founder may veto: HSTS on the production media host is `max-age=31536000` with no `includeSubDomains` and no `preload`. See Section 542. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9839,3 +9840,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - 60 new admin frames and 3 existing ones changed: match pages, admin search, staff roles, suspected illegal imagery, talent weeks, tournaments, user detail, username reviews. 175 ledger rows done.
 - Left "to check": 0 admin and 1,585 web rows.
 - Report: `docs/figma-fa3-run-7-report.md`. Figma and docs only.
+
+## 542. Updates 2026-12-29 (Cloudflare and DNS settings recorded in the deployment steps; founder decision; no B-ID; Decision Log #1013; counter: register size unchanged)
+
+- `docs/deployment.md`: TLS and Always Use HTTPS on the `soccernity.com` zone, the reason for the `Media nosniff` rule, the DMARC report address and HSTS on the production media host.
+- Production promotion steps: media host checks and a note on CAA records.
+- The web CSP description names the exact account host, as `render.yaml` does. Docs only.
