@@ -23,6 +23,11 @@
 // chips. Figma W8 Bants frames M3 to M19 / D2 to D17
 // (docs/figma-w8-bants.md section 2).
 //
+// Everyone who is NOT the creator gets "Report room" in that same place
+// beside the title: the shared ReportAction (POST /reports, banter_room),
+// the same dialog the room list opens, so nobody has to leave a room to
+// report it. Offered on an inactive room too.
+//
 // Real data (Build Plan Section 4.4):
 //   - GET /banter-rooms/:id        -- name, scope, member count, joined
 //   - GET /banter-rooms/:id/posts  -- the room feed, identical
@@ -70,6 +75,7 @@ import BanterStatusDot from "./banter/BanterStatusDot";
 import RoomStatusControls from "./banter/RoomStatusControls";
 import RoomTopicsEditor from "./banter/RoomTopicsEditor";
 import PostCard from "./community/PostCard";
+import ReportAction from "./community/ReportAction";
 import { MediaAttachButtons, MediaUploadStatus } from "./community/MediaAttach";
 import { useMediaUploads } from "./community/useMediaUploads";
 import "../styles/socialControls.css";
@@ -299,7 +305,11 @@ export default function BanterRoomPage() {
           {room.name.trim()[0]?.toUpperCase() ?? "?"}
         </span>
         <div className="banter-room-page__text">
-          <div className="banter-room-page__title-row">
+          <div
+            className={
+              isCreator ? "banter-room-page__title-row" : "banter-room-page__title-row banter-room-page__title-row--report"
+            }
+          >
             <h1 className="banter-room-page__name">
               <BanterStatusDot status={room.status} />
               {room.name}
@@ -310,6 +320,15 @@ export default function BanterRoomPage() {
                 roomId={room.id}
                 status={room.status}
                 onChanged={(updated) => setRoom((prev) => (prev ? { ...prev, status: updated.status } : prev))}
+              />
+            )}
+            {!isCreator && token && (
+              // Keyed by room, so a "Reported" note never carries over to another room.
+              <ReportAction
+                key={room.id}
+                accessToken={token}
+                triggerLabel="Report room"
+                targets={[{ label: "Report room", targetType: "banter_room", targetId: room.id }]}
               />
             )}
           </div>

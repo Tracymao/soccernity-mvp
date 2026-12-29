@@ -33,6 +33,12 @@ vi.mock("../api/postMedia", async () => {
   return { ...actual, createUpload: vi.fn(), putFile: vi.fn(), confirmUpload: vi.fn(), getUpload: vi.fn(), deleteUpload: vi.fn() };
 });
 
+vi.mock("../api/moderation", async () => {
+  const actual = await vi.importActual<typeof import("../api/moderation")>("../api/moderation");
+  return { ...actual, createReport: vi.fn() };
+});
+
+import { createReport } from "../api/moderation";
 import { getRoomById, getRoomFeed, postToRoom, joinRoom, leaveRoom } from "../api/banter";
 import { confirmUpload, createUpload, deleteUpload, getUpload, putFile } from "../api/postMedia";
 import { seedSession, clearSession } from "../test/session";
@@ -150,6 +156,51 @@ describe("BanterRoomPage", () => {
     expect(await screen.findByText("Chelsea vs Arsenal — Matchday Chat")).not.toBeNull();
     expect(screen.getByText(/5,230 members/)).not.toBeNull();
     expect(await screen.findByText("Big win tonight!")).not.toBeNull();
+  });
+
+  it("reports the room from inside it, as a banter_room report on this room", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(getRoomById).mockResolvedValueOnce(room());
+    vi.mocked(getRoomFeed).mockResolvedValueOnce({ items: [], nextCursor: null });
+    vi.mocked(createReport).mockResolvedValueOnce(undefined as never);
+
+    renderPage();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Report room" }));
+    expect(screen.getByRole("heading", { name: "Report this room" })).not.toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Spam or scam" }));
+    fireEvent.click(screen.getByRole("button", { name: "Submit report" }));
+
+    expect(await screen.findByRole("heading", { name: "Reported, thanks" })).not.toBeNull();
+    expect(createReport).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ targetType: "banter_room", targetId: "room-1", reasonCategory: "spam_or_scam" }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.getByText("Reported")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Report room" })).toBeNull();
+  });
+
+  it("offers Report room on an inactive room too", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(getRoomById).mockResolvedValueOnce(room({ status: "inactive" }));
+    vi.mocked(getRoomFeed).mockResolvedValueOnce({ items: [], nextCursor: null });
+
+    renderPage();
+
+    expect(await screen.findByRole("button", { name: "Report room" })).not.toBeNull();
+  });
+
+  it("does not offer the room's creator a report on their own room", async () => {
+    seedSession(fakeAccessToken("user-1"));
+    vi.mocked(getRoomById).mockResolvedValueOnce(room({ createdBy: "user-1" }));
+    vi.mocked(getRoomFeed).mockResolvedValueOnce({ items: [], nextCursor: null });
+
+    renderPage();
+
+    expect(await screen.findByText("Chelsea vs Arsenal — Matchday Chat")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Report room" })).toBeNull();
   });
 
   it("renders an honest 'Room not found' state on a 404", async () => {
