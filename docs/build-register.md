@@ -1363,6 +1363,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1018 | none (no B-ID added) | Yes (2026-12-29); founder decision: on phones a long username in a post card wraps onto another line instead of ending in an ellipsis. Updates #1009. See Section 546. |
 | #1019 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 11 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: Community post, comment, own-post menu and composer states drawn as card-level frames; disabled Reply and Post buttons in ten older frames were solid navy and are now faded; one code copy slip listed for the founder (no full stop in the "already entered" contest message), not changed. See Section 547. |
 | #1020 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 12 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: a menu button added to the logged-out phone navbar component, so every frame using it changes; Follow moved under the name on 42 phone post card frames, as the code lays it out; five post page video rows matched to the player state frames, which show the player alone. See Section 548. |
+| #1021 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 13 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: sample striped pictures drawn from the two brand colours for the profile with pictures; Save shown disabled and the field and Save stacked on phone edit bar frames, as the code does; a Load more button added to the two Followers list frames; tab label colours on the new profile frames bound to existing variables. See Section 549. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9890,3 +9891,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - 82 web ledger rows done (28 exists, 19 fixed, 35 drawn), 59 new frames; admin rows left to check: 0, web rows left: 1,230 of 1,594.
 - Phone post card frames now lay out Follow under the name, and the logged-out phone navbar has its menu button. No code changed.
 - Report: `docs/figma-fa3-run-12-report.md`.
+
+## 549. Updates 2026-12-29 (FA-3 run 13 of the full Figma pass; no B-ID; Decision Log #1021; counter: register size unchanged)
+
+- 52 web ledger rows done (13 exists, 4 fixed, 35 drawn), 60 new frames; admin rows left to check: 0, web rows left: 1,178 of 1,594.
+- The rows cover conversation message menus, edit and delete states, the conversation page states, its menu, toasts and dialogs, New message, and the first own profile states. No code changed.
+- Report: `docs/figma-fa3-run-13-report.md`.
