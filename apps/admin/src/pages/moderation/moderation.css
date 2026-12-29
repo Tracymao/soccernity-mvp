@@ -877,8 +877,8 @@ a.mod-tab {
 
 .hi-table__row {
   display: grid;
-  grid-template-columns: 150px 200px 150px 100px 70px minmax(0, 1fr) 110px;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 150px 92px 64px minmax(0, 1.4fr) 82px;
+  gap: 12px;
   align-items: center;
   min-height: 52px;
   padding: 8px 20px;
@@ -902,8 +902,22 @@ a.mod-tab {
   font-family: inherit;
 }
 
+/* Narrower than this the table scrolls sideways; long names, addresses and hold types wrap inside their column. */
 .hi-table__row {
+  min-width: 900px;
+}
+
+.hi-table__row > span {
   min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hi-table__row .mod-pill {
+  height: auto;
+  min-height: 24px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  white-space: normal;
 }
 
 .hi-empty {
