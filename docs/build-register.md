@@ -1379,6 +1379,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1034 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 23 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 994 to 1088 (team page, player list, guardian team approval, fixtures and the tournaments list); 60 new frames; existing frames changed to match the code with no layer deleted, including removal of the legal-review tag from the guardian team approval frames (the review itself is not recorded as done). No code, variable or colour changed. See Section 562. |
 | #1035 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 24 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1089 to 1193 except 1192 (tournament pages, team entry and the manager's tournament screens); 60 new frames; existing frames changed to match the code with no layer deleted; 207 frames in two sections were moved downwards, many in columns the run had not edited. No code, variable or colour changed. See Section 563. |
 | #1036 | none (no B-ID added) | Yes (2026-12-30); founder decision: the edge limit for the media host is 1 day, and the Cloudflare settings for the media host are recorded in `docs/deployment.md`, with the production promotion checks for them. See Section 564. |
+| #1037 | none (no B-ID added) | Yes (2026-12-30); A34-B, Figma brought in line with the A34-A wording and screen changes, by founder instruction. For the founder's review on the pull request: existing frames changed in place (wording, team page and add-player layouts, two email frames) and six new frames; no layer deleted. No code, variable or colour changed. See Section 565. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -10011,3 +10012,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - `docs/deployment.md`: manual steps 12 to 15 (URL rewrite rule, URL Normalization, custom rule, edge cache lifetime and the bucket's public address), and the edge limit of 1 day in step 7.
 - Production promotion steps: further media host checks.
 - The post-media README's "Caching" and founder steps say the same. The web CSP description's note on the account host is reworded. Docs only.
+
+## 565. Updates 2026-12-30 (A34-B Figma sync with A34-A; no B-ID; Decision Log #1037; counter: register size unchanged)
+
+- Figma follows the A34-A changes: media checking lines, date of birth approver wording, team page and add-player layouts, hidden zero player badges, two email frames.
+- Six new frames: the "cannot start a message" line on two screens and one register-team variant, desktop and phone.
+- Web and admin ledger rows updated; three web ledger rows added. Figma and docs only. Light mode only. Report: `docs/figma-a34b-sync-report.md`.
