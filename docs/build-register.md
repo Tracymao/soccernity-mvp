@@ -1383,6 +1383,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1038 | none (no B-ID added) | Yes (2026-12-30); founder decision: the optional "Reason (optional)" text on the report page is saved with Remove Content as well as Dismiss Report. Warn User, Suspend User and Deactivate Room do not save it. It is for staff only, in the action log, and is not added to any notice or email. Extends #980. See Section 566. |
 | #1039 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 25 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1192 to 1270 (tournament consent and age proof pages, the Bants rooms list, filters and create dialog); 60 new frames; existing frames changed to match the code with no layer deleted, including hiding a Decline button on the adult consent frames because the code has none. No code, variable or colour changed. See Section 567. |
 | #1041 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 26 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1271 to 1329 and 1331 done (14 exists, 29 drawn, 17 fixed), 60 new frames, 265 web rows left and 0 admin rows. Room frames now follow code that changed after the screenshots (Report room; inactive rooms take no posts). Report: `docs/figma-fa3-run-26-report.md`. See Section 569. |
+| #1042 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 27 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1330 to 1381 done (19 exists, 30 drawn, 2 fixed), 60 new frames, 214 web rows left and 0 admin rows. Report: `docs/figma-fa3-run-27-report.md`. See Section 570. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -10048,3 +10049,10 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - 60 new frames. 265 web rows are still "to check"; the admin ledger has none.
 - Where the code changed after the screenshots, the frames follow the code.
 - Report: `docs/figma-fa3-run-26-report.md`.
+
+## 570. Updates 2026-12-30 (FA-3 run 27 of the full Figma pass; no B-ID; Decision Log #1042; counter: register size unchanged)
+
+- Figma and docs only. No code changed. Light mode only.
+- 51 web ledger rows checked, each by opening the frame and the screenshot: 19 exists, 30 drawn, 2 fixed.
+- 60 new frames. 214 web rows are still "to check"; the admin ledger has none.
+- Report: `docs/figma-fa3-run-27-report.md`.
