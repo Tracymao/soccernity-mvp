@@ -1378,6 +1378,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1033 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 22 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 936 to 993 (prediction competition, competition voting, Teams and register-team screens); 60 new frames; ten existing frames changed and two predict start frames moved, with no layer deleted. No code, variable or colour changed. See Section 561. |
 | #1034 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 23 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 994 to 1088 (team page, player list, guardian team approval, fixtures and the tournaments list); 60 new frames; existing frames changed to match the code with no layer deleted, including removal of the legal-review tag from the guardian team approval frames (the review itself is not recorded as done). No code, variable or colour changed. See Section 562. |
 | #1035 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 24 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1089 to 1193 except 1192 (tournament pages, team entry and the manager's tournament screens); 60 new frames; existing frames changed to match the code with no layer deleted; 207 frames in two sections were moved downwards, many in columns the run had not edited. No code, variable or colour changed. See Section 563. |
+| #1036 | none (no B-ID added) | Yes (2026-12-30); A34-B, Figma brought in line with the A34-A wording and screen changes, by founder instruction. For the founder's review on the pull request: existing frames changed in place (wording, team page and add-player layouts, two email frames) and six new frames; no layer deleted. No code, variable or colour changed. See Section 564. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -10004,3 +10005,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Web ledger rows 1089 to 1193 except 1192: 30 drawn (60 frames, desktop and phone), 34 fixed, 40 already there. 394 web rows left "to check"; the admin ledger has none.
 - A layout script moved 39 frames in section `7820:169720` and 168 in `7843:177126` downwards, more than the changed frames needed. Old positions were not recorded; Figma version history has them.
 - Figma and docs only. Light mode only. Report: `docs/figma-fa3-run-24-report.md`.
+
+## 564. Updates 2026-12-30 (A34-B Figma sync with A34-A; no B-ID; Decision Log #1036; counter: register size unchanged)
+
+- Figma follows the A34-A changes: media checking lines, date of birth approver wording, team page and add-player layouts, hidden zero player badges, two email frames.
+- Six new frames: the "cannot start a message" line on two screens and one register-team variant, desktop and phone.
+- Web and admin ledger rows updated; three web ledger rows added. Figma and docs only. Light mode only. Report: `docs/figma-a34b-sync-report.md`.
