@@ -5,7 +5,8 @@ import { DESKTOP, MOBILE, RUN, adult, expectNoSidewaysScroll, signIn, type Verif
 // FX18 (founder decision 2026-12-30), Bants in real Chrome against the real API, at desktop and 390px:
 //   a room that is not active offers nobody "Join" (the list) or "Add to My Bants" (its page);
 //   someone who joined can still leave or remove it, by mouse or keyboard, and focus is not lost;
-//   a page opened before the room was switched off still shows the server's refusal inside the card;
+//   a page opened before the room was switched off shows the server's refusal inside the card, which stays when the card
+//   then updates and Join goes (FX19);
 //   the create dialog is headed "Create a room" and its button reads "Create".
 // Screenshots go to the test's output folder, which the workflow uploads with its results.
 
@@ -206,7 +207,8 @@ for (const size of [DESKTOP, MOBILE]) {
 
       await button.click();
       await expect(card.getByRole('alert')).toHaveText(INACTIVE_SENTENCE);
-      await expect(button).toBeVisible();
+      await expect(button).toHaveCount(0);
+      await expect(card.getByRole('img', { name: 'Inactive room' })).toBeVisible();
       await picture(page, info, `list-refused-${size.width}`);
       // Side by side and stacked rows alike.
       const widths = size.width === DESKTOP.width ? [1328, 1280, 1101, 900, 701] : [700, 390, 360, 320];

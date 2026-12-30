@@ -339,7 +339,7 @@ test.describe('Q3-5 what each kind of visitor sees', () => {
     await expect(page.getByRole('link', { name: 'Schedule a fixture' })).toHaveAttribute('href', `/grassroots/${team.id}/fixtures/new`);
     await expect(page.getByText(`Waiting for ${rivalTeam.name} to accept`)).toBeVisible();
     await expect(page.locator('.grassroots-fixture__manage')).toHaveAttribute('href', `/grassroots/fixtures/${waiting.id}`);
-    await expect(page.locator('.grassroots-pill', { hasText: 'SCHEDULED' })).toBeVisible();
+    await expect(page.locator('.grassroots-pill')).toHaveText('AWAITING REPLY');
     // The organiser has no "Join this team" on their own team.
     await expect(page.getByRole('button', { name: 'Join this team' })).toHaveCount(0);
 

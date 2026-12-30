@@ -47,7 +47,7 @@ import {
   type GuardianRelationship,
 } from "../../api/adminUsers";
 import { VettingRestrictedNotice } from "../moderation/moderationShared";
-import { reasonHasDate, useAsyncData } from "./usersShared";
+import { formatDate, reasonHasDate, useAsyncData } from "./usersShared";
 import "./users.css";
 import AdminSearchBar from "../../components/search/AdminSearchBar";
 
@@ -400,9 +400,8 @@ export default function CorrectDobPage() {
             </h2>
             <p>
               This correction changes which age group the account is in, so nothing has changed yet. A different
-              child-safety-vetted superadmin has to approve it. The request closes on{" "}
-              {new Date(waiting.expiresAt).toLocaleDateString("en-GB")} if nobody does. Whether a guardian
-              is emailed when it is approved depends on the account.
+              child-safety-vetted superadmin has to approve it. The request closes on {formatDate(waiting.expiresAt)} if
+              nobody does. Whether a guardian is emailed when it is approved depends on the account.
             </p>
             <Link to="/users/dob-correction-requests" className="us-btn us-btn--outline us-btn--lg">
               Pending corrections

@@ -74,7 +74,8 @@
 
 .edit-profile-field input,
 .edit-profile-field textarea,
-.edit-profile-field select {
+.edit-profile-field select,
+.manage-account__password {
   height: 52px;
   padding: 0 16px;
   border-radius: var(--sn-radius-md);
@@ -230,7 +231,8 @@
 .manage-account__link:focus-visible,
 .edit-profile-field input:focus-visible,
 .edit-profile-field textarea:focus-visible,
-.edit-profile-field select:focus-visible {
+.edit-profile-field select:focus-visible,
+.manage-account__password:focus-visible {
   outline: 2px solid var(--sn-brand-navy);
   outline-offset: 2px;
 }

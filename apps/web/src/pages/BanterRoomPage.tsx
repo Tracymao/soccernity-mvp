@@ -376,6 +376,11 @@ export default function BanterRoomPage() {
         className="banter-join--block"
         closed={room.status !== "active"}
         onGone={() => feedTitleRef.current?.focus({ preventScroll: true })}
+        onClosed={(fresh) =>
+          setRoom((prev) =>
+            prev ? { ...prev, status: fresh.status, joined: fresh.joined, memberCount: fresh.memberCount } : prev,
+          )
+        }
       />
 
       <hr className="banter-room-page__divider" />

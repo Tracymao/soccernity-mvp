@@ -297,6 +297,22 @@ describe("CorrectDobPage", () => {
     expect(screen.getByText("Recorded")).not.toBeNull();
   });
 
+  it("writes the closing date of a waiting correction as 06 Jan 2027", async () => {
+    await openForm();
+    vi.mocked(correctDateOfBirth).mockResolvedValue({
+      status: "approval_required",
+      requestId: "req-1",
+      expiresAt: "2027-01-06T12:00:00.000Z",
+      approverRole: "superadmin",
+    });
+    fill("2005-09-04", "Typed the wrong year at the Age Gate");
+    fireEvent.click(screen.getByRole("button", { name: "Review correction" }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Confirm correction" }));
+
+    const waiting = await screen.findByTestId("dob-waiting");
+    expect(waiting.textContent).toContain("The request closes on 06 Jan 2027 if nobody does.");
+  });
+
   it("Cancel in the dialog sends nothing and returns to the form", async () => {
     await openForm();
     fill("2005-09-04", "Typed the wrong year at the Age Gate");

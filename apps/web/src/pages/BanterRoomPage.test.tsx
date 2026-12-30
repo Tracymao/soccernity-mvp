@@ -729,17 +729,48 @@ describe("BanterRoomPage: My Bants on a room that is not active", () => {
     expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Room feed" }));
   });
 
-  it("shows the server's refusal when the room was deactivated after the page loaded", async () => {
-    const refusal = "This Banter Room is not active right now. You can still read it, but posting, joining and changing topics are closed.";
-    vi.mocked(joinRoom).mockRejectedValueOnce(new BanterApiError(refusal, { status: 403 }));
+  const REFUSAL = "This Banter Room is not active right now. You can still read it, but posting, joining and changing topics are closed.";
+
+  // A page loaded while the room was open: the add is refused, then the room is read again.
+  async function addRefused(refusal: unknown, again: BanterRoom | Error) {
+    vi.mocked(joinRoom).mockRejectedValueOnce(refusal);
     seedSession(fakeAccessToken());
     vi.mocked(getRoomById).mockResolvedValueOnce(room());
+    if (again instanceof Error) vi.mocked(getRoomById).mockRejectedValueOnce(again);
+    else vi.mocked(getRoomById).mockResolvedValueOnce(again);
     emptyFeed();
     renderPage();
+    const add = await screen.findByRole("button", { name: "Add to My Bants" });
+    add.focus();
+    await act(async () => {
+      fireEvent.click(add);
+    });
+  }
 
-    fireEvent.click(await screen.findByRole("button", { name: "Add to My Bants" }));
+  it("updates the page when the room was deactivated after it loaded, and keeps the refusal", async () => {
+    await addRefused(new BanterApiError(REFUSAL, { status: 403 }), room({ status: "inactive" }));
 
-    expect((await screen.findByRole("alert")).textContent).toBe(refusal);
+    expect(screen.queryByRole("button", { name: /My Bants/ })).toBeNull();
+    expect(screen.getByRole("img", { name: "Inactive room" })).not.toBeNull();
+    expect(screen.getByText("Inactive")).not.toBeNull();
+    expect(screen.getByText("This room is not active. New posts are turned off.")).not.toBeNull();
+    expect(screen.getByRole("alert").textContent).toBe(REFUSAL);
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Room feed" }));
+  });
+
+  it("keeps the button for a refusal that is not about an inactive room", async () => {
+    await addRefused(new BanterApiError("Refused.", { status: 403, code: "guardian_consent_pending" }), room());
+
     expect(screen.getByRole("button", { name: "Add to My Bants" })).not.toBeNull();
+    expect(screen.queryByText("Inactive")).toBeNull();
+    expect(screen.getByRole("alert").textContent).toMatch(/restricted pending guardian consent/);
+  });
+
+  it("leaves the page as it is when the second read fails", async () => {
+    await addRefused(new BanterApiError(REFUSAL, { status: 403 }), new BanterApiError("Couldn't reach the Soccernity server."));
+
+    expect(screen.getByRole("button", { name: "Add to My Bants" })).not.toBeNull();
+    expect(screen.queryByText("Inactive")).toBeNull();
+    expect(screen.getByRole("alert").textContent).toBe(REFUSAL);
   });
 });

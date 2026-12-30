@@ -343,14 +343,17 @@ test.describe('an inactive room', () => {
     const room = await makeRoom(creator, 'inactive');
     const earlier = `Said before it went quiet ${RUN}`;
     await postInRoom(creator, room.id, earlier);
-    // The page is opened while the room is active and the room is then switched off: the button that was already
-    // there still shows the server's refusal.
+    // The page is opened while the room is active and the room is then switched off: pressing the button that was
+    // already there shows the server's refusal, and the page updates in place (FX19) with the refusal still on it.
     await page.setViewportSize(DESKTOP);
     await open(page, reader, room.id);
     await expect(page.getByRole('button', { name: 'Add to My Bants' })).toBeVisible();
     const off = await api('PATCH', `/banter-rooms/${room.id}/status`, { token: creator.token, body: { status: 'inactive' } });
     expect(off.status).toBe(200);
     await page.getByRole('button', { name: 'Add to My Bants' }).click();
+    await expect(page.locator('.banter-join__error')).toHaveText(INACTIVE_SENTENCE);
+    await expect(page.getByRole('button', { name: /My Bants/ })).toHaveCount(0);
+    await expect(page.locator('.banter-room-page__inactive-pill')).toHaveText('Inactive');
     await expect(page.locator('.banter-join__error')).toHaveText(INACTIVE_SENTENCE);
     expect(await db().banterRoomMember.count({ where: { banterRoomId: room.id, userId: reader.userId } })).toBe(0);
 
