@@ -263,3 +263,27 @@ describe("recording Remove Content", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("This report was already actioned.");
   });
 });
+
+describe("a removal and its optional reason", () => {
+  beforeEach(() => {
+    vi.mocked(actionReport).mockResolvedValue(report({ status: "actioned", actionTaken: "content_removed" }));
+  });
+
+  it("sends the typed reason, trimmed, with the confirmed removal", async () => {
+    renderDetail(<ReportDetailPage />, report());
+    fireEvent.change(await screen.findByLabelText("Reason (optional)"), { target: { value: " Insults. " } });
+    fireEvent.click(removeButton()!);
+    confirmRemove();
+    await screen.findByText("queue");
+    expect(vi.mocked(actionReport).mock.calls).toEqual([["report-open-1234", "content_removed", "Insults."]]);
+  });
+
+  it.each(["", "   "])("sends no reason when the box holds %j", async (typed) => {
+    renderDetail(<ReportDetailPage />, report());
+    fireEvent.change(await screen.findByLabelText("Reason (optional)"), { target: { value: typed } });
+    fireEvent.click(removeButton()!);
+    confirmRemove();
+    await screen.findByText("queue");
+    expect(vi.mocked(actionReport).mock.calls).toEqual([["report-open-1234", "content_removed"]]);
+  });
+});

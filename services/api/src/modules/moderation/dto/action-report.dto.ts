@@ -8,8 +8,8 @@ export class ActionReportDto {
   @IsIn(REPORT_ACTIONS)
   action!: ReportAction;
 
-  // OPTIONAL, and only with `dismissed` (founder decision 2026-12-23): why the report was dismissed. Same bound as the
-  // other moderation reasons. Kept in the action-log row's notes.
+  // OPTIONAL, and only with `dismissed` (founder decision 2026-12-23) or `content_removed` (founder decision
+  // 2026-12-30): why the moderator did it. Same bound as the other moderation reasons. Kept in the action-log row's notes.
   @IsOptional()
   @IsString()
   @MaxLength(HOLD_REASON_MAX_LENGTH)
