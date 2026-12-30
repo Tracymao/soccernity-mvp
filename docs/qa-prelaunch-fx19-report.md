@@ -1,6 +1,6 @@
 # Pre-launch FX19: small screen fixes from the staging check
 
-2026-12-30. Register Section 569, Decision Log #1041. Branch `fix/fx19-small-screen-fixes`, cut from main at `664c28aa`. Newest `ci.yml` run on main at the start: success. No pull requests were open.
+2026-12-30. Register Section 570, Decision Log #1042. Branch `fix/fx19-small-screen-fixes`, cut from main at `664c28aa`. Newest `ci.yml` run on main at the start: success. No pull requests were open then. soccernity-mvp#1487 (Figma) opened later: it touches the register and the status log and holds Section 569 and #1041, so this work takes the next ones.
 
 ## What changed
 
@@ -21,4 +21,10 @@ Decline and Withdraw act on one click. "Report" shows again on a room after a re
 - Type check (web, admin, e2e) and eslint on changed files: clean.
 - Browser: new `e2e/tests/97-a-fx19-small-screen-fixes.spec.ts`. Updated 90-b, 90-e, 92-n and 96-b to the new behaviour.
 
-- Browser workflow run totals: not in yet; run 52814614903 was still going when this was written.
+
+| Run | Commit | Spec files | Passed | Skipped | Failed | Flaky |
+|---|---|---|---|---|---|---|
+| 52814614903 | 602e0bc9 | 39 | 546 | 1 | 0 | 0 |
+| 52821529651 (spec 16, test clock 2026-11-26T10:00:00Z) | cb46689d | 1 | 9 | 0 | 0 | 0 |
+
+The one skip is in 15, "/withdraw: exactly 5 attempts are answered, the 6th is 429": it needs a fresh API process and is run alone with `QA_THROTTLE_EXACT`. The commit between the two runs changes docs only. The whole suite was not run.
