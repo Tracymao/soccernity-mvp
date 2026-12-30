@@ -748,6 +748,25 @@ p.ud-callout {
   }
 }
 
+/* Above the card layout, pending date-of-birth corrections have seven columns of their own. Names wrap inside their cell; in
+ * a window too narrow for the columns the table frame scrolls sideways. */
+@media (min-width: 721px) {
+  .us-table__row.dcr-row {
+    grid-template-columns: minmax(0, 1.2fr) 108px minmax(0, 1.2fr) 84px 84px minmax(0, 1.2fr) 172px;
+    gap: 12px;
+    min-width: 880px;
+  }
+
+  .dcr-row > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .dcr-row > .us-cell--truncate {
+    overflow-wrap: normal;
+  }
+}
+
 /* Phone: each pending date-of-birth correction is a card, so Approve and Decline are on screen without scrolling sideways. */
 @media (max-width: 720px) {
   .us-table__row.dcr-row {

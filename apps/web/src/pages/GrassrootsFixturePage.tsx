@@ -570,7 +570,7 @@ export default function GrassrootsFixturePage() {
           <span className="grassroots-fixcard__when">{formatWhen(fixture.scheduledAt)}</span>
           <span className={isLive ? "grassroots-pill grassroots-pill--live" : "grassroots-pill"}>
             {isLive && <span className="grassroots-pill__dot" aria-hidden="true" />}
-            {isLive ? "LIVE" : "SCHEDULED"}
+            {isLive ? "LIVE" : waitingForAcceptance ? "AWAITING REPLY" : "SCHEDULED"}
           </span>
         </div>
         <div className="grassroots-fixcard__teams">
