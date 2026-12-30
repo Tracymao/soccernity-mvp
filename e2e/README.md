@@ -174,14 +174,22 @@ A filtered run is one job, `playwright (part 1 of 1)`, with one artifact `e2e-pl
 **Time limits.** In a whole run each part's test step stops itself at 150 minutes and its job at 180. A filtered run has
 300 and 330. A stopped step writes no `results.json`: read that part's log.
 
-**Keeping the parts even.** Playwright splits by test FILE and balances by number of tests, not by time. The contest specs
-75 to 80 are few tests but well over an hour and a half, so equal shares would put about 163 of 274 minutes in part 1.
-The workflow therefore sets Playwright's `PWTEST_SHARD_WEIGHTS` to `16:7:28` (about 620, 270 and 1,050 tests, about 91
-minutes of tests each, measured in `docs/fx10-playwright-shards-report.md`). If new specs leave one part much longer than
-the others, adjust those three numbers. To see which files a part would run, without running anything:
+**Keeping the parts even.** Playwright splits by test FILE, in file name order, and balances by number of tests, not by
+time. The contest specs 75 to 81 are few tests but most of the time, so equal shares would overload part 1. The workflow
+therefore sets Playwright's `PWTEST_SHARD_WEIGHTS` to `61:22:117`. With the per file times of the last full run that was
+measured ([run 52506105289](https://github.com/Tracymao/soccernity-mvp/actions/runs/52506105289), 251 minutes of tests):
+
+| Part | Files | Tests | Expected minutes of tests |
+|---|---|---|---|
+| 1 | `00` to `77` | 613 | about 91 |
+| 2 | `78` to `89-c` | 222 | about 83 |
+| 3 | `89-d-1` to the end | 1,163 | about 78 |
+
+Each part has 150 minutes for its test step. Playwright cannot split a file, and `77` alone is 33 minutes, so the parts
+cannot be made closer than this. If new specs leave one part much longer than the others, adjust those three numbers. To see which files a part would run, without running anything:
 
 ```
-PWTEST_SHARD_WEIGHTS=16:7:28 npx playwright test --list --shard=2/3
+PWTEST_SHARD_WEIGHTS=61:22:117 npx playwright test --list --shard=2/3
 ```
 
 **A spec that needs data another file made** would fail only when the two land in different parts. Specs should make their
