@@ -52,6 +52,7 @@ import { setAsideSuspectedIllegal, statusLabel } from "../../api/suspectedIllega
 import { useDialogFocus } from "../moderation/HoldDialog";
 import { VettingRestrictedNotice, formatDateTime } from "../moderation/moderationShared";
 import { formatAge, itemTypeLabel, sourceLabel } from "./MediaReviewQueuePage";
+import MediaApproveConfirmDialog from "./MediaApproveConfirmDialog";
 import SetAsideDialog from "./SetAsideDialog";
 import "./suspectedIllegal.css";
 import "../moderation/moderation.css";
@@ -164,6 +165,11 @@ export default function MediaReviewItemPage() {
   const [busy, setBusy] = useState<"approve" | "reject" | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState(false);
+  // The item whose approval is waiting for its confirmation (by id, so it cannot carry over to another item), the
+  // button that asked for it, and a guard against sending twice.
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const openerRef = useRef<HTMLButtonElement | null>(null);
+  const sendingRef = useRef(false);
   const [rejectError, setRejectError] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<string | null>(null);
   const [profileOutcome, setProfileOutcome] = useState<ProfileOutcome | null>(null);
@@ -255,8 +261,17 @@ export default function MediaReviewItemPage() {
   const record = item.suspectedIllegalRecord ?? profileRecord ?? null;
   const canSetAside = !knownNotVetted && record === null && (!profile || profileOutcome === null);
 
-  async function approve() {
+  // Asks first; nothing is sent from here.
+  function askApprove(opener: HTMLButtonElement) {
     if (!item || busy) return;
+    openerRef.current = opener;
+    setConfirmingId(item.id);
+  }
+
+  async function approve() {
+    if (!item || busy || sendingRef.current) return;
+    sendingRef.current = true;
+    setConfirmingId(null);
     setBusy("approve");
     setActionError(null);
     try {
@@ -276,6 +291,7 @@ export default function MediaReviewItemPage() {
       // Approve button stays enabled so the moderator can simply try again.
       else setActionError(err instanceof AdminApiError ? err.message : "Couldn’t approve that. Please try again.");
     } finally {
+      sendingRef.current = false;
       setBusy(null);
     }
   }
@@ -335,6 +351,16 @@ export default function MediaReviewItemPage() {
     setItem((prev) => (prev ? { ...prev, suspectedIllegalRecord: { id: created.id, status: created.status } } : prev));
     await fetchItem();
   }
+
+  const approveDialog =
+    confirmingId === item.id ? (
+      <MediaApproveConfirmDialog
+        item={item}
+        onConfirm={() => void approve()}
+        onCancel={() => setConfirmingId(null)}
+        returnFocusTo={openerRef}
+      />
+    ) : null;
 
   if (profile) {
     const shape = item.type === "profile_cover" ? "cover" : "avatar";
@@ -420,7 +446,7 @@ export default function MediaReviewItemPage() {
               ) : null}
 
               <div className="mod-action-row">
-                <button type="button" className="mod-btn mod-btn--primary" onClick={approve} disabled={decided || busy !== null}>
+                <button type="button" className="mod-btn mod-btn--primary" onClick={(event) => askApprove(event.currentTarget)} disabled={decided || busy !== null}>
                   {busy === "approve" ? "Approving…" : "Approve"}
                 </button>
                 <button
@@ -447,6 +473,8 @@ export default function MediaReviewItemPage() {
               </div>
             </section>
           </div>
+
+          {approveDialog}
 
           {rejecting ? (
             <RejectDialog
@@ -585,7 +613,7 @@ export default function MediaReviewItemPage() {
         ) : null}
 
         <div className="mod-action-row">
-          <button type="button" className="mod-btn mod-btn--primary" onClick={approve} disabled={decided || busy !== null}>
+          <button type="button" className="mod-btn mod-btn--primary" onClick={(event) => askApprove(event.currentTarget)} disabled={decided || busy !== null}>
             {busy === "approve" ? "Approving…" : "Approve"}
           </button>
           <button
@@ -610,6 +638,8 @@ export default function MediaReviewItemPage() {
             </button>
           ) : null}
         </div>
+
+        {approveDialog}
 
         {rejecting ? (
           <RejectDialog

@@ -597,6 +597,7 @@ describe("AppealReviewPage", () => {
     );
 
     fireEvent.click(await screen.findByRole("button", { name: "Overturn Decision" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Overturn Decision" }));
 
     await waitFor(() => expect(decideAppeal).toHaveBeenCalledWith(report.id, "overturned"));
     await waitFor(() => expect(screen.getByTestId("loc").textContent).toBe("/moderation"));
@@ -615,6 +616,7 @@ describe("AppealReviewPage", () => {
     );
 
     fireEvent.click(await screen.findByRole("button", { name: "Uphold Original Decision" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Uphold Original Decision" }));
 
     expect(
       await screen.findByText("The admin who actioned this report may not also review its appeal"),
@@ -687,6 +689,7 @@ describe("AppealReviewPage", () => {
     );
 
     fireEvent.click(await screen.findByRole("button", { name: "Uphold Original Decision" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Uphold Original Decision" }));
 
     expect(await screen.findByText("Restricted: child-safety vetting required")).not.toBeNull();
     expect(screen.queryByRole("button", { name: "Overturn Decision" })).toBeNull();

@@ -401,8 +401,8 @@ export default function CorrectDobPage() {
             <p>
               This correction changes which age group the account is in, so nothing has changed yet. A different
               child-safety-vetted superadmin has to approve it. The request closes on{" "}
-              {new Date(waiting.expiresAt).toLocaleDateString("en-GB")} if nobody does. When it is approved the
-              guardian is told by email.
+              {new Date(waiting.expiresAt).toLocaleDateString("en-GB")} if nobody does. Whether a guardian
+              is emailed when it is approved depends on the account.
             </p>
             <Link to="/users/dob-correction-requests" className="us-btn us-btn--outline us-btn--lg">
               Pending corrections
@@ -492,7 +492,7 @@ export default function CorrectDobPage() {
                 <li>
                   If the new date puts the account in a different age group (a child to an adult, an adult to a child,
                   or across 13, 16 or 18), it is not applied yet. A different child-safety-vetted superadmin has to
-                  approve it, and the guardian is told.
+                  approve it. Whether a guardian is emailed depends on the account.
                 </li>
                 <li>
                   The correction is recorded in the audit log together with your reason.

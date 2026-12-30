@@ -1,6 +1,6 @@
 # A34-A: wording and small fixes (one pull request)
 
-Branch `claude/a34-wording-and-small-fixes`, from `origin/main` at `44ec7395`. Decision Log #1025, register Section 553. Figma not touched. `CLAUDE.md` not changed (its status section only points to the status log).
+Branch `claude/a34-wording-and-small-fixes`, from `origin/main` at `44ec7395`. Decision Log #1026, register Section 554. Figma not touched. `CLAUDE.md` not changed (its status section only points to the status log).
 
 Line numbers are the first changed line of each block in this branch.
 
@@ -34,7 +34,7 @@ Changed.
 
 **Differs from the brief:** the brief says only a superadmin can approve. The API also lets the `admin` role pass a gate that names `superadmin` (`admin-role-access.ts`, and an existing API spec says so). Hiding the buttons from `admin` would take away something that works today, so `superadmin` and `admin` see them. The wording is the one you asked for. If `admin` should not approve, that is an API change for another task.
 
-**Overlap with open pull request #1465** (FX17): it edits the same two pages, the same test file and e2e spec 08, and changes the sentence about emailing the guardian. Whichever merges second needs a small merge. Keep its guardian sentence and this "different child-safety-vetted superadmin" wording.
+**Merged with #1465** (FX17), which landed on `main` after this pull request was opened. Both changes are kept: its guardian email sentences and confirm step, and the "different child-safety-vetted superadmin" wording. Because of the merge, `dobApproveConfirm.test.tsx` now signs in as a superadmin, and `e2e/tests/93-f-dob-correction-requests.spec.ts` expects the new wording (not run).
 
 ## 4. Staff account created email
 

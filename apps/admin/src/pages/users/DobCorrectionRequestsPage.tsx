@@ -4,34 +4,28 @@
 //
 // A correction that moves the account across an age line (child to adult, adult to child, or across 13, 16 or 18) is not
 // applied when it is asked for. A different child-safety-vetted superadmin approves it here (the API's gate, which the
-// `admin` role also passes); the guardian is then told by email. The asker can withdraw their own request but cannot
-// approve it. Approve, and Decline on someone else's request, are offered only to a role that passes the gate. The list
-// is for child-safety-vetted admins only: anyone else gets the coded 403, shown here as "Needs child-safety vetting". No date of
+// `admin` role also passes); what a guardian is emailed depends on the account (DobApproveConfirmDialog.tsx). The asker
+// can withdraw their own request but cannot approve it. Approve, and Decline on someone else's request, are offered only
+// to a role that passes the gate. The list is for child-safety-vetted admins only: anyone else gets the coded 403, shown
+// here as "Needs child-safety vetting". No date of
 // birth is on this page, in the list or in the answer to approve.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { AdminApiError } from "../../api/adminClient";
 import {
   approveDobCorrectionRequest,
   declineDobCorrectionRequest,
   listDobCorrectionRequests,
-  type AdminAgeTier,
   type DobCorrectionRequestItem,
 } from "../../api/adminUsers";
 import { isChildSafetyVettingRequiredError } from "../../api/moderation";
+import DobApproveConfirmDialog, { AGE_TIER_LABEL } from "./DobApproveConfirmDialog";
 import { formatDate } from "./usersShared";
 import "./users.css";
 import "../moderation/moderation.css";
 import AdminSearchBar from "../../components/search/AdminSearchBar";
 import TryAgainButton from "../../components/TryAgainButton";
 import { can, useAdminRole } from "../../auth/adminRoles";
-
-const TIER_LABEL: Record<AdminAgeTier, string> = {
-  under_13: "Under 13",
-  under_16: "Under 16",
-  under_18: "Under 18",
-  adult: "Adult",
-};
 
 const NEEDS_VETTING = "Needs child-safety vetting";
 const NEEDS_VETTING_BODY =
@@ -49,6 +43,10 @@ export default function DobCorrectionRequestsPage() {
   const [restricted, setRestricted] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  // The approval waiting for its confirmation, the button that asked for it, and a guard against sending twice.
+  const [confirming, setConfirming] = useState<DobCorrectionRequestItem | null>(null);
+  const openerRef = useRef<HTMLButtonElement | null>(null);
+  const sendingRef = useRef(false);
 
   const load = useCallback(async (cursor?: string) => {
     setLoading(true);
@@ -71,7 +69,9 @@ export default function DobCorrectionRequestsPage() {
   }, [load]);
 
   async function act(item: DobCorrectionRequestItem, action: "approve" | "decline") {
-    if (busyId) return;
+    if (busyId || sendingRef.current) return;
+    sendingRef.current = true;
+    setConfirming(null);
     setBusyId(item.id);
     setNotice(null);
     setError(null);
@@ -79,12 +79,13 @@ export default function DobCorrectionRequestsPage() {
       if (action === "approve") await approveDobCorrectionRequest(item.id);
       else await declineDobCorrectionRequest(item.id);
       setItems((prev) => prev.filter((r) => r.id !== item.id));
-      setNotice(action === "approve" ? "Correction approved and applied. The guardian has been told." : "Request closed. Nothing was changed.");
+      setNotice(action === "approve" ? "Correction approved and applied." : "Request closed. Nothing was changed.");
     } catch (err) {
       if (isChildSafetyVettingRequiredError(err)) setRestricted(true);
       else setError(err instanceof AdminApiError ? err.message : "That didn’t work. Nothing was changed. Please try again.");
     } finally {
       setBusyId(null);
+      sendingRef.current = false;
     }
   }
 
@@ -112,8 +113,9 @@ export default function DobCorrectionRequestsPage() {
           <>
             <p className="ud-callout" role="note">
               A correction that changes which age group an account is in needs a second approver: a different
-              child-safety-vetted superadmin. You cannot approve a request you asked for. Approving applies the correction
-              and tells the guardian. A request closes by itself after 7 days.
+              child-safety-vetted superadmin. You cannot approve a request you asked for. Approving applies the correction.
+              Whether a guardian is emailed depends on the account, and you are shown what happens before you confirm. A
+              request closes by itself after 7 days.
             </p>
             {notice ? (
               <p className="ud-callout" role="status">
@@ -162,7 +164,7 @@ export default function DobCorrectionRequestsPage() {
                     <Link to={`/users/${item.userId}`}>{item.userDisplayName}</Link>
                   </span>
                   <span role="cell" data-label="Age group">
-                    {TIER_LABEL[item.ageTierBefore]} → {TIER_LABEL[item.ageTierAfter]}
+                    {AGE_TIER_LABEL[item.ageTierBefore]} → {AGE_TIER_LABEL[item.ageTierAfter]}
                   </span>
                   <span className="us-cell--truncate" role="cell" data-label="Asked by">
                     {item.requestedByYou ? "You" : item.requestedBy.fullName}
@@ -182,7 +184,10 @@ export default function DobCorrectionRequestsPage() {
                         type="button"
                         className="us-btn us-btn--primary"
                         disabled={busyId !== null}
-                        onClick={() => void act(item, "approve")}
+                        onClick={(event) => {
+                          openerRef.current = event.currentTarget;
+                          setConfirming(item);
+                        }}
                       >
                         Approve
                       </button>
@@ -210,6 +215,17 @@ export default function DobCorrectionRequestsPage() {
           </>
         )}
       </div>
+
+      {confirming ? (
+        <DobApproveConfirmDialog
+          name={confirming.userDisplayName}
+          before={confirming.ageTierBefore}
+          after={confirming.ageTierAfter}
+          onConfirm={() => void act(confirming, "approve")}
+          onCancel={() => setConfirming(null)}
+          returnFocusTo={openerRef}
+        />
+      ) : null}
     </>
   );
 }
