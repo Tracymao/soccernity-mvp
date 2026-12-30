@@ -1386,6 +1386,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1042 | none (no B-ID added) | Yes (2026-12-30); founder decision: six small screen fixes from the staging check. The guardian details box on the correction form has new words and shows when a correction moves the account into a different minor age group with no guardian on file, not for an account waiting for deletion. The pending date of birth corrections table has its own seven columns and shows whole names; the closing date of a waiting correction reads like the queue; the password boxes under Deactivate and Delete match the other inputs; a fixture the other registered team has not accepted is tagged AWAITING REPLY; a Join refused because the room was just deactivated updates the screen and keeps the refusal. One result is held for the founder. Left as they are: Decline and Withdraw act on one click; "Report" shows again on a room after a reload; only the person who reported gets an email after a removal. Extends #1030. See Section 570. |
 | #1043 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 27 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1330 to 1381 done (19 exists, 30 drawn, 2 fixed), 60 new frames, 214 web rows left and 0 admin rows. Report: `docs/figma-fa3-run-27-report.md`. See Section 571. |
 | #1044 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 28 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1382 to 1446 done (10 exists, 29 drawn, 25 fixed, 1 no screen), 58 new frames, 149 web rows left and 0 admin rows. Report: `docs/figma-fa3-run-28-report.md`. See Section 572. |
+| #1045 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 29 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1447 to 1539 done (62 exists, 30 drawn, 1 fixed), 60 new frames, 56 web rows left and 0 admin rows. Report: `docs/figma-fa3-run-29-report.md`. See Section 573. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -10077,3 +10078,10 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - 65 web ledger rows done: 10 exists, 29 drawn, 25 fixed, 1 no screen.
 - 58 new frames. 149 web rows are still "to check"; the admin ledger has none.
 - Report: `docs/figma-fa3-run-28-report.md`.
+
+## 573. Updates 2026-12-30 (FA-3 run 29 of the full Figma pass; no B-ID; Decision Log #1045; counter: register size unchanged)
+
+- Figma and docs only. No code changed. Light mode only.
+- 93 web ledger rows done: 62 exists, 30 drawn, 1 fixed.
+- 60 new frames. 56 web rows are still "to check"; the admin ledger has none.
+- Report: `docs/figma-fa3-run-29-report.md`.
