@@ -561,3 +561,21 @@ describe("Try again", () => {
     expect(list + room).not.toMatch(/Try again please|Retry\b(?!ing)/);
   });
 });
+
+describe("a refused join in the room list", () => {
+  it("caps the message where the row is side by side, and lifts the cap where it stacks", () => {
+    const caps: [string, string][] = [];
+    postcss.parse(read("pages/banter/BanterPage.css")).walkRules(".banter-room .banter-join__error", (rule) => {
+      const media = rule.parent?.type === "atrule" ? (rule.parent as AtRule).params : "";
+      rule.walkDecls("max-width", (decl) => {
+        caps.push([media, decl.value]);
+      });
+    });
+    expect(caps).toEqual([
+      ["", "220px"],
+      ["(max-width: 1100px)", "none"],
+      ["(max-width: 900px)", "220px"],
+      ["(max-width: 700px)", "none"],
+    ]);
+  });
+});
