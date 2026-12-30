@@ -26,5 +26,7 @@ Decline and Withdraw act on one click. "Report" shows again on a room after a re
 |---|---|---|---|---|---|---|
 | 52814614903 | 602e0bc9 | 39 | 546 | 1 | 0 | 0 |
 | 52821529651 (spec 16, test clock 2026-11-26T10:00:00Z) | cb46689d | 1 | 9 | 0 | 0 | 0 |
+| 52823270700 (after item 3: 08, 11, 13, 93-a, 93-f, 96-a, 97-a) | d54f25b3 | 7 | 94 | 0 | 1 | 0 |
+| 52825369730 (96-b, 97-a) | 7061528f | 2 | 36 | 0 | 0 | 0 |
 
-The one skip is in 15, "/withdraw: exactly 5 attempts are answered, the 6th is 429": it needs a fresh API process and is run alone with `QA_THROTTLE_EXACT`. The commit between the two runs changes docs only. The whole suite was not run.
+The one skip is in 15, "/withdraw: exactly 5 attempts are answered, the 6th is 429": it needs a fresh API process and is run alone with `QA_THROTTLE_EXACT`. The commit between the first two runs changes docs only. The one failure was in 97-a: the test pressed Join before the room search had run, and the search then reloaded the list. 96-b and 97-a now wait for the search; no app code changed for it. The whole suite was not run.
