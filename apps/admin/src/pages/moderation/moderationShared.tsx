@@ -173,8 +173,16 @@ export function VettingRestrictedNotice() {
 // regardless — see moderation.ts's own escalateReport comment), so this
 // renders on every report this app shows, not just ones flagged as
 // concerning a minor.
-// The optional reason that goes with Dismiss Report. It is read only when the report is dismissed.
-export function DismissReasonField({ value, onChange }: { value: string; onChange: (next: string) => void }) {
+// The optional reason that goes with Dismiss Report and, where it is offered, Remove Content. No other action sends it.
+export function DismissReasonField({
+  value,
+  onChange,
+  removalOffered = false,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+  removalOffered?: boolean;
+}) {
   return (
     <div>
       <label className="mod-field">
@@ -188,7 +196,8 @@ export function DismissReasonField({ value, onChange }: { value: string; onChang
         />
       </label>
       <p className="mod-helper" id="dismiss-reason-help">
-        Saved only when you dismiss the report.
+        {removalOffered ? "Saved with Remove Content or Dismiss Report." : "Saved with Dismiss Report."} Only staff can
+        read it, in the action log.
       </p>
     </div>
   );

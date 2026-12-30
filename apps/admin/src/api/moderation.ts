@@ -361,8 +361,8 @@ export function listReports(query: {
 // action does NOT itself enforce it (no soft-delete/suspend mechanism
 // exists yet) — see moderation/README.md's disclosed-limitation section;
 // the queue/detail screens surface that as a UI note, not silently.
-// `reason` is optional and only for "dismissed": it is kept with the action-log row. 500 characters at most, the same
-// bound as the other moderation reasons.
+// `reason` is optional and only for "dismissed" and "content_removed": it is kept with the action-log row. 500
+// characters at most, the same bound as the other moderation reasons.
 export const DISMISS_REASON_MAX_LENGTH = 500;
 
 export function actionReport(id: string, action: ReportAction, reason?: string): Promise<Report> {

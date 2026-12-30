@@ -202,7 +202,8 @@ export default function ReportDetailPage() {
     setSubmitting(action);
     setActionError(null);
     try {
-      const reason = action === "dismissed" ? dismissReason.trim() : "";
+      // Only Dismiss Report and Remove Content carry the typed reason.
+      const reason = action === "dismissed" || action === "content_removed" ? dismissReason.trim() : "";
       if (reason) await actionReport(id, action, reason);
       else await actionReport(id, action);
       navigate("/moderation");
@@ -507,7 +508,11 @@ export default function ReportDetailPage() {
                 {actionError}
               </p>
             ) : null}
-            <DismissReasonField value={dismissReason} onChange={setDismissReason} />
+            <DismissReasonField
+              value={dismissReason}
+              onChange={setDismissReason}
+              removalOffered={canRemoveContent(report.targetType)}
+            />
             <div className="mod-action-row">
               {actionsForTarget(report.targetType).map((action) => (
                 <button

@@ -308,9 +308,11 @@ function shownContactNotes(notes: string): string {
   return `Player: ${playerId}. Reason given: ${typed}`;
 }
 
-// A dismissed report with a reason stores "dismissed; reason=<free text>"; without one, just "dismissed". Every other
-// decision stores its own key ("warning_issued", "upheld"). They are all read out as sentences.
-const DISMISS_REASON_NOTES = /^dismissed; reason=([\s\S]*)$/;
+// A dismissal or a content removal with a reason stores "dismissed; reason=<free text>" or
+// "content_removed; reason=<free text>"; without one, just the key. Every other decision stores its own key
+// ("warning_issued", "upheld"). They are all read out as sentences.
+const ACTION_REASON_NOTES = /^(dismissed|content_removed); reason=([\s\S]*)$/;
+const ACTION_REASON_LEADS: Record<string, string> = { dismissed: "Dismissed.", content_removed: "Content removed." };
 const REPORT_ACTION_NOTES: Record<string, string> = {
   dismissed: "Dismissed.",
   content_removed: "Content removed.",
@@ -355,8 +357,8 @@ export function readableNotes(item: Pick<ActionLogItem, "action" | "notes">): st
   }
   if (item.action === "report.appeal_recorded" && notes === "pending") return "Appeal recorded, decision pending";
   if (item.action === "report.actioned") {
-    const why = DISMISS_REASON_NOTES.exec(notes)?.[1];
-    if (why) return `Dismissed. Reason: ${why}`;
+    const [, key, why] = ACTION_REASON_NOTES.exec(notes) ?? [];
+    if (why) return `${ACTION_REASON_LEADS[key]} Reason: ${why}`;
     return phraseFor(REPORT_ACTION_NOTES, notes);
   }
   if (item.action === "report.appeal_decided") return phraseFor(APPEAL_DECISION_NOTES, notes);

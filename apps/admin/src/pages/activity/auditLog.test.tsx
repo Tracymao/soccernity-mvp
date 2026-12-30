@@ -508,6 +508,26 @@ describe("readable notes: a dismissed report", () => {
   });
 });
 
+describe("readable notes: a content removal", () => {
+  const read = (notes: string) => readableNotes({ action: "report.actioned", notes });
+
+  it("shows the reason when one was given, and 'Content removed.' when not", () => {
+    expect(read("content_removed; reason=Abusive language")).toBe("Content removed. Reason: Abusive language");
+    expect(read("content_removed")).toBe("Content removed.");
+  });
+
+  it("shows a reason that itself holds '; reason=' in full", () => {
+    expect(read("content_removed; reason=Spam; reason=repeat = third time")).toBe(
+      "Content removed. Reason: Spam; reason=repeat = third time",
+    );
+  });
+
+  it("leaves a note that only starts with another key as stored", () => {
+    expect(read("warning_issued; reason=x")).toBe("warning_issued; reason=x");
+    expect(read("earlier content_removed; reason=x")).toBe("earlier content_removed; reason=x");
+  });
+});
+
 describe("readable notes: the other moderation decisions read the same way", () => {
   it.each([
     ["report.actioned", "content_removed", "Content removed."],
