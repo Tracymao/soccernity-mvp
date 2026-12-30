@@ -1,5 +1,6 @@
+import { randomInt } from 'node:crypto';
 import { test, expect, type Page } from '@playwright/test';
-import { api, db, me, registerViaApi, verifiedAccount, verifyEmailViaApi, type Verified } from '../support/helpers';
+import { api, db, me, registerViaApi, SAFE_LETTERS, verifiedAccount, verifyEmailViaApi, type Verified } from '../support/helpers';
 import {
   createTournament,
   expectNoSidewaysScroll,
@@ -7,14 +8,14 @@ import {
   teamInTournament,
   webSignIn,
 } from '../support/q2-tournaments';
-import { RUN } from '../support/q5-community';
 
 // FX18: the "Add players" rows on a small phone, with the longest name the screen can show. The screen shows a
 // username (30 characters at most), never the person's full name, so the username is 30 wide letters with no place
 // to break, and the full name is made very long too to show it does not appear. Real Chrome against the real API.
 // Screenshots go to the test's output folder, which the workflow uploads with its results.
 
-const LONG_USERNAME = 'w'.repeat(30 - RUN.length) + RUN;
+const SUFFIX = Array.from({ length: 5 }, () => SAFE_LETTERS[randomInt(SAFE_LETTERS.length)]).join('');
+const LONG_USERNAME = 'w'.repeat(30 - SUFFIX.length) + SUFFIX;
 const LONG_FULL_NAME = 'Wolfeschlegelsteinhausenbergerdorff Maximiliana Bartholomew-Worthington Oluwaseunfunmitan';
 
 async function longNamedPlayer(): Promise<Verified> {
