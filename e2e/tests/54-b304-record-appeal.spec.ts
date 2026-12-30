@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { COPY_TAG, adminPageAs, api, createQaAdmin, db, tagged, userLogin, verifiedAccount, type QaAdmin, type Verified, textMatching } from '../support/helpers';
 import { URLS } from '../support/stack';
+import { confirmStep } from '../support/admin-ui';
 
 // B-304 (c): staff record an appeal on behalf of a person suspended by a report (B-292, B-295, Decision Log #485 (f),
 // #492), in real Chrome against the real API, Postgres and Redis.
@@ -107,6 +108,7 @@ test.describe.serial('record an appeal on behalf of a suspended person', () => {
     ).toBeVisible();
 
     await page.getByRole('button', { name: 'Overturn Decision' }).click();
+    await confirmStep(page, 'Overturn this decision?', 'Overturn Decision');
     await expect(page.getByRole('alert').filter({ hasText: 'The admin who recorded this appeal may not also decide it.' })).toBeVisible();
     const report = await db().report.findUnique({ where: { id: reportId } });
     expect(report.appealStatus).toBe('pending');
@@ -127,6 +129,7 @@ test.describe.serial('record an appeal on behalf of a suspended person', () => {
     await page.goto(`${URLS.admin}/moderation/appeals/${reportId}`);
     await expect(page.getByText('Pending, recorded by staff')).toBeVisible();
     await page.getByRole('button', { name: 'Overturn Decision' }).click();
+    await confirmStep(page, 'Overturn this decision?', 'Overturn Decision');
     // Deciding returns to the queue.
     await expect(page).toHaveURL(`${URLS.admin}/moderation`);
 
