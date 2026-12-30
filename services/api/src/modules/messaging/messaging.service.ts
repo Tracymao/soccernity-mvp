@@ -26,6 +26,7 @@ import {
   MESSAGE_DELETE_NOT_SENDER_CODE,
   MESSAGING_DEFAULT_PAGE_SIZE,
   MESSAGING_MAX_PAGE_SIZE,
+  RECIPIENT_NOT_MESSAGEABLE_MESSAGE,
 } from './messaging.constants';
 import {
   decodeConversationCursor,
@@ -282,11 +283,11 @@ export class MessagingService {
     // B-039 (Decision Log #396, #404 item 11): a Block applies ON TOP of the age
     // and consent rules above, which are decided first. Messages stop in both
     // directions, and a block never reveals itself: if the RECIPIENT blocked the
-    // caller the answer is the same 404 'User not found' every other
-    // not-messageable recipient gets; only the BLOCKER (who knows) gets the 403.
+    // caller the answer is the same 404 every other not-messageable recipient
+    // gets; only the BLOCKER (who knows) gets the 403.
     const blockRelation = relationFromRows(blockRows, callerId, recipientId);
     if (blockRelation === 'other_blocked_viewer') {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException(RECIPIENT_NOT_MESSAGEABLE_MESSAGE);
     }
     if (blockRelation === 'viewer_blocked_other') {
       throw new ForbiddenException({ message: YOU_BLOCKED_THIS_USER_MESSAGE, code: YOU_BLOCKED_THIS_USER_CODE });
@@ -307,15 +308,15 @@ export class MessagingService {
       // Enumeration prevention: the SAME 404 (same class, same message,
       // hence same body) a non-existent / restricted-pending /
       // deactivated recipient gets.
-      throw new NotFoundException('User not found');
+      throw new NotFoundException(RECIPIENT_NOT_MESSAGEABLE_MESSAGE);
     }
     // B-061 (Decision Log #472 (i), the 'Who can message me' setting): applied AFTER every rule above
     // has decided, so it can only TIGHTEN them, never loosen one. It governs STARTING a new conversation
     // only (an existing thread was returned above and keeps working; DEFAULT, founder-veto-able).
-    // 'following' = the RECIPIENT follows the caller. A refusal is the SAME 404 'User not found' every
-    // other not-messageable recipient gets, decided in memory from the reads above.
+    // 'following' = the RECIPIENT follows the caller. A refusal is the SAME 404 every other
+    // not-messageable recipient gets, decided in memory from the reads above.
     if (!this.recipientAcceptsNewConversation(recipient)) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException(RECIPIENT_NOT_MESSAGEABLE_MESSAGE);
     }
 
     let conversation: ConversationRow;
@@ -904,14 +905,14 @@ export class MessagingService {
       | undefined,
   ): boolean {
     if (!user) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException(RECIPIENT_NOT_MESSAGEABLE_MESSAGE);
     }
     // Decision Log #221: cannot start a conversation with a deactivated /
     // pending_deletion account -- same 404-not-403 treatment
     // assertFollowGraphVisible gives a non-active target. Checked before
     // the minor branch because it applies regardless of age.
     if (user.accountStatus !== 'active') {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException(RECIPIENT_NOT_MESSAGEABLE_MESSAGE);
     }
     // sprint-1/under-16-restrictions: an under-16 cannot RECEIVE a DM from
     // anyone, including other minors. Decision Log #351 reversed Decision
@@ -920,7 +921,7 @@ export class MessagingService {
     // learn in one request that an account exists and is under 16. Trade-off
     // (less UX clarity for senders) documented in messaging/README.md.
     if (user.isUnder16) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException(RECIPIENT_NOT_MESSAGEABLE_MESSAGE);
     }
     if (!user.isMinor) {
       return false;
@@ -929,7 +930,7 @@ export class MessagingService {
     if (user.guardian?.consentStatus === 'confirmed') {
       return true;
     }
-    throw new NotFoundException('User not found');
+    throw new NotFoundException(RECIPIENT_NOT_MESSAGEABLE_MESSAGE);
   }
 
   // Batched conversation -> ConversationView. THREE queries total for a

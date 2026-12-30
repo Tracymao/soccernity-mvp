@@ -459,7 +459,7 @@ export default function TwoFactorAuthPage() {
         )}
         <div className="tf-actions">
           <button type="submit" className="tf-btn tf-btn--primary" disabled={code.length !== 6 || busy}>
-            {busy ? "Checking…" : "Turn on two-factor authentication"}
+            {busy ? "Turning on…" : "Turn on two-factor authentication"}
           </button>
           <button
             type="button"

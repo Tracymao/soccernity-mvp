@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { AdminApiError } from "../../api/adminClient";
+import { useOptionalAdminAuth } from "../../auth/AdminAuthContext";
 
 vi.mock("../../api/adminUsers", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../api/adminUsers")>();
@@ -14,6 +15,10 @@ vi.mock("../../api/adminUsers", async (importOriginal) => {
   };
 });
 vi.mock("../../components/search/AdminSearchBar", () => ({ default: () => null }));
+vi.mock("../../auth/AdminAuthContext", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../auth/AdminAuthContext")>()),
+  useOptionalAdminAuth: vi.fn(),
+}));
 
 import {
   approveDobCorrectionRequest,
@@ -58,6 +63,8 @@ const pageApprove = () => screen.getByRole("button", { name: "Approve" });
 const confirmApprove = () => within(screen.getByRole("dialog")).getByRole("button", { name: "Approve" });
 
 beforeEach(() => {
+  // Approve is shown only to a role that passes the approval gate.
+  vi.mocked(useOptionalAdminAuth).mockReturnValue({ admin: { role: "superadmin" } } as ReturnType<typeof useOptionalAdminAuth>);
   vi.mocked(listDobCorrectionRequests).mockReset();
   vi.mocked(approveDobCorrectionRequest).mockReset();
   vi.mocked(approveDobCorrectionRequest).mockResolvedValue({} as DobCorrectionResult);

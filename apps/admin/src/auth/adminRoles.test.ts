@@ -95,6 +95,7 @@ describe("what each role may do (can)", () => {
   it("the staff pages: superadmin and admin; recording vetting: the superadmin alone", () => {
     expect(who(can.manageStaff)).toEqual(["superadmin", "admin"]);
     expect(who(can.recordVetting)).toEqual(["superadmin"]);
+    expect(who(can.approveDobCorrection)).toEqual(["superadmin", "admin"]);
   });
   it("finishing a tournament: superadmin and admin only (TRN-4F1 names exactly those two); never an editor, moderator or coordinator", () => {
     expect(who(can.finishTournament)).toEqual(["superadmin", "admin"]);

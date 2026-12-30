@@ -387,7 +387,7 @@ test.describe('an under-18 profile', () => {
     await signIn(page, viewer);
     await page.goto(`/users/${minor.userId}`);
     await page.getByRole('button', { name: 'Message', exact: true }).click();
-    await expect(page.getByRole('alert')).toHaveText('User not found');
+    await expect(page.getByRole('alert')).toHaveText("We couldn't start a message with this person.");
     await expect(page).toHaveURL(new RegExp(`/users/${minor.userId}$`));
     expect(await db().conversation.count({ where: { participantIds: { has: minor.userId } } })).toBe(0);
   });
@@ -437,7 +437,7 @@ test.describe('Block', () => {
     expect(blockerChat.body.message).toBe('You have blocked this user. Unblock them to do that.');
     const blockedChat = await api('POST', '/conversations', { token: owner.token, body: { recipientId: viewer.userId } });
     expect(blockedChat.status).toBe(404);
-    expect(blockedChat.body.message).toBe('User not found');
+    expect(blockedChat.body.message).toBe("We couldn't start a message with this person.");
 
     await page.getByRole('button', { name: `Unblock ${owner.username}` }).click();
     await expect(page.getByText(`You blocked ${owner.username}`)).toHaveCount(0);
