@@ -102,16 +102,16 @@ const list: StateDef[] = [
   { state: "banter-filters-selected", route: B, ready: "Lagos Lions Fans", mocks: bantsShell(), act: steps(openFilters, click("Club"), fillIn("From", "2026-11-01"), fillIn("To", "2026-12-01"), fillIn("Tag", "lions")), viewportOnly: true },
   { state: "banter-filters-date-error", route: B, ready: "Lagos Lions Fans", mocks: bantsShell(), act: steps(openFilters, fillIn("From", "2026-12-10"), fillIn("To", "2026-12-01")), after: /must be on or before/, viewportOnly: true },
   { state: "banter-filtered-results", route: B, ready: "Lagos Lions Fans", mocks: bantsShell(), act: steps(openFilters, click("Club"), async (pg) => { await pg.getByLabel("Search rooms", { exact: true }).fill("lions"); }, click("Search")), after: /Result showing for/ },
-  { state: "banter-create-dialog", route: B, ready: "Lagos Lions Fans", mocks: bantsShell([joinedClubs([CLUB])]), act: openCreate, after: "Create a topic", viewportOnly: true },
+  { state: "banter-create-dialog", route: B, ready: "Lagos Lions Fans", mocks: bantsShell([joinedClubs([CLUB])]), act: openCreate, after: "Scope", viewportOnly: true },
   { state: "banter-create-dialog-filled", route: B, ready: "Lagos Lions Fans", mocks: bantsShell([joinedClubs([CLUB])]), act: steps(openCreate, titleRoom, fillIn("Description (optional)", "Talk through the weekend's games.")), viewportOnly: true },
   { state: "banter-create-dialog-club-scope", route: B, ready: "Lagos Lions Fans", mocks: bantsShell([joinedClubs([CLUB])]), act: steps(openCreate, clubScope), viewportOnly: true },
   { state: "banter-create-dialog-checking-clubs", route: B, ready: "Lagos Lions Fans", mocks: bantsShell([get("/clubs/joined", hold)]), act: openCreate, after: /Checking your club memberships/, viewportOnly: true },
   { state: "banter-create-dialog-no-clubs", route: B, ready: "Lagos Lions Fans", mocks: bantsShell([joinedClubs([])]), act: openCreate, after: /Join a club to create one/, viewportOnly: true },
   { state: "banter-create-dialog-clubs-error", route: B, ready: "Lagos Lions Fans", mocks: bantsShell([get("/clubs/joined", fail())]), act: openCreate, after: /check your club memberships, so/, viewportOnly: true },
   { state: "banter-create-dialog-emoji", route: B, ready: "Lagos Lions Fans", mocks: bantsShell([joinedClubs([CLUB])]), act: steps(openCreate, titleRoom, click("Emoji")), viewportOnly: true },
-  { state: "banter-create-dialog-creating", route: B, ready: "Lagos Lions Fans", mocks: bantsShell([joinedClubs([CLUB]), post("/banter-rooms", hold)]), act: steps(openCreate, titleRoom, click("Post")), after: "Creating…", viewportOnly: true },
-  { state: "banter-create-dialog-error", route: B, ready: "Lagos Lions Fans", mocks: bantsShell([joinedClubs([CLUB]), post("/banter-rooms", fail(409, "A room with that name already exists."))]), act: steps(openCreate, titleRoom, click("Post")), after: "A room with that name already exists.", viewportOnly: true },
-  { state: "banter-create-dialog-refused", route: B, ready: "Lagos Lions Fans", mocks: bantsShell([joinedClubs([CLUB]), post("/banter-rooms", VERIFY)]), act: steps(openCreate, titleRoom, click("Post")), after: /Verify your email to create a room/, viewportOnly: true },
+  { state: "banter-create-dialog-creating", route: B, ready: "Lagos Lions Fans", mocks: bantsShell([joinedClubs([CLUB]), post("/banter-rooms", hold)]), act: steps(openCreate, titleRoom, click("Create")), after: "Creating…", viewportOnly: true },
+  { state: "banter-create-dialog-error", route: B, ready: "Lagos Lions Fans", mocks: bantsShell([joinedClubs([CLUB]), post("/banter-rooms", fail(409, "A room with that name already exists."))]), act: steps(openCreate, titleRoom, click("Create")), after: "A room with that name already exists.", viewportOnly: true },
+  { state: "banter-create-dialog-refused", route: B, ready: "Lagos Lions Fans", mocks: bantsShell([joinedClubs([CLUB]), post("/banter-rooms", VERIFY)]), act: steps(openCreate, titleRoom, click("Create")), after: /Verify your email to create a room/, viewportOnly: true },
 ];
 
 // ---------- Bants room ----------

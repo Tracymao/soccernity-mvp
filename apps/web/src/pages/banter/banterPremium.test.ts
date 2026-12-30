@@ -561,3 +561,37 @@ describe("Try again", () => {
     expect(list + room).not.toMatch(/Try again please|Retry\b(?!ing)/);
   });
 });
+
+describe("a refused join in the room list", () => {
+  it("caps the message where the row is side by side, and lifts the cap where it stacks", () => {
+    const caps: [string, string][] = [];
+    postcss.parse(read("pages/banter/BanterPage.css")).walkRules(".banter-room .banter-join__error", (rule) => {
+      const media = rule.parent?.type === "atrule" ? (rule.parent as AtRule).params : "";
+      rule.walkDecls("max-width", (decl) => {
+        caps.push([media, decl.value]);
+      });
+    });
+    expect(caps).toEqual([
+      ["", "220px"],
+      ["(max-width: 1100px)", "none"],
+      ["(max-width: 900px)", "220px"],
+      ["(max-width: 700px)", "none"],
+    ]);
+  });
+
+  it("keeps room for the name and lets the button column give way", () => {
+    const sheet = read("pages/banter/BanterPage.css");
+    const declarations = (selector: string) => {
+      const found: Record<string, string> = {};
+      postcss.parse(sheet).walkRules(selector, (rule) => {
+        if (rule.parent?.type === "atrule") return;
+        rule.walkDecls((decl) => {
+          found[decl.prop] = decl.value;
+        });
+      });
+      return found;
+    };
+    expect(declarations(".banter-room__link")["min-width"]).toBe("min(180px, 100%)");
+    expect(declarations(".banter-room .banter-join")).toEqual({ "flex-shrink": "1", "min-width": "96px" });
+  });
+});

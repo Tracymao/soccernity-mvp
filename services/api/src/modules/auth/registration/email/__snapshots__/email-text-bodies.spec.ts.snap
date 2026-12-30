@@ -379,6 +379,8 @@ exports[`plain-text email bodies password-reset is unchanged 1`] = `
 
 https://app.soccernity.com/reset-password?token=sample
 
+The link works once and expires in 1 hour.
+
 If you did not request this, you can safely ignore this email."
 `;
 
@@ -447,7 +449,7 @@ Sign in here: https://app.soccernity.com/admin/login
 
 This email does not contain a password. The person who created your account will give you your password separately. Sign in and change it straight away.
 
-Admin accounts need two-factor authentication with an authenticator app. You will be asked to set it up the first time you sign in.
+Every staff account needs two-factor authentication with an authenticator app. You will be asked to set it up the first time you sign in.
 
 Welcome to the team,
 The Soccernity Team"

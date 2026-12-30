@@ -59,6 +59,13 @@ describe("TeamRoster", () => {
     expect(api.getPending).not.toHaveBeenCalled();
   });
 
+  it("shows no count on a team with no players, only the sentence saying so", async () => {
+    vi.mocked(api.getRoster).mockResolvedValue({ items: [], count: 0, nextCursor: null });
+    renderRoster();
+    expect(await screen.findByText("No players on this team yet.")).toBeTruthy();
+    expect(screen.queryByText("0 players")).toBeNull();
+  });
+
   it("asks to join, and tells an under-18 their guardian will be asked", async () => {
     vi.mocked(api.getMyMembership).mockResolvedValue({ membership: null, needsGuardian: true });
     renderRoster();

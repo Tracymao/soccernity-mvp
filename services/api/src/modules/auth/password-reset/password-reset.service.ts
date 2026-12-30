@@ -68,7 +68,7 @@ export class PasswordResetService {
     // W1-D (M2): issuing does NOT withdraw the earlier unused links (up to three stay live, a fourth drops the oldest),
     // so an anonymous request cannot cancel the link already in the owner's inbox.
     const issued = await this.resetTokenStore.issue(user.id, this.resetTokenTtlMinutes);
-    await this.emailService.sendPasswordResetEmail(user.email, issued.token);
+    await this.emailService.sendPasswordResetEmail(user.email, issued.token, this.resetTokenTtlMinutes);
   }
 
   async resetPassword(rawToken: string, newPassword: string): Promise<void> {

@@ -15,6 +15,12 @@ vi.mock("../../api/adminUsers", async (importOriginal) => {
 });
 vi.mock("../../components/search/AdminSearchBar", () => ({ default: () => null }));
 
+// The page offers Approve and Decline only to a role that passes the approver gate.
+vi.mock("../../auth/AdminAuthContext", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../auth/AdminAuthContext")>()),
+  useOptionalAdminAuth: () => ({ admin: { role: "superadmin" } }),
+}));
+
 import {
   approveDobCorrectionRequest,
   declineDobCorrectionRequest,

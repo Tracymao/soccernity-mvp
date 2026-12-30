@@ -30,7 +30,7 @@ cases.push(
   [
     'password-reset',
     'Reset your Soccernity password',
-    renderPasswordResetHtml('Reset your Soccernity password', `${BASE}/reset-password?token=sample`, BASE),
+    renderPasswordResetHtml('Reset your Soccernity password', `${BASE}/reset-password?token=sample`, BASE, 60),
   ],
 );
 
@@ -125,7 +125,7 @@ describe('branded email layout', () => {
     const config = { get: (key: string) => values[key] } as unknown as ConfigService;
     mockSendEmail.mockResolvedValue({ MessageID: 'm' });
     await new RegistrationEmailService(config).sendAccountReinstatedEmail('a@example.com');
-    await new PasswordResetEmailService(config).sendPasswordResetEmail('a@example.com', 'sample');
+    await new PasswordResetEmailService(config).sendPasswordResetEmail('a@example.com', 'sample', 60);
     for (const [message] of mockSendEmail.mock.calls) {
       expect(message.HtmlBody).toContain('<!doctype html>');
       expect(message.HtmlBody).toContain(LOGO);

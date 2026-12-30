@@ -148,6 +148,12 @@
   margin: 0;
 }
 
+/* Focus lands here when the My Bants button above it goes away. */
+.banter-room-page__section-title:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
 .banter-room-page__feed {
   display: flex;
   flex-direction: column;

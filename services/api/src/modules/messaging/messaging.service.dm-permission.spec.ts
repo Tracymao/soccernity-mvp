@@ -4,7 +4,7 @@ import { MessagingService } from './messaging.service';
 
 // B-061 (Decision Log #472 (i), the 'Who can message me' setting). The setting is applied AFTER every
 // existing rule has decided, so it can only TIGHTEN them. 'following' = the RECIPIENT follows the caller.
-// A refusal is the SAME 404 'User not found' every other not-messageable recipient gets, from the SAME
+// A refusal is the SAME 404 every other not-messageable recipient gets, from the SAME
 // fixed set of reads (#350). Mocked Prisma; the real read/constraint behaviour is in
 // test/dm-permission-media-sensitive.e2e-spec.ts.
 
@@ -197,6 +197,37 @@ describe('MessagingService.startConversation: dmPermission (B-061)', () => {
       arrange(recipientRow({ isMinor: false, dmPermission: 'everyone' }), callerRow({ isMinor: true }));
       await expect(service.startConversation(CALLER, RECIPIENT)).resolves.toMatchObject({ created: true });
     });
+  });
+
+  it('answers every "cannot message this person" case with the same status and the same body', async () => {
+    const confirmed = { isMinor: true, guardian: { consentStatus: 'confirmed' } };
+    const scenarios: Array<[string, () => void]> = [
+      ['missing recipient', () => arrange(null)],
+      ['deactivated recipient', () => arrange(recipientRow({ accountStatus: 'deactivated' }))],
+      ['under-16 recipient', () => arrange(recipientRow({ ...confirmed, isUnder16: true }), callerRow({ isMinor: true }))],
+      ['adult to child', () => arrange(recipientRow(confirmed))],
+      ['guardian not confirmed', () => arrange(recipientRow({ isMinor: true, guardian: { consentStatus: 'pending' } }))],
+      [
+        'recipient blocked the caller',
+        () => {
+          arrange(recipientRow());
+          p().block.findMany.mockResolvedValue([{ blockerId: RECIPIENT, blockedId: CALLER }]);
+        },
+      ],
+      ["setting 'none'", () => arrange(recipientRow({ dmPermission: 'none' }))],
+      ["setting 'following', not followed", () => arrange(recipientRow({ dmPermission: 'following' }))],
+    ];
+    for (const [name, setup] of scenarios) {
+      prisma = buildPrismaMock();
+      service = new MessagingService(prisma);
+      setup();
+      const err = await service.startConversation(CALLER, RECIPIENT).catch((e) => e);
+      expect([name, err.getStatus(), err.getResponse()]).toEqual([
+        name,
+        404,
+        { statusCode: 404, message: "We couldn't start a message with this person.", error: 'Not Found' },
+      ]);
+    }
   });
 
   // sprint-1/dm-enumeration-timing-parity (#350): the DM-permission refusal must cost exactly the same

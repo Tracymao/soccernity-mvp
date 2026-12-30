@@ -184,7 +184,7 @@ describe('MessagingService', () => {
 
       const err = await service.startConversation(CALLER, RECIPIENT).catch((e) => e);
       expect(err).toBeInstanceOf(NotFoundException);
-      expect(err.message).toBe('User not found');
+      expect(err.message).toBe("We couldn't start a message with this person.");
       expect(p().conversation.create).not.toHaveBeenCalled();
     });
 

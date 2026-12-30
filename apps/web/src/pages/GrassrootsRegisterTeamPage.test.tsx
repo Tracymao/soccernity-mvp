@@ -223,9 +223,25 @@ describe("GrassrootsRegisterTeamPage: under 18", () => {
     expect(createTeam).not.toHaveBeenCalled();
   });
 
+  it("shows the same page to a child waiting for a guardian, with the consent message and link", async () => {
+    open({ isMinor: true, nextStep: "restricted_pending" });
+    expect(await screen.findByText(LINE)).not.toBeNull();
+    expect(screen.queryByLabelText("Team name")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Register team" })).toBeNull();
+    expect(screen.getByRole("alert").textContent).toContain("Your account is awaiting guardian consent");
+    expect(screen.getByRole("link", { name: /consent status/i }).getAttribute("href")).toBe("/guardian-consent");
+    expect(screen.getByRole("link", { name: "Back" }).getAttribute("href")).toBe("/grassroots");
+    expect(createTeam).not.toHaveBeenCalled();
+  });
+
+  it("shows no consent message to a child whose guardian has already said yes", async () => {
+    open({ isMinor: true, nextStep: "none" });
+    expect(await screen.findByText(LINE)).not.toBeNull();
+    expect(screen.queryByRole("link", { name: /consent status/i })).toBeNull();
+  });
+
   it.each([
     ["an adult", { isMinor: false, nextStep: "none" }],
-    ["a child waiting for a guardian (the API refuses them for consent first)", { isMinor: true, nextStep: "restricted_pending" }],
     ["a failed profile read (the server still decides)", "read fails"],
   ] as const)("keeps the form for %s", async (_who, profile) => {
     open(profile);

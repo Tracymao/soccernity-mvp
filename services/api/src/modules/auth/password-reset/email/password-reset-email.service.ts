@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ServerClient } from 'postmark';
 import { emailLogoUrl, renderEmailButton, renderEmailLayout } from '../../registration/email/email-layout';
+import { expiryText } from '../../registration/email/expiry-text';
 import { buildWebAppLink } from '../../registration/email/web-app-link.util';
 import { addressRef, safeErrorMessage } from '../../../../logging/log-safety';
 
@@ -20,12 +21,18 @@ import { addressRef, safeErrorMessage } from '../../../../logging/log-safety';
 // recipient (`ref:1a2b3c4d`), send success/failure and Postmark's MessageID. The not-live branch used to print the
 // full reset link for local testing; it no longer does (render the message with `npm run email:preview` instead).
 // CH-H18: the same branded layout as every other email. Exported for the preview script and the specs.
-export function renderPasswordResetHtml(subject: string, resetLink: string, webAppBaseUrl: string | undefined): string {
+export function renderPasswordResetHtml(
+  subject: string,
+  resetLink: string,
+  webAppBaseUrl: string | undefined,
+  expiryMinutes: number,
+): string {
   return renderEmailLayout({
     title: subject,
     bodyHtml:
       `<p>We received a request to reset your Soccernity password.</p>` +
       renderEmailButton('Reset your password', resetLink) +
+      `<p>The link works once and expires in ${expiryText(expiryMinutes)}.</p>` +
       `<p>If you did not request this, you can safely ignore this email.</p>`,
     logoUrl: emailLogoUrl(webAppBaseUrl),
   });
@@ -47,7 +54,8 @@ export class PasswordResetEmailService {
     }
   }
 
-  async sendPasswordResetEmail(email: string, resetToken: string): Promise<void> {
+  // `expiryMinutes` is the lifetime the token was actually issued with, so the email never states another figure.
+  async sendPasswordResetEmail(email: string, resetToken: string, expiryMinutes: number): Promise<void> {
     // B-115 (Decision Log #468). The reset link is the whole point of this
     // email, so when WEB_APP_BASE_URL is unusable NOTHING is sent -- the same
     // rule, through the same helper, as the registration, guardian-consent and
@@ -87,8 +95,8 @@ export class PasswordResetEmailService {
         From: this.fromEmail ?? '',
         To: email,
         Subject: subject,
-        HtmlBody: renderPasswordResetHtml(subject, resetLink, this.config.get<string>('WEB_APP_BASE_URL')),
-        TextBody: `We received a request to reset your Soccernity password.\n\n${resetLink}\n\nIf you did not request this, you can safely ignore this email.`,
+        HtmlBody: renderPasswordResetHtml(subject, resetLink, this.config.get<string>('WEB_APP_BASE_URL'), expiryMinutes),
+        TextBody: `We received a request to reset your Soccernity password.\n\n${resetLink}\n\nThe link works once and expires in ${expiryText(expiryMinutes)}.\n\nIf you did not request this, you can safely ignore this email.`,
         MessageStream: 'outbound',
       });
       this.logger.log(`[email] sent password-reset email to ${addressRef(email)} (MessageID=${result.MessageID})`);
