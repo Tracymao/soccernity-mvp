@@ -1,11 +1,12 @@
-// "Create a topic" dialog for Bants (build-register B-042 / B-117; Figma pass Y, docs/figma-pass-y-report.md:
+// "Create a room" dialog for Bants (the file and component keep their older "topic" name) (build-register B-042 / B-117; Figma pass Y, docs/figma-pass-y-report.md:
 // desktop 2355:2137 empty and 2256:8925 filled, mobile 5651:8166 empty and 5651:8207 filled). It replaces the
 // inline "Create a room" form that used to sit in BanterPage.
 //
 // The frames draw: a header with the title and a close (X), an avatar and a Title field, a Scope row (Club,
 // League, Country, Topic; a club select when Club is chosen), an optional Description (text only), an emoji icon
-// that opens the picker, and a Post button that stays disabled until a title is entered. Nothing else: the
-// frames' GIF, poll and attachment controls are hidden in the file, so none is built here.
+// that opens the picker, and a button that stays disabled until a title is entered. Nothing else: the
+// frames' GIF, poll and attachment controls are hidden in the file, so none is built here. The heading reads
+// "Create a room" and the button "Create" (founder decision 2026-12-30; the frames still say topic and Post).
 //
 // Behaviour is the shared BanterModal's: a dialog on desktop, a bottom sheet on a phone (useIsMobile), focus
 // moves inside (to the Title), Tab is trapped, Escape and the X close it (not while the request is running) and
@@ -145,7 +146,7 @@ export default function CreateTopicDialog({ accessToken, displayName, nameLoadin
       <form className="create-topic" onSubmit={handleSubmit}>
         <div className="create-topic__header">
           <h2 id={titleId} className="banter-modal__title">
-            Create a topic
+            Create a room
           </h2>
           <button type="button" className="create-topic__close" aria-label="Close" disabled={pending} onClick={onClose}>
             ✕
@@ -272,7 +273,7 @@ export default function CreateTopicDialog({ accessToken, displayName, nameLoadin
 
         <div className="create-topic__actions">
           <button type="submit" className="banter-modal__primary" disabled={!canPost}>
-            {pending ? "Creating…" : "Post"}
+            {pending ? "Creating…" : "Create"}
           </button>
         </div>
       </form>

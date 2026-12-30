@@ -131,6 +131,7 @@
 
 .tn-note {
   margin: 0;
+  overflow-wrap: anywhere;
   padding: 14px 16px;
   border-left: 3px solid var(--sn-brand-navy);
   border-radius: 4px;
@@ -311,6 +312,7 @@
   align-items: flex-start;
   gap: 10px;
   margin: 0;
+  overflow-wrap: anywhere;
   padding: 12px 14px;
   border: 1px solid var(--sn-icon-inactive);
   border-left: 3px solid var(--sn-semantic-alert);
@@ -509,6 +511,23 @@
 
 .tp-add-form .roster-button {
   min-height: 44px;
+}
+
+/* On a phone the person is on one line and the form takes the full width under them, whatever the length of the
+   name. The label may wrap; the field and Add stay on one line under it. */
+@media (max-width: 560px) {
+  .tp-add-row > .tp-add-form {
+    flex: 1 1 100%;
+  }
+
+  .tp-add-form .roster-field__label {
+    line-height: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .tp-add-form .roster-button {
+    flex: none;
+  }
 }
 
 /* My tournaments. */

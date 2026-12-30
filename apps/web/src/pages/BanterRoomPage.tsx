@@ -11,7 +11,8 @@
 // a gate. Eligibility (under-16, consent, verified email, complete profile)
 // is enforced server-side; this page does no membership check of its own.
 // An inactive room shows the grey dot and an "Inactive" pill (Figma
-// 6999:55292) to everyone.
+// 6999:55292) to everyone. It offers "Add to My Bants" to nobody: only
+// someone who already added it sees "In My Bants" and can remove it.
 //
 // B-071 (Decision Log #472): the room's CREATOR (the token's subject equals the
 // server's `createdBy` on the room read -- no name is ever compared) gets
@@ -55,7 +56,7 @@
 // renders an honest "Room not found" state with a link back to /banter.
 // GET /banter-rooms/:id is JwtAuthGuard-only; a no-session visit shows a
 // "log in" prompt and never calls the API.
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
 import { WriteRefusalNotice, specificWriteRefusal, type WriteRefusal } from "./community/writeRefusal";
 import {
@@ -114,6 +115,8 @@ export default function BanterRoomPage() {
   // "Try again" on the room error and on the posts error: true while the repeat request runs.
   const [retryingRoom, setRetryingRoom] = useState(false);
   const [retryingFeed, setRetryingFeed] = useState(false);
+  // Where focus goes when removing an inactive room from My Bants takes the button away.
+  const feedTitleRef = useRef<HTMLHeadingElement>(null);
 
   const [draft, setDraft] = useState("");
   const [posting, setPosting] = useState(false);
@@ -371,12 +374,14 @@ export default function BanterRoomPage() {
         joined={room.joined}
         onToggled={(next) => setRoom((prev) => (prev ? { ...prev, joined: next.joined, memberCount: next.memberCount } : prev))}
         className="banter-join--block"
+        closed={room.status !== "active"}
+        onGone={() => feedTitleRef.current?.focus({ preventScroll: true })}
       />
 
       <hr className="banter-room-page__divider" />
 
       <section className="banter-room-page__section" aria-labelledby="banter-room-feed-title">
-        <h2 id="banter-room-feed-title" className="banter-room-page__section-title">
+        <h2 id="banter-room-feed-title" className="banter-room-page__section-title" ref={feedTitleRef} tabIndex={-1}>
           Room feed
         </h2>
 

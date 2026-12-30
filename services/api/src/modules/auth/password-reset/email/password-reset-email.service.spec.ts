@@ -20,14 +20,14 @@ describe('PasswordResetEmailService', () => {
   it('is "not live" — resolves without throwing or calling Postmark when the .env.example placeholder is unset', async () => {
     const service = new PasswordResetEmailService(buildConfig({ EMAIL_PROVIDER_API_KEY: undefined }));
 
-    await expect(service.sendPasswordResetEmail('player@example.com', 'reset-tok')).resolves.toBeUndefined();
+    await expect(service.sendPasswordResetEmail('player@example.com', 'reset-tok', 60)).resolves.toBeUndefined();
     expect(mockSendEmail).not.toHaveBeenCalled();
   });
 
   it('is "not live" when EMAIL_PROVIDER_API_KEY is still the literal placeholder', async () => {
     const service = new PasswordResetEmailService(buildConfig({ EMAIL_PROVIDER_API_KEY: 'replace-me' }));
 
-    await expect(service.sendPasswordResetEmail('player@example.com', 'reset-tok')).resolves.toBeUndefined();
+    await expect(service.sendPasswordResetEmail('player@example.com', 'reset-tok', 60)).resolves.toBeUndefined();
     expect(mockSendEmail).not.toHaveBeenCalled();
   });
 
@@ -42,7 +42,7 @@ describe('PasswordResetEmailService', () => {
     it('not-live: logs a short reference, never the address, the reset link or the token', async () => {
       const ss = spies();
       const service = new PasswordResetEmailService(buildConfig({ EMAIL_PROVIDER_API_KEY: undefined, WEB_APP_BASE_URL: URL_BASE }));
-      await service.sendPasswordResetEmail('player@example.com', 'reset-tok-secret');
+      await service.sendPasswordResetEmail('player@example.com', 'reset-tok-secret', 60);
       expect(text(ss)).toMatch(/not-live.*ref:[0-9a-f]{8}/);
       expect(text(ss)).not.toMatch(/player@example\.com|reset-tok-secret|reset-password|https?:\/\//);
       ss.forEach((x) => x.mockRestore());
@@ -52,7 +52,7 @@ describe('PasswordResetEmailService', () => {
       const ss = spies();
       mockSendEmail.mockResolvedValueOnce({ MessageID: 'msg-9' });
       const service = new PasswordResetEmailService(buildConfig({ EMAIL_PROVIDER_API_KEY: 'a-real-key', WEB_APP_BASE_URL: URL_BASE }));
-      await service.sendPasswordResetEmail('player@example.com', 'reset-tok-secret');
+      await service.sendPasswordResetEmail('player@example.com', 'reset-tok-secret', 60);
       expect(text(ss)).toContain('msg-9');
       expect(text(ss)).not.toMatch(/player@example\.com|reset-tok-secret|reset-password/);
       ss.forEach((x) => x.mockRestore());
@@ -64,7 +64,7 @@ describe('PasswordResetEmailService', () => {
         new Error(`Invalid 'To' address: 'player@example.com' for ${URL_BASE}/reset-password?token=reset-tok-secret`),
       );
       const service = new PasswordResetEmailService(buildConfig({ EMAIL_PROVIDER_API_KEY: 'a-real-key', WEB_APP_BASE_URL: URL_BASE }));
-      await service.sendPasswordResetEmail('player@example.com', 'reset-tok-secret');
+      await service.sendPasswordResetEmail('player@example.com', 'reset-tok-secret', 60);
       expect(text(ss)).toContain('[email]');
       expect(text(ss)).not.toMatch(/player@example\.com|reset-tok-secret|token=/);
       ss.forEach((x) => x.mockRestore());
@@ -82,7 +82,7 @@ describe('PasswordResetEmailService', () => {
         }),
       );
 
-      await service.sendPasswordResetEmail('player@example.com', 'reset-tok');
+      await service.sendPasswordResetEmail('player@example.com', 'reset-tok', 60);
 
       expect(mockSendEmail).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -111,7 +111,7 @@ describe('PasswordResetEmailService', () => {
       );
 
       await expect(
-        service.sendPasswordResetEmail('player@example.com', 'super-secret-reset-token'),
+        service.sendPasswordResetEmail('player@example.com', 'super-secret-reset-token', 60),
       ).resolves.toBeUndefined();
 
       expect(errorSpy).toHaveBeenCalledTimes(1);
@@ -148,7 +148,7 @@ describe('PasswordResetEmailService', () => {
       );
 
       await expect(
-        service.sendPasswordResetEmail('player@example.com', 'super-secret-reset-token'),
+        service.sendPasswordResetEmail('player@example.com', 'super-secret-reset-token', 60),
       ).resolves.toBeUndefined();
 
       expect(mockSendEmail).not.toHaveBeenCalled();
@@ -160,7 +160,7 @@ describe('PasswordResetEmailService', () => {
       const errorSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
       const service = new PasswordResetEmailService(buildConfig({ WEB_APP_BASE_URL: value }));
 
-      await service.sendPasswordResetEmail('player@example.com', 'super-secret-reset-token');
+      await service.sendPasswordResetEmail('player@example.com', 'super-secret-reset-token', 60);
 
       expect(mockSendEmail).not.toHaveBeenCalled();
       // Not-live mode must not log a made-up link either.
@@ -175,7 +175,7 @@ describe('PasswordResetEmailService', () => {
         buildConfig({ EMAIL_PROVIDER_API_KEY: 'a-real-key', WEB_APP_BASE_URL: undefined }),
       );
 
-      await service.sendPasswordResetEmail('player@example.com', 'super-secret-reset-token');
+      await service.sendPasswordResetEmail('player@example.com', 'super-secret-reset-token', 60);
 
       expect(errorSpy).toHaveBeenCalledTimes(1);
       const message = errorSpy.mock.calls[0][0] as string;
@@ -195,13 +195,38 @@ describe('PasswordResetEmailService', () => {
         }),
       );
 
-      await service.sendPasswordResetEmail('player@example.com', 'reset-tok');
+      await service.sendPasswordResetEmail('player@example.com', 'reset-tok', 60);
 
       expect(mockSendEmail).toHaveBeenCalledWith(
         expect.objectContaining({
           TextBody: expect.stringContaining('http://localhost:5173/reset-password?token=reset-tok'),
         }),
       );
+    });
+  });
+
+  describe('the lifetime it states', () => {
+    it.each([
+      [60, '1 hour'],
+      [90, '90 minutes'],
+      [120, '2 hours'],
+    ])('says a %i minute link expires in %s, in both bodies, after the link', async (minutes, words) => {
+      mockSendEmail.mockResolvedValueOnce({ MessageID: 'msg-3' });
+      const service = new PasswordResetEmailService(
+        buildConfig({
+          EMAIL_PROVIDER_API_KEY: 'a-real-key',
+          POSTMARK_FROM_EMAIL: 'no-reply@soccernity.example',
+          WEB_APP_BASE_URL: 'https://app.soccernity.com',
+        }),
+      );
+
+      await service.sendPasswordResetEmail('player@example.com', 'reset-tok', minutes);
+
+      const sent = mockSendEmail.mock.calls[mockSendEmail.mock.calls.length - 1][0];
+      const line = `The link works once and expires in ${words}.`;
+      expect(sent.TextBody).toContain(`token=reset-tok\n\n${line}\n\nIf you did not request this`);
+      expect(sent.HtmlBody).toContain(`>${line}</p>`);
+      expect(sent.HtmlBody.indexOf(line)).toBeGreaterThan(sent.HtmlBody.indexOf('Reset your password</a>'));
     });
   });
 });

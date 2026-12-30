@@ -19,7 +19,12 @@
 // no longer a gate on posting or commenting. `variant="bookmark"` swaps
 // the wording (Add to My Bants / In My Bants) for that page only; the
 // room LIST keeps "Join" / "Leave" so nothing else changes.
-import { useState } from "react";
+//
+// A room that is not active takes nobody new (founder decision 2026-12-30): with `closed`, someone who has not
+// joined is offered no button at all, on the list and on the room page. Someone who has joined can still leave or
+// remove it; the button then goes away and `onGone` gives the page the chance to place keyboard focus. A page that
+// was open before the room was deactivated still shows the button, and the server's refusal shows under it.
+import { useRef, useState } from "react";
 import { joinRoom, leaveRoom, BanterApiError } from "../../api/banter";
 import { WriteRefusalNotice, specificWriteRefusal, type WriteRefusal } from "../community/writeRefusal";
 
@@ -30,6 +35,10 @@ interface BanterJoinButtonProps {
   onToggled: (next: { joined: boolean; memberCount: number }) => void;
   className?: string;
   variant?: "join" | "bookmark";
+  /** The room is not active: it can be left or removed, never joined or added. */
+  closed?: boolean;
+  /** Leaving a closed room has taken the button away and focus was on it: move focus somewhere nearby. */
+  onGone?: (button: HTMLElement) => void;
 }
 
 export default function BanterJoinButton({
@@ -39,7 +48,10 @@ export default function BanterJoinButton({
   onToggled,
   className,
   variant = "join",
+  closed = false,
+  onGone,
 }: BanterJoinButtonProps) {
+  const rootRef = useRef<HTMLDivElement>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refusal, setRefusal] = useState<WriteRefusal | null>(null);
@@ -53,6 +65,12 @@ export default function BanterJoinButton({
     try {
       const result = joined ? await leaveRoom(accessToken, roomId) : await joinRoom(accessToken, roomId);
       onToggled({ joined: result.joined, memberCount: result.memberCount });
+      const root = rootRef.current;
+      if (closed && !result.joined && root) {
+        // Only when the person has not moved on: a disabled button can leave focus on the body.
+        const active = document.activeElement;
+        if (active === document.body || root.contains(active)) onGone?.(root);
+      }
     } catch (err) {
       const reason = specificWriteRefusal(err);
       if (reason) {
@@ -98,8 +116,10 @@ export default function BanterJoinButton({
       ? "banter-join__button banter-join__button--leave"
       : "banter-join__button";
 
+  if (closed && !joined) return null;
+
   return (
-    <div className={className ? `banter-join ${className}` : "banter-join"}>
+    <div ref={rootRef} className={className ? `banter-join ${className}` : "banter-join"}>
       <button
         type="button"
         className={buttonClass}

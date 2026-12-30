@@ -88,7 +88,7 @@ test('the correction form shows "Waiting for a second approver" with a link to t
   const waiting = page.getByTestId('dob-waiting');
   await expect(waiting.getByRole('heading', { name: 'Waiting for a second approver' })).toBeVisible();
   await expect(waiting).toContainText('nothing has changed yet');
-  await expect(waiting).toContainText('A different child-safety-vetted admin with the superadmin role has to approve it.');
+  await expect(waiting).toContainText('A different child-safety-vetted superadmin has to approve it.');
   await expect(waiting).toContainText('Whether a guardian is emailed when it is approved depends on the account.');
   await waiting.getByRole('link', { name: 'Pending corrections' }).click();
   await expect(page).toHaveURL(/\/users\/dob-correction-requests$/);
@@ -123,7 +123,7 @@ test('the asker sees their own request marked "You" with only Withdraw; Withdraw
   await page.context().close();
 });
 
-test('the asker cannot approve their own request (the server says a different admin must), and a vetted moderator who is not a superadmin cannot approve either', async () => {
+test('the asker cannot approve their own request (the server says a different admin must), and a vetted moderator who is not a superadmin cannot approve either', async ({ browser }) => {
   const child = await minorWithConfirmedGuardian('dobq4', someone('Ned Child'));
   // A superadmin who asked is a role that may approve, so the only thing left to refuse is "the same person".
   expect((await ask(child, approver)).status).toBe(200);
@@ -144,6 +144,13 @@ test('the asker cannot approve their own request (the server says a different ad
   const w = await api('POST', `/admin/users/dob-correction-requests/${req.id}/decline`, { token: secondVetted.token });
   expect(w.status).toBe(403);
   expect((await requestsOf(child.userId))[0].status).toBe(req.status);
+  // The list offers that moderator neither button on a request somebody else made.
+  const page = await openList(browser, secondVetted);
+  const row = rowFor(page, child.name);
+  await expect(row).toBeVisible();
+  await expect(row.getByRole('button', { name: 'Approve' })).toHaveCount(0);
+  await expect(row.getByRole('button', { name: 'Decline' })).toHaveCount(0);
+  await page.context().close();
 });
 
 test('the approver declines: "Request closed. Nothing was changed.", the account stays under 18 and the guardian is not emailed', async ({ browser }) => {

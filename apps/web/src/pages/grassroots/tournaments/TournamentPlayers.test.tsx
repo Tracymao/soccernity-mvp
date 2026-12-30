@@ -149,6 +149,13 @@ describe("Players section (manager)", () => {
     expect(screen.getByRole("button", { name: "Remove kai_9" })).not.toBeNull();
   });
 
+  it("shows no count line when there is nobody to count", async () => {
+    vi.mocked(listTournamentPlayers).mockResolvedValue([]);
+    panel();
+    expect(await screen.findByText("No players yet")).not.toBeNull();
+    expect(screen.queryByText(/players cleared/)).toBeNull();
+  });
+
   it("shows the API's rate-limit words when resend is refused", async () => {
     vi.mocked(listTournamentPlayers).mockResolvedValue(rows);
     vi.mocked(resendGuardianLink).mockRejectedValue(new TournamentsApiError("Too many requests. Try again in a few minutes.", { status: 429 }));

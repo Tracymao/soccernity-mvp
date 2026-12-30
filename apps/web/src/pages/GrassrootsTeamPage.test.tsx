@@ -473,4 +473,42 @@ describe("GrassrootsTeamPage", () => {
     expect(await screen.findByText("CANCELLED")).not.toBeNull();
     expect(screen.queryByText("SCHEDULED")).toBeNull();
   });
+
+  it("gives the organiser no Manage link on a cancelled fixture, and keeps it on the others", async () => {
+    seedSession(tokenFor("org-1"));
+    vi.mocked(getTeamById).mockResolvedValueOnce(SURULERE);
+    vi.mocked(getTeamFixtures).mockReset().mockResolvedValueOnce({
+      items: [
+        fixture({ id: "c1", status: "cancelled", teamBAcceptedAt: "2026-10-01T10:00:00.000Z" }),
+        fixture({ id: "u1", teamBAcceptedAt: "2026-10-01T10:00:00.000Z" }),
+      ],
+      nextCursor: null,
+    });
+    renderPage();
+    expect(await screen.findByText("CANCELLED")).not.toBeNull();
+    const manage = await screen.findAllByRole("link", { name: "Manage" });
+    expect(manage.map((link) => link.getAttribute("href"))).toEqual(["/grassroots/fixtures/u1"]);
+  });
+
+  it("writes a fixture as 'v {team}' with a single space, waiting and upcoming alike", async () => {
+    seedSession(tokenFor("org-1"));
+    vi.mocked(getTeamById).mockResolvedValueOnce(SURULERE);
+    vi.mocked(getTeamFixtures).mockReset().mockResolvedValueOnce({ items: [fixture({ id: "u1" })], nextCursor: null });
+    vi.mocked(getWaitingFixtures).mockReset().mockResolvedValueOnce({
+      items: [
+        {
+          id: "w1",
+          scheduledAt: "2026-09-19T15:00:00.000Z",
+          venue: null,
+          teamA: { id: "team-ik", name: "Ikorodu Rangers" },
+          teamB: { id: "team-s", name: "Surulere United" },
+        },
+      ],
+      nextCursor: null,
+    });
+    renderPage();
+    await screen.findByRole("button", { name: "Accept" });
+    const names = [...document.querySelectorAll(".grassroots-fixture__name")].map((n) => n.textContent);
+    expect(names).toEqual(["v Ikorodu Rangers", "v Ikorodu Rangers"]);
+  });
 });

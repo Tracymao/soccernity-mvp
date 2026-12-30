@@ -371,13 +371,16 @@ test.describe('a conversation: errors and refusals', () => {
   });
 });
 
+// The one line for every new conversation that cannot be started. It gives no reason.
+const CANNOT_START = "We couldn't start a message with this person.";
+
 test.describe('who can start a conversation with whom', () => {
   test('an adult cannot start a chat with a confirmed 17-year-old: the answer is the one for a person who does not exist', async () => {
     const grownUp = await adult('mo-am-a');
     const teen = await confirmedMinor('mo-am-t', 17);
     const res = await api('POST', '/conversations', { token: grownUp.token, body: { recipientId: teen.userId } });
     expect(res.status).toBe(404);
-    expect(res.body.message).toBe('User not found');
+    expect(res.body.message).toBe(CANNOT_START);
     const ghost = await api('POST', '/conversations', { token: grownUp.token, body: { recipientId: noSuchId } });
     expect(ghost.status).toBe(res.status);
     expect(ghost.body.message).toBe(res.body.message);
@@ -392,12 +395,12 @@ test.describe('who can start a conversation with whom', () => {
     await page.goto('/messages/new');
     await page.getByRole('searchbox', { name: 'Search people' }).fill(teen.username);
     const row = page.locator('li.messages-recipient', { hasText: teen.username });
-    // The page either does not offer the person at all, or it offers them and the server refuses with "User not found";
+    // The page either does not offer the person at all, or it offers them and the server refuses with CANNOT_START;
     // in both cases no conversation exists afterwards and the page stays on /messages/new.
     await expect(row.or(page.getByText(`No one matches “${teen.username}”.`))).toBeVisible();
     if (await row.count()) {
       await row.getByRole('button', { name: 'Message' }).click();
-      await expect(page.getByRole('alert').filter({ hasText: 'User not found' })).toBeVisible();
+      await expect(page.getByRole('alert').filter({ hasText: CANNOT_START })).toBeVisible();
     }
     await expect(page).toHaveURL(/\/messages\/new$/);
     expect(await conversationsBetween(grownUp, teen)).toBe(0);
@@ -460,7 +463,7 @@ test.describe('who can start a conversation with whom', () => {
     for (const sender of [grownUp, sixteen]) {
       const res = await api('POST', '/conversations', { token: sender.token, body: { recipientId: young.userId } });
       expect(res.status).toBe(404);
-      expect(res.body.message).toBe('User not found');
+      expect(res.body.message).toBe(CANNOT_START);
     }
     expect(await conversationsBetween(grownUp, young)).toBe(0);
     expect(await conversationsBetween(sixteen, young)).toBe(0);
@@ -485,7 +488,7 @@ test.describe('who can start a conversation with whom', () => {
     expect(res.body.code).toBe('guardian_consent_pending');
   });
 
-  test('a person who has blocked someone cannot start a chat with them (told to unblock); the blocked person gets "User not found"', async () => {
+  test('a person who has blocked someone cannot start a chat with them (told to unblock); the blocked person gets the no-reason line', async () => {
     const blocker = await adult('mo-bs-a');
     const blocked = await adult('mo-bs-b');
     expect((await api('POST', `/users/${blocked.userId}/block`, { token: blocker.token, body: {} })).status).toBe(200);
@@ -494,6 +497,7 @@ test.describe('who can start a conversation with whom', () => {
     expect(fromBlocker.body.message).toBe(YOU_BLOCKED);
     const fromBlocked = await api('POST', '/conversations', { token: blocked.token, body: { recipientId: blocker.userId } });
     expect(fromBlocked.status).toBe(404);
+    expect(fromBlocked.body.message).toBe(CANNOT_START);
     expect(await conversationsBetween(blocker, blocked)).toBe(0);
   });
 

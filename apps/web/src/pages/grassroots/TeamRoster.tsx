@@ -155,7 +155,7 @@ export default function TeamRoster({ token, teamId, teamName, myId, isOrganiser,
         <h2 className="grassroots-section__title" id="roster-title">
           Players
         </h2>
-        {roster && (
+        {roster && roster.count > 0 && (
           <span className="grassroots-section__count">
             {roster.count} {roster.count === 1 ? "player" : "players"}
           </span>

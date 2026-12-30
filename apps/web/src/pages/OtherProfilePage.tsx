@@ -59,7 +59,7 @@ import {
   unfollowUser,
   type PublicProfile,
 } from "../api/users";
-import { MessagingApiError, startConversation } from "../api/messaging";
+import { startConversation, startConversationError } from "../api/messaging";
 import { countryName } from "../lib/countries";
 import { followButtonLabel, followStateFrom } from "../lib/useFollowToggle";
 import { decodeAccessToken, getStoredAccessToken } from "../lib/session";
@@ -196,7 +196,7 @@ export default function OtherProfilePage() {
       const { conversation } = await startConversation(accessToken, targetId);
       navigate(`/messages/${conversation.id}`, { state: { otherParticipant: conversation.otherParticipant } });
     } catch (err) {
-      setActionError(err instanceof MessagingApiError ? err.message : "Couldn't start that conversation.");
+      setActionError(startConversationError(err));
     } finally {
       setBusy(false);
     }
