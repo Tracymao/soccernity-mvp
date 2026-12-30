@@ -3,8 +3,8 @@
 // and .../:requestId/decline.
 //
 // A correction that moves the account across an age line (child to adult, adult to child, or across 13, 16 or 18) is not
-// applied when it is asked for. A different child-safety-vetted admin with the superadmin role approves it here; the
-// guardian is then told by email. The asker can withdraw their own request but cannot approve it. The list is for
+// applied when it is asked for. A different child-safety-vetted admin with the superadmin role approves it here; what
+// a guardian is emailed depends on the account (DobApproveConfirmDialog.tsx). The asker can withdraw their own request but cannot approve it. The list is for
 // child-safety-vetted admins only: anyone else gets the coded 403, shown here as "Needs child-safety vetting". No date of
 // birth is on this page, in the list or in the answer to approve.
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -75,7 +75,7 @@ export default function DobCorrectionRequestsPage() {
       if (action === "approve") await approveDobCorrectionRequest(item.id);
       else await declineDobCorrectionRequest(item.id);
       setItems((prev) => prev.filter((r) => r.id !== item.id));
-      setNotice(action === "approve" ? "Correction approved and applied. The guardian has been told." : "Request closed. Nothing was changed.");
+      setNotice(action === "approve" ? "Correction approved and applied." : "Request closed. Nothing was changed.");
     } catch (err) {
       if (isChildSafetyVettingRequiredError(err)) setRestricted(true);
       else setError(err instanceof AdminApiError ? err.message : "That didn’t work. Nothing was changed. Please try again.");
@@ -109,8 +109,9 @@ export default function DobCorrectionRequestsPage() {
           <>
             <p className="ud-callout" role="note">
               A correction that changes which age group an account is in needs a second approver: a different
-              child-safety-vetted admin. You cannot approve a request you asked for. Approving applies the correction
-              and tells the guardian. A request closes by itself after 7 days.
+              child-safety-vetted admin. You cannot approve a request you asked for. Approving applies the correction.
+              Whether a guardian is emailed depends on the account, and you are shown what happens before you confirm. A
+              request closes by itself after 7 days.
             </p>
             {notice ? (
               <p className="ud-callout" role="status">

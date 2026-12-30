@@ -172,7 +172,7 @@ test('the approver approves: the correction is applied, the guardian is emailed 
   const row = rowFor(page, child.name);
   await row.getByRole('button', { name: 'Approve' }).click();
   await confirmStep(page, 'Approve this date of birth correction?', 'Approve');
-  await expect(page.getByRole('status').filter({ hasText: 'Correction approved and applied. The guardian has been told.' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: /^Correction approved and applied\.$/ })).toBeVisible();
   await expect(rowFor(page, child.name)).toHaveCount(0);
   const user = await userByEmail(child.email);
   expect(user.isMinor).toBe(false);

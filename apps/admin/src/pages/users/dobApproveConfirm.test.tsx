@@ -66,6 +66,13 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe(TITLE, () => {
+  it("does not promise on the page that a guardian is told", async () => {
+    await renderPage();
+    const intro = screen.getByRole("note").textContent?.replace(/\s+/g, " ");
+    expect(intro).toContain("Approving applies the correction. Whether a guardian is emailed depends on the account");
+    expect(intro).not.toContain("tells the guardian");
+  });
+
   it("opens a dialog that names the account and sends nothing", async () => {
     await renderPage();
     fireEvent.click(pageApprove());
@@ -116,7 +123,8 @@ describe(TITLE, () => {
     expect(approveDobCorrectionRequest).toHaveBeenCalledTimes(1);
     fireEvent.click(confirmApprove());
     await waitFor(() => expect(approveDobCorrectionRequest).toHaveBeenCalledTimes(2));
-    await screen.findByText(/Correction approved and applied/);
+    // The notice claims nothing about a guardian: what one is emailed depends on the account.
+    await screen.findByText("Correction approved and applied.");
   });
 
   it("shows the vetting notice when the server refuses", async () => {

@@ -81,7 +81,7 @@ async function approveInUi(browser: Browser, approver: QaAdmin, userId: string, 
   await expect(row).toContainText(askedBy.fullName);
   await row.getByRole('button', { name: 'Approve', exact: true }).click();
   await confirmStep(page, 'Approve this date of birth correction?', 'Approve');
-  await expect(page.getByText('Correction approved and applied. The guardian has been told.')).toBeVisible();
+  await expect(page.getByText('Correction approved and applied.', { exact: true })).toBeVisible();
   await expect(row).toHaveCount(0);
   await page.context().close();
 }

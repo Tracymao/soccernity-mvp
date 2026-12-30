@@ -9909,6 +9909,7 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 ## 551. Updates 2026-12-30 (FX17: confirmations on appeals, date of birth correction and media approval; browser test parts rebalanced; founder instruction of 2026-12-30; no B-ID; Decision Log #1023; counter: register size unchanged)
 
 - Uphold Original Decision, Overturn Decision, Approve (date of birth correction) and both media Approve buttons open the shared confirmation step, which says what happens and who is told. Cancel and Escape send nothing; a second click sends nothing more; errors show as before.
+- Founder instruction, same day: the text and the approval notice on Pending date-of-birth corrections no longer say a guardian is always told. The page says it depends on the account; the notice reads "Correction approved and applied."
 - "E2E Playwright (on demand)": the three parts of a whole run are weighted `61:22:117`, about 91, 83 and 78 minutes of tests (`e2e/README.md`, "Keeping the parts even").
 - `docs/launch-gate-runbook.md` step 6.10: product code changed after `d1fd38ae`, so a new full run is needed before launch.
 - Browser run of the affected specs: 184 passed, 0 failed, 0 flaky (run 52649127144); the whole suite was not run.
