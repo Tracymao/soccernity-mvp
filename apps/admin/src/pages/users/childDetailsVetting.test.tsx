@@ -174,9 +174,14 @@ describe("a correction across an age line", () => {
     fireEvent.change(screen.getByLabelText("Relationship"), { target: { value: "Parent" } });
     fireEvent.click(screen.getByRole("button", { name: "Review correction" }));
     const dialog = await screen.findByRole("dialog");
+    // Neither step promises that a guardian is told: that depends on the account.
+    expect(dialog.textContent?.replace(/\s+/g, " ")).toContain("has to approve it. Whether a guardian is emailed depends on the account.");
     fireEvent.click(within(dialog).getByRole("button", { name: "Confirm correction" }));
 
     expect(await screen.findByText("Waiting for a second approver")).not.toBeNull();
+    const waiting = screen.getByTestId("dob-waiting").textContent?.replace(/\s+/g, " ");
+    expect(waiting).toContain("Whether a guardian is emailed when it is approved depends on the account.");
+    expect(waiting).not.toContain("guardian is told");
     expect(screen.queryByText("Correction applied")).toBeNull();
     expect(screen.getByText("Pending")).not.toBeNull();
   });
@@ -223,6 +228,7 @@ describe("Pending date-of-birth corrections", () => {
     expect(await screen.findByText("Ada Bello")).not.toBeNull();
     expect(screen.getByText("Under 18 → Adult")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Approve" }));
     await waitFor(() => expect(approveDobCorrectionRequest).toHaveBeenCalledWith("req-1"));
     expect(await screen.findByText(/Correction approved and applied/)).not.toBeNull();
     expect(screen.queryByText("Ada Bello")).toBeNull();

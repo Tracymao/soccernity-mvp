@@ -1359,11 +1359,17 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1014 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 8 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: "[COPY PENDING LEGAL REVIEW]" tags hidden on the web two-factor and recovery frames because no screen shows them (the wording stays pending legal review); verify email frames moved to the signed-out header and brought up to the code's wording. See Section 543. |
 | #1015 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 9 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: a "[COPY PENDING LEGAL REVIEW]" mark taken out of the guardian declined frames because the built page shows none (the wording is not approved by this); change guardian email, delete account confirm and consent loading frames brought up to the code. See Section 544. |
 | #1016 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 10 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: copy-pending tags taken off the guardian reinstatement and withdrawal frames because the pending copy manifest records those strings as cleared by founder review (not legal sign-off); username review, create profile, email change, club picker and Community frames brought up to the code; one ledger row marked "no screen" because its route does not exist. See Section 545. |
-| #1017 | none (no B-ID added) | Yes (2026-12-29); founder decision: Remove Content, Warn User, Dismiss Report and Deactivate Room ask for confirmation before anything is sent. Suspend User already did; room reactivation and every other action are unchanged. See Section 546. |
+| #1017 | none (no B-ID added) | Yes (2026-12-29); founder decision: Remove Content, Warn User, Dismiss Report and Deactivate Room ask for confirmation before anything is sent. Suspend User already did; room reactivation and every other action are unchanged. See Section 546. Extended by #1024 (2026-12-30) to appeal decisions, date of birth correction approval and media approval. |
 | #1018 | none (no B-ID added) | Yes (2026-12-29); founder decision: on phones a long username in a post card wraps onto another line instead of ending in an ellipsis. Updates #1009. See Section 546. |
 | #1019 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 11 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: Community post, comment, own-post menu and composer states drawn as card-level frames; disabled Reply and Post buttons in ten older frames were solid navy and are now faded; one code copy slip listed for the founder (no full stop in the "already entered" contest message), not changed. See Section 547. |
 | #1020 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 12 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: a menu button added to the logged-out phone navbar component, so every frame using it changes; Follow moved under the name on 42 phone post card frames, as the code lays it out; five post page video rows matched to the player state frames, which show the player alone. See Section 548. |
 | #1021 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 13 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: sample striped pictures drawn from the two brand colours for the profile with pictures; Save shown disabled and the field and Save stacked on phone edit bar frames, as the code does; a Load more button added to the two Followers list frames; tab label colours on the new profile frames bound to existing variables. See Section 549. |
+| #1022 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 14 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: 59 new frames for own profile and Edit profile states; existing account, picture and cover frames changed to match the code; the old Edit profile phone frame hidden as ARCHIVED; no layer deleted. No code in this pull request. See Section 550. |
+| #1023 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 15 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: 66 web rows done (30 drawn, 27 exists, 9 fixed) with 60 new frames; the profile menu frames now show Report user; review tags that no screen shows were taken off the tournament notice frames, which does not approve that wording. See Section 551. |
+| #1024 | none (no B-ID added) | Yes (2026-12-30); founder decision: appeal decisions (Uphold Original Decision, Overturn Decision), date of birth correction approval and media approval (profile picture and post file) ask for confirmation before anything is sent. Declining a date of birth correction, rejecting or setting aside media and every other action are unchanged. Extends #1017. See Section 552. |
+| #1025 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 16 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: 63 web rows done (33 drawn, 21 exists, 7 fixed, 2 no screen) with 60 new frames; the match header card's gold border has no variable, so new match frames use the neutral border; an old notification card shows a "Not now" button the web code does not have. See Section 553. |
+| #1026 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 17 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: (1) 60 new frames, the run's cap; 91 web ledger rows closed, 887 left; (2) the admin wording and confirmation pop-ups from #1465 are now in Figma, from the code (no shots); (3) "Contest" added to the account menu and drawer components, so every copy shows it; (4) 8 yellow card marks keep the code's gold as a raw fill, as no variable holds it. See Section 554. |
+| #1027 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 18 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: (1) 59 new frames; 32 web ledger rows closed, 855 left; (2) on desktop Sports Hub cards "Postponed" and "Cancelled" are wider than the status chip, as the code has it; (3) on phones the standings "Form" column squeezes team names into one letter a line, as the code has it. See Section 555. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9897,3 +9903,41 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - 52 web ledger rows done (13 exists, 4 fixed, 35 drawn), 60 new frames; admin rows left to check: 0, web rows left: 1,178 of 1,594.
 - The rows cover conversation message menus, edit and delete states, the conversation page states, its menu, toasts and dialogs, New message, and the first own profile states. No code changed.
 - Report: `docs/figma-fa3-run-13-report.md`.
+
+## 550. Updates 2026-12-30 (FA-3 run 14 of the full Figma pass; no B-ID; Decision Log #1022; counter: register size unchanged)
+
+- Web ledger: 71 rows done (27 exists, 35 drawn, 8 fixed, 1 no screen); 1,107 of 1,594 rows still to check. Admin ledger: none left.
+- Report: `docs/figma-fa3-run-14-report.md`, with the changed frames and the standing check.
+- For the founder: the Manage account password boxes have no styling; "Profile updated." is never seen. The blank confirm-button labels are fixed in a separate pull request (#1464).
+
+## 551. Updates 2026-12-30 (FA-3 run 15 of the full Figma pass; no B-ID; Decision Log #1023; counter: register size unchanged)
+
+- Web ledger rows 474 to 545 done: the last Edit profile states, another person's profile, and the first part of Notifications. 66 rows: 30 drawn, 27 exists, 9 fixed. 60 new frames.
+- Rows left "to check": admin 0 of 1,068; web 1,041 of 1,594.
+- Figma and docs only. Report: `docs/figma-fa3-run-15-report.md`.
+
+## 552. Updates 2026-12-30 (FX17: confirmations on appeals, date of birth correction and media approval; browser test parts rebalanced; founder instruction of 2026-12-30; no B-ID; Decision Log #1024; counter: register size unchanged)
+
+- Uphold Original Decision, Overturn Decision, Approve (date of birth correction) and both media Approve buttons open the shared confirmation step, which says what happens and who is told. Cancel and Escape send nothing; a second click sends nothing more; errors show as before.
+- Founder instruction, same day: the text and the approval notice on Pending date-of-birth corrections no longer say a guardian is always told. The page says it depends on the account; the notice reads "Correction approved and applied." The same on Correct date of birth, in the confirm step and in the waiting message.
+- "E2E Playwright (on demand)": the three parts of a whole run are weighted `61:22:117`, about 91, 83 and 78 minutes of tests (`e2e/README.md`, "Keeping the parts even").
+- `docs/launch-gate-runbook.md` step 6.10: product code changed after `d1fd38ae`, so a new full run is needed before launch.
+- Browser run of the affected specs: 184 passed, 0 failed, 0 flaky (run 52649127144); after the wording changes, 45 passed (run 52651745478) and 68 passed (run 52657592719), both with 0 failed and 0 flaky. The whole suite was not run.
+
+## 553. Updates 2026-12-30 (FA-3 run 16 of the full Figma pass; no B-ID; Decision Log #1025; counter: register size unchanged)
+
+- Web ledger rows 546 to 607 and 609 done: the rest of Notifications, Follow requests, Feature on Home, the guardian clip approval pages, a few article and blog states, and part of Match centre. 63 rows: 33 drawn, 21 exists, 7 fixed, 2 no screen. 60 new frames.
+- Rows left "to check": admin 0 of 1,068; web 978 of 1,594.
+- Figma and docs only. Report: `docs/figma-fa3-run-16-report.md`.
+
+## 554. Updates 2026-12-30 (FA-3 run 17 of the full Figma pass; no B-ID; Decision Log #1026; counter: register size unchanged)
+
+- **Done:** web ledger file rows 608 to 700 except 615 (Match centre, legal, kickoff alert, app-wide states, header, drawer, Home, Live filter); 60 new frames. Admin: 6 confirmation pop-ups drawn and 15 frames reworded to match #1465. Admin ledger 0 rows left of 1,074; web 887 of 1,594.
+- **Open for the founder:** the Terms and Privacy draft banner is see-through while stuck; the gold match header border and yellow card marks are a third colour with no variable. Details in `docs/figma-fa3-run-17-report.md`.
+- **Next:** web ledger file row 615, then from row 701.
+
+## 555. Updates 2026-12-30 (FA-3 run 18 of the full Figma pass; no B-ID; Decision Log #1027; counter: register size unchanged)
+
+- 59 new frames: Sports Hub list states, the rest of Match centre and the blog list states. A "Finished" card was added to the two kickoff alert card state sheets.
+- 855 web ledger rows are left to check; the admin ledger has none. The next run starts at web ledger file row 732.
+- Report: `docs/figma-fa3-run-18-report.md`. Figma and docs only; no code changed.

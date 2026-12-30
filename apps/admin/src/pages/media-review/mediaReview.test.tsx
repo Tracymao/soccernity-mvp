@@ -188,6 +188,7 @@ describe("Media review item", () => {
     vi.mocked(approveMedia).mockResolvedValue({ id: "media-1", outcome: "approved" });
     vi.mocked(getMediaReviewItem).mockResolvedValue(item({ status: "approved", awaitingDecision: false, decidedAt: "2026-10-28T10:00:00.000Z" }));
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Approve" }));
     await screen.findByText("Already decided.");
     expect(approveMedia).toHaveBeenCalledWith("media-1");
     expect((screen.getByRole("button", { name: "Approve" }) as HTMLButtonElement).disabled).toBe(true);
@@ -230,6 +231,7 @@ describe("Media review item", () => {
     vi.mocked(approveMedia).mockRejectedValue(new AdminApiError(409, "Already decided", { code: "already_decided" }));
     vi.mocked(getMediaReviewItem).mockResolvedValue(item({ status: "approved", awaitingDecision: false, decidedAt: "2026-10-28T10:00:00.000Z" }));
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Approve" }));
     await screen.findByText("Already decided.");
     expect(screen.queryByRole("alert")).toBeNull();
   });
