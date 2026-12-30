@@ -9934,11 +9934,11 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 
 - Decision Log #1026 (the whole round): clearer wording while a picture or video is checked; one line when a message cannot be started (status 404 unchanged); date of birth queue says "a different child-safety-vetted superadmin" and offers Approve and Decline only to roles that pass the gate (`superadmin` and `admin`); staff account and password reset email sentences; team page rows, names, counts and cancelled fixtures; add-players layout on phones; "Turning on…"; Register your team page while consent is waiting.
 - Open: the add-players label overlap was not reproduced, so it needs a look on a phone at 360px and 390px.
-- Renumbered when brought into FX18: FA-3 run 16 had taken Section 553 and #1025. Report: `docs/a34-wording-and-small-fixes-report.md`.
+- #1025 and Section 553 went to FA-3 run 16, which merged first, so this round is #1026 and Section 554. Report: `docs/a34-wording-and-small-fixes-report.md`.
 
 ## 555. Updates 2026-12-30 (FX18: pull requests #1468 and #1470 brought in together, two Bants fixes and browser tests; no B-ID; Decision Log #1027; counter: register size unchanged)
 
-- Brought in with merge commits: #1468 at `cf60ad65` (refused Join no longer breaks the room card) and #1470 at `ecda0ef4` (A34-A wording and small fixes, Section 554).
+- Brought in with merge commits: #1468 at `cf60ad65` (refused Join no longer breaks the room card) and #1470 at `b4fb5fa4` (A34-A wording and small fixes, Section 554; first at `ecda0ef4`, then its own merge of `main`).
 - Where #1470 met FX17 on the two date of birth pages, the FX17 guardian sentences stay ("depends on the account") with #1470's "child-safety-vetted superadmin" wording and its rule that Approve and Decline show only to roles that can use them.
 - Founder decision: a Bants room that is not active offers no Join in the list and no Add to My Bants on its page. Someone who has joined still sees Leave, or In My Bants. When the button goes after Leave or removing, focus moves to the room name or the Room feed heading. The server is unchanged.
 - Founder decision: the create dialog is headed "Create a room" with a "Create" button. Topics inside a room keep their name.

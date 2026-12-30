@@ -5,9 +5,9 @@
 // A correction that moves the account across an age line (child to adult, adult to child, or across 13, 16 or 18) is not
 // applied when it is asked for. A different child-safety-vetted superadmin approves it here (the API's gate, which the
 // `admin` role also passes); what a guardian is emailed depends on the account (DobApproveConfirmDialog.tsx). The asker
-// can withdraw their own request but cannot approve it. Approve, and Decline on someone else's request, are offered
-// only to a role that passes the gate. The list is for child-safety-vetted admins only: anyone else gets the coded 403,
-// shown here as "Needs child-safety vetting". No date of
+// can withdraw their own request but cannot approve it. Approve, and Decline on someone else's request, are offered only
+// to a role that passes the gate. The list is for child-safety-vetted admins only: anyone else gets the coded 403, shown
+// here as "Needs child-safety vetting". No date of
 // birth is on this page, in the list or in the answer to approve.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
