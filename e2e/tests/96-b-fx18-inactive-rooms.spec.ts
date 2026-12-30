@@ -212,7 +212,9 @@ for (const size of [DESKTOP, MOBILE]) {
       const widths = size.width === DESKTOP.width ? [1328, 1280, 1101, 900, 701] : [700, 390, 360, 320];
       for (const width of widths) {
         await page.setViewportSize({ width, height: size.height });
-        expect(await cardProblems(card), `${width}px`).toEqual([]);
+        await picture(page, info, `list-refused-at-${width}`);
+        // Soft, so that one run reports every width that is wrong.
+        expect.soft(await cardProblems(card), `${width}px`).toEqual([]);
         await expectNoSidewaysScroll(page);
       }
       expect(await memberRows(room, late)).toBe(0);

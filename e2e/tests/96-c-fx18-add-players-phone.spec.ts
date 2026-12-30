@@ -102,6 +102,8 @@ test('Add players at 360 and 390px with a very long username: nothing overlaps o
     await expectNoSidewaysScroll(page);
     expect(await layoutProblems(page), `${width}px`).toEqual([]);
   }
+  // The assertions after adding are soft, so that one run reports and photographs both widths.
+  const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
   // After adding: the long name beside "Added", and in the line that says who was added.
   await row.getByRole('button', { name: `Add ${LONG_USERNAME}` }).click();
@@ -110,8 +112,8 @@ test('Add players at 360 and 390px with a very long username: nothing overlaps o
   for (const width of [360, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await page.screenshot({ path: info.outputPath(`add-players-added-${width}.png`), fullPage: true });
-    await expectNoSidewaysScroll(page);
-    expect(await layoutProblems(page), `${width}px after adding`).toEqual([]);
+    expect.soft(await sideways(), `${width}px after adding: the page scrolls sideways`).toBeLessThanOrEqual(1);
+    expect.soft(await layoutProblems(page), `${width}px after adding`).toEqual([]);
   }
   await context.close();
 });
