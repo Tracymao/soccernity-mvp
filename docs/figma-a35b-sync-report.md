@@ -17,11 +17,11 @@ Figma and docs only. File `weZWWqggy9j13eX8bhFgs6`, page `0:1`, light mode. Regi
 
 Before, on all 47: "Saved only when you dismiss the report."
 
-Each text layer stays on one line (20px high, 13px text, same style), so no card or frame changed size. The wording was chosen from the Remove Content button on the frame, with the two exceptions the task named.
+Each text layer stays on one line (20px high, 13px text, same style), so no card or frame changed size. The wording follows the Remove Content button: frames that show it name it, frames without it do not.
 
 The task expected about 64 frames. A search of the whole page found 47 layers with the old line, one per frame.
 
-### After: "Saved with Remove Content or Dismiss Report. Only staff can read it, in the action log." (38 frames)
+### After: "Saved with Remove Content or Dismiss Report. Only staff can read it, in the action log." (39 frames)
 
 | Frame | Text layer | State |
 |---|---|---|
@@ -51,6 +51,7 @@ The task expected about 64 frames. A search of the whole page found 47 layers wi
 | `8638:340423` | `8638:340525` | Escalated, not yet reported |
 | `8638:340684` | `8638:340786` | Public reporter |
 | `8638:340980` | `8638:341082` | Escalation restricted |
+| `8638:341243` | `8638:341345` | Remove Content not applicable |
 | `8638:341506` | `8638:341608` | Reported through Contact Us |
 | `8638:341766` | `8638:341868` | Public report, no contact given |
 | `8638:342532` | `8638:342644` | Message loading |
@@ -64,7 +65,7 @@ The task expected about 64 frames. A search of the whole page found 47 layers wi
 | `8638:346466` | `8638:346579` | Message suspend confirm |
 | `8638:346752` | `8638:346865` | Suspend, could not suspend |
 
-### After: "Saved with Dismiss Report. Only staff can read it, in the action log." (9 frames)
+### After: "Saved with Dismiss Report. Only staff can read it, in the action log." (8 frames)
 
 | Frame | Text layer | State |
 |---|---|---|
@@ -73,7 +74,6 @@ The task expected about 64 frames. A search of the whole page found 47 layers wi
 | `7041:61631` | `8558:294614` | Bants room target |
 | `7041:61798` | `8558:294619` | Team target |
 | `7041:61965` | `8558:294624` | Fixture target |
-| `8638:341243` | `8638:341345` | Remove Content not applicable |
 | `8638:342030` | `8638:342125` | Unknown target kind |
 | `8638:343158` | `8638:343218` | From Contact Enquiry, dismiss failed |
 | `8638:343360` | `8638:343420` | From Contact Enquiry, enquiry gone |
@@ -101,6 +101,6 @@ The time (11:30) is sample data, between its neighbours. The reason has no closi
 - All 47 changed layers were read back: new wording, one line, inside their parent.
 - Screenshots viewed: `5796:8635`, `7041:60951`, `7041:61631`, `8638:339111`, `8638:341243`, `8580:299541`. No clipped or overlapping text seen.
 
-## One thing to know
+## `8638:341243`
 
-`8638:341243` (Remove Content not applicable) has the Dismiss Report wording, as the task asked. The frame still shows a Post report with a Remove Content button. In the code, a post report always shows the Remove Content wording, so the frame and the app differ on this line. It can be changed back if the code should win here.
+The task first gave this frame (Remove Content not applicable) the Dismiss Report wording. It shows a Post report with a Remove Content button, and the code shows the Remove Content wording for a post. Asked which to keep, the founder chose the Remove Content wording, and the frame now has it.

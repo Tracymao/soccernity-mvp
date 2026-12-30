@@ -10036,6 +10036,6 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 
 ## 568. Updates 2026-12-30 (A35-B Figma sync with A35-A; no B-ID; Decision Log #1040; counter: register size unchanged)
 
-- The line under the reason box follows the code on 47 report page frames: 38 name Remove Content or Dismiss Report, 9 name Dismiss Report only.
+- The line under the reason box follows the code on 47 report page frames: 39 name Remove Content or Dismiss Report, 8 name Dismiss Report only.
 - The audit log "Decision notes" frame has a row for a removal with a reason.
 - Figma and docs only. Light mode only. Report: `docs/figma-a35b-sync-report.md`.
