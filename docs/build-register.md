@@ -1364,6 +1364,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1019 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 11 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: Community post, comment, own-post menu and composer states drawn as card-level frames; disabled Reply and Post buttons in ten older frames were solid navy and are now faded; one code copy slip listed for the founder (no full stop in the "already entered" contest message), not changed. See Section 547. |
 | #1020 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 12 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: a menu button added to the logged-out phone navbar component, so every frame using it changes; Follow moved under the name on 42 phone post card frames, as the code lays it out; five post page video rows matched to the player state frames, which show the player alone. See Section 548. |
 | #1021 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 13 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: sample striped pictures drawn from the two brand colours for the profile with pictures; Save shown disabled and the field and Save stacked on phone edit bar frames, as the code does; a Load more button added to the two Followers list frames; tab label colours on the new profile frames bound to existing variables. See Section 549. |
+| #1022 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 14 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: 59 new frames for own profile and Edit profile states; existing account, picture and cover frames changed to match the code; the old Edit profile phone frame hidden as ARCHIVED; no layer deleted. No code in this pull request. See Section 550. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9897,3 +9898,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - 52 web ledger rows done (13 exists, 4 fixed, 35 drawn), 60 new frames; admin rows left to check: 0, web rows left: 1,178 of 1,594.
 - The rows cover conversation message menus, edit and delete states, the conversation page states, its menu, toasts and dialogs, New message, and the first own profile states. No code changed.
 - Report: `docs/figma-fa3-run-13-report.md`.
+
+## 550. Updates 2026-12-30 (FA-3 run 14 of the full Figma pass; no B-ID; Decision Log #1022; counter: register size unchanged)
+
+- Web ledger: 71 rows done (27 exists, 35 drawn, 8 fixed, 1 no screen); 1,107 of 1,594 rows still to check. Admin ledger: none left.
+- Report: `docs/figma-fa3-run-14-report.md`, with the changed frames and the standing check.
+- For the founder: the Manage account password boxes have no styling; "Profile updated." is never seen. The blank confirm-button labels are fixed in a separate pull request (#1464).
