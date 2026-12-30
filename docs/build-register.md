@@ -1370,6 +1370,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1025 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 16 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: 63 web rows done (33 drawn, 21 exists, 7 fixed, 2 no screen) with 60 new frames; the match header card's gold border has no variable, so new match frames use the neutral border; an old notification card shows a "Not now" button the web code does not have. See Section 553. |
 | #1026 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 17 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: (1) 60 new frames, the run's cap; 91 web ledger rows closed, 887 left; (2) the admin wording and confirmation pop-ups from #1465 are now in Figma, from the code (no shots); (3) "Contest" added to the account menu and drawer components, so every copy shows it; (4) 8 yellow card marks keep the code's gold as a raw fill, as no variable holds it. See Section 554. |
 | #1027 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 18 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: (1) 59 new frames; 32 web ledger rows closed, 855 left; (2) on desktop Sports Hub cards "Postponed" and "Cancelled" are wider than the status chip, as the code has it; (3) on phones the standings "Form" column squeezes team names into one letter a line, as the code has it. See Section 555. |
+| #1028 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 19 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: 40 web states drawn (60 frames: blog article, search page and side panels, logged-out Leaderboard); three existing states fixed to match the code (article comments block hidden per #879, "Load more clubs" button, report success tick); one email frame moved to end an overlap; Contact Us and Report a concern frames checked and recorded as existing. Figma and docs only, no code change. See Section 556. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9941,3 +9942,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - 59 new frames: Sports Hub list states, the rest of Match centre and the blog list states. A "Finished" card was added to the two kickoff alert card state sheets.
 - 855 web ledger rows are left to check; the admin ledger has none. The next run starts at web ledger file row 732.
 - Report: `docs/figma-fa3-run-18-report.md`. Figma and docs only; no code changed.
+
+## 556. Updates 2026-12-30 (FA-3 run 19 of the full Figma pass; no B-ID; Decision Log #1028; counter: register size unchanged)
+
+- Web ledger file rows 732 to 792 done: 40 drawn, 18 exists, 3 fixed. Web rows left "to check": 794 of 1,594. Admin: none left.
+- 60 new frames (40 desktop, 20 phone). Every row was checked by opening the frame and the shot. No layer deleted; original top-level node ids unchanged and in order.
+- Report: `docs/figma-fa3-run-19-report.md`. Next run starts at web ledger row 793.
