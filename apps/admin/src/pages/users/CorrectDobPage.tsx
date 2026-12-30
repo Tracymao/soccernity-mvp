@@ -20,14 +20,16 @@
 // The response echoes neither date; the success screen shows the values the
 // admin typed, which this page still holds in memory.
 //
-// GUARDIAN DETAILS (B-104, frames 6752:29980 and 6752:30141): when the new date
-// makes the account a minor and no guardian is on file (`user.guardian` is null
-// on the full read), the form shows the drawn "Guardian details" block up front
-// (full name, email, relationship) and refuses to continue without all three
-// ("Enter the guardian's name, email and relationship."). The server remains the
-// authority: if it still answers 400 "...Provide guardian name, email and
-// relationship." (for example the account changed under the admin), the block
-// is shown then, as before.
+// GUARDIAN DETAILS (B-104, frames 6752:29980 and 6752:30141): the drawn
+// "Guardian details" block (full name, email, relationship) shows up front when
+// all of these hold: the new date is a minor's, it is in a different age group
+// from the current one (so it waits for a second approver), no guardian is on
+// file (`user.guardian` is null on the full read) and the account is not waiting
+// for deletion. The form then refuses to continue without all three ("Enter the
+// guardian's name, email and relationship."). The server remains the authority:
+// if it answers 400 "...Provide guardian name, email and relationship." (for
+// example the account changed under the admin), the block is shown for the date
+// it was asked about.
 //
 // A date inside the reason is refused twice: client-side (`reasonHasDate`) and,
 // authoritatively, by the server (400 `reason_contains_date`, B-129), whose
@@ -58,14 +60,17 @@ const REASON_MAX = 500;
 
 const SERVER_REASON_DATE_CODE = "reason_contains_date";
 
-/** True when `isoDate` (YYYY-MM-DD) is less than 18 years before today (UTC). */
-function isMinorOn(isoDate: string): boolean {
+/** The age group of someone born on `isoDate` (YYYY-MM-DD) today (UTC), with the same lines the API uses. */
+function ageTierOn(isoDate: string): AdminAgeTier | null {
   const [y, m, d] = isoDate.split("-").map(Number);
-  if (!y || !m || !d) return false;
+  if (!y || !m || !d) return null;
   const now = new Date();
   let age = now.getUTCFullYear() - y;
   if (now.getUTCMonth() + 1 < m || (now.getUTCMonth() + 1 === m && now.getUTCDate() < d)) age -= 1;
-  return age < 18;
+  if (age < 13) return "under_13";
+  if (age < 16) return "under_16";
+  if (age < 18) return "under_18";
+  return "adult";
 }
 
 const TIER_LABEL: Record<AdminAgeTier, string> = {
@@ -105,7 +110,8 @@ export default function CorrectDobPage() {
   const [newDob, setNewDob] = useState("");
   const [reason, setReason] = useState("");
   const [fieldError, setFieldError] = useState<{ dob?: string; reason?: string } | null>(null);
-  const [serverNeedsGuardian, setServerNeedsGuardian] = useState(false);
+  // The new date the server asked guardian details for (empty when it has not asked).
+  const [serverNeedsGuardianFor, setServerNeedsGuardianFor] = useState("");
   const [guardianInvalid, setGuardianInvalid] = useState(false);
   const [guardianName, setGuardianName] = useState("");
   const [guardianEmail, setGuardianEmail] = useState("");
@@ -123,10 +129,20 @@ export default function CorrectDobPage() {
   const currentDob = user?.dateOfBirth ?? null;
   // A minor's date of birth and guardian record are left out for an admin who is not child-safety vetted.
   const restricted = user?.childDetailsRestricted === true;
-  // Adult -> minor with no guardian on file (the drawn Guardian Details state). Never for a restricted account: its
-  // guardian record is hidden, not missing.
+  // The drawn Guardian Details state (see the header comment). Never up front for a restricted account: its guardian
+  // record is hidden, not missing.
+  const newTier = ageTierOn(newDob);
   const needsGuardian =
-    serverNeedsGuardian || Boolean(user && !restricted && user.guardian === null && newDob && isMinorOn(newDob));
+    (newDob !== "" && serverNeedsGuardianFor === newDob) ||
+    Boolean(
+      user &&
+        !restricted &&
+        user.guardian === null &&
+        user.accountStatus !== "pending_deletion" &&
+        newTier &&
+        newTier !== "adult" &&
+        newTier !== user.ageTier,
+    );
 
   function validate(): boolean {
     const errors: { dob?: string; reason?: string } = {};
@@ -198,7 +214,7 @@ export default function CorrectDobPage() {
       const code = err instanceof AdminApiError ? (err.body as { code?: string } | null)?.code : undefined;
       if (err instanceof AdminApiError && err.status === 400 && /provide guardian/i.test(message)) {
         // The server needs guardian details for this correction (see header comment).
-        setServerNeedsGuardian(true);
+        setServerNeedsGuardianFor(newDob);
         setStage("form");
         setSubmitError(message);
       } else if (code === SERVER_REASON_DATE_CODE) {
@@ -313,8 +329,9 @@ export default function CorrectDobPage() {
               <fieldset className="ud-guardian" data-testid="guardian-fields">
                 <legend>Guardian details</legend>
                 <p className="ud-field__help">
-                  This correction makes the account a minor and no guardian is on file. We will email the consent
-                  request to the guardian at the address you enter below. Use the address from the support ticket.
+                  This correction makes the account a minor and no guardian is on file. A second approver has to approve
+                  it first. After that we email the consent request to the guardian at the address you enter below. Use
+                  the address from the support ticket.
                 </p>
                 <div className="ud-field">
                   <label htmlFor="guardian-name">Guardian&rsquo;s full name</label>

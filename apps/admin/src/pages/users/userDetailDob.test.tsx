@@ -383,6 +383,52 @@ describe("CorrectDobPage", () => {
       expect(screen.queryByTestId("guardian-fields")).toBeNull();
     });
 
+    const SENTENCE =
+      "This correction makes the account a minor and no guardian is on file. A second approver has to approve it first. After that we email the consent request to the guardian at the address you enter below. Use the address from the support ticket.";
+    const NEEDS_GUARDIAN =
+      "This correction makes the account a minor and no guardian is on file. Provide guardian name, email and relationship.";
+    // Born on 1 January `years` years ago, so the age group does not depend on the day the test runs.
+    const born = (years: number) => `${new Date().getUTCFullYear() - years}-01-01`;
+    const minorWithout = (years: number, ageTier: "under_16" | "under_18", overrides: Partial<AdminUserDetail> = {}) =>
+      detail({ isUnder16: ageTier === "under_16", ageTier, dateOfBirth: born(years), guardian: null, ...overrides });
+
+    it("says a second approver comes first and then the email, in those words", async () => {
+      await openForm(adult());
+      fill(born(15), "Typed the wrong year at the Age Gate");
+      const block = await screen.findByTestId("guardian-fields");
+      expect(block.querySelector("p")?.textContent?.replace(/\s+/g, " ").trim()).toBe(SENTENCE);
+      expect(document.body.textContent).not.toMatch(/always/i);
+    });
+
+    it("does not show it for a minor whose new date is in the same age group", async () => {
+      await openForm(minorWithout(15, "under_16"));
+      fill(born(14), "Typed the wrong year at the Age Gate");
+      expect(screen.queryByTestId("guardian-fields")).toBeNull();
+    });
+
+    it("shows it for a minor with no guardian when the new date is in another minor age group", async () => {
+      await openForm(minorWithout(17, "under_18"));
+      fill(born(14), "Typed the wrong year at the Age Gate");
+      expect(await screen.findByTestId("guardian-fields")).not.toBeNull();
+    });
+
+    it("does not show it for an account that is waiting for deletion", async () => {
+      await openForm({ ...adult(), accountStatus: "pending_deletion" });
+      fill(born(15), "Typed the wrong year at the Age Gate");
+      expect(screen.queryByTestId("guardian-fields")).toBeNull();
+    });
+
+    it("drops the block the server asked for when the date is changed", async () => {
+      await openForm(minorWithout(15, "under_16", { guardian: onFile().guardian }));
+      vi.mocked(correctDateOfBirth).mockRejectedValueOnce(new AdminApiError(400, NEEDS_GUARDIAN));
+      fill(born(17), "Typed the wrong year at the Age Gate");
+      fireEvent.click(screen.getByRole("button", { name: "Review correction" }));
+      fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Confirm correction" }));
+      expect(await screen.findByTestId("guardian-fields")).not.toBeNull();
+      fill(born(14), "Typed the wrong year at the Age Gate");
+      expect(screen.queryByTestId("guardian-fields")).toBeNull();
+    });
+
     it("does not show it when a guardian is already on file", async () => {
       await openForm(onFile());
       fill("2012-05-05", "Typed the wrong year at the Age Gate");

@@ -6,6 +6,7 @@ import { DOB_REASON, isoForAge, minorWithConfirmedGuardian, settled, sidewaysOve
 
 // FX19 (founder decision 2026-12-30), small screen fixes, in real Chrome against the real API:
 //   1. Pending date-of-birth corrections (admin): seven columns of its own above 720px, names wrap and are not cut off.
+//   3. The guardian box on the correction form (admin): its words, and when it shows.
 //   4. The password boxes under Deactivate and Delete in Edit Profile look like the other inputs there.
 //   5. A fixture the other registered team has not accepted is tagged AWAITING REPLY.
 //   6. A join refused because the room was deactivated: the card or page updates in place and the refusal stays.
@@ -144,6 +145,54 @@ test.describe('pending date-of-birth corrections table', () => {
     expect(new Set(lefts).size, 'every cell is stacked at the same left edge').toBe(1);
     expect(await sidewaysOverflow(page)).toBe(0);
     await picture(page, info, 'dob-cards-720');
+    await page.context().close();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 3. The guardian box on the correction form
+// ---------------------------------------------------------------------------
+test.describe('guardian box on the date-of-birth correction form', () => {
+  const SENTENCE =
+    'This correction makes the account a minor and no guardian is on file. A second approver has to approve it first. After that we email the consent request to the guardian at the address you enter below. Use the address from the support ticket.';
+  let asker: QaAdmin;
+
+  test.beforeAll(async () => {
+    asker = await createQaAdmin('moderator', `Box Asker ${letters()}`, { vetted: true });
+  });
+
+  async function form(browser: import('@playwright/test').Browser, userId: string): Promise<Page> {
+    const page = await adminPageAs(browser, asker.token);
+    await page.goto(`/users/${userId}/dob-correction`);
+    await expect(page.getByLabel('Current date of birth')).toBeVisible();
+    return page;
+  }
+
+  test('an adult made a minor reads the new words, and not once the account is waiting for deletion', async ({ browser }, info) => {
+    const user = await adult('fx19-box');
+    let page = await form(browser, user.userId);
+    await page.locator('#dob-new').fill(isoForAge(15));
+    await expect(page.getByTestId('guardian-fields').locator('p')).toHaveText(SENTENCE);
+    await picture(page, info, 'guardian-box');
+    await page.context().close();
+
+    await db().user.update({ where: { id: user.userId }, data: { accountStatus: 'pending_deletion' } });
+    page = await form(browser, user.userId);
+    await page.locator('#dob-new').fill(isoForAge(15));
+    await expect(page.getByRole('button', { name: 'Review correction' })).toBeVisible();
+    await expect(page.getByTestId('guardian-fields')).toHaveCount(0);
+    await page.context().close();
+  });
+
+  test('a minor with no guardian: not in the same age group, shown across a line', async ({ browser }) => {
+    const child = await minorWithConfirmedGuardian('fx19box', `Box Child ${letters()}`); // aged 17
+    await db().guardian.delete({ where: { minorUserId: child.userId } });
+    const page = await form(browser, child.userId);
+    await page.locator('#dob-new').fill(isoForAge(16));
+    await expect(page.getByRole('button', { name: 'Review correction' })).toBeVisible();
+    await expect(page.getByTestId('guardian-fields')).toHaveCount(0);
+    await page.locator('#dob-new').fill(isoForAge(14));
+    await expect(page.getByTestId('guardian-fields')).toBeVisible();
     await page.context().close();
   });
 });
