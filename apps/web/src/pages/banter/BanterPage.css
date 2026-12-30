@@ -664,6 +664,14 @@
   margin: 0;
 }
 
+/* Where a room row is side by side, a refused Join's message wraps under its button. Without a cap the button
+ * column takes the message's one-line width and squeezes the room name to a letter a line. The stacked rows
+ * below lift the cap. */
+.banter-room .banter-join__error {
+  max-width: 220px;
+  text-align: right;
+}
+
 .banter-load-more {
   position: relative;
   height: var(--social-control-height);
@@ -913,6 +921,11 @@
     width: 100%;
     min-width: 0;
   }
+
+  .banter-room .banter-join__error {
+    max-width: none;
+    text-align: start;
+  }
 }
 
 /* Phones and small tablets: the rooms come first (hero, search and filters, tabs, the list), then the profile card
@@ -959,6 +972,11 @@
     width: auto;
     min-width: 96px;
   }
+
+  .banter-room .banter-join__error {
+    max-width: 220px;
+    text-align: right;
+  }
 }
 
 @media (max-width: 700px) {
@@ -974,6 +992,11 @@
   .banter-room .banter-join__button {
     width: 100%;
     min-width: 0;
+  }
+
+  .banter-room .banter-join__error {
+    max-width: none;
+    text-align: start;
   }
 
   .banter-hero {
