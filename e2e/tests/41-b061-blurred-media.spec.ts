@@ -304,6 +304,9 @@ test.describe.serial('Blurred media on post cards', () => {
 
     await page.goto('/community');
     const feedCard = page.locator('article', { hasText: 'Photos from Saturday’s match at Rowe Park.' }).first();
+    // A feed picture loads only as it nears the screen, so scroll to it as a reader would. In the last week of the
+    // month the Final week carousel sits above the feed and pushes this card too far down to start loading.
+    await feedCard.scrollIntoViewIfNeeded();
     await expect(feedCard.getByRole('button', { name: 'Sensitive picture hidden. Tap to view.' })).toBeVisible();
 
     await page.goto('/profile');

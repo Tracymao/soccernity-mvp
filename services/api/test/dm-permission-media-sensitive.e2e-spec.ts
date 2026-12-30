@@ -201,7 +201,7 @@ describe('DM permission + sensitive media settings (B-061) e2e', () => {
       await setPermission(recipient.userId, 'none');
       await follow(recipient.userId, sender.userId);
       const refused = await startConversation(sender.accessToken, recipient.userId).expect(404);
-      expect(refused.body.message).toBe('User not found');
+      expect(refused.body.message).toBe("We couldn't start a message with this person.");
     });
 
     it('an existing thread keeps working after the recipient tightens the setting (only STARTING is governed)', async () => {

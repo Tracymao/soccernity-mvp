@@ -76,9 +76,9 @@ function metaLine(team: GrassrootsTeam): string {
   return `${team.city}  •  ${leagueTypeLabel(team.leagueType)}`;
 }
 
-// "v  {opponent}" — matches the Figma fixture row ("v  Ikorodu Rangers").
+// "v {opponent}": the Figma fixture row, with a single space.
 function opponentRowLabel(fixture: Fixture, teamId: string): string {
-  return `v  ${opponentLabel(fixture, teamId)}`;
+  return `v ${opponentLabel(fixture, teamId)}`;
 }
 
 const DAY_FMT = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "2-digit", month: "short" });
@@ -425,7 +425,7 @@ export default function GrassrootsTeamPage() {
                     {monogramFor(fixture.teamA.name)}
                   </span>
                   <span className="grassroots-fixture__text">
-                    <span className="grassroots-fixture__name">{`v  ${fixture.teamA.name}`}</span>
+                    <span className="grassroots-fixture__name">{`v ${fixture.teamA.name}`}</span>
                     {fixture.venue && <span className="grassroots-fixture__venue">{fixture.venue}</span>}
                   </span>
                 </span>
@@ -452,7 +452,7 @@ export default function GrassrootsTeamPage() {
                     </button>
                   </>
                 ) : (
-                  <>
+                  <span className="grassroots-fixture__actions">
                     <button
                       type="button"
                       className="grassroots-btn grassroots-btn--primary grassroots-btn--inline"
@@ -472,7 +472,7 @@ export default function GrassrootsTeamPage() {
                     >
                       Decline
                     </button>
-                  </>
+                  </span>
                 )}
               </li>
             ))}
@@ -537,7 +537,7 @@ export default function GrassrootsTeamPage() {
                   </span>
                 </span>
                 <StatusPill status={fixture.status} />
-                {canManage && (
+                {canManage && fixture.status !== "cancelled" && (
                   <Link to={`/grassroots/fixtures/${fixture.id}`} className="grassroots-fixture__manage">
                     Manage
                   </Link>

@@ -72,6 +72,8 @@ describe('PasswordResetService', () => {
       expect(emailService.sendPasswordResetEmail).toHaveBeenCalledWith(
         existingUser!.email,
         expect.stringMatching(/^[0-9a-f-]{36}\./),
+        // The email states the lifetime the token was issued with (the default, 60 minutes).
+        60,
       );
     });
 

@@ -308,6 +308,15 @@ describe('AdminModerationController (HTTP layer)', () => {
       expect(moderationService.actionReport).toHaveBeenCalledWith('report-1', 'admin-1', { action: 'dismissed', reason });
     });
 
+    it('accepts a reason with content_removed, answers 200 and passes it on', async () => {
+      moderationService.actionReport.mockResolvedValue({ id: 'report-1', status: 'actioned' });
+      const body = { action: 'content_removed', reason: 'Abusive language.' };
+
+      await request(app.getHttpServer()).patch('/admin/moderation/reports/report-1').send(body).expect(200);
+
+      expect(moderationService.actionReport).toHaveBeenCalledWith('report-1', 'admin-1', body);
+    });
+
     it.each([['a'.repeat(501)], [42]])('rejects a reason that is too long or not text', async (reason) => {
       await request(app.getHttpServer()).patch('/admin/moderation/reports/report-1').send({ action: 'dismissed', reason }).expect(400);
       expect(moderationService.actionReport).not.toHaveBeenCalled();

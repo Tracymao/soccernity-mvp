@@ -204,7 +204,7 @@ anyone (other minors included). Sender side: `Under16RestrictionGuard`
 + `@RestrictUnder16('messaging')` at class level on `ConversationsController`
 (so inbox reads are blocked too). Recipient side:
 `MessagingService.assertRecipientMessageable` throws the same 404
-(`User not found`) as a non-existent, deactivated, restricted-pending, or
+(`We couldn't start a message with this person.`) as a non-existent, deactivated, restricted-pending, or
 adult->minor recipient. **Decision Log #351 reversed #346 here**: the
 recipient side used to be a distinct `under_16_restricted` 403, which let
 anyone learn in a single request that an account exists and is under 16.

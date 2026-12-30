@@ -37,7 +37,7 @@ describe('plain-text email bodies', () => {
   });
 
   it('password-reset is unchanged', async () => {
-    await new PasswordResetEmailService(config).sendPasswordResetEmail('a@example.com', 'sample');
+    await new PasswordResetEmailService(config).sendPasswordResetEmail('a@example.com', 'sample', 60);
     expect(mockSendEmail.mock.calls[0][0].TextBody).toMatchSnapshot();
   });
 });

@@ -3,9 +3,11 @@
 // and .../:requestId/decline.
 //
 // A correction that moves the account across an age line (child to adult, adult to child, or across 13, 16 or 18) is not
-// applied when it is asked for. A different child-safety-vetted admin with the superadmin role approves it here; what
-// a guardian is emailed depends on the account (DobApproveConfirmDialog.tsx). The asker can withdraw their own request but cannot approve it. The list is for
-// child-safety-vetted admins only: anyone else gets the coded 403, shown here as "Needs child-safety vetting". No date of
+// applied when it is asked for. A different child-safety-vetted superadmin approves it here (the API's gate, which the
+// `admin` role also passes); what a guardian is emailed depends on the account (DobApproveConfirmDialog.tsx). The asker
+// can withdraw their own request but cannot approve it. Approve, and Decline on someone else's request, are offered only
+// to a role that passes the gate. The list is for child-safety-vetted admins only: anyone else gets the coded 403, shown
+// here as "Needs child-safety vetting". No date of
 // birth is on this page, in the list or in the answer to approve.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
@@ -23,6 +25,7 @@ import "./users.css";
 import "../moderation/moderation.css";
 import AdminSearchBar from "../../components/search/AdminSearchBar";
 import TryAgainButton from "../../components/TryAgainButton";
+import { can, useAdminRole } from "../../auth/adminRoles";
 
 const NEEDS_VETTING = "Needs child-safety vetting";
 const NEEDS_VETTING_BODY =
@@ -30,6 +33,7 @@ const NEEDS_VETTING_BODY =
 const PAGE_SIZE = 20;
 
 export default function DobCorrectionRequestsPage() {
+  const mayDecide = can.approveDobCorrection(useAdminRole());
   const [items, setItems] = useState<DobCorrectionRequestItem[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -109,7 +113,7 @@ export default function DobCorrectionRequestsPage() {
           <>
             <p className="ud-callout" role="note">
               A correction that changes which age group an account is in needs a second approver: a different
-              child-safety-vetted admin. You cannot approve a request you asked for. Approving applies the correction.
+              child-safety-vetted superadmin. You cannot approve a request you asked for. Approving applies the correction.
               Whether a guardian is emailed depends on the account, and you are shown what happens before you confirm. A
               request closes by itself after 7 days.
             </p>
@@ -175,7 +179,7 @@ export default function DobCorrectionRequestsPage() {
                     {item.reason}
                   </span>
                   <span role="cell">
-                    {item.requestedByYou ? null : (
+                    {!item.requestedByYou && mayDecide ? (
                       <button
                         type="button"
                         className="us-btn us-btn--primary"
@@ -187,15 +191,17 @@ export default function DobCorrectionRequestsPage() {
                       >
                         Approve
                       </button>
-                    )}{" "}
-                    <button
-                      type="button"
-                      className="us-btn us-btn--outline"
-                      disabled={busyId !== null}
-                      onClick={() => void act(item, "decline")}
-                    >
-                      {item.requestedByYou ? "Withdraw" : "Decline"}
-                    </button>
+                    ) : null}{" "}
+                    {item.requestedByYou || mayDecide ? (
+                      <button
+                        type="button"
+                        className="us-btn us-btn--outline"
+                        disabled={busyId !== null}
+                        onClick={() => void act(item, "decline")}
+                      >
+                        {item.requestedByYou ? "Withdraw" : "Decline"}
+                      </button>
+                    ) : null}
                   </span>
                 </div>
               ))}

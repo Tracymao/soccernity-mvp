@@ -1143,10 +1143,11 @@ export class ModerationService {
       });
     }
 
-    if (dto.reason != null && dto.action !== 'dismissed') {
-      throw new BadRequestException('A reason can only be given when a report is dismissed.');
+    // Staff only: the reason goes into the action-log notes and nowhere else (no notification, email or report field).
+    if (dto.reason != null && dto.action !== 'dismissed' && dto.action !== 'content_removed') {
+      throw new BadRequestException('A reason can only be given when a report is dismissed or content is removed.');
     }
-    const dismissReason = dto.reason?.trim();
+    const actionReason = dto.reason?.trim();
 
     const newStatus = dto.action === 'dismissed' ? 'reviewed' : 'actioned';
     const reportedUserId = await this.resolveReportedUserId(report.targetType, report.targetId);
@@ -1211,7 +1212,7 @@ export class ModerationService {
         ADMIN_ACTION_LOG_ACTIONS.REPORT_ACTIONED,
         ADMIN_ACTION_LOG_TARGET_TYPES.REPORT,
         reportId,
-        dismissReason ? `${dto.action}; reason=${dismissReason}` : dto.action,
+        actionReason ? `${dto.action}; reason=${actionReason}` : dto.action,
         tx,
       );
 

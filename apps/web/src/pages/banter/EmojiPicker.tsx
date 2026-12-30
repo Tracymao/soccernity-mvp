@@ -1,4 +1,4 @@
-// Small self-contained emoji picker for the Bants "Create a topic" dialog (Figma pass Y: 7061:63618
+// Small self-contained emoji picker for the Bants "Create a room" dialog (Figma pass Y: 7061:63618
 // desktop, 7060:63607 mobile). An "Emoji" label over a 3 x 6 grid of 32 px cells. No dependency, no
 // search, no skin tones: a fixed set of 18 emoji, football ones included. The frames' set, in order.
 //

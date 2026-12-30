@@ -4,6 +4,7 @@
 import { mkdirSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { renderPasswordResetHtml } from '../modules/auth/password-reset/email/password-reset-email.service';
+import { DEFAULT_RESET_TOKEN_TTL_MINUTES } from '../modules/auth/password-reset/reset-token.constants';
 import { RegistrationEmailTemplate, renderEmailHtml } from '../modules/auth/registration/email/registration-email.service';
 import { emailSamples } from './email-preview-samples';
 
@@ -22,6 +23,6 @@ writeFileSync(
 );
 writeFileSync(
   join(outDir, 'password-reset.html'),
-  renderPasswordResetHtml('Reset your Soccernity password', `${base}/reset-password?token=sample`, base),
+  renderPasswordResetHtml('Reset your Soccernity password', `${base}/reset-password?token=sample`, base, DEFAULT_RESET_TOKEN_TTL_MINUTES),
 );
 console.log(`Wrote ${Object.keys(samples).length + 2} email previews to ${outDir}`);

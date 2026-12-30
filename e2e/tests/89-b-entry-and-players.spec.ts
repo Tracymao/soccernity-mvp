@@ -1460,7 +1460,8 @@ test.describe('players panel (web)', () => {
     const panel = myEntry(page, te.team.name).locator('section.tp-players');
     await expect(panel.getByRole('heading', { name: 'No players yet' })).toBeVisible();
     await expect(panel.getByText('A player can play once they are cleared. A player is cleared when their age proof and approval are done.')).toBeVisible();
-    await expect(panel.locator('.tn-count')).toHaveText('0 players cleared');
+    // Nobody to count, so there is no count line: the heading above already says there are no players.
+    await expect(panel.locator('.tn-count')).toHaveCount(0);
     await page.unrouteAll({ behavior: 'ignoreErrors' });
 
     const broken = await breakApi(page, 'GET', list);

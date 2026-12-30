@@ -40,7 +40,7 @@
 // state that would leak why.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { startConversation, MessagingApiError } from "../../api/messaging";
+import { startConversation, startConversationError } from "../../api/messaging";
 import { WriteRefusalNotice, specificWriteRefusal, type WriteRefusal } from "../community/writeRefusal";
 import { searchUsers, SearchApiError, type SearchUserResult } from "../../api/search";
 import { getStoredAccessToken } from "../../lib/session";
@@ -147,7 +147,7 @@ export default function NewConversationPage() {
     } catch (err) {
       const reason = specificWriteRefusal(err);
       setStartRefusal(reason);
-      setStartError(reason ? null : err instanceof MessagingApiError ? err.message : "Couldn't start that conversation.");
+      setStartError(reason ? null : startConversationError(err));
     } finally {
       setStartingId(null);
     }

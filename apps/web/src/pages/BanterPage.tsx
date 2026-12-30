@@ -490,6 +490,11 @@ export default function BanterPage() {
                   roomId={room.id}
                   joined={room.joined}
                   onToggled={(next) => applyToggle(room.id, next)}
+                  closed={room.status !== "active"}
+                  // Focus stays in the same row, on the room's own link.
+                  onGone={(button) =>
+                    button.closest("li")?.querySelector<HTMLElement>(".banter-room__link")?.focus({ preventScroll: true })
+                  }
                 />
                 {/* Decision Log #357 — creates a banter_room report (POST /reports,
                     JwtAuthGuard only). The room page offers the same control, and, like it, not to the room's

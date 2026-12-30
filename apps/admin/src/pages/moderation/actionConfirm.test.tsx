@@ -153,6 +153,57 @@ describe("the dismiss reason", () => {
   });
 });
 
+describe("the removal reason", () => {
+  it("is kept through Cancel and sent with the confirmed removal", async () => {
+    renderDetail(openReport());
+    const box = (await screen.findByLabelText("Reason (optional)")) as HTMLTextAreaElement;
+    fireEvent.change(box, { target: { value: "  Abusive language.  " } });
+    fireEvent.click(actionButton("content_removed"));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(box.value).toBe("  Abusive language.  ");
+
+    fireEvent.click(actionButton("content_removed"));
+    fireEvent.click(confirmButton("content_removed"));
+    await waitFor(() =>
+      expect(actionReport).toHaveBeenCalledWith("report-open-1234", "content_removed", "Abusive language."),
+    );
+  });
+});
+
+describe("the actions that never carry a reason", () => {
+  it.each([
+    { action: "warning_issued" as const, targetType: "post" },
+    { action: "room_deactivated" as const, targetType: "banter_room" },
+  ])("$action sends none, even with text in the box", async ({ action, targetType }) => {
+    renderDetail(openReport({ targetType }));
+    fireEvent.change(await screen.findByLabelText("Reason (optional)"), { target: { value: "Typed text" } });
+    fireEvent.click(actionButton(action));
+    fireEvent.click(confirmButton(action));
+
+    await waitFor(() => expect(actionReport).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(actionReport).mock.calls[0]).toEqual(["report-open-1234", action]);
+  });
+});
+
+describe("the helper line under the reason box", () => {
+  const helper = async () => {
+    const box = await screen.findByLabelText("Reason (optional)");
+    return document.getElementById(box.getAttribute("aria-describedby") ?? "")?.textContent;
+  };
+
+  it.each(["post", "comment", "message"])("names Remove Content and Dismiss Report for a %s", async (targetType) => {
+    renderDetail(openReport({ targetType }));
+    expect(await helper()).toBe(
+      "Saved with Remove Content or Dismiss Report. Only staff can read it, in the action log.",
+    );
+  });
+
+  it("names Dismiss Report only for a room", async () => {
+    renderDetail(openReport({ targetType: "banter_room" }));
+    expect(await helper()).toBe("Saved with Dismiss Report. Only staff can read it, in the action log.");
+  });
+});
+
 describe("what the dialog says", () => {
   it("names the person the report is about", () => {
     expect(confirmText("warning_issued", "user")).toMatch(/^The reported user is told/);

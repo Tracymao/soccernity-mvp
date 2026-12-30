@@ -502,6 +502,11 @@ published file also purges that copy.
 For a **published** key, when purge is on, it first records the file's public address (`<S3_PUBLIC_BASE_URL>/<key>`, exactly what
 `upload()` returns, no query string) in the `EdgePurgeRequest` table, then deletes the object as before.
 
+The purge of that one address covers every way of asking for a file because the media host reduces every request to the one plain
+address (steps 12 to 14 of `docs/deployment.md`: query strings dropped, URL Normalization, encoded slashes blocked), with the edge
+limit of one day as the backstop. These are Cloudflare settings, not code, so a change to them must be followed by the checks in the
+promotion list.
+
 - **Recorded before the delete**, so a crash between the two cannot lose the request. A purge for an object whose delete then failed is
   harmless. If recording fails, that is logged (no address) and the delete still happens; the delete's own errors reach the caller exactly as before.
   A purge problem never stops or fails a deletion.
@@ -548,8 +553,8 @@ moderation check.
 ### Founder steps for the bucket and the edge (dashboard only, no code)
 
 1. **Edge cache rule** (Cloudflare, the zone that serves `media.soccernity.com`): a Cache Rule for hostname `media.soccernity.com`,
-   "Eligible for cache", Edge TTL "Use cache-control header if present", Browser TTL "Respect origin". Optionally cap the edge at
-   7 days with an Edge TTL override so a missed purge heals itself.
+   "Eligible for cache", Edge TTL "Use cache-control header if present", Browser TTL "Respect origin". The edge is capped at
+   1 day with an Edge TTL override so a missed purge heals itself.
 2. **Purge when media is withdrawn or removed is automatic** (Decision Log #945). Every deletion of a published file queues a purge of
    `https://media.soccernity.com/<key>` (or the staging host) and a worker sends it to Cloudflare within about a minute (see "Caching"). What
    you do by hand, once per environment: create a Cloudflare API token with exactly **Zone, Cache Purge, limited to the soccernity.com

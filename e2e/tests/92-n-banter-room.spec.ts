@@ -19,12 +19,12 @@ import {
 
 // Q5 (92-n): one Bants room on its own page, /banter/:roomId (BanterRoomPage). Real Chrome against the real API.
 // Not repeated here: attachments in the room composer (spec 62), the creator's own controls (spec 46: deactivate,
-// reactivate, topics), the create-a-topic dialog (spec 63), staff reactivation (spec 64), and the open-forum basics of
+// reactivate, topics), the create-a-room dialog (spec 63), staff reactivation (spec 64), and the open-forum basics of
 // spec 45 (a non-member posts without joining). The room LIST (/banter) is only the way in.
 // Rooms have two states only, active and inactive (Decision Log #357); there is no "closed" or "archived" room.
 // Covered: signed out, loading, a room that does not exist, the load error with "Try again", the posts error with
 // "Try again", the loaded room (name, description, topics, scope line), posting, the bookmark toggle, an inactive room
-// (read, no post box, and posting and bookmarking are refused), a blocked person's posts, author
+// (read, no post box and no bookmark button, and posting and joining are refused), a blocked person's posts, author
 // pictures on room posts, an under-16 account, a restricted-pending 16-year-old, and the 390 px layout.
 
 const PIC_HOST = 'https://media.q5-banter.test';
@@ -339,15 +339,23 @@ test.describe('the room page: reading and posting', () => {
 });
 
 test.describe('an inactive room', () => {
-  test('is still readable, shows its status, offers no post box, and refuses posting and bookmarking with the server’s own sentence', async ({ page }) => {
+  test('is still readable, shows its status, offers no post box or bookmark, and refuses posting and joining with the server’s own sentence', async ({ page }) => {
     const room = await makeRoom(creator, 'inactive');
     const earlier = `Said before it went quiet ${RUN}`;
     await postInRoom(creator, room.id, earlier);
-    const off = await api('PATCH', `/banter-rooms/${room.id}/status`, { token: creator.token, body: { status: 'inactive' } });
-    expect(off.status).toBe(200);
-
+    // The page is opened while the room is active and the room is then switched off: the button that was already
+    // there still shows the server's refusal.
     await page.setViewportSize(DESKTOP);
     await open(page, reader, room.id);
+    await expect(page.getByRole('button', { name: 'Add to My Bants' })).toBeVisible();
+    const off = await api('PATCH', `/banter-rooms/${room.id}/status`, { token: creator.token, body: { status: 'inactive' } });
+    expect(off.status).toBe(200);
+    await page.getByRole('button', { name: 'Add to My Bants' }).click();
+    await expect(page.locator('.banter-join__error')).toHaveText(INACTIVE_SENTENCE);
+    expect(await db().banterRoomMember.count({ where: { banterRoomId: room.id, userId: reader.userId } })).toBe(0);
+
+    // Loaded again, the page offers no bookmark at all.
+    await page.reload();
     await expect(page.locator('.banter-room-page__inactive-pill')).toHaveText('Inactive');
     await expect(page.getByRole('img', { name: 'Inactive room' })).toBeVisible();
     await expect(page.getByText(earlier)).toBeVisible();
@@ -358,8 +366,10 @@ test.describe('an inactive room', () => {
     await expect(page.getByPlaceholder(/say something to/i)).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Post', exact: true })).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Add to My Bants' }).click();
-    await expect(page.locator('.banter-join__error')).toHaveText(INACTIVE_SENTENCE);
+    await expect(page.getByRole('button', { name: /My Bants/ })).toHaveCount(0);
+    const join = await api('POST', `/banter-rooms/${room.id}/join`, { token: reader.token });
+    expect(join.status).toBe(403);
+    expect(join.body.message).toBe(INACTIVE_SENTENCE);
     expect(await db().banterRoomMember.count({ where: { banterRoomId: room.id, userId: reader.userId } })).toBe(0);
 
     // The API says the same, whichever way the post is sent.
@@ -376,6 +386,7 @@ test.describe('an inactive room', () => {
     expect(on.status).toBe(200);
     await page.reload();
     await expect(page.locator('.banter-room-page__inactive-pill')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Add to My Bants' })).toBeVisible();
     await page.getByPlaceholder(/say something to/i).fill(text);
     await page.getByRole('button', { name: 'Post', exact: true }).click();
     await expect(page.getByText(text)).toBeVisible();

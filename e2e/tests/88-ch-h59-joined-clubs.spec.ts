@@ -99,7 +99,7 @@ test.describe('CH-H59 joined clubs', () => {
     await page.goto('/banter');
     await page.getByRole('button', { name: 'Create a room' }).click();
     const dialog = page.getByRole('dialog');
-    await expect(dialog.getByRole('heading', { name: 'Create a topic' })).toBeVisible();
+    await expect(dialog.getByRole('heading', { name: 'Create a room' })).toBeVisible();
     await dialog.getByLabel('Scope').selectOption('club');
     const clubSelect = dialog.getByLabel('Club', { exact: true });
     await expect(clubSelect.locator('option', { hasText: late.name })).toHaveCount(1);
