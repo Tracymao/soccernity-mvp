@@ -9950,4 +9950,7 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Founder decision: a Bants room that is not active offers no Join in the list and no Add to My Bants on its page. Someone who has joined still sees Leave, or In My Bants. When the button goes after Leave or removing, focus moves to the room name or the Room feed heading. The server is unchanged.
 - Founder decision: the create dialog is headed "Create a room" with a "Create" button. Topics inside a room keep their name.
 - Founder decision: "Report" showing again after a reload stays as it is.
-- Browser tests updated to the new wording and screens; new specs `96-b-fx18-inactive-rooms` and `96-c-fx18-add-players-phone` (add-players form at 360px and 390px with a very long name and username). The whole suite was not run.
+- Browser tests updated to the new wording and screens; new specs `96-b-fx18-inactive-rooms` and `96-c-fx18-add-players-phone` (add-players form at 360px and 390px with a very long name and username).
+- Browser run 52667187512 (45 spec files): 659 passed, 3 failed, 0 flaky, 5 skipped (spec 15's sixth withdraw attempt needs a fresh API process; spec 41 tests 7 to 10 did not run after test 6 failed). Test 6 of spec 41 did not scroll to a lazily loaded feed picture and was fixed.
+- Browser run 52675192736 (specs 16, 41, 96-b, 96-c): 41 passed, 2 failed, 0 flaky, 0 skipped. The whole suite was not run.
+- Open, for the founder, not fixed: (1) Bants list at 1101px, with the refusal showing, the room name is 64px wide and a word breaks. (2) Add players at 360px, after Add, the "has been added." line runs off the screen with a very long username. The form itself has no overlap at 360px or 390px.
