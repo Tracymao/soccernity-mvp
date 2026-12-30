@@ -10025,7 +10025,7 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 
 - The API accepts an optional `reason` (500 characters at most) with `content_removed` as well as `dismissed`, and stores `content_removed; reason=...` in the action-log notes. Any other action with a reason is still refused.
 - The report page sends the typed reason with Remove Content and Dismiss Report only. The line under the box says which of the two are offered and who can read the text.
-- The action log reads "Content removed. Reason: ...". Report: `docs/a35-removal-reason-report.md`. Figma is to be updated afterwards.
+- The action log reads "Content removed. Reason: ...". Report: `docs/a35-removal-reason-report.md`. Figma is to be updated afterwards. (Figma done: Section 568, Decision Log #1040.)
 
 ## 567. Updates 2026-12-30 (FA-3 run 25 of the full Figma pass; no B-ID; Decision Log #1039; counter: register size unchanged)
 
@@ -10033,3 +10033,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - The create dialog frames follow the code's current wording ("Create a room", "Create"); the sweep-4 pictures of it are older.
 - For the founder: the adult consent page has no Decline button because the API has no route for an adult to decline. The frames that drew one now hide it.
 - Report: `docs/figma-fa3-run-25-report.md`. Figma and docs only. Light mode only.
+
+## 568. Updates 2026-12-30 (A35-B Figma sync with A35-A; no B-ID; Decision Log #1040; counter: register size unchanged)
+
+- The line under the reason box follows the code on 47 report page frames: 38 name Remove Content or Dismiss Report, 9 name Dismiss Report only.
+- The audit log "Decision notes" frame has a row for a removal with a reason.
+- Figma and docs only. Light mode only. Report: `docs/figma-a35b-sync-report.md`.
