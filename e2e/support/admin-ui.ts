@@ -81,3 +81,14 @@ export async function confirmModeration(page: Page, action: string, title: strin
   await dialog.getByRole('button', { name: action, exact: true }).click();
   await expect(dialog).toBeHidden();
 }
+
+/**
+ * Appeal decisions, date of birth correction approval and media approval ask first (founder decision 2026-12-30). Call
+ * after pressing the page's button: presses the button of the given name in the confirmation with the given title.
+ */
+export async function confirmStep(page: Page, title: string, confirm: string): Promise<void> {
+  const dialog = page.getByRole('dialog', { name: title, exact: true });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: confirm, exact: true }).click();
+  await expect(dialog).toBeHidden();
+}

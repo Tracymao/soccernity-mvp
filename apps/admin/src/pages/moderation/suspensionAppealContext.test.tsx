@@ -358,6 +358,7 @@ describe("Appeal Review for a staff-recorded appeal", () => {
     );
     renderAppeal(recorded());
     fireEvent.click(await screen.findByRole("button", { name: "Overturn Decision" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Overturn Decision" }));
     expect(await screen.findByText("The admin who recorded this appeal may not also decide it.")).toBeTruthy();
     expect(screen.queryByText("queue")).toBeNull();
   });

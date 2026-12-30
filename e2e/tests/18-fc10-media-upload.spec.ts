@@ -9,7 +9,7 @@ import {
   verifyEmailViaApi,
   type Account, textMatching, assignUsername,
 } from '../support/helpers';
-import { adminPage } from '../support/admin-ui';
+import { adminPage, confirmStep } from '../support/admin-ui';
 import { WIDTH_CLEAR, WIDTH_REJECT, WIDTH_UNSURE } from '../support/fake-media-services';
 import { FAKE_MEDIA } from '../support/stack';
 import { makeMp4, pngOfWidth } from '../support/media-fixtures';
@@ -306,6 +306,7 @@ test.describe.serial('FC10: media upload, the whole path with the fake check', (
     await expect(admin.getByAltText('The picture under review')).toBeVisible();
     await expect(admin.getByText('Suggestive')).toBeVisible();
     await admin.getByRole('button', { name: 'Approve' }).click();
+    await confirmStep(admin, 'Approve this picture?', 'Approve');
     await expect(admin.getByText('Already decided.')).toBeVisible();
     await expect.poll(async () => (await mediaOf(uploader.userId, posts.unsure)).status).toBe('approved');
 
