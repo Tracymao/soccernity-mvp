@@ -1367,6 +1367,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1022 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 14 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: 59 new frames for own profile and Edit profile states; existing account, picture and cover frames changed to match the code; the old Edit profile phone frame hidden as ARCHIVED; no layer deleted. No code in this pull request. See Section 550. |
 | #1023 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 15 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: 66 web rows done (30 drawn, 27 exists, 9 fixed) with 60 new frames; the profile menu frames now show Report user; review tags that no screen shows were taken off the tournament notice frames, which does not approve that wording. See Section 551. |
 | #1024 | none (no B-ID added) | Yes (2026-12-30); founder decision: appeal decisions (Uphold Original Decision, Overturn Decision), date of birth correction approval and media approval (profile picture and post file) ask for confirmation before anything is sent. Declining a date of birth correction, rejecting or setting aside media and every other action are unchanged. Extends #1017. See Section 552. |
+| #1025 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 16 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: 63 web rows done (33 drawn, 21 exists, 7 fixed, 2 no screen) with 60 new frames; the match header card's gold border has no variable, so new match frames use the neutral border; an old notification card shows a "Not now" button the web code does not have. See Section 553. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9920,3 +9921,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - "E2E Playwright (on demand)": the three parts of a whole run are weighted `61:22:117`, about 91, 83 and 78 minutes of tests (`e2e/README.md`, "Keeping the parts even").
 - `docs/launch-gate-runbook.md` step 6.10: product code changed after `d1fd38ae`, so a new full run is needed before launch.
 - Browser run of the affected specs: 184 passed, 0 failed, 0 flaky (run 52649127144); after the wording changes, 45 passed (run 52651745478) and 68 passed (run 52657592719), both with 0 failed and 0 flaky. The whole suite was not run.
+
+## 553. Updates 2026-12-30 (FA-3 run 16 of the full Figma pass; no B-ID; Decision Log #1025; counter: register size unchanged)
+
+- Web ledger rows 546 to 607 and 609 done: the rest of Notifications, Follow requests, Feature on Home, the guardian clip approval pages, a few article and blog states, and part of Match centre. 63 rows: 33 drawn, 21 exists, 7 fixed, 2 no screen. 60 new frames.
+- Rows left "to check": admin 0 of 1,068; web 978 of 1,594.
+- Figma and docs only. Report: `docs/figma-fa3-run-16-report.md`.
