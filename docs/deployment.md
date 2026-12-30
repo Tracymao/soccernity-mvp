@@ -516,7 +516,7 @@ described in step 4. If a final domain differs from this layout, change the API'
   not a meta tag). React's inline `style` props are allowed because React writes them through the style object model, not as
   an attribute. The rest is per app:
   - **web:** `connect-src` the API origin, `https://fa6d2be1dc1616bdc010c197e51376f2.eu.r2.cloudflarestorage.com` (the browser PUTs uploads to a signed link on
-    the S3 endpoint; the `.eu.` form is the EU-jurisdiction host) and `https://api.stripe.com`; `img-src` `data:`, `blob:` (cover-crop and upload previews) and
+    the S3 endpoint; `.eu.` marks it as the EU-jurisdiction host) and `https://api.stripe.com`; `img-src` `data:`, `blob:` (cover-crop and upload previews) and
     `https://media.soccernity.com` on the production site and `https://media.staging.soccernity.com` on the staging site (that environment's public media bucket); `media-src` the same host; **`img-src` and `media-src` also name the exact R2 account host (Decision Log #925)**, because the owner is shown a short-lived signed link on the S3 endpoint to their own private pending file (profile picture, cover, own post pictures and videos) until it is approved; `script-src` and `frame-src` Stripe
     (`js.stripe.com`, `*.js.stripe.com`, `hooks.stripe.com`), which loads **only on the guardian card step**;
     `worker-src 'self'` for the push service worker. `/sw.js` is also sent with `Cache-Control: no-cache` so browsers always
@@ -597,8 +597,8 @@ Staging and production never share an origin.
 7. **Edge purge token and zone id** (media cache). In the Cloudflare dashboard (its wording may differ from this): copy the zone id of `soccernity.com` (shown on the zone's overview page), and
    create an API token with exactly one permission: **Zone, Cache Purge**, limited to the `soccernity.com` zone, and nothing else. Set `EDGE_PURGE_ZONE_ID` and `EDGE_PURGE_API_TOKEN` by hand in Render on the
    staging API first, then on the production API (staging and production media hosts are both in the `soccernity.com` zone; a separate token per
-   environment can be revoked on its own). The cache rule on `media.soccernity.com` and the optional 7-day edge limit
-   stay as they are (post-media README, "Founder steps for the bucket and the edge"). To prove it on staging: publish a file, open its
+   environment can be revoked on its own). The cache rule on `media.soccernity.com` stays as it is (post-media README, "Founder steps for the bucket and the edge"),
+   and the edge limit is now 1 day (see step 15). To prove it on staging: publish a file, open its
    address once so the edge holds it, delete the file, then request the address again; it must no longer be served within a minute or two
    (the worker runs every minute). The manual Custom Purge by URL in the Cloudflare dashboard stays as the emergency tool.
 8. **`nosniff` on the media hosts** (a Cloudflare setting; it is not in `render.yaml` or the repository code). Without it the media host
@@ -626,6 +626,35 @@ Staging and production never share an origin.
 11. **HSTS on the production media host** (default, the founder may veto): `max-age=31536000` (one year), with **no**
     `includeSubDomains` and **no** `preload`, set at the Cloudflare zone's **HSTS** setting when the production media domain is
     created.
+12. **Drop the query string on the media hosts** (a Cloudflare setting; performed by the founder on staging on 2026-12-30, to be
+    repeated for production when `media.soccernity.com` is created; one rule set covers both hosts because the filters name both).
+    In the `soccernity.com` zone, open **Rules → Create rule → URL Rewrite Rule** (wording may differ):
+    - Rule name: `Media ignore query`
+    - Custom filter expression: `(http.host in {"media.staging.soccernity.com" "media.soccernity.com"})`, with no other condition
+      (so it also covers a request whose query string is empty)
+    - Rewrite query: **Static**, value left empty
+
+    **Why the rule exists:** the media host never needs a query string, and dropping it means every request for a file is the one plain
+    address, so the single purge of that address covers it.
+13. **URL Normalization** (a Cloudflare setting; performed by the founder on staging on 2026-12-30, to be repeated for production when
+    `media.soccernity.com` is created). In Cloudflare, open **Rules → Settings → URL Normalization** and set **Normalize incoming
+    URLs** to on, type **RFC 3986**.
+
+    **Why:** it makes spellings with percent-encoded letters (for example `.jp%67` for `.jpg`) the same address before caching.
+14. **Block encoded slashes on the media hosts** (a Cloudflare setting; performed by the founder on staging on 2026-12-30, to be
+    repeated for production when `media.soccernity.com` is created; one rule covers both hosts). In Cloudflare, open
+    **Security → WAF → Custom rules**:
+    - Rule name: `Block encoded slash on media`
+    - Expression: `(http.host in {"media.staging.soccernity.com" "media.soccernity.com"} and lower(raw.http.request.uri.path) contains "%2f")`
+    - Action: **Block**
+
+    **Why the rule exists:** file names on the media hosts never contain an encoded slash, and blocking it keeps an encoded-slash
+    spelling from being cached as a separate copy.
+15. **Edge cache lifetime and `r2.dev`** (performed by the founder on staging on 2026-12-30, to be repeated for production when
+    `media.soccernity.com` is created). In the media Cache Rule the **Edge TTL** is capped at **1 day** (founder decision
+    2026-12-30), so that any cached copy a purge does not reach expires by itself within a day. **Browser TTL** stays "Respect origin".
+    The bucket's own public address (Cloudflare calls it **Public Development URL**, the `r2.dev` address) stays disabled on both the
+    staging and the production public buckets; the founder confirmed it is disabled on staging on 2026-12-30.
 
 ### Inputs for the launch-gate runbook (B-180) that cannot be expressed in `render.yaml`
 
@@ -722,6 +751,17 @@ Agents never open PRs into `staging` or `production`, never push to them, and ne
    HTTP goes to HTTPS in one hop, TLS 1.1 is refused, `cache-control` is `public, max-age=31536000, immutable` and
    `x-content-type-options` is `nosniff`. On staging, publish a test file and then delete it: its address must stop being served
    within a few minutes.
+
+   Then, with one synthetic published picture on the production media host:
+   - The plain address returns the picture with the cache and `nosniff` headers above.
+   - `?x=1`, a bare `?`, the `.jp%67` form, `//post-media/...` and `/post-media/./...` each return the same cached copy as the plain
+     address (`HIT`, matching `age`).
+   - The `%2F` and `%2f` forms return `403`.
+   - After the author deletes the post, every one of those addresses returns `404` or `403` within about three minutes.
+   - The same after a moderator removes a post (allow a few minutes more for the background withdrawal).
+
+   Before any real file is published, the rules in steps 12 to 15 of "Manual steps that stay human" exist and are on for the
+   production hostname.
 
 CAA records: add only after checking Render's and Cloudflare's current certificate authority lists, and confirm a renewal still works afterwards.
 

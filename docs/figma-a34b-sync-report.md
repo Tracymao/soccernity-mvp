@@ -1,6 +1,6 @@
 # A34-B: Figma brought in line with A34-A (2026-12-30)
 
-Figma and docs only. No code changed. Light mode only. File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Built from `origin/main` at `c2db4d3a` and `docs/a34-wording-and-small-fixes-report.md`. Decision Log #1036, register Section 564.
+Figma and docs only. No code changed. Light mode only. File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Built from `origin/main` at `c2db4d3a` and `docs/a34-wording-and-small-fixes-report.md`. Decision Log #1037, register Section 565.
 
 ## Standing check
 
