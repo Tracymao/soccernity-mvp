@@ -1,4 +1,4 @@
-// "Create a topic" dialog (Figma pass Y). The API client and the club list are mocked; the dialog's behaviour
+// "Create a room" dialog (Figma pass Y). The API client and the club list are mocked; the dialog's behaviour
 // (focus trap, Escape, disabled-until-title, scope and club rules, counter and limit, emoji insert at the
 // caret, error line, success hand-off) is what is under test.
 import { useState } from "react";
@@ -75,32 +75,43 @@ function openDialog(props: { onCreated?: (r: BanterRoom) => void } = {}) {
 
 const title = () => screen.getByLabelText("Title") as HTMLInputElement;
 const description = () => screen.getByLabelText("Description (optional)") as HTMLTextAreaElement;
-const post = () => screen.getByRole("button", { name: /^(Post|Creating…)$/ }) as HTMLButtonElement;
+const create = () => screen.getByRole("button", { name: /^(Create|Creating…)$/ }) as HTMLButtonElement;
 
 describe("CreateTopicDialog", () => {
-  it("opens as a labelled dialog titled 'Create a topic', with focus on the Title", () => {
+  it("opens as a labelled dialog titled 'Create a room', with focus on the Title", () => {
     openDialog();
-    const dialog = screen.getByRole("dialog", { name: "Create a topic" });
+    const dialog = screen.getByRole("dialog", { name: "Create a room" });
     expect(dialog).not.toBeNull();
     expect(document.activeElement).toBe(title());
     expect(screen.getByLabelText("Scope")).not.toBeNull();
     expect(description().placeholder).toBe("Description (optional)");
   });
 
-  it("keeps Post disabled until a title is entered (whitespace does not count)", () => {
+  // Founder decision 2026-12-30: what this dialog makes is a room, not a topic, and it is created, not posted.
+  it("heads the dialog 'Create a room' with a 'Create' button, and calls nothing a topic or a post", () => {
     openDialog();
-    expect(post().disabled).toBe(true);
+    const dialog = screen.getByRole("dialog", { name: "Create a room" });
+    expect(screen.getByRole("heading", { name: "Create a room" })).not.toBeNull();
+    expect(create().textContent).toBe("Create");
+    expect(screen.queryByRole("button", { name: "Post" })).toBeNull();
+    // "Topic" stays as one of the Scope choices: that is a kind of room, not a name for the room.
+    expect(dialog.textContent).not.toMatch(/create a topic|\bpost\b/i);
+  });
+
+  it("keeps Create disabled until a title is entered (whitespace does not count)", () => {
+    openDialog();
+    expect(create().disabled).toBe(true);
     fireEvent.change(title(), { target: { value: "   " } });
-    expect(post().disabled).toBe(true);
+    expect(create().disabled).toBe(true);
     fireEvent.change(title(), { target: { value: "Derby day" } });
-    expect(post().disabled).toBe(false);
+    expect(create().disabled).toBe(false);
   });
 
   it("traps Tab inside the dialog, both directions", () => {
     openDialog();
-    const dialog = screen.getByRole("dialog", { name: "Create a topic" });
+    const dialog = screen.getByRole("dialog", { name: "Create a room" });
     const focusable = Array.from(dialog.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])'));
-    // Post is disabled with no title: type one so it is part of the loop.
+    // Create is disabled with no title: type one so it is part of the loop.
     fireEvent.change(title(), { target: { value: "Derby day" } });
     const loop = Array.from(dialog.querySelectorAll<HTMLElement>('button:not([disabled]):not([tabindex="-1"]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]'));
     expect(loop.length).toBeGreaterThan(3);
@@ -163,7 +174,7 @@ describe("CreateTopicDialog", () => {
       expect((screen.getByLabelText("Club") as HTMLSelectElement).value).toBe("c1");
       fireEvent.change(screen.getByLabelText("Club"), { target: { value: "c2" } });
       fireEvent.change(title(), { target: { value: "Matchday" } });
-      fireEvent.click(post());
+      fireEvent.click(create());
       await waitFor(() =>
         expect(createRoom).toHaveBeenCalledWith("t", { name: "Matchday", scopeType: "club", scopeRef: "c2" }),
       );
@@ -195,7 +206,7 @@ describe("CreateTopicDialog", () => {
       await waitFor(() => expect((screen.getByRole("option", { name: "Club" }) as HTMLOptionElement).disabled).toBe(false));
       fireEvent.change(screen.getByLabelText("Scope"), { target: { value: "league" } });
       fireEvent.change(title(), { target: { value: "NPFL talk" } });
-      fireEvent.click(post());
+      fireEvent.click(create());
       await waitFor(() => expect(createRoom).toHaveBeenCalledWith("t", { name: "NPFL talk", scopeType: "league" }));
     });
   });
@@ -214,7 +225,7 @@ describe("CreateTopicDialog", () => {
       openDialog();
       fireEvent.change(title(), { target: { value: "Derby day" } });
       fireEvent.change(description(), { target: { value: "   " } });
-      fireEvent.click(post());
+      fireEvent.click(create());
       await waitFor(() => expect(createRoom).toHaveBeenCalledTimes(1));
       expect(vi.mocked(createRoom).mock.calls[0][1]).toEqual({ name: "Derby day", scopeType: "topic" });
       cleanup();
@@ -223,7 +234,7 @@ describe("CreateTopicDialog", () => {
       openDialog();
       fireEvent.change(title(), { target: { value: "Derby day" } });
       fireEvent.change(description(), { target: { value: "  Who wins?  " } });
-      fireEvent.click(post());
+      fireEvent.click(create());
       await waitFor(() => expect(createRoom).toHaveBeenCalledTimes(1));
       expect(vi.mocked(createRoom).mock.calls[0][1]).toEqual({ name: "Derby day", scopeType: "topic", description: "Who wins?" });
     });
@@ -267,7 +278,7 @@ describe("CreateTopicDialog", () => {
       const group = openPicker();
       fireEvent.keyDown(group, { key: "Escape" });
       expect(screen.queryByRole("group", { name: "Emoji" })).toBeNull();
-      expect(screen.getByRole("dialog", { name: "Create a topic" })).not.toBeNull();
+      expect(screen.getByRole("dialog", { name: "Create a room" })).not.toBeNull();
       expect(document.activeElement).toBe(screen.getByRole("button", { name: "Emoji" }));
     });
 
@@ -292,9 +303,9 @@ describe("CreateTopicDialog", () => {
       const onCreated = vi.fn();
       openDialog({ onCreated });
       fireEvent.change(title(), { target: { value: "Sunday League Talk" } });
-      fireEvent.click(post());
-      await waitFor(() => expect(post().textContent).toBe("Creating…"));
-      expect(post().disabled).toBe(true);
+      fireEvent.click(create());
+      await waitFor(() => expect(create().textContent).toBe("Creating…"));
+      expect(create().disabled).toBe(true);
       // Busy: the X and Escape do nothing.
       expect((screen.getByRole("button", { name: "Close" }) as HTMLButtonElement).disabled).toBe(true);
       fireEvent.keyDown(document, { key: "Escape" });
@@ -308,19 +319,19 @@ describe("CreateTopicDialog", () => {
       openDialog();
       fireEvent.change(title(), { target: { value: "Sunday League Talk" } });
       fireEvent.change(description(), { target: { value: "keep me" } });
-      fireEvent.click(post());
+      fireEvent.click(create());
       const alert = await screen.findByRole("alert");
       expect(alert.textContent).toContain("already exists");
       expect(title().value).toBe("Sunday League Talk");
       expect(description().value).toBe("keep me");
-      expect(post().disabled).toBe(false);
+      expect(create().disabled).toBe(false);
     });
 
     it("shows a plain line when the failure is not an API error", async () => {
       vi.mocked(createRoom).mockRejectedValueOnce(new Error("boom"));
       openDialog();
       fireEvent.change(title(), { target: { value: "Derby day" } });
-      fireEvent.click(post());
+      fireEvent.click(create());
       expect((await screen.findByRole("alert")).textContent).toBe("Couldn't create that room.");
     });
   });

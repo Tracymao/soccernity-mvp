@@ -694,3 +694,52 @@ describe("BanterRoomPage: Try again", () => {
     expect(screen.getByRole("alert").textContent).toMatch(/couldn.t load this room.s posts/i);
   });
 });
+
+// Founder decision 2026-12-30: a room that is not active offers nobody "Add to My Bants". Someone who added it can
+// still remove it.
+describe("BanterRoomPage: My Bants on a room that is not active", () => {
+  async function renderShut(overrides: Partial<BanterRoom> = {}) {
+    seedSession(fakeAccessToken());
+    vi.mocked(getRoomById).mockResolvedValueOnce(room({ status: "inactive", ...overrides }));
+    emptyFeed();
+    renderPage();
+    await screen.findByText("This room is not active. New posts are turned off.");
+  }
+
+  it("offers no Add to My Bants to someone who has not added it, and keeps Report room and the pill", async () => {
+    await renderShut();
+
+    expect(screen.queryByRole("button", { name: /My Bants/ })).toBeNull();
+    expect(document.querySelector(".banter-join")).toBeNull();
+    expect(screen.getByRole("button", { name: "Report room" })).not.toBeNull();
+    expect(screen.getByText("Inactive")).not.toBeNull();
+  });
+
+  it("shows In My Bants to someone who added it, and after removing it no button comes back and focus is on the feed heading", async () => {
+    vi.mocked(leaveRoom).mockResolvedValueOnce({ roomId: "room-1", joined: false, memberCount: 9 });
+    await renderShut({ joined: true, memberCount: 10 });
+
+    const saved = screen.getByRole("button", { name: "In My Bants" });
+    saved.focus();
+    fireEvent.click(saved);
+
+    await waitFor(() => expect(screen.queryByRole("button", { name: /My Bants|Removing/ })).toBeNull());
+    expect(leaveRoom).toHaveBeenCalledWith(expect.any(String), "room-1");
+    expect(screen.getByText(/9 members/)).not.toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Room feed" }));
+  });
+
+  it("shows the server's refusal when the room was deactivated after the page loaded", async () => {
+    const refusal = "This Banter Room is not active right now. You can still read it, but posting, joining and changing topics are closed.";
+    vi.mocked(joinRoom).mockRejectedValueOnce(new BanterApiError(refusal, { status: 403 }));
+    seedSession(fakeAccessToken());
+    vi.mocked(getRoomById).mockResolvedValueOnce(room());
+    emptyFeed();
+    renderPage();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Add to My Bants" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(refusal);
+    expect(screen.getByRole("button", { name: "Add to My Bants" })).not.toBeNull();
+  });
+});
