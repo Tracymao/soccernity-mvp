@@ -1366,6 +1366,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1021 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 13 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: sample striped pictures drawn from the two brand colours for the profile with pictures; Save shown disabled and the field and Save stacked on phone edit bar frames, as the code does; a Load more button added to the two Followers list frames; tab label colours on the new profile frames bound to existing variables. See Section 549. |
 | #1022 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 14 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: 59 new frames for own profile and Edit profile states; existing account, picture and cover frames changed to match the code; the old Edit profile phone frame hidden as ARCHIVED; no layer deleted. No code in this pull request. See Section 550. |
 | #1023 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 15 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: 66 web rows done (30 drawn, 27 exists, 9 fixed) with 60 new frames; the profile menu frames now show Report user; review tags that no screen shows were taken off the tournament notice frames, which does not approve that wording. See Section 551. |
+| #1024 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 16 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: 63 web rows done (33 drawn, 21 exists, 7 fixed, 2 no screen) with 60 new frames; the match header card's gold border has no variable, so new match frames use the neutral border; an old notification card shows a "Not now" button the web code does not have. See Section 552. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9911,3 +9912,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Web ledger rows 474 to 545 done: the last Edit profile states, another person's profile, and the first part of Notifications. 66 rows: 30 drawn, 27 exists, 9 fixed. 60 new frames.
 - Rows left "to check": admin 0 of 1,068; web 1,041 of 1,594.
 - Figma and docs only. Report: `docs/figma-fa3-run-15-report.md`.
+
+## 552. Updates 2026-12-30 (FA-3 run 16 of the full Figma pass; no B-ID; Decision Log #1024; counter: register size unchanged)
+
+- Web ledger rows 546 to 607 and 609 done: the rest of Notifications, Follow requests, Feature on Home, the guardian clip approval pages, a few article and blog states, and part of Match centre. 63 rows: 33 drawn, 21 exists, 7 fixed, 2 no screen. 60 new frames.
+- Rows left "to check": admin 0 of 1,068; web 978 of 1,594.
+- Figma and docs only. Report: `docs/figma-fa3-run-16-report.md`.
