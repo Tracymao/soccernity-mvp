@@ -41,3 +41,10 @@ describe("add players row on a phone (360px and 390px)", () => {
     expect(declarations(".tp-add-form .roster-button", PHONE)).toMatchObject({ flex: "none" });
   });
 });
+
+describe("messages that name a player", () => {
+  it("break a long username instead of running off the screen", () => {
+    expect(declarations(".tn-note")).toMatchObject({ "overflow-wrap": "anywhere" });
+    expect(declarations(".tn-error")).toMatchObject({ "overflow-wrap": "anywhere" });
+  });
+});

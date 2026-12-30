@@ -578,4 +578,20 @@ describe("a refused join in the room list", () => {
       ["(max-width: 700px)", "none"],
     ]);
   });
+
+  it("keeps room for the name and lets the button column give way", () => {
+    const sheet = read("pages/banter/BanterPage.css");
+    const declarations = (selector: string) => {
+      const found: Record<string, string> = {};
+      postcss.parse(sheet).walkRules(selector, (rule) => {
+        if (rule.parent?.type === "atrule") return;
+        rule.walkDecls((decl) => {
+          found[decl.prop] = decl.value;
+        });
+      });
+      return found;
+    };
+    expect(declarations(".banter-room__link")["min-width"]).toBe("min(180px, 100%)");
+    expect(declarations(".banter-room .banter-join")).toEqual({ "flex-shrink": "1", "min-width": "96px" });
+  });
 });
