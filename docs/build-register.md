@@ -1381,6 +1381,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1036 | none (no B-ID added) | Yes (2026-12-30); founder decision: the edge limit for the media host is 1 day, and the Cloudflare settings for the media host are recorded in `docs/deployment.md`, with the production promotion checks for them. See Section 564. |
 | #1037 | none (no B-ID added) | Yes (2026-12-30); A34-B, Figma brought in line with the A34-A wording and screen changes, by founder instruction. For the founder's review on the pull request: existing frames changed in place (wording, team page and add-player layouts, two email frames) and six new frames; no layer deleted. No code, variable or colour changed. See Section 565. |
 | #1038 | none (no B-ID added) | Yes (2026-12-30); founder decision: the optional "Reason (optional)" text on the report page is saved with Remove Content as well as Dismiss Report. Warn User, Suspend User and Deactivate Room do not save it. It is for staff only, in the action log, and is not added to any notice or email. Extends #980. See Section 566. |
+| #1039 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 25 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1192 to 1270 (tournament consent and age proof pages, the Bants rooms list, filters and create dialog); 60 new frames; existing frames changed to match the code with no layer deleted, including hiding a Decline button on the adult consent frames because the code has none. No code, variable or colour changed. See Section 567. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -10025,3 +10026,10 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - The API accepts an optional `reason` (500 characters at most) with `content_removed` as well as `dismissed`, and stores `content_removed; reason=...` in the action-log notes. Any other action with a reason is still refused.
 - The report page sends the typed reason with Remove Content and Dismiss Report only. The line under the box says which of the two are offered and who can read the text.
 - The action log reads "Content removed. Reason: ...". Report: `docs/a35-removal-reason-report.md`. Figma is to be updated afterwards.
+
+## 567. Updates 2026-12-30 (FA-3 run 25 of the full Figma pass; no B-ID; Decision Log #1039; counter: register size unchanged)
+
+- 69 web ledger rows checked: 28 exist, 31 drawn, 10 fixed; 60 new frames. 325 web rows are left, no admin rows.
+- The create dialog frames follow the code's current wording ("Create a room", "Create"); the sweep-4 pictures of it are older.
+- For the founder: the adult consent page has no Decline button because the API has no route for an adult to decline. The frames that drew one now hide it.
+- Report: `docs/figma-fa3-run-25-report.md`. Figma and docs only. Light mode only.
