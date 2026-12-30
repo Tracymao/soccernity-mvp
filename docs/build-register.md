@@ -1376,6 +1376,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1031 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 20 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 793 to 856 (Leaderboard tabs and the Contest page); 60 new frames; existing frames changed where they differed from the code, with no layer deleted. No code, variable or colour changed. See Section 559. |
 | #1032 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 21 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 857 to 935 (voting page, past contests and Competitions screens); 60 new frames; the post picker frames, the desktop voting frame and the vote button component's colour binding changed, with no layer deleted. No code, variable or colour changed. See Section 560. |
 | #1033 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 22 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 936 to 993 (prediction competition, competition voting, Teams and register-team screens); 60 new frames; ten existing frames changed and two predict start frames moved, with no layer deleted. No code, variable or colour changed. See Section 561. |
+| #1034 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 23 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 994 to 1088 (team page, player list, guardian team approval, fixtures and the tournaments list); 60 new frames; existing frames changed to match the code with no layer deleted, including removal of the legal-review tag from the guardian team approval frames (the review itself is not recorded as done). No code, variable or colour changed. See Section 562. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9990,3 +9991,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Web ledger rows 936 to 993 done: 30 drawn (60 frames, desktop and phone), 10 fixed, 18 already there. 593 web rows left "to check"; the admin ledger has none.
 - Existing frames changed: missing states, buttons and blocks added to the predict rows, Teams and register-team frames so they match the code; two predict start frames moved to make room.
 - Figma and docs only. Light mode only. Report: `docs/figma-fa3-run-22-report.md`.
+
+## 562. Updates 2026-12-30 (FA-3 run 23 of the full Figma pass; no B-ID; Decision Log #1034; counter: register size unchanged)
+
+- Web ledger rows 994 to 1088 done: 30 drawn (60 frames, desktop and phone), 18 fixed, 47 already there. 498 web rows left "to check"; the admin ledger has none.
+- Existing frames changed to match the code: team registered, team page, fixture and tournaments list frames; the guardian team approval frames no longer carry the "[COPY PENDING LEGAL REVIEW]" tag, which the page does not show. Legal review of that wording is not recorded as done.
+- Figma and docs only. Light mode only. Report: `docs/figma-fa3-run-23-report.md`.
