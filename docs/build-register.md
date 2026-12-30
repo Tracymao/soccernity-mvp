@@ -1374,6 +1374,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1029 | none (no B-ID added) | Yes (2026-12-30); A34-A wording and small screen fixes (pull request #1470, brought in with FX18): clearer wording while media is checked, one line when a message cannot be started, date of birth queue wording with Approve and Decline only for roles that pass the gate, two email sentences, team page rows and counts, add-players layout on phones, two-factor button and Register your team. See Section 557. |
 | #1030 | none (no B-ID added) | Yes (2026-12-30); founder decision: a Bants room that is not active does not offer Join or Add to My Bants (someone already in it can still leave or remove it), the create dialog is headed "Create a room" with a "Create" button, and "Report" showing again after a reload stays as it is. The founder then asked for two layout faults the browser run found to be fixed here. See Section 558. |
 | #1031 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 20 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 793 to 856 (Leaderboard tabs and the Contest page); 60 new frames; existing frames changed where they differed from the code, with no layer deleted. No code, variable or colour changed. See Section 559. |
+| #1032 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 21 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 857 to 935 (voting page, past contests and Competitions screens); 60 new frames; the post picker frames, the desktop voting frame and the vote button component's colour binding changed, with no layer deleted. No code, variable or colour changed. See Section 560. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9977,3 +9978,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Web ledger rows 793 to 856 done: 30 drawn (60 frames, desktop and phone), 16 fixed, 18 already there. 730 web rows left "to check"; the admin ledger has none.
 - Frames changed to match the code: phone Leaderboard filter bars, the Contest tab "Past contests" link and empty lines, Competition tab empty and loading states, and club search loading and error.
 - Figma and docs only. Light mode only. Report: `docs/figma-fa3-run-20-report.md`.
+
+## 560. Updates 2026-12-30 (FA-3 run 21 of the full Figma pass; no B-ID; Decision Log #1032; counter: register size unchanged)
+
+- Web ledger rows 857 to 935 done: 30 drawn (60 frames, desktop and phone), 2 fixed, 47 already there. 651 web rows left "to check"; the admin ledger has none.
+- Existing frames changed: a "Not approved" row added to the post picker, the desktop voting frame made taller, and the vote button component's colours bound to existing variables.
+- Figma and docs only. Light mode only. Report: `docs/figma-fa3-run-21-report.md`.
