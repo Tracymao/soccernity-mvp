@@ -353,7 +353,10 @@ test.describe('a join refused because the room was just deactivated', () => {
           const room = await makeRoom('list');
           await signIn(page, late);
           await page.goto('/banter');
+          // The search runs after a pause in typing and reloads the list: wait for it before pressing anything.
+          const searched = page.waitForResponse((r) => new URL(r.url()).searchParams.get('q') === room.name);
           await page.getByRole('searchbox', { name: 'Search rooms by name' }).fill(room.name);
+          await searched;
           await expect(page.locator('.banter-room-list > li')).toHaveCount(1);
           const card = page.locator('.banter-room-list > li').filter({ hasText: room.name });
           const join = card.getByRole('button', { name: 'Join', exact: true });
