@@ -1368,6 +1368,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1023 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 15 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: 66 web rows done (30 drawn, 27 exists, 9 fixed) with 60 new frames; the profile menu frames now show Report user; review tags that no screen shows were taken off the tournament notice frames, which does not approve that wording. See Section 551. |
 | #1024 | none (no B-ID added) | Yes (2026-12-30); founder decision: appeal decisions (Uphold Original Decision, Overturn Decision), date of birth correction approval and media approval (profile picture and post file) ask for confirmation before anything is sent. Declining a date of birth correction, rejecting or setting aside media and every other action are unchanged. Extends #1017. See Section 552. |
 | #1025 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 16 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: 63 web rows done (33 drawn, 21 exists, 7 fixed, 2 no screen) with 60 new frames; the match header card's gold border has no variable, so new match frames use the neutral border; an old notification card shows a "Not now" button the web code does not have. See Section 553. |
+| #1026 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 17 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: (1) 60 new frames, the run's cap; 91 web ledger rows closed, 887 left; (2) the admin wording and confirmation pop-ups from #1465 are now in Figma, from the code (no shots); (3) "Contest" added to the account menu and drawer components, so every copy shows it; (4) 8 yellow card marks keep the code's gold as a raw fill, as no variable holds it. See Section 554. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9928,8 +9929,14 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Rows left "to check": admin 0 of 1,068; web 978 of 1,594.
 - Figma and docs only. Report: `docs/figma-fa3-run-16-report.md`.
 
-## 554. Updates 2026-12-30 (A34-A wording and small fixes; no B-ID; Decision Log #1026; counter: register size unchanged)
+## 554. Updates 2026-12-30 (FA-3 run 17 of the full Figma pass; no B-ID; Decision Log #1026; counter: register size unchanged)
 
-- Decision Log #1026 (the whole round): clearer wording while a picture or video is checked; one line when a message cannot be started (status 404 unchanged); date of birth queue says "a different child-safety-vetted superadmin" and offers Approve and Decline only to roles that pass the gate (`superadmin` and `admin`); staff account and password reset email sentences; team page rows, names, counts and cancelled fixtures; add-players layout on phones; "Turning on…"; Register your team page while consent is waiting.
+- **Done:** web ledger file rows 608 to 700 except 615 (Match centre, legal, kickoff alert, app-wide states, header, drawer, Home, Live filter); 60 new frames. Admin: 6 confirmation pop-ups drawn and 15 frames reworded to match #1465. Admin ledger 0 rows left of 1,074; web 887 of 1,594.
+- **Open for the founder:** the Terms and Privacy draft banner is see-through while stuck; the gold match header border and yellow card marks are a third colour with no variable. Details in `docs/figma-fa3-run-17-report.md`.
+- **Next:** web ledger file row 615, then from row 701.
+
+## 555. Updates 2026-12-30 (A34-A wording and small fixes; no B-ID; Decision Log #1027; counter: register size unchanged)
+
+- Decision Log #1027 (the whole round): clearer wording while a picture or video is checked; one line when a message cannot be started (status 404 unchanged); date of birth queue says "a different child-safety-vetted superadmin" and offers Approve and Decline only to roles that pass the gate (`superadmin` and `admin`); staff account and password reset email sentences; team page rows, names, counts and cancelled fixtures; add-players layout on phones; "Turning on…"; Register your team page while consent is waiting.
 - Open: the add-players label overlap was not reproduced, so it needs a look on a phone at 360px and 390px.
-- #1025 and Section 553 went to FA-3 run 16, which merged first, so this round is #1026 and Section 554. Report: `docs/a34-wording-and-small-fixes-report.md`.
+- #1025 and #1026 went to FA-3 runs 16 and 17, which merged first, so this round is #1027 and Section 555. Report: `docs/a34-wording-and-small-fixes-report.md`.
