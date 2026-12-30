@@ -136,6 +136,26 @@ describe("CommunityPage", () => {
     expect(getFeed).not.toHaveBeenCalled();
   });
 
+  it("offers no way to post or message with no stored token: no composer, no Messages window, only the log-in prompt", async () => {
+    renderPage();
+    expect(await screen.findByText(/log in to see your community feed/i)).not.toBeNull();
+    expect(screen.getByRole("link", { name: "Log in" }).getAttribute("href")).toBe("/login");
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Post" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Messages/ })).toBeNull();
+    expect(listConversations).not.toHaveBeenCalled();
+  });
+
+  it("draws the composer and the Messages window for a signed-in visitor (so the test above means something)", async () => {
+    seedSession(fakeAccessToken("user-1"));
+    vi.mocked(getFeed).mockResolvedValue({ items: [], nextCursor: null });
+    vi.mocked(getUser).mockResolvedValue({ publicName: "Ada Player" } as never);
+    renderPage();
+    expect(await screen.findByRole("textbox")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Post" })).not.toBeNull();
+    expect(screen.getByRole("button", { name: /^Messages/ })).not.toBeNull();
+  });
+
   it("loads and renders the feed via GET /posts/feed", async () => {
     seedSession(fakeAccessToken("user-1"));
     vi.mocked(getFeed).mockResolvedValueOnce({ items: [post()], nextCursor: null });

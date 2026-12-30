@@ -9911,3 +9911,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Web ledger rows 474 to 545 done: the last Edit profile states, another person's profile, and the first part of Notifications. 66 rows: 30 drawn, 27 exists, 9 fixed. 60 new frames.
 - Rows left "to check": admin 0 of 1,068; web 1,041 of 1,594.
 - Figma and docs only. Report: `docs/figma-fa3-run-15-report.md`.
+
+## 553. Updates 2026-12-30 (A34-A wording and small fixes; no B-ID; Decision Log #1025; counter: register size unchanged)
+
+- Decision Log #1025 (the whole round): clearer wording while a picture or video is checked; one line when a message cannot be started (status 404 unchanged); date of birth queue says "a different child-safety-vetted superadmin" and offers Approve and Decline only to roles that pass the gate (`superadmin` and `admin`); staff account and password reset email sentences; team page rows, names, counts and cancelled fixtures; add-players layout on phones; "Turning on…"; Register your team page while consent is waiting.
+- Open: the add-players label overlap was not reproduced, so it needs a look on a phone at 360px and 390px.
+- #1024 and Section 552 are claimed by open pull requests #1465 and #1469, so this round takes the next ones. Report: `docs/a34-wording-and-small-fixes-report.md`.

@@ -400,7 +400,7 @@ export default function CorrectDobPage() {
             </h2>
             <p>
               This correction changes which age group the account is in, so nothing has changed yet. A different
-              child-safety-vetted admin with the {waiting.approverRole} role has to approve it. The request closes on{" "}
+              child-safety-vetted superadmin has to approve it. The request closes on{" "}
               {new Date(waiting.expiresAt).toLocaleDateString("en-GB")} if nobody does. When it is approved the
               guardian is told by email.
             </p>
@@ -491,8 +491,8 @@ export default function CorrectDobPage() {
                 </li>
                 <li>
                   If the new date puts the account in a different age group (a child to an adult, an adult to a child,
-                  or across 13, 16 or 18), it is not applied yet. A second child-safety-vetted admin has to approve it,
-                  and the guardian is told.
+                  or across 13, 16 or 18), it is not applied yet. A different child-safety-vetted superadmin has to
+                  approve it, and the guardian is told.
                 </li>
                 <li>
                   The correction is recorded in the audit log together with your reason.

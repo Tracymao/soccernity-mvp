@@ -245,6 +245,18 @@ describe("turning on", () => {
     expect((screen.getByLabelText("Digit 6 of 6") as HTMLInputElement).value).toBe("7");
   });
 
+  it("the button says 'Turning on…' while the six-digit code is being confirmed", async () => {
+    vi.mocked(confirmTwoFactorEnrolment).mockReturnValue(new Promise(() => {}));
+    await toScan();
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await screen.findByText("Enter the 6-digit code");
+    typeCode("482017");
+    fireEvent.click(screen.getByRole("button", { name: "Turn on two-factor authentication" }));
+    const busy = (await screen.findByRole("button", { name: "Turning on…" })) as HTMLButtonElement;
+    expect(busy.disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Checking…" })).toBeNull();
+  });
+
   it("Back from the code step returns to the QR code", async () => {
     await toScan();
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));

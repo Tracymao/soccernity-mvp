@@ -7,6 +7,10 @@
 export const MESSAGING_DEFAULT_PAGE_SIZE = 20;
 export const MESSAGING_MAX_PAGE_SIZE = 50;
 
+// The ONE line for every "a new conversation with this person cannot be started" 404. It gives no reason on
+// purpose (Decision Log #221, #351): every case must answer with exactly this.
+export const RECIPIENT_NOT_MESSAGEABLE_MESSAGE = "We couldn't start a message with this person.";
+
 // contentText bounds — the same 1–3000 range CreatePostDto /
 // CreateBanterPostDto use for the same kind of thing (a chunk of
 // user-authored text). A DM and a post are the same category of content

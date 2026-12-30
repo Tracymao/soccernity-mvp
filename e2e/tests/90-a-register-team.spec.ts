@@ -353,10 +353,10 @@ test.describe('Q3-1 register a team: who is refused', () => {
     expect(res.body.message).toBe('This account is awaiting guardian consent and cannot access this feature yet.');
 
     await signIn(page, minor);
+    // No form: the under-18 page, with the consent line and link under it.
     await page.goto('/grassroots/register');
-    await page.getByLabel('Team name').fill(name);
-    await page.getByLabel('City', { exact: true }).fill(cityName());
-    await page.getByRole('button', { name: 'Register team' }).click();
+    await expect(page.getByText('Teams can only be created by someone aged 18 or over', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Team name')).toHaveCount(0);
     const alert = page.getByRole('alert').filter({ hasText: 'Your account is awaiting guardian consent, so you can’t register a team yet.' });
     await expect(alert).toBeVisible();
     await expect(alert.getByRole('link', { name: 'Check your consent status' })).toHaveAttribute('href', '/guardian-consent');

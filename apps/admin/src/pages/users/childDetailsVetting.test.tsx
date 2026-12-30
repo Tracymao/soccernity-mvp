@@ -20,6 +20,12 @@ vi.mock("../../api/adminUsers", async (importOriginal) => {
   };
 });
 
+vi.mock("../../auth/AdminAuthContext", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../auth/AdminAuthContext")>()),
+  useOptionalAdminAuth: vi.fn(),
+}));
+
+import { useOptionalAdminAuth } from "../../auth/AdminAuthContext";
 import {
   approveDobCorrectionRequest,
   correctDateOfBirth,
@@ -42,8 +48,12 @@ const VETTING_403 = () =>
     code: "child_safety_vetting_required",
   });
 
+const signedInAs = (role: string) =>
+  vi.mocked(useOptionalAdminAuth).mockReturnValue({ admin: { role } } as ReturnType<typeof useOptionalAdminAuth>);
+
 afterEach(cleanup);
 beforeEach(() => {
+  signedInAs("superadmin");
   vi.mocked(getUserDetail).mockReset();
   vi.mocked(getUserSummary).mockReset();
   vi.mocked(correctDateOfBirth).mockReset();
@@ -174,9 +184,13 @@ describe("a correction across an age line", () => {
     fireEvent.change(screen.getByLabelText("Relationship"), { target: { value: "Parent" } });
     fireEvent.click(screen.getByRole("button", { name: "Review correction" }));
     const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toContain("A different child-safety-vetted superadmin has to approve it, and the guardian is told.");
     fireEvent.click(within(dialog).getByRole("button", { name: "Confirm correction" }));
 
     expect(await screen.findByText("Waiting for a second approver")).not.toBeNull();
+    expect(screen.getByTestId("dob-waiting").textContent).toContain(
+      "A different child-safety-vetted superadmin has to approve it.",
+    );
     expect(screen.queryByText("Correction applied")).toBeNull();
     expect(screen.getByText("Pending")).not.toBeNull();
   });
@@ -252,6 +266,35 @@ describe("Pending date-of-birth corrections", () => {
     expect(await screen.findByText("Ben Eze")).not.toBeNull();
     expect(screen.getByText("Ada Bello")).not.toBeNull();
     expect(listDobCorrectionRequests).toHaveBeenLastCalledWith({ cursor: "next-1", limit: 20 });
+  });
+
+  it("says a different child-safety-vetted superadmin approves", async () => {
+    vi.mocked(listDobCorrectionRequests).mockResolvedValue({ items: [item()], nextCursor: null });
+    renderAt("/users/dob-correction-requests");
+    await screen.findByText("Ada Bello");
+    expect(screen.getByRole("note").textContent).toContain("needs a second approver: a different child-safety-vetted superadmin.");
+  });
+
+  it.each(["superadmin", "admin"])("offers Approve and Decline on someone else's request to the %s role", async (role) => {
+    signedInAs(role);
+    vi.mocked(listDobCorrectionRequests).mockResolvedValue({ items: [item()], nextCursor: null });
+    renderAt("/users/dob-correction-requests");
+    await screen.findByText("Ada Bello");
+    expect(screen.getByRole("button", { name: "Approve" })).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Decline" })).not.toBeNull();
+  });
+
+  it("offers a moderator neither Approve nor Decline on someone else's request, and keeps Withdraw on their own", async () => {
+    signedInAs("moderator");
+    vi.mocked(listDobCorrectionRequests).mockResolvedValue({
+      items: [item(), item({ id: "req-2", userDisplayName: "Ben Eze", requestedByYou: true })],
+      nextCursor: null,
+    });
+    renderAt("/users/dob-correction-requests");
+    await screen.findByText("Ada Bello");
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Decline" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Withdraw" })).toHaveLength(1);
   });
 
   it("offers only Withdraw, not Approve, on a request the admin asked for", async () => {

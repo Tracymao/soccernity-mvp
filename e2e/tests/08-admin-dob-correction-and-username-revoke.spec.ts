@@ -405,7 +405,7 @@ test.describe.serial('admin: date-of-birth correction (UI)', () => {
     await page.locator('#guardian-email').fill(guardian.email);
     await page.locator('#guardian-relationship').selectOption(guardian.relationship);
     await page.getByRole('button', { name: 'Review correction' }).click();
-    await expect(page.getByRole('dialog')).toContainText('A second child-safety-vetted admin has to approve it');
+    await expect(page.getByRole('dialog')).toContainText('A different child-safety-vetted superadmin has to approve it');
     await page.getByRole('button', { name: 'Confirm correction' }).click();
     await expect(page.getByRole('heading', { name: 'Waiting for a second approver' })).toBeVisible();
     await expect(page.getByTestId('dob-waiting')).toContainText('nothing has changed yet');

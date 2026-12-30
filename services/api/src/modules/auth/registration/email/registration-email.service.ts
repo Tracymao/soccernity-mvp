@@ -12,6 +12,7 @@ import { sanitizeEmailName } from './email-name.util';
 import { escapeHtml } from './escape-html';
 import { indefiniteArticle } from './indefinite-article.util';
 import { buildWebAppLink } from './web-app-link.util';
+import { expiryText } from './expiry-text';
 import { addressRef, safeErrorMessage } from '../../../../logging/log-safety';
 import { GUARDIAN_APPROVAL_STATEMENTS } from '../../../tournaments/tournament-player.constants';
 
@@ -970,7 +971,7 @@ export class RegistrationEmailService {
       to,
       subject: 'Set a new password for your Soccernity account',
       template: 'staff-password-reset',
-      data: { firstName, link, expiryText: expiryMinutes % 60 === 0 ? `${expiryMinutes / 60} hour${expiryMinutes === 60 ? '' : 's'}` : `${expiryMinutes} minutes` },
+      data: { firstName, link, expiryText: expiryText(expiryMinutes) },
     });
   }
 
@@ -1272,7 +1273,7 @@ function renderTextBody(template: RegistrationEmailTemplate, data: Record<string
         (data.link ? `Sign in here: ${data.link}\n` : '') +
         `\nThis email does not contain a password. The person who created your account will give you your password separately. Sign in and change it straight away.\n\n` +
         (data.twoFactorRequired
-          ? `Admin accounts need two-factor authentication with an authenticator app. You will be asked to set it up the first time you sign in.\n\n`
+          ? `Every staff account needs two-factor authentication with an authenticator app. You will be asked to set it up the first time you sign in.\n\n`
           : '') +
         `Welcome to the team,\nThe Soccernity Team`
       );
@@ -1787,7 +1788,7 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
         (data.link ? renderEmailButton('Sign in to the admin console', data.link) : '') +
         `<p>This email does not contain a password. The person who created your account will give you your password separately. Sign in and change it straight away.</p>` +
         (data.twoFactorRequired
-          ? `<p>Admin accounts need two-factor authentication with an authenticator app. You will be asked to set it up the first time you sign in.</p>`
+          ? `<p>Every staff account needs two-factor authentication with an authenticator app. You will be asked to set it up the first time you sign in.</p>`
           : '') +
         `<p>Welcome to the team,<br>The Soccernity Team</p>`
       );

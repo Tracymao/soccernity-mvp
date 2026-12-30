@@ -137,6 +137,35 @@ describe("PostMedia — as the author", () => {
     expect(screen.queryByRole("button", { name: /report/i })).toBeNull();
   });
 
+  it("says a pending file is still being checked, and not once it is approved or rejected", async () => {
+    const line = /is still being checked\. It will show on your post once it is approved\./;
+    const own = (media: FeedPostMedia[]) => (
+      <PostMedia media={media} urls={[media[0].kind === "video" ? VIDEO : IMAGE]} accessToken="tok" postId="post-9" authorId="author-9" isOwn />
+    );
+
+    vi.mocked(getUpload).mockResolvedValue(view());
+    render(own(IMAGE_MEDIA));
+    expect(await screen.findByText("This picture is still being checked. It will show on your post once it is approved.")).not.toBeNull();
+    expect(screen.getByRole("progressbar", { name: /Checking/ })).not.toBeNull();
+    cleanup();
+
+    vi.mocked(getUpload).mockResolvedValue(view({ kind: "video", url: VIDEO }));
+    render(own(VIDEO_MEDIA));
+    expect(await screen.findByText("This video is still being checked. It will show on your post once it is approved.")).not.toBeNull();
+    cleanup();
+
+    vi.mocked(getUpload).mockResolvedValue(view({ status: "approved" }));
+    const approved = render(own(IMAGE_MEDIA));
+    await waitFor(() => expect(approved.container.querySelector('[data-media-status="approved"]')).not.toBeNull());
+    expect(screen.queryByText(line)).toBeNull();
+    cleanup();
+
+    vi.mocked(getUpload).mockResolvedValue(view({ status: "rejected", rejectionReason: "No." }));
+    render(own(IMAGE_MEDIA));
+    expect(await screen.findByText("This picture wasn’t approved")).not.toBeNull();
+    expect(screen.queryByText(line)).toBeNull();
+  });
+
   it("surfaces a failed removal and keeps the file", async () => {
     vi.mocked(getUpload).mockResolvedValue(view({ status: "rejected", rejectionReason: "No." }));
     vi.mocked(deleteUpload).mockRejectedValue(new PostMediaApiError("A contest entry's file can't be removed.", { status: 409 }));

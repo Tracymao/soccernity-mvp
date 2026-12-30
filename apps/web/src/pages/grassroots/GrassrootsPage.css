@@ -338,9 +338,6 @@
 
 .grassroots-fixture--confirming > .grassroots-fixture__name {
   flex: 1 1 100%;
-  white-space: normal;
-  overflow: visible;
-  text-overflow: clip;
 }
 
 .grassroots-fixture--confirming .grassroots-btn {
@@ -402,12 +399,18 @@
   gap: 2px;
 }
 
+/* A team name is never cut short: it wraps onto more lines, and breaks inside a word only if the word cannot fit. */
 .grassroots-fixture__name {
   font: 600 14px/1.4 "Inter", sans-serif;
   color: var(--sn-text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: break-word;
+}
+
+/* Accept and Decline on a fixture that is waiting for this team. */
+.grassroots-fixture__actions {
+  flex-shrink: 0;
+  display: flex;
+  gap: 16px;
 }
 
 .grassroots-fixture__venue {
@@ -976,6 +979,16 @@
     width: 100%;
     flex-direction: row;
     gap: 8px;
+  }
+
+  /* On a phone Accept and Decline take their own full line under the name (44px tall from .grassroots-btn--inline). */
+  .grassroots-fixture__actions {
+    flex: 1 1 100%;
+    gap: 8px;
+  }
+
+  .grassroots-fixture__actions > .grassroots-btn {
+    flex: 1;
   }
 
   .grassroots-form__title {

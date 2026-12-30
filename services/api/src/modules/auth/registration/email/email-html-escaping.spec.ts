@@ -77,11 +77,11 @@ describe('email HTML escaping', () => {
   });
 
   it('password-reset: a hostile subject and link stay text', () => {
-    const benign = renderPasswordResetHtml('x', `${BASE}/x`, BASE);
-    const html = renderPasswordResetHtml(HOSTILE, HOSTILE_URL, BASE);
+    const benign = renderPasswordResetHtml('x', `${BASE}/x`, BASE, 60);
+    const html = renderPasswordResetHtml(HOSTILE, HOSTILE_URL, BASE, 60);
     expectInert(html, benign);
     expect(hrefs(html)).toEqual([escapeHtml(HOSTILE_URL)]);
-    expectInert(renderPasswordResetHtml(HOSTILE, HOSTILE, BASE), benign);
+    expectInert(renderPasswordResetHtml(HOSTILE, HOSTILE, BASE, 60), benign);
   });
 
   // The two layout helpers take raw values and escape them themselves.

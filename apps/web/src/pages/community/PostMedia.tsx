@@ -4,9 +4,9 @@
 //  - Ids and kinds come from the post payload's `media: [{ id, kind, viewUrl? }]` (B-259), in the order of
 //    `mediaUrls`. Nothing is read out of a URL and the kind is never guessed from a file name.
 //  - For everyone: an <img> or a <video controls>, never a bare URL.
-//  - For the AUTHOR of the post: each file's own status, read from GET /media/uploads/:id. A file under
-//    review shows only a quiet progress bar (passing checks are silent, CH-H13); a rejected file shows its
-//    reason and a Remove button.
+//  - For the AUTHOR of the post: each file's own status, read from GET /media/uploads/:id. A file still
+//    being checked shows a quiet progress bar and one line saying so; an approved one shows nothing extra
+//    (CH-H13); a rejected file shows its reason and a Remove button.
 //    A file that is not approved is drawn ONLY through the short-lived signed `viewUrl` (from the payload,
 //    refreshed by the status read), never through its public address; if no signed link is available the
 //    file is not drawn. Removing the file is DELETE /media/uploads/:id, which also takes it out of the post,
@@ -280,7 +280,12 @@ function OwnMedia({
     <div className="post__media-item" data-media-status={status ?? "unknown"}>
       {src && <Media kind={item.kind} src={src} sensitive={sensitive} onLoadError={notPublicYet ? refreshLink : undefined} />}
       {pendingNow && (
-        <QuietProgress label={`Checking ${noun}`} />
+        <>
+          <QuietProgress label={`Checking ${noun}`} />
+          <p className="media-item__hint">
+            This {noun} is still being checked. It will show on your post once it is approved.
+          </p>
+        </>
       )}
       {rejected && (
         <div className="post-media-author__row post-media-author__row--bad">

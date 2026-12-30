@@ -152,7 +152,7 @@ function TrayItem({
             Under review
           </p>
           <p className="media-item__reason">
-            A moderator is checking this file. It won't appear on your post until it's approved.
+            This {noun(item)} is still being checked. It will show on your post once it is approved.
           </p>
         </div>
         <div className="media-item__actions">
