@@ -1,6 +1,6 @@
 # A34-A: wording and small fixes (one pull request)
 
-Branch `claude/a34-wording-and-small-fixes`, from `origin/main` at `44ec7395`. Decision Log #1028, register Section 556. Figma not touched. `CLAUDE.md` not changed (its status section only points to the status log).
+Branch `claude/a34-wording-and-small-fixes`, from `origin/main` at `44ec7395`. Decision Log #1029, register Section 557. Figma not touched. `CLAUDE.md` not changed (its status section only points to the status log).
 
 Line numbers are the first changed line of each block in this branch.
 
