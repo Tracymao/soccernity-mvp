@@ -981,6 +981,16 @@
     gap: 8px;
   }
 
+  /* A waiting row carries the longer AWAITING REPLY tag, so the team gets a line of its own and the tag and Manage sit
+     under it. A long word in "Waiting for ... to accept" breaks rather than running past the row. */
+  .grassroots-fixture--waiting .grassroots-fixture__opponent {
+    flex-basis: 100%;
+  }
+
+  .grassroots-fixture--waiting .grassroots-fixture__venue {
+    overflow-wrap: anywhere;
+  }
+
   /* On a phone Accept and Decline take their own full line under the name (44px tall from .grassroots-btn--inline). */
   .grassroots-fixture__actions {
     flex: 1 1 100%;

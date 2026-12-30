@@ -20,6 +20,7 @@ vi.mock("../api/banter", async () => {
     listRooms: vi.fn(),
     getMyRooms: vi.fn(),
     createRoom: vi.fn(),
+    getRoomById: vi.fn(),
     joinRoom: vi.fn(),
     leaveRoom: vi.fn(),
   };
@@ -42,7 +43,7 @@ vi.mock("../api/users", async () => {
 });
 
 import { BanterApiError } from "../api/banter";
-import { listRooms, getMyRooms, createRoom, joinRoom, leaveRoom } from "../api/banter";
+import { listRooms, getMyRooms, createRoom, getRoomById, joinRoom, leaveRoom } from "../api/banter";
 import { getUser } from "../api/users";
 import { listJoinedClubs } from "../api/clubs";
 import type { ClubSummary } from "../api/clubs";
@@ -680,19 +681,82 @@ describe("BanterPage: a room that is not active", () => {
     expect(document.activeElement).toBe(search);
   });
 
-  it("shows the server's refusal in the card when the room was deactivated after the list loaded", async () => {
-    const refusal = "This Banter Room is not active right now. You can still read it, but posting, joining and changing topics are closed.";
-    vi.mocked(joinRoom).mockRejectedValueOnce(new BanterApiError(refusal, { status: 403 }));
-    seedSession(fakeAccessToken());
-    vi.mocked(getUser).mockResolvedValue(profile());
-    vi.mocked(listRooms).mockResolvedValueOnce(page([room()]));
-    renderPage();
+  // A list loaded while the room was open: the join is refused, then the room is read again.
+  async function joinRefused(refusal: unknown, again: BanterRoom | Error) {
+    vi.mocked(joinRoom).mockReset().mockRejectedValueOnce(refusal);
+    vi.mocked(getRoomById).mockReset();
+    if (again instanceof Error) vi.mocked(getRoomById).mockRejectedValueOnce(again);
+    else vi.mocked(getRoomById).mockResolvedValueOnce(again);
+    await renderList([room({ ...CLOSED, status: "active" })]);
+    const join = inRow().getByRole("button", { name: "Join" });
+    join.focus();
+    await act(async () => {
+      fireEvent.click(join);
+    });
+  }
 
-    fireEvent.click(await screen.findByRole("button", { name: "Join" }));
+  const REFUSAL = "This Banter Room is not active right now. You can still read it, but posting, joining and changing topics are closed.";
+  const inactiveRefusal = () => new BanterApiError(REFUSAL, { status: 403 });
 
-    const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toBe(refusal);
-    expect(alert.closest("li")).not.toBeNull();
-    expect(screen.getByRole("button", { name: "Join" })).not.toBeNull();
+  it("updates the card when the room was deactivated after the list loaded, and keeps the refusal in it", async () => {
+    await joinRefused(inactiveRefusal(), room(CLOSED));
+
+    expect(getRoomById).toHaveBeenCalledWith(expect.any(String), "room-shut");
+    expect(inRow().queryByRole("button", { name: /Join|Leave/ })).toBeNull();
+    expect(inRow().getByRole("img", { name: "Inactive room" })).not.toBeNull();
+    expect(inRow().getByRole("alert").textContent).toBe(REFUSAL);
+    expect(document.activeElement).toBe(inRow().getByRole("link"));
+  });
+
+  it("goes by the room's status, not by the wording of the refusal", async () => {
+    await joinRefused(new BanterApiError("Some other wording.", { status: 403 }), room(CLOSED));
+
+    expect(inRow().queryByRole("button", { name: "Join" })).toBeNull();
+    expect(inRow().getByRole("alert").textContent).toBe("Some other wording.");
+  });
+
+  it.each([
+    ["waiting for guardian consent", "guardian_consent_pending", /restricted pending guardian consent/],
+    ["under 16", "under_16_restricted", /./],
+  ])("keeps the button for a refusal about the account (%s) while the room is open", async (_name, code, text) => {
+    await joinRefused(new BanterApiError("Refused.", { status: 403, code }), room({ ...CLOSED, status: "active" }));
+
+    expect(inRow().getByRole("button", { name: "Join" })).not.toBeNull();
+    expect(inRow().getByRole("img", { name: "Active room" })).not.toBeNull();
+    expect(inRow().getByRole("alert").textContent).toMatch(text);
+  });
+
+  it("does not read the room again after a failed connection", async () => {
+    await joinRefused(new BanterApiError("Couldn't reach the Soccernity server."), room(CLOSED));
+
+    expect(getRoomById).not.toHaveBeenCalled();
+    expect(inRow().getByRole("button", { name: "Join" })).not.toBeNull();
+    expect(inRow().getByRole("alert").textContent).toBe("Couldn't reach the Soccernity server.");
+  });
+
+  it("leaves the card as it is when the second read fails", async () => {
+    await joinRefused(inactiveRefusal(), new BanterApiError("Couldn't reach the Soccernity server."));
+
+    expect(inRow().getByRole("button", { name: "Join" })).not.toBeNull();
+    expect(inRow().getByRole("img", { name: "Active room" })).not.toBeNull();
+    expect(inRow().getByRole("alert").textContent).toBe(REFUSAL);
+  });
+
+  it("leaves focus alone when the person has moved on before the room is read again", async () => {
+    let answer: (value: BanterRoom) => void = () => {};
+    vi.mocked(joinRoom).mockRejectedValueOnce(inactiveRefusal());
+    vi.mocked(getRoomById).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    await renderList([room({ ...CLOSED, status: "active" })]);
+    const join = inRow().getByRole("button", { name: "Join" });
+    join.focus();
+    await act(async () => {
+      fireEvent.click(join);
+    });
+    const search = screen.getByLabelText("Search rooms by name");
+    search.focus();
+    await act(async () => answer(room(CLOSED)));
+
+    expect(inRow().queryByRole("button", { name: "Join" })).toBeNull();
+    expect(document.activeElement).toBe(search);
   });
 });

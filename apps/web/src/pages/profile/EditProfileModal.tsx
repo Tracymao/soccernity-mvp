@@ -585,6 +585,7 @@ export default function EditProfileModal({ accessToken, user, onClose, onSaved, 
               <form onSubmit={handleDeactivate} className="manage-account__confirm-panel">
                 <input
                   type="password"
+                  className="manage-account__password"
                   placeholder="Enter your password to confirm"
                   aria-label="Password to confirm deactivation"
                   value={confirmActionPassword}
@@ -626,6 +627,7 @@ export default function EditProfileModal({ accessToken, user, onClose, onSaved, 
               <form onSubmit={handleDelete} className="manage-account__confirm-panel">
                 <input
                   type="password"
+                  className="manage-account__password"
                   placeholder="Enter your password to confirm"
                   aria-label="Password to confirm deletion"
                   value={confirmActionPassword}

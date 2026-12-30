@@ -160,13 +160,13 @@ export default function DobCorrectionRequestsPage() {
               ) : null}
               {items.map((item) => (
                 <div className="us-table__row dcr-row" role="row" key={item.id}>
-                  <span className="us-cell--primary us-cell--truncate" role="cell" data-label="User">
+                  <span className="us-cell--primary" role="cell" data-label="User">
                     <Link to={`/users/${item.userId}`}>{item.userDisplayName}</Link>
                   </span>
                   <span role="cell" data-label="Age group">
                     {AGE_TIER_LABEL[item.ageTierBefore]} → {AGE_TIER_LABEL[item.ageTierAfter]}
                   </span>
-                  <span className="us-cell--truncate" role="cell" data-label="Asked by">
+                  <span role="cell" data-label="Asked by">
                     {item.requestedByYou ? "You" : item.requestedBy.fullName}
                   </span>
                   <span className="us-cell--secondary" role="cell" data-label="Asked">

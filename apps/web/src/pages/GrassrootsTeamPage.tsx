@@ -135,7 +135,13 @@ function isWaitingForOpponent(fixture: Fixture, teamId: string): boolean {
   return fixture.teamAId === teamId && fixture.teamB != null && fixture.teamBAcceptedAt === null;
 }
 
-function StatusPill({ status }: { status: Fixture["status"] }) {
+// A fixture against a registered team that has not accepted it yet, whichever side is looking.
+function isAwaitingReply(fixture: Fixture): boolean {
+  return fixture.status === "scheduled" && fixture.teamBId != null && fixture.teamBAcceptedAt === null;
+}
+
+function StatusPill({ fixture }: { fixture: Fixture }) {
+  const { status } = fixture;
   if (status === "live") {
     return (
       <span className="grassroots-pill grassroots-pill--live">
@@ -149,7 +155,7 @@ function StatusPill({ status }: { status: Fixture["status"] }) {
   if (status === "cancelled") {
     return <span className="grassroots-pill grassroots-pill--full-time">CANCELLED</span>;
   }
-  return <span className="grassroots-pill">SCHEDULED</span>;
+  return <span className="grassroots-pill">{isAwaitingReply(fixture) ? "AWAITING REPLY" : "SCHEDULED"}</span>;
 }
 
 export default function GrassrootsTeamPage() {
@@ -521,7 +527,10 @@ export default function GrassrootsTeamPage() {
           </div>
           <ul className="grassroots-fixtures">
             {upcoming.map((fixture) => (
-              <li key={fixture.id} className="grassroots-fixture">
+              <li
+                key={fixture.id}
+                className={isAwaitingReply(fixture) ? "grassroots-fixture grassroots-fixture--waiting" : "grassroots-fixture"}
+              >
                 <span className="grassroots-fixture__date">
                   <span className="grassroots-fixture__day">{formatDay(fixture.scheduledAt)}</span>
                   <span className="grassroots-fixture__time">{formatTime(fixture.scheduledAt)}</span>
@@ -536,7 +545,7 @@ export default function GrassrootsTeamPage() {
                     )}
                   </span>
                 </span>
-                <StatusPill status={fixture.status} />
+                <StatusPill fixture={fixture} />
                 {canManage && fixture.status !== "cancelled" && (
                   <Link to={`/grassroots/fixtures/${fixture.id}`} className="grassroots-fixture__manage">
                     Manage
@@ -576,7 +585,7 @@ export default function GrassrootsTeamPage() {
                   <span className="grassroots-fixture__score">
                     {score.ours} - {score.theirs}
                   </span>
-                  <StatusPill status={fixture.status} />
+                  <StatusPill fixture={fixture} />
                 </li>
               );
             })}

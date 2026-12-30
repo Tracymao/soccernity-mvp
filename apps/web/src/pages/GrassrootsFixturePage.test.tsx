@@ -321,6 +321,27 @@ describe("GrassrootsFixturePage", () => {
       ).not.toBeNull();
     });
 
+    it("is tagged AWAITING REPLY, for the other organiser too", async () => {
+      seedSession(TOKEN);
+      vi.mocked(getFixtureById).mockResolvedValueOnce(fixture({ status: "scheduled", teamBAcceptedAt: null }));
+      vi.mocked(getTeamById).mockResolvedValueOnce({ id: "team-s", createdById: "someone-else" } as never);
+      renderPage();
+      expect((await screen.findByText("AWAITING REPLY")).className).toBe("grassroots-pill");
+      expect(screen.queryByText("SCHEDULED")).toBeNull();
+    });
+
+    it.each([
+      ["accepted", { teamBAcceptedAt: "2026-09-01T10:00:00.000Z" }],
+      ["without teamBAcceptedAt", {}],
+      ["against a team that is not registered", { teamBId: null, teamB: null, teamBAcceptedAt: null, opponentName: "Riverside FC" }],
+    ])("stays SCHEDULED when %s", async (_name, overrides) => {
+      seedSession(TOKEN);
+      vi.mocked(getFixtureById).mockResolvedValueOnce(fixture({ status: "scheduled", ...overrides }));
+      renderPage();
+      expect(await screen.findByText("SCHEDULED")).not.toBeNull();
+      expect(screen.queryByText("AWAITING REPLY")).toBeNull();
+    });
+
     it("keeps the buttons and the usual lede once the fixture is accepted", async () => {
       seedSession(TOKEN);
       vi.mocked(getFixtureById).mockResolvedValueOnce(
