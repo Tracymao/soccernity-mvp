@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto';
+import { randomInt, randomUUID } from 'crypto';
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { adminPageAs, api, createQaAdmin, db, registerViaApi, verifiedAccount, type QaAdmin, type Verified } from '../support/helpers';
 import { pngOfWidth } from '../support/media-fixtures';
@@ -182,7 +182,7 @@ const dobConfirmation = (name: string): Confirmation => ({
   confirm: 'Approve',
 });
 
-const letters = () => Array.from({ length: 6 }, () => 'bcdfghjklmnpqrstvwxz'[Math.floor(Math.random() * 20)]).join('');
+const letters = () => Array.from({ length: 6 }, () => 'bcdfghjklmnpqrstvwxz'[randomInt(20)]).join('');
 
 async function pendingCorrection(label: string): Promise<{ userId: string; name: string }> {
   const child = await minorWithConfirmedGuardian(label, `Fx Child ${letters()}`);
