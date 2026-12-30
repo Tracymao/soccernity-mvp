@@ -22,7 +22,7 @@ import {
   type QaAdmin,
 } from '../support/helpers';
 import { ADMIN_CREDENTIALS, URLS } from '../support/stack';
-import { adminPage, adminPageFor } from '../support/admin-ui';
+import { adminPage, adminPageFor, confirmStep } from '../support/admin-ui';
 
 const RUN = Date.now().toString(36);
 // The one coded 403 every child-safety-vetting gate gives (services/api/src/modules/moderation/moderation.constants.ts).
@@ -80,6 +80,7 @@ async function approveInUi(browser: Browser, approver: QaAdmin, userId: string, 
   await expect(row).toHaveCount(1);
   await expect(row).toContainText(askedBy.fullName);
   await row.getByRole('button', { name: 'Approve', exact: true }).click();
+  await confirmStep(page, 'Approve this date of birth correction?', 'Approve');
   await expect(page.getByText('Correction approved and applied. The guardian has been told.')).toBeVisible();
   await expect(row).toHaveCount(0);
   await page.context().close();

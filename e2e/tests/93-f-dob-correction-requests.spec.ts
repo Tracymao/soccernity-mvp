@@ -15,6 +15,7 @@ import {
   sidewaysOverflow,
   type ChildWithGuardian,
 } from '../support/q6-admin';
+import { confirmStep } from '../support/admin-ui';
 
 // Q6 part f: /users/dob-correction-requests. A date-of-birth correction that crosses an age line (here 17 to adult) does not apply
 // at once: a vetted admin asks, a DIFFERENT vetted admin with the approver role (superadmin) approves, declines, or the asker
@@ -170,6 +171,7 @@ test('the approver approves: the correction is applied, the guardian is emailed 
   const page = await openList(browser, approver);
   const row = rowFor(page, child.name);
   await row.getByRole('button', { name: 'Approve' }).click();
+  await confirmStep(page, 'Approve this date of birth correction?', 'Approve');
   await expect(page.getByRole('status').filter({ hasText: 'Correction approved and applied. The guardian has been told.' })).toBeVisible();
   await expect(rowFor(page, child.name)).toHaveCount(0);
   const user = await userByEmail(child.email);
@@ -257,6 +259,7 @@ test('a failed Approve keeps the row and shows an error; nothing was applied', a
   const page = await openList(browser, approver);
   const fault = await failRequests(page, /\/approve$/, { times: 1, method: 'POST', status: 500 });
   await rowFor(page, child.name).getByRole('button', { name: 'Approve' }).click();
+  await confirmStep(page, 'Approve this date of birth correction?', 'Approve');
   await expect(page.getByRole('alert')).toBeVisible();
   expect(fault.failed()).toBe(1);
   await expect(rowFor(page, child.name)).toBeVisible();

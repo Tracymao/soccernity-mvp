@@ -223,6 +223,7 @@ describe("Pending date-of-birth corrections", () => {
     expect(await screen.findByText("Ada Bello")).not.toBeNull();
     expect(screen.getByText("Under 18 → Adult")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Approve" }));
     await waitFor(() => expect(approveDobCorrectionRequest).toHaveBeenCalledWith("req-1"));
     expect(await screen.findByText(/Correction approved and applied/)).not.toBeNull();
     expect(screen.queryByText("Ada Bello")).toBeNull();

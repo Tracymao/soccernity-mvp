@@ -7,29 +7,22 @@
 // guardian is then told by email. The asker can withdraw their own request but cannot approve it. The list is for
 // child-safety-vetted admins only: anyone else gets the coded 403, shown here as "Needs child-safety vetting". No date of
 // birth is on this page, in the list or in the answer to approve.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { AdminApiError } from "../../api/adminClient";
 import {
   approveDobCorrectionRequest,
   declineDobCorrectionRequest,
   listDobCorrectionRequests,
-  type AdminAgeTier,
   type DobCorrectionRequestItem,
 } from "../../api/adminUsers";
 import { isChildSafetyVettingRequiredError } from "../../api/moderation";
+import DobApproveConfirmDialog, { AGE_TIER_LABEL } from "./DobApproveConfirmDialog";
 import { formatDate } from "./usersShared";
 import "./users.css";
 import "../moderation/moderation.css";
 import AdminSearchBar from "../../components/search/AdminSearchBar";
 import TryAgainButton from "../../components/TryAgainButton";
-
-const TIER_LABEL: Record<AdminAgeTier, string> = {
-  under_13: "Under 13",
-  under_16: "Under 16",
-  under_18: "Under 18",
-  adult: "Adult",
-};
 
 const NEEDS_VETTING = "Needs child-safety vetting";
 const NEEDS_VETTING_BODY =
@@ -46,6 +39,10 @@ export default function DobCorrectionRequestsPage() {
   const [restricted, setRestricted] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  // The approval waiting for its confirmation, the button that asked for it, and a guard against sending twice.
+  const [confirming, setConfirming] = useState<DobCorrectionRequestItem | null>(null);
+  const openerRef = useRef<HTMLButtonElement | null>(null);
+  const sendingRef = useRef(false);
 
   const load = useCallback(async (cursor?: string) => {
     setLoading(true);
@@ -68,7 +65,9 @@ export default function DobCorrectionRequestsPage() {
   }, [load]);
 
   async function act(item: DobCorrectionRequestItem, action: "approve" | "decline") {
-    if (busyId) return;
+    if (busyId || sendingRef.current) return;
+    sendingRef.current = true;
+    setConfirming(null);
     setBusyId(item.id);
     setNotice(null);
     setError(null);
@@ -82,6 +81,7 @@ export default function DobCorrectionRequestsPage() {
       else setError(err instanceof AdminApiError ? err.message : "That didn’t work. Nothing was changed. Please try again.");
     } finally {
       setBusyId(null);
+      sendingRef.current = false;
     }
   }
 
@@ -159,7 +159,7 @@ export default function DobCorrectionRequestsPage() {
                     <Link to={`/users/${item.userId}`}>{item.userDisplayName}</Link>
                   </span>
                   <span role="cell" data-label="Age group">
-                    {TIER_LABEL[item.ageTierBefore]} → {TIER_LABEL[item.ageTierAfter]}
+                    {AGE_TIER_LABEL[item.ageTierBefore]} → {AGE_TIER_LABEL[item.ageTierAfter]}
                   </span>
                   <span className="us-cell--truncate" role="cell" data-label="Asked by">
                     {item.requestedByYou ? "You" : item.requestedBy.fullName}
@@ -179,7 +179,10 @@ export default function DobCorrectionRequestsPage() {
                         type="button"
                         className="us-btn us-btn--primary"
                         disabled={busyId !== null}
-                        onClick={() => void act(item, "approve")}
+                        onClick={(event) => {
+                          openerRef.current = event.currentTarget;
+                          setConfirming(item);
+                        }}
                       >
                         Approve
                       </button>
@@ -205,6 +208,17 @@ export default function DobCorrectionRequestsPage() {
           </>
         )}
       </div>
+
+      {confirming ? (
+        <DobApproveConfirmDialog
+          name={confirming.userDisplayName}
+          before={confirming.ageTierBefore}
+          after={confirming.ageTierAfter}
+          onConfirm={() => void act(confirming, "approve")}
+          onCancel={() => setConfirming(null)}
+          returnFocusTo={openerRef}
+        />
+      ) : null}
     </>
   );
 }

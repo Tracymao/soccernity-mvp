@@ -23,7 +23,7 @@
 // concernsMinor report, the initial load here now renders the same
 // dedicated restricted state as ReportDetailPage.tsx, not a misleading
 // "not found".
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
 import { AdminApiError } from "../../api/adminClient";
@@ -38,6 +38,7 @@ import {
   type Report,
   type ReportAction,
 } from "../../api/moderation";
+import AppealConfirmDialog, { APPEAL_DECISION_LABELS } from "./AppealConfirmDialog";
 import { CaseLevelHoldButtons, CaseLevelHoldCallout, HoldStatus, mergeHolds } from "./holdActions";
 import {
   EscalateReportCard,
@@ -60,6 +61,10 @@ export default function AppealReviewPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionRestricted, setActionRestricted] = useState(false);
   const [submitting, setSubmitting] = useState<AppealDecision | null>(null);
+  // The decision waiting for its confirmation, the button that asked for it, and a guard against sending twice.
+  const [confirming, setConfirming] = useState<AppealDecision | null>(null);
+  const openerRef = useRef<HTMLButtonElement | null>(null);
+  const sendingRef = useRef(false);
 
   useEffect(() => {
     // B-045: the active holds come only from the single-report read, and the row the
@@ -102,8 +107,17 @@ export default function AppealReviewPage() {
     </div>
   );
 
-  async function handleDecide(decision: AppealDecision) {
+  // Asks first; nothing is sent from here.
+  function handleDecide(decision: AppealDecision, opener: HTMLButtonElement) {
     if (submitting) return;
+    openerRef.current = opener;
+    setConfirming(decision);
+  }
+
+  async function sendDecision(decision: AppealDecision) {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+    setConfirming(null);
     setSubmitting(decision);
     setActionError(null);
     try {
@@ -118,6 +132,7 @@ export default function AppealReviewPage() {
         );
       }
       setSubmitting(null);
+      sendingRef.current = false;
     }
   }
 
@@ -323,18 +338,18 @@ export default function AppealReviewPage() {
               <button
                 type="button"
                 className="mod-btn mod-btn--outline"
-                onClick={() => handleDecide("upheld")}
+                onClick={(event) => handleDecide("upheld", event.currentTarget)}
                 disabled={submitting !== null}
               >
-                {submitting === "upheld" ? "Saving…" : "Uphold Original Decision"}
+                {submitting === "upheld" ? "Saving…" : APPEAL_DECISION_LABELS.upheld}
               </button>
               <button
                 type="button"
                 className="mod-btn mod-btn--primary"
-                onClick={() => handleDecide("overturned")}
+                onClick={(event) => handleDecide("overturned", event.currentTarget)}
                 disabled={submitting !== null}
               >
-                {submitting === "overturned" ? "Saving…" : "Overturn Decision"}
+                {submitting === "overturned" ? "Saving…" : APPEAL_DECISION_LABELS.overturned}
               </button>
             </div>
             <p className="mod-note">
@@ -360,6 +375,16 @@ export default function AppealReviewPage() {
 
         <EscalateReportCard report={report} onEscalated={setReport} />
       </div>
+
+      {confirming ? (
+        <AppealConfirmDialog
+          decision={confirming}
+          actionTaken={report.actionTaken}
+          onConfirm={() => void sendDecision(confirming)}
+          onCancel={() => setConfirming(null)}
+          returnFocusTo={openerRef}
+        />
+      ) : null}
     </>
   );
 }

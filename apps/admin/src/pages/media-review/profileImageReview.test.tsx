@@ -239,6 +239,7 @@ describe("Approve a profile picture", () => {
     expect(getMediaReviewItem).toHaveBeenCalledTimes(1);
     vi.mocked(approveMedia).mockResolvedValue({ id: AVATAR_ID, outcome: "approved" });
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Approve" }));
     await screen.findByText("You approved this profile picture just now. There is nothing more to do here.");
     expect(screen.getByText("Already decided")).not.toBeNull();
     expect(approveMedia).toHaveBeenCalledWith(AVATAR_ID);
@@ -258,6 +259,7 @@ describe("Approve a profile picture", () => {
       }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Approve" }));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toBe("The file couldn't be published right now. It is still waiting for review; please try again.");
     expect(screen.queryByText("Already decided")).toBeNull();
@@ -267,6 +269,7 @@ describe("Approve a profile picture", () => {
 
     vi.mocked(approveMedia).mockResolvedValueOnce({ id: AVATAR_ID, outcome: "approved" });
     fireEvent.click(approve);
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Approve" }));
     await screen.findByText("You approved this profile picture just now. There is nothing more to do here.");
     expect(approveMedia).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("alert")).toBeNull();
@@ -280,6 +283,7 @@ describe("Approve a profile picture", () => {
       new AdminApiError(409, "This item has already been decided or is not waiting for review.", { code: "already_decided" }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Approve" }));
     await screen.findByText(
       "Another moderator already decided this profile picture, or it is no longer waiting for review. There is nothing more to do here.",
     );
@@ -295,6 +299,7 @@ describe("Approve a profile picture", () => {
     await screen.findByAltText("The profile picture under review");
     vi.mocked(approveMedia).mockRejectedValue(new AdminApiError(409, "This item is not in the review queue.", { code: "not_in_queue" }));
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Approve" }));
     await screen.findByText(/Another moderator already decided this profile picture/);
   });
 
@@ -304,6 +309,7 @@ describe("Approve a profile picture", () => {
     await screen.findByAltText("The profile picture under review");
     vi.mocked(approveMedia).mockRejectedValue(new AdminApiError(404, "Media not found"));
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Approve" }));
     await screen.findByText("Item not found");
     expect(screen.queryByAltText("The profile picture under review")).toBeNull();
     expect(
