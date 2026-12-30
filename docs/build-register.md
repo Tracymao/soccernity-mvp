@@ -1369,6 +1369,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1024 | none (no B-ID added) | Yes (2026-12-30); founder decision: appeal decisions (Uphold Original Decision, Overturn Decision), date of birth correction approval and media approval (profile picture and post file) ask for confirmation before anything is sent. Declining a date of birth correction, rejecting or setting aside media and every other action are unchanged. Extends #1017. See Section 552. |
 | #1025 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 16 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: 63 web rows done (33 drawn, 21 exists, 7 fixed, 2 no screen) with 60 new frames; the match header card's gold border has no variable, so new match frames use the neutral border; an old notification card shows a "Not now" button the web code does not have. See Section 553. |
 | #1026 | none (no B-ID added) | Yes (2026-12-30); A34-A wording and small screen fixes (pull request #1470, brought in with FX18): clearer wording while media is checked, one line when a message cannot be started, date of birth queue wording with Approve and Decline only for roles that pass the gate, two email sentences, team page rows and counts, add-players layout on phones, two-factor button and Register your team. See Section 554. |
+| #1027 | none (no B-ID added) | Yes (2026-12-30); founder decision: a Bants room that is not active does not offer Join or Add to My Bants (someone already in it can still leave or remove it), the create dialog is headed "Create a room" with a "Create" button, and "Report" showing again after a reload stays as it is. See Section 555. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9934,3 +9935,12 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Decision Log #1026 (the whole round): clearer wording while a picture or video is checked; one line when a message cannot be started (status 404 unchanged); date of birth queue says "a different child-safety-vetted superadmin" and offers Approve and Decline only to roles that pass the gate (`superadmin` and `admin`); staff account and password reset email sentences; team page rows, names, counts and cancelled fixtures; add-players layout on phones; "Turning on…"; Register your team page while consent is waiting.
 - Open: the add-players label overlap was not reproduced, so it needs a look on a phone at 360px and 390px.
 - Renumbered when brought into FX18: FA-3 run 16 had taken Section 553 and #1025. Report: `docs/a34-wording-and-small-fixes-report.md`.
+
+## 555. Updates 2026-12-30 (FX18: pull requests #1468 and #1470 brought in together, two Bants fixes and browser tests; no B-ID; Decision Log #1027; counter: register size unchanged)
+
+- Brought in with merge commits: #1468 at `cf60ad65` (refused Join no longer breaks the room card) and #1470 at `ecda0ef4` (A34-A wording and small fixes, Section 554).
+- Where #1470 met FX17 on the two date of birth pages, the FX17 guardian sentences stay ("depends on the account") with #1470's "child-safety-vetted superadmin" wording and its rule that Approve and Decline show only to roles that can use them.
+- Founder decision: a Bants room that is not active offers no Join in the list and no Add to My Bants on its page. Someone who has joined still sees Leave, or In My Bants. When the button goes after Leave or removing, focus moves to the room name or the Room feed heading. The server is unchanged.
+- Founder decision: the create dialog is headed "Create a room" with a "Create" button. Topics inside a room keep their name.
+- Founder decision: "Report" showing again after a reload stays as it is.
+- Browser tests updated to the new wording and screens; new specs `96-b-fx18-inactive-rooms` and `96-c-fx18-add-players-phone` (add-players form at 360px and 390px with a very long name and username). The whole suite was not run.
