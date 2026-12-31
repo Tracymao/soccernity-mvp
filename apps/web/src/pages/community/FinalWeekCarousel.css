@@ -144,7 +144,7 @@
   position: absolute;
   left: 14px;
   top: 11px;
-  border-left: 11px solid var(--sn-background-surface);
+  border-left: 11px solid var(--sn-text-on-navy);
   border-top: 7px solid transparent;
   border-bottom: 7px solid transparent;
 }

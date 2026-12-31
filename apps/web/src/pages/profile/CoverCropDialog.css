@@ -24,7 +24,7 @@
   flex-direction: column;
   gap: 16px;
   padding: 24px 20px;
-  background-color: var(--sn-background-page);
+  background-color: var(--sn-background-surface);
   border-radius: var(--sn-radius-lg);
   box-shadow: var(--sn-elevation-3);
 }
@@ -73,7 +73,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  border: 2px solid var(--sn-background-surface);
+  border: 2px solid var(--sn-text-on-navy);
   pointer-events: none;
 }
 
@@ -95,7 +95,7 @@
 
 .cover-crop__grid {
   position: absolute;
-  background-color: var(--sn-background-surface);
+  background-color: var(--sn-text-on-navy);
   pointer-events: none;
 }
 
@@ -134,8 +134,8 @@
   width: 12px;
   height: 12px;
   box-sizing: border-box;
-  background-color: var(--sn-background-surface);
-  border: 1.5px solid var(--sn-text-primary);
+  background-color: var(--sn-text-on-navy);
+  border: 1.5px solid var(--sn-brand-navy);
   pointer-events: none;
 }
 
@@ -166,8 +166,8 @@
   transform: translate(-50%, -50%);
   padding: 6px 12px;
   border-radius: var(--sn-radius-sm);
-  background-color: var(--sn-background-surface);
-  color: var(--sn-text-primary);
+  background-color: var(--sn-text-on-navy);
+  color: var(--sn-brand-navy);
   font: 400 var(--sn-text-caption-size) var(--sn-font-ui);
   white-space: nowrap;
   pointer-events: none;

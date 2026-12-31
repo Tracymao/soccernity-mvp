@@ -73,3 +73,19 @@ Still different, left as they are:
 - The "Scheduled" label on tournament fixtures is grey in the design and green-tinted on the web.
 
 Dark screenshots were taken again. The low-contrast list above did not change.
+
+## Third pass: menus and dialogs (2026-12-31)
+
+DM-1 run 3 (Decision Log #1051) added the dark menus and dialogs. 43 of the 44 web ones were put side by side with the web. The leaderboard filter list was not: there is no screenshot state for it.
+
+Changed to match (dark only; light is unchanged):
+
+- The crop cover photo box takes the card colour, and its frame, grid, handles and "Drag to move" label stay light over the picture.
+- Club rows in the profile's club picker take the page colour.
+
+Also fixed, found while checking: the play triangle on the final week carousel had turned dark on its navy circle. It is white again.
+
+Still different, left as they are:
+
+- The dialog designs for withdrawing and cancelling a fixture draw the match day page on the card colour. The match day page design itself uses the page colour, and the web follows that one.
+- The zoom slider in the crop box is the browser's own, with a green handle; the design draws a white ring.

@@ -169,7 +169,7 @@
   padding: 10px 12px;
   border-radius: var(--sn-radius-md);
   border: 1px solid var(--sn-icon-inactive);
-  background-color: var(--sn-background-surface);
+  background-color: var(--sn-background-page);
 }
 
 .preferred-club__meta {

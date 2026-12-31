@@ -10117,6 +10117,7 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Light mode is kept as it was.
 - Not done: the Admin Console and emails. DM-1 (Section 577) added the two Figma button variables.
 - Second pass, against the DM-1 dark frames (Sections 577 and 578): the signed-in header takes the page colour; Register, Create your profile, Forgot and Reset password, Sports Hub, the match page and the invitation opt-out page sit on the card colour. Remaining differences are listed in the report.
+- Third pass, against the DM-1 run 3 menus and dialogs (Section 579): crop cover photo box and profile club picker rows changed to match; the final week carousel play triangle fixed.
 - Report: `docs/dm-2-dark-web-report.md`. Screens: `docs/screens/dark-web/`.
 
 ## 577. Updates 2026-12-31 (DM-1 run 1: dark mode designs in Figma; founder decision; no B-ID; Decision Log #1049; counter: register size unchanged)
