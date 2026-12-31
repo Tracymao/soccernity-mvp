@@ -98,7 +98,7 @@ describe("ChangeEmailPage", () => {
       expect(screen.queryByText(GUARDIAN_NOTICE)).toBeNull();
     });
 
-    it("says the guardian will be told when the account is a minor's", async () => {
+    it("says the guardian may be told when the account is a minor's", async () => {
       vi.mocked(getUser).mockResolvedValue({ isMinor: true } as UserProfile);
       vi.mocked(requestEmailChange).mockResolvedValue(undefined);
       renderPage();
