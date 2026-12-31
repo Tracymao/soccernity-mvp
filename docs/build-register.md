@@ -10070,6 +10070,7 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - One result is held for the founder.
 - Founder decision, left as they are: Decline and Withdraw act on one click; "Report" shows again on a room after a reload; only the person who reported gets an email after a removal.
 - Figma is to be updated afterwards. Report: `docs/qa-prelaunch-fx19-report.md`.
+- Figma was updated: Register Section 584, Decision Log #1056.
 
 ## 571. Updates 2026-12-30 (FA-3 run 27 of the full Figma pass; no B-ID; Decision Log #1043; counter: register size unchanged)
 
@@ -10110,6 +10111,7 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Founder decision, left as they are: a same age group correction for an account that is already a minor with no guardian on file still applies at once and records no guardian; a correction asked for while an account was waiting for deletion is still refused at approval if the deletion was cancelled and no guardian is on file.
 - One result is held for the founder.
 - Figma is to be updated afterwards. Report: `docs/qa-prelaunch-fx20-report.md`.
+- Figma was updated: Register Section 584, Decision Log #1056.
 
 ## 576. Updates 2026-12-31 (DM-2: dark mode in the web app; founder decision; no B-ID; Decision Log #1048; counter: register size unchanged)
 
@@ -10173,3 +10175,12 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Admin, pending date of birth corrections: the age group column is wider (144px, table minimum 916px) and its labels do not wrap above 720px. The cards at 720px and below are unchanged.
 - No server or behaviour change.
 - Figma is to be updated afterwards. Report: `docs/qa-prelaunch-fx21-report.md`.
+- Figma was updated: Register Section 584, Decision Log #1056.
+
+## 584. Updates 2026-12-31 (Figma follows FX19, FX20 and FX21; founder decision; no B-ID; Decision Log #1056; counter: register size unchanged)
+
+- Figma and docs only. Light frames and the matching dark frames now carry the FX19 to FX21 wording and the seven column pending corrections table.
+- Bants rooms lists no longer draw a Join button on an inactive room.
+- Five new frames: the under 16 to under 18 guardian details box, and four "join refused, room no longer active" screens.
+- Closes the "Figma is to be updated afterwards" notes in Sections 570, 575 and 583.
+- Report: `docs/figma-fx-sync-report.md`.
