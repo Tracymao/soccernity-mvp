@@ -10122,3 +10122,10 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Ledger: `docs/figma-dark-ledger.tsv`. 240 of 338 rows done, 93 to do (menus and dialogs).
 - No code, variable, component or light frame changed.
 - Low-contrast items and open points are in `docs/figma-dm1-run-2-report.md`.
+
+## 579. Updates 2026-12-31 (DM-1 run 3, the last run: dark mode designs in Figma; founder decision; no B-ID; Decision Log #1051; counter: register size unchanged)
+
+- The last 93 ledger rows: menus, dialogs and overlays (32 web, 61 admin). 92 new dark frames; one row reuses a frame from run 2.
+- DM-1 is finished: 441 dark frames in section `8727:430028`. Samples section `8722:429616` renamed to ARCHIVED.
+- No code, variable, component or light frame changed.
+- Low-contrast items and open points are in `docs/figma-dm1-run-3-report.md`.
