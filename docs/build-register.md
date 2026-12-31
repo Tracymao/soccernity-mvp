@@ -1387,6 +1387,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1043 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 27 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1330 to 1381 done (19 exists, 30 drawn, 2 fixed), 60 new frames, 214 web rows left and 0 admin rows. Report: `docs/figma-fa3-run-27-report.md`. See Section 571. |
 | #1044 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 28 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1382 to 1446 done (10 exists, 29 drawn, 25 fixed, 1 no screen), 58 new frames, 149 web rows left and 0 admin rows. Report: `docs/figma-fa3-run-28-report.md`. See Section 572. |
 | #1045 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 29 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1447 to 1539 done (62 exists, 30 drawn, 1 fixed), 60 new frames, 56 web rows left and 0 admin rows. Report: `docs/figma-fa3-run-29-report.md`. See Section 573. |
+| #1046 | none (no B-ID added) | Yes (2026-12-31); FA-3 run 30, the last run of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1540 to 1595 done (32 exists, 18 drawn, 6 fixed), no rows left on either ledger, 41 new frames, and the closing check written. Report: `docs/figma-fa3-run-30-report.md`. Closeout: `docs/figma-fa-closeout.md`. See Section 574. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -10085,3 +10086,11 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - 93 web ledger rows done: 62 exists, 30 drawn, 1 fixed.
 - 60 new frames. 56 web rows are still "to check"; the admin ledger has none.
 - Report: `docs/figma-fa3-run-29-report.md`.
+
+## 574. Updates 2026-12-31 (FA-3 run 30, the last run of the full Figma pass; no B-ID; Decision Log #1046; counter: register size unchanged)
+
+- Figma and docs only. No code changed. Light mode only.
+- 56 web ledger rows done: 32 exists, 18 drawn, 6 fixed. No rows are left on either ledger.
+- The closing check found an admin confirm box and one admin message with no frame; both are now drawn. 41 new frames in all.
+- Frames with a colour not bound to a variable are listed in `docs/figma-fa-closeout.md`.
+- Report: `docs/figma-fa3-run-30-report.md`.
