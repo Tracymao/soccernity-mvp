@@ -10178,7 +10178,7 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 ## 584. Updates 2026-12-31 (internal text off the Terms and Privacy pages; founder decision; no B-ID; Decision Log #1056; counter: register size unchanged)
 
 - The public Terms and Privacy pages no longer show references to internal documents, notes to or about the founder and counsel, drafting notes or build status.
-- The source document keeps all of it for counsel, between `<!--internal-->` and `<!--/internal-->` markers. Its wording is unchanged. New notes meant for the team go between the same markers; a test fails if the usual kinds reach a page.
+- The source document keeps all of it for counsel, between `<!--internal-->` and `<!--/internal-->` markers. That step changed no wording. New notes meant for the team go between the same markers; a test fails if the usual kinds reach a page.
 - The draft warning and the [PROPOSAL] and [OPEN] markers stay. Three broken bullets in Privacy section 7 are fixed.
 - Later the same day (founder): "not yet built" is removed from the labels on passages checked as built, keeping [PROPOSAL]; Terms 9.1 says Discover "once it launches"; the Contact Us form "is a further route". It stays on the review at the age of majority (not built). The investigation hold wording (Terms 8.4, Privacy 9) now follows the built rules (under-18s, reporters, bad-faith timing), and its label is removed too. Counsel has not seen the new wording.
 - The eight Terms and Privacy frames in Figma now carry the same text as the pages (founder request).

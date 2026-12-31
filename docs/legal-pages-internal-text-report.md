@@ -57,14 +57,15 @@ File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. The eight Terms and Privacy frames no
 
 | Frame | Id | Height before | after | Blocks matching the page |
 |---|---|---|---|---|
-| Terms desktop, logged out / in | `6114:14352` / `6114:14222` | 11127 | 10529 | 70 of 70 |
-| Terms mobile, logged out / in | `6116:14685` / `6116:14627` | 24020 | 22642 | 70 of 70 |
-| Privacy desktop, logged out / in | `6114:14601` / `6114:14471` | 17751 | 16425 | 85 of 85, see below |
-| Privacy mobile, logged out / in | `6116:14792` / `6116:14734` | 41698 | 38198 | 85 of 85, see below |
+| Terms desktop, logged out / in | `6114:14352` / `6114:14222` | 11127 | 10607 | 70 of 70 |
+| Terms mobile, logged out / in | `6116:14685` / `6116:14627` | 24020 | 22798 | 70 of 70 |
+| Privacy desktop, logged out / in | `6114:14601` / `6114:14471` | 17751 | 16635 | 85 of 85, see below |
+| Privacy mobile, logged out / in | `6116:14792` / `6116:14734` | 41698 | 38798 | 85 of 85, see below |
 
 - "Matching" compares each block's text and bold and italic runs with the page component, by hash. In two Privacy lists Figma keeps the line-break characters bold; with line breaks left out of the style comparison they match too. A line break shows nothing.
 - The three broken bullets are one list again. The five leftover paragraph layers are hidden, not deleted, in an `ARCHIVED legal-text-sync 2026-12-31` frame inside each Privacy frame.
-- Footers moved up to stay 48px under the text.
+- Footers moved to stay 48px under the text.
+- The investigation hold rewording was applied afterwards to the same eight frames, and every block was compared again (same result). The standing check gave the same numbers again.
 - Standing check: the 8723 top-level nodes counted before have the same ids in the same order. Eight more were appended during the pass (Bants "join refused" frames and labels, not from this work). Layer counts of the eight frames: Terms unchanged (361, 350, 276, 269); each Privacy frame one more (the archive frame). A layer count of every top-level node was not taken: the calls failed on 600 nodes and more, and it was not rerun in smaller batches.
 - Screens opened: one Terms desktop frame in full, the merged list (mobile) and the retention table (desktop). The other frames were checked by text only.
 
