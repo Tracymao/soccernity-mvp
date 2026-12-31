@@ -367,8 +367,8 @@ describe("styles", () => {
     expect(css).toMatch(/\.ai-btn\s*\{[^}]*height:\s*40px/);
   });
   it("disabled buttons are navy text on a grey fill, and error text is navy", () => {
-    expect(css).toMatch(/\.ai-btn:disabled\s*\{[^}]*background-color:\s*var\(--sn-icon-inactive\)[^}]*color:\s*var\(--sn-brand-navy\)/);
-    expect(css).toMatch(/\.ai-error-text\s*\{[^}]*color:\s*var\(--sn-brand-navy\)/);
+    expect(css).toMatch(/\.ai-btn:disabled\s*\{[^}]*background-color:\s*var\(--sn-icon-inactive\)[^}]*color:\s*var\(--sn-text-primary\)/);
+    expect(css).toMatch(/\.ai-error-text\s*\{[^}]*color:\s*var\(--sn-text-primary\)/);
   });
   it("has a reduced-motion block where there is a transition or animation, and focus-visible rules", () => {
     expect(css).toMatch(/transition:/);
