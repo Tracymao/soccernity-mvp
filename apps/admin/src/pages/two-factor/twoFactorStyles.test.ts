@@ -81,6 +81,6 @@ describe("admin two-factor stylesheets", () => {
     expect(contrast(mix(navy, share("admin-auth-border-hover"), white), white)).toBeGreaterThanOrEqual(3);
     const cells = read("pages/two-factor/twoFactor.css");
     expect(cells).toMatch(/\.tf-code__cell\s*\{[^}]*border:\s*1px solid var\(--admin-auth-border\)/);
-    expect(cells).toMatch(/\.tf-code--invalid[^{]*\{[^}]*border:\s*2px solid var\(--sn-brand-navy\)/);
+    expect(cells).toMatch(/\.tf-code--invalid[^{]*\{[^}]*border:\s*2px solid var\(--sn-text-primary\)/);
   });
 });

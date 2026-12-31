@@ -36,8 +36,8 @@
   padding: 0 24px;
   border: none;
   border-radius: var(--sn-radius-md);
-  background-color: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background-color: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
   font-size: var(--sn-text-body-lg-size);
   font-weight: 500;
   cursor: pointer;
@@ -51,7 +51,7 @@
 }
 
 .admin-page-header__action:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-button-primary-bg);
   outline-offset: 2px;
 }
 

@@ -26,8 +26,8 @@
 
 /* 2px navy edge without changing the bar size: 1px border plus 1px ring. */
 .admin-search__bar:focus-within {
-  border-color: var(--sn-brand-navy);
-  box-shadow: 0 0 0 1px var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
+  box-shadow: 0 0 0 1px var(--sn-text-primary);
 }
 
 .admin-search__icon {
@@ -65,7 +65,7 @@
 }
 
 .admin-search__clear:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -81,7 +81,7 @@
   flex: 0 0 auto;
   border-radius: 50%;
   border: 2px solid var(--sn-icon-inactive);
-  border-top-color: var(--sn-brand-navy);
+  border-top-color: var(--sn-text-primary);
   animation: admin-search-spin 0.8s linear infinite;
 }
 

@@ -28,7 +28,7 @@ const THEME = process.env.SWEEP_THEME;
 const WIDTHS = process.env.SWEEP_WIDTHS?.split(",").map(Number);
 
 /** Runs in the page: text nodes whose colour is under 4.5:1 on the flat colour behind them. */
-const contrastAudit = () => {
+export const contrastAudit = () => {
   const doc = document;
   const cx = doc.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
   const rgba = (css: string) => {

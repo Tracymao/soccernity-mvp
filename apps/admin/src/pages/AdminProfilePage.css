@@ -96,7 +96,7 @@
 }
 
 .admin-profile__field input:focus {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 1px;
 }
 
@@ -127,13 +127,13 @@
 }
 
 .admin-btn--primary {
-  background-color: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background-color: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 .admin-btn--outline {
   background-color: var(--sn-background-surface);
-  border-color: var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
   color: var(--sn-text-primary);
 }
 

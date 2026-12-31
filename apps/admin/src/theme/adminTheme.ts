@@ -9,11 +9,8 @@
 // application is not). Keeping this local avoids coupling the two apps'
 // bootstrap code.
 //
-// Only "light" is wired up. Dark-mode token values exist in
-// @soccernity/shared but there is no mode-switch UI in the Admin Console
-// and none is planned for this pillar — the console is an internal
-// desktop ops tool. `--sn-text-on-navy` is now a shared token and is set
-// here; global.css still declares the same white statically.
+// Which mode is applied (the device's, or the one chosen on Admin Profile) is
+// decided in lib/themePref.ts.
 import { colors } from "@soccernity/shared";
 
 export type AdminThemeMode = keyof typeof colors;

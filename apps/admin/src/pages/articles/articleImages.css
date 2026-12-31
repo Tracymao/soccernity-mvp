@@ -68,8 +68,8 @@
 
 .ai-btn--outline {
   background-color: var(--sn-background-surface);
-  border-color: var(--sn-brand-navy);
-  color: var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
+  color: var(--sn-text-primary);
 }
 
 .ai-btn--outline:hover:not(:disabled) {
@@ -79,7 +79,7 @@
 .ai-btn:disabled {
   background-color: var(--sn-icon-inactive);
   border-color: transparent;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   cursor: default;
 }
 
@@ -106,7 +106,7 @@
 
 .ai-btn:focus-visible,
 .ai-field input:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -136,7 +136,7 @@
   margin-right: 8px;
   vertical-align: -3px;
   border: 2px solid var(--sn-icon-inactive);
-  border-top-color: var(--sn-brand-navy);
+  border-top-color: var(--sn-text-primary);
   border-radius: 50%;
   animation: ai-spin 0.9s linear infinite;
 }
@@ -152,7 +152,7 @@
   font-size: 13px;
   line-height: 20px;
   font-weight: 600;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 .ai-list {
@@ -211,7 +211,7 @@
   font-size: 12px;
   line-height: 16px;
   font-weight: 600;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 .ai-chip--placed {
@@ -244,8 +244,8 @@
 }
 
 .ai-field input[aria-invalid="true"] {
-  border-color: var(--sn-brand-navy);
-  box-shadow: 0 0 0 1px var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
+  box-shadow: 0 0 0 1px var(--sn-text-primary);
 }
 
 /* Phone: the thumbnail sits above the fields so the inputs have the full width. */
