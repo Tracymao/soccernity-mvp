@@ -11,6 +11,33 @@ export interface LegalCopy {
   PRIVACY_MARKDOWN: string;
 }
 
+// The draft carries notes for the people editing it, such as "[v0.18 CHANGED — #479]". The source file
+// keeps them; they are taken out here so the public pages do not show them (Decision Log #1054). Only the
+// notes go: [PROPOSAL] and [OPEN] markers are still being decided and stay, including an [OPEN] written
+// inside a note.
+export function stripChangeNotes(markdown: string): string {
+  const REMOVED = "\u0000";
+  return (
+    markdown
+      // "[v0.18 CHANGED — ...; OPEN: ...]" keeps its open point as "[OPEN: ...]".
+      .replace(/\[v0\.[^\]]*?;\s*(OPEN:[^\]]*)\]/g, "[$1]")
+      // "****[note]** **[OPEN: ...]****": drop the outer pair that wraps the note and the marker together.
+      .replace(/\*\*(\*\*\[v0\.[^\]]*\]\*\*)\s*(\*\*\[(?:OPEN|PROPOSAL)[^\]]*\]\*\*)\*\*/g, "$1 $2")
+      // The note with its own bold markers ("**", "****" or none), so no stray "**" is left behind.
+      .replace(/(\*\*\*\*|\*\*)?\[v0\.[^\]]*\]\1/g, REMOVED)
+      .split("\n")
+      .flatMap((line) => {
+        if (!line.includes(REMOVED)) return [line];
+        const cleaned = line
+          .replace(new RegExp(`(\\S)(?:[ \\t]*${REMOVED})+`, "g"), "$1")
+          .replace(new RegExp(`${REMOVED}[ \\t]*`, "g"), "");
+        // A line that held only notes is dropped: a blank line would split its paragraph.
+        return cleaned.trim() ? [cleaned] : [];
+      })
+      .join("\n")
+  );
+}
+
 export function sliceLegalCopy(rawSource: string): LegalCopy {
   // Normalise CRLF (the file is checked out with Windows line endings on some machines).
   const source = rawSource.replace(/\r\n?/g, "\n");
@@ -31,9 +58,9 @@ export function sliceLegalCopy(rawSource: string): LegalCopy {
     // "PART A" holds "# Soccernity Terms of Service"; "PART B" holds
     // "# Soccernity Privacy Policy"; "PART C" (open items for counsel) is not
     // part of either public page.
-    TERMS_MARKDOWN: between("# Soccernity Terms of Service", "## PART B"),
-    PRIVACY_MARKDOWN: between("# Soccernity Privacy Policy", "## PART C"),
-    // Version line from the source header.
-    SOURCE_VERSION: /\*\*Version:\*\*\s*(.+)/.exec(source)?.[1]?.trim() ?? "",
+    TERMS_MARKDOWN: stripChangeNotes(between("# Soccernity Terms of Service", "## PART B")),
+    PRIVACY_MARKDOWN: stripChangeNotes(between("# Soccernity Privacy Policy", "## PART C")),
+    // The version number only. The rest of that line in the source header is the version history.
+    SOURCE_VERSION: /\*\*Version:\*\*\s*v?(\d+(?:\.\d+)*)/.exec(source)?.[1] ?? "",
   };
 }

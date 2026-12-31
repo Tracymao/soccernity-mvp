@@ -139,8 +139,8 @@
   }
 
   .search-page__chip--active {
-    background: var(--sn-brand-navy);
-    color: var(--sn-text-on-navy);
+    background: var(--sn-button-primary-bg);
+    color: var(--sn-button-primary-text);
     border-bottom-color: transparent;
   }
 }
@@ -778,8 +778,8 @@
 }
 
 .suggested-card__follow--following {
-  background: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 .suggested-card__follow:disabled {

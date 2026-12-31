@@ -29,6 +29,20 @@ describe("legal pages", () => {
     expect(screen.getByRole("note").textContent).toMatch(/not approved/i);
     expect(document.querySelector("table")).not.toBeNull();
   });
+
+  it.each([
+    ["/terms", <TermsPage />],
+    ["/privacy", <PrivacyPage />],
+  ] as const)("%s shows no change note, version history or stray ** (Decision Log #1054)", (_path, page) => {
+    wrap(page);
+    const text = document.body.textContent ?? "";
+    expect(text).not.toContain("[v0.");
+    expect(text).not.toContain("**");
+    expect(text).not.toContain("Earlier versions");
+    expect(screen.getByRole("note").textContent).toMatch(/\(version \d+(\.\d+)*\)/);
+    expect(text).toContain("[PROPOSAL");
+    expect(text).toContain("[OPEN");
+  });
 });
 
 // The Terms/Privacy text in the 8 Figma frames was synced from the same source

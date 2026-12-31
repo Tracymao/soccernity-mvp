@@ -81,8 +81,8 @@
 }
 
 .blog-tab--active {
-  background: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
   font-weight: 600;
 }
 

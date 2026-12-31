@@ -247,8 +247,9 @@
 }
 
 .tn-segmented button[aria-pressed="true"] {
-  background: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  border-color: var(--sn-button-primary-bg);
+  background: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 .tn-paste {

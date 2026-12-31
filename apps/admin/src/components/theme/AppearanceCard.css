@@ -68,8 +68,8 @@
 }
 
 .theme-choice__option input:checked + span {
-  background-color: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background-color: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 .theme-choice__option input:focus-visible + span {
@@ -78,7 +78,7 @@
 }
 
 .theme-choice__option input:checked:focus-visible + span {
-  outline-color: var(--sn-text-on-navy);
+  outline-color: var(--sn-button-primary-text);
 }
 
 @media (hover: hover) {
