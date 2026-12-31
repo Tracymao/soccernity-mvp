@@ -20,7 +20,7 @@ const picture = (page: Page, info: TestInfo, name: string) => page.screenshot({ 
 // ---------------------------------------------------------------------------
 const APPROVED = 'the guardian has approved the account and guardian notices are on';
 const REMOVE = `The reported post will be hidden from everyone except moderators, and the person who reported is told the outcome. The author of the reported post is told in the app, and their guardian is emailed if they are under 18, ${APPROVED}.`;
-const WARN = `The reported user is told in the app that they were warned, and their guardian is emailed if they are under 18, ${APPROVED}. The person who reported is told the outcome.`;
+const WARN = `The author of the reported post is told in the app that they were warned, and their guardian is emailed if they are under 18, ${APPROVED}. The person who reported is told the outcome.`;
 const DEACTIVATE = `Nobody will be able to post in the room, join it or change its topics, but it can still be read. The person who created the reported room is told in the app (their guardian is emailed if they are under 18, ${APPROVED}), and the person who reported is told the outcome.`;
 const APPEAL = `The original decision stays and the appeal is closed. The reported user is told in the app and by email (their guardian is emailed too if they are under 18, ${APPROVED}), and the person who reported is not told.`;
 const APPEALS_NOTE =
