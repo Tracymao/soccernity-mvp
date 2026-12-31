@@ -280,3 +280,9 @@
   outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
+
+/* Dark designs: Register and Create your profile sit on the card colour; the age gate and guardian steps
+ * (navy right panel) stay on the page colour. */
+:root[data-theme="dark"] .signup-split:not(.signup-split--navy-right) {
+  background-color: var(--sn-background-surface);
+}

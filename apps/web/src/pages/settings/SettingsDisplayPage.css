@@ -145,8 +145,8 @@
 }
 
 .theme-choice__option input:checked + span {
-  background: var(--sn-button-primary-bg);
-  color: var(--sn-button-primary-text);
+  background: var(--sn-brand-navy);
+  color: var(--sn-text-on-navy);
 }
 
 .theme-choice__option input:focus-visible + span {

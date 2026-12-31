@@ -50,8 +50,26 @@ Not measured: text over pictures or gradients, placeholder text, icons and borde
 ## Not done, or could not be checked
 
 - Admin Console and emails (a later prompt). Admin only gained the two token names so that it still type-checks.
-- Figma: this work edited nothing and used section `8722:429616` (samples marked not final). No "DARK MODE" section existed when it was built. While the pull request was open, DM-1 (Decision Log #1049) added section `8727:430028` and the variables `color/button/primary-bg` and `color/button/primary-text`, with the same values as the tokens here. **The web build has not been compared with those frames.**
+- Figma: this work edited nothing. The first build had no dark designs to follow; see the second pass below.
 - No real phone, Safari or Firefox, and no screen reader.
 - The pictures do not cover every state of every page.
 - No full test suite, end-to-end or integration run, or release build.
 - The Terms and Privacy sticky banner also shows the text behind it in light; light was left as it was.
+
+## Second pass: compared with the Figma dark designs (2026-12-31)
+
+DM-1 (Decision Logs #1049 and #1050) added the dark designs after the first build. About 40 screens and dialogs were put side by side with them, and the page and header colour was read from every desktop web frame. The other frames, including most phone ones, were not looked at one by one.
+
+Changed to match (dark only; light is unchanged):
+
+- Signed in, the header is the page colour. Signed out, it stays the card colour.
+- Register, Create your profile, Forgot password, Reset password, Sports Hub, the match page and the invitation opt-out page sit on the card colour.
+- The selected item of the Light / Dark / System control is navy, like other selected tabs.
+
+Still different, left as they are:
+
+- Messages, the Grassroots list, register, team and fixture pages, the match page and Change guardian email draw a card-coloured header while signed in. The report page and verify email draw a page-coloured header while signed out. The web keeps one header colour for signed in and one for signed out.
+- Switches that are off or disabled: the designs draw a navy knob on a dim track, which Figma's own report lists at 1.6:1. The web keeps the white knob.
+- The "Scheduled" label on tournament fixtures is grey in the design and green-tinted on the web.
+
+Dark screenshots were taken again. The low-contrast list above did not change.

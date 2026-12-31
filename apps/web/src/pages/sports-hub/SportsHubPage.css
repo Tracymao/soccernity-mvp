@@ -765,3 +765,8 @@ a.sh-story:active {
     transition: none;
   }
 }
+
+/* Dark designs: Sports Hub sits on the card colour. */
+:root[data-theme="dark"] .sn-app-shell:has(.sh-page) {
+  background-color: var(--sn-background-surface);
+}

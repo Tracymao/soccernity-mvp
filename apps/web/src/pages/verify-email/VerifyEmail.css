@@ -439,3 +439,8 @@
     height: 72px;
   }
 }
+
+/* Dark designs: the invitation opt-out page sits on the card colour; the verify email page does not. */
+:root[data-theme="dark"] .verify-page--invite {
+  background-color: var(--sn-background-surface);
+}

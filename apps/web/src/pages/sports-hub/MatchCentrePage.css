@@ -1828,3 +1828,8 @@ button.mc-back {
 .mc-event--away .mc-sub {
   justify-content: flex-end;
 }
+
+/* Dark designs: the match page sits on the card colour, like Sports Hub. */
+:root[data-theme="dark"] .sn-app-shell:has(.mc-page) {
+  background-color: var(--sn-background-surface);
+}

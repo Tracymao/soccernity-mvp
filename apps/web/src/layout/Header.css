@@ -517,3 +517,9 @@
     animation: none;
   }
 }
+
+/* Dark designs (Figma DARK MODE section, Decision Log #1048): signed in, the header takes the page colour;
+ * signed out it stays on the card colour. Both are white in light. */
+:root[data-theme="dark"] .sn-header:not(.sn-header--guest) {
+  background-color: var(--sn-background-page);
+}

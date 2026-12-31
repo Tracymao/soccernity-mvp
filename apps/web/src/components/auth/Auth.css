@@ -144,3 +144,8 @@
     line-height: var(--auth-title-line-mobile);
   }
 }
+
+/* Dark designs: forgot and reset password sit on the card colour, around the card too. */
+:root[data-theme="dark"] .sn-auth-chrome:has(.sn-auth) {
+  background-color: var(--sn-background-surface);
+}
