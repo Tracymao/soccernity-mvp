@@ -1388,6 +1388,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1044 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 28 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1382 to 1446 done (10 exists, 29 drawn, 25 fixed, 1 no screen), 58 new frames, 149 web rows left and 0 admin rows. Report: `docs/figma-fa3-run-28-report.md`. See Section 572. |
 | #1045 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 29 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1447 to 1539 done (62 exists, 30 drawn, 1 fixed), 60 new frames, 56 web rows left and 0 admin rows. Report: `docs/figma-fa3-run-29-report.md`. See Section 573. |
 | #1046 | none (no B-ID added) | Yes (2026-12-31); FA-3 run 30, the last run of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1540 to 1595 done (32 exists, 18 drawn, 6 fixed), no rows left on either ledger, 41 new frames, and the closing check written. Report: `docs/figma-fa3-run-30-report.md`. Closeout: `docs/figma-fa-closeout.md`. See Section 574. |
+| #1047 | none (no B-ID added) | Yes (2026-12-31); founder decision: four wording changes so that screens say what the server does, with no server or behaviour change. The guardian details box on the correction form now says the account is under 18 after the correction. The suspend dialog says when the guardian is told (the guardian has approved the account and guardian notices are on). The three date of birth approval sentences say "child-safety-vetted admin or superadmin". The Change email page says the guardian may be told. Left as they are: a same age group correction for an account that is already a minor with no guardian on file still applies at once and records no guardian; a correction asked for while an account was waiting for deletion is still refused at approval if the deletion was cancelled and no guardian is on file. One result is held for the founder. Extends #1042. See Section 575. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -10094,3 +10095,14 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - The closing check found an admin confirm box and one admin message with no frame; both are now drawn. 41 new frames in all.
 - Frames with a colour not bound to a variable are listed in `docs/figma-fa-closeout.md`.
 - Report: `docs/figma-fa3-run-30-report.md`.
+
+## 575. Updates 2026-12-31 (FX20: wording fixes; founder decision; no B-ID; Decision Log #1047; counter: register size unchanged)
+
+- Admin, guardian details box on the correction form: the founder's new words. When the box shows is unchanged.
+- Admin, suspend dialog: the guardian line now says the guardian is told if the guardian has approved the account and guardian notices are on.
+- Admin, date of birth approval: three sentences now say "child-safety-vetted admin or superadmin".
+- Web, Change email: the under-18 line now says the guardian may be told. The same people see it.
+- No server or behaviour change.
+- Founder decision, left as they are: a same age group correction for an account that is already a minor with no guardian on file still applies at once and records no guardian; a correction asked for while an account was waiting for deletion is still refused at approval if the deletion was cancelled and no guardian is on file.
+- One result is held for the founder.
+- Figma is to be updated afterwards. Report: `docs/qa-prelaunch-fx20-report.md`.

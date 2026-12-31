@@ -198,7 +198,7 @@ test.describe.serial('Account Information and email change', () => {
     await expect(page.getByText(`We sent a link to ${newEmail}.`)).toBeVisible();
     await expect(page.getByText('Your email stays the same until you use the link. The link only works for a limited time.')).toBeVisible();
     await expect(page.getByText(textMatching('We’ve also told your current address about this change.'))).toBeVisible();
-    await expect(page.getByText('Your guardian will be told about this change.')).toHaveCount(0);
+    await expect(page.getByText('Your guardian may be told about this change.')).toHaveCount(0);
     // Nothing on screen states a lifetime or a wait.
     expect(await page.locator('body').innerText()).not.toMatch(/\b\d+\s*(minutes?|hours?|seconds?|days?)\b/i);
     await shot(page, '05-check-your-inbox-desktop');
@@ -326,7 +326,7 @@ test.describe.serial('email change with two-factor on', () => {
 });
 
 test.describe.serial('email change for a minor', () => {
-  test('an under-18 with a confirmed guardian is told the guardian will be told, and the guardian is emailed', async ({ page }) => {
+  test('an under-18 with a confirmed guardian is told the guardian may be told, and the guardian is emailed', async ({ page }) => {
     const minor = await registerViaApi({ age: 14, label: 'ec-minor' });
     await verifyEmailViaApi(minor);
     await guardianConfirmViaApi(minor);
@@ -340,7 +340,7 @@ test.describe.serial('email change for a minor', () => {
 
     await expect(page.getByRole('heading', { name: 'Check your inbox' })).toBeVisible();
     await expect(page.getByText(textMatching('We’ve also told your current address about this change.'))).toBeVisible();
-    await expect(page.getByText(textMatching('Your guardian will be told about this change.'))).toBeVisible();
+    await expect(page.getByText(textMatching('Your guardian may be told about this change.'))).toBeVisible();
     await shot(page, '11-check-your-inbox-under-18-desktop');
 
     // Using the link tells the guardian (the one real guardian notice of this event).

@@ -384,7 +384,7 @@ describe("CorrectDobPage", () => {
     });
 
     const SENTENCE =
-      "This correction makes the account a minor and no guardian is on file. A second approver has to approve it first. After that we email the consent request to the guardian at the address you enter below. Use the address from the support ticket.";
+      "After this correction the account is under 18 and no guardian is on file. A second approver has to approve it first. After that we email the consent request to the guardian at the address you enter below. Use the address from the support ticket.";
     const NEEDS_GUARDIAN =
       "This correction makes the account a minor and no guardian is on file. Provide guardian name, email and relationship.";
     // Born on 1 January `years` years ago, so the age group does not depend on the day the test runs.

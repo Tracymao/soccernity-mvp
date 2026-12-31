@@ -153,7 +153,7 @@ describe("Suspend User on a report", () => {
     const dialog = await screen.findByRole("dialog", { name: "Suspend this account?" });
     expect(within(dialog).getByText(/They can’t sign in, and every session they have ends now\./)).toBeTruthy();
     expect(within(dialog).getByText(/Engagement points they earned from views, likes and comments are removed\./)).toBeTruthy();
-    expect(within(dialog).getByText(/their guardian is told once/)).toBeTruthy();
+    expect(within(dialog).getByText(/their guardian is told once, if the guardian has approved the account and guardian notices are on\./)).toBeTruthy();
     expect(within(dialog).getByText(/this report’s category/)).toBeTruthy();
     expect(within(dialog).getByText(/reinstated automatically/)).toBeTruthy();
     // Decision Log #497 (B-301): each of the five sentences carries the literal tag in the rendered text.
