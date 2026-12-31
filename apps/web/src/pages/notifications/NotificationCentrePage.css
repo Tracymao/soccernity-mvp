@@ -37,7 +37,7 @@
 }
 
 .notif-status--error {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 /* --- header ------------------------------------------------------ */
@@ -82,7 +82,7 @@
 .notif-mark-all:disabled {
   background: var(--sn-icon-inactive);
   border-color: transparent;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -91,7 +91,7 @@
 .notif-row:focus-visible,
 .notif-load-more:focus-visible,
 .notif-empty__cta:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -247,7 +247,7 @@
 .notif-load-more:disabled {
   background: var(--sn-icon-inactive);
   border-color: transparent;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -299,8 +299,8 @@
   padding: 16px 28px;
   border: none;
   border-radius: var(--sn-radius-sm);
-  background: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
   font: 600 var(--sn-text-nav-size)/var(--sn-text-nav-line) var(--sn-font-ui);
   cursor: pointer;
 }

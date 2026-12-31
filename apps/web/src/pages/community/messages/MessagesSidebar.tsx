@@ -95,7 +95,7 @@ export default function MessagesSidebar({
         <h2 className="msg-panel__title">Messages</h2>
         <div className="msg-panel__actions">
           <Link to="/messages/new" className="msg-panel__compose" aria-label="New message">
-            <img src={msgCompose} alt="" width={16.1959} height={16.1962} />
+            <img className="sn-ink-icon" src={msgCompose} alt="" width={16.1959} height={16.1962} />
           </Link>
           {onCollapse && (
             <button type="button" className="msg-panel__compose msg-panel__collapse" aria-label="Collapse messages" onClick={onCollapse}>

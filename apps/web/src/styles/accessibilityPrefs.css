@@ -12,15 +12,15 @@
 /* ---- Increase contrast ------------------------------------------------------------------------- */
 :root[data-contrast="more"] {
   /* Control borders: navy 60% -> full navy (3:1 or better on white). */
-  --social-border: var(--sn-brand-navy);
-  --social-border-hover: var(--sn-brand-navy);
+  --social-border: var(--sn-text-primary);
+  --social-border-hover: var(--sn-text-primary);
   /* Secondary and placeholder text: navy 70% -> full navy. */
-  --sn-text-secondary: var(--sn-brand-navy) !important;
+  --sn-text-secondary: var(--sn-text-primary) !important;
   /* Card, row and divider borders and inactive icons: navy 15% -> navy 40% (about 2.3:1 on white, up from 1.2:1).
      The same token is the disabled grey fill in about 100 rules, so it cannot go further without turning
      disabled controls dark: navy text on the 40% fill is still about 6:1. Splitting a border token from the
      fill token (to reach 3:1) is a follow-up, see the report. */
-  --sn-icon-inactive: color-mix(in srgb, var(--sn-brand-navy) 40%, transparent) !important;
+  --sn-icon-inactive: color-mix(in srgb, var(--sn-text-primary) 40%, transparent) !important;
 }
 
 /* Focus ring: 2px -> 3px wherever a rule draws an outline. */

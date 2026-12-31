@@ -12,7 +12,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { AdminApiError } from "../api/adminClient";
 import { resetAdminPassword } from "../api/adminAuth";
 import { ADMIN_PASSWORD_MIN } from "../api/adminPassword";
-import logoMark from "../assets/icons/logo-mark.svg";
+import LogoMark from "../components/theme/LogoMark";
 import "./AdminLoginPage.css";
 import "./ResetPasswordPage.css";
 
@@ -26,7 +26,7 @@ type Phase = "form" | "success" | "invalid";
 function Brand() {
   return (
     <div className="admin-login__brand">
-      <img src={logoMark} alt="" className="admin-login__logo" />
+      <LogoMark className="admin-login__logo" />
       <span className="admin-login__wordmark">Soccernity</span>
     </div>
   );

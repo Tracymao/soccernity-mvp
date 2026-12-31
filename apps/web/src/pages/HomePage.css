@@ -299,8 +299,8 @@
 }
 
 .home-section__link--navy {
-  background: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 /* --- fixtures grid --------------------------------------------- */
@@ -346,7 +346,7 @@ a.home-fixture {
 
 @media (hover: hover) {
   a.home-fixture:hover {
-    border-color: var(--sn-brand-navy);
+    border-color: var(--sn-text-primary);
   }
 
   a.home-fixture:hover .home-team-row__name {
@@ -368,7 +368,7 @@ a.home-fixture {
 }
 
 a.home-fixture:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -753,7 +753,7 @@ a.home-story:focus-visible .home-story__title {
 .home-hero-tab:focus-visible,
 .home-hero-row:focus-visible,
 .home-hero-card__link:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -1056,7 +1056,7 @@ a.home-story:focus-visible .home-story__title {
 .home-empty a:focus-visible,
 .home-featured__title a:focus-visible,
 a.home-story:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 

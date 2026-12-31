@@ -45,7 +45,7 @@
 
 /* A record nobody has filed or decided yet: a navy bar on its left edge. */
 .si-table__row--open {
-  box-shadow: inset 3px 0 0 var(--sn-brand-navy);
+  box-shadow: inset 3px 0 0 var(--sn-text-primary);
 }
 
 .si-pill--neutral {
@@ -99,7 +99,7 @@
 .si-form select:focus-visible,
 .si-form textarea:focus-visible {
   outline: none;
-  border-color: var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
 }
 
 .si-form input[aria-invalid="true"],

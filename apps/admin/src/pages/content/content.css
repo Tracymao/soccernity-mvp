@@ -18,12 +18,12 @@
 }
 
 .ac-back a {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font-weight: 600;
 }
 
 .ac-back a:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -53,11 +53,11 @@
 
 .ac-tab--active {
   color: var(--sn-text-primary);
-  border-bottom-color: var(--sn-brand-navy);
+  border-bottom-color: var(--sn-text-primary);
 }
 
 .ac-tab:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -80,7 +80,7 @@
 
 .ac-error {
   padding: 10px 12px;
-  border: 1px solid var(--sn-brand-navy);
+  border: 1px solid var(--sn-text-primary);
   border-radius: 4px;
   background-color: var(--sn-green-tint-12);
   color: var(--sn-text-primary);
@@ -181,7 +181,7 @@
   font-size: 12px;
   line-height: 16px;
   font-weight: 500;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   text-transform: capitalize;
 }
 
@@ -207,7 +207,7 @@
   font: inherit;
   font-size: 13px;
   font-weight: 600;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   cursor: pointer;
   text-decoration: none;
 }
@@ -235,13 +235,13 @@
 }
 
 .ac-btn:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
 .ac-btn--primary {
-  background-color: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background-color: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 .ac-btn--primary:hover:not(:disabled) {
@@ -250,17 +250,17 @@
 
 .ac-btn--outline {
   background-color: transparent;
-  border-color: var(--sn-brand-navy);
-  color: var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
+  color: var(--sn-text-primary);
   font-weight: 500;
 }
 
 .ac-btn--outline:hover:not(:disabled) {
-  background-color: rgba(40, 46, 101, 0.08);
+  background-color: color-mix(in srgb, var(--sn-text-primary) 8%, transparent);
 }
 
 .ac-btn--outline:active:not(:disabled) {
-  background-color: rgba(40, 46, 101, 0.15);
+  background-color: color-mix(in srgb, var(--sn-text-primary) 15%, transparent);
 }
 
 .ac-btn--sm {
@@ -308,8 +308,8 @@
 .ac-field textarea:focus,
 .ac-field select:focus {
   outline: 2px solid transparent;
-  border-color: var(--sn-brand-navy);
-  box-shadow: 0 0 0 1px var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
+  box-shadow: 0 0 0 1px var(--sn-text-primary);
 }
 
 .ac-hint {
@@ -331,7 +331,7 @@
 .ac-callout__bar {
   flex: 0 0 3px;
   border-radius: 2px;
-  background-color: var(--sn-brand-navy);
+  background-color: var(--sn-text-primary);
   align-self: stretch;
 }
 

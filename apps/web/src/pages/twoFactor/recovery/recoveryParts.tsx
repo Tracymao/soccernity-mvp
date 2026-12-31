@@ -54,7 +54,7 @@ export function Icon({ alert = false }: { alert?: boolean }) {
       </div>
     );
   }
-  return <img className="gw__icon" src={checkIcon} alt="" width={88} height={88} />;
+  return <img className="gw__icon sn-ink-icon" src={checkIcon} alt="" width={88} height={88} />;
 }
 
 export function Header({

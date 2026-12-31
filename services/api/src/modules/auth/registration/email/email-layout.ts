@@ -1,7 +1,8 @@
 // CH-H18 / sprint-6/emails-premium: the one branded HTML layout for every outgoing email (the "premium" card
 // layout, approved by the founder on 2026-12-04). Email-client rules: table layout, inline styles on every element,
-// one <style> block that only holds the small-screen media queries, no script, no web fonts, no background images,
-// light colour scheme only.
+// one <style> block that only holds the small-screen and dark-scheme media queries, no script, no web fonts, no
+// background images. Light is what the inline styles say; a mail app that reads prefers-color-scheme gets the dark
+// values from the <style> block.
 //
 // Colours are the two brand colours, or a brand colour blended with white (written as hex because email clients
 // ignore alpha). No other colour is introduced:
@@ -10,10 +11,18 @@
 //   #EFF7E5 tint box fill       green 12% on white
 //   #E9EAF0 card border         navy 10% on white
 //   #575C87 body text           navy 78% on white
+// Dark (the web's dark tokens, blended to solid hex the same way):
+//   #0D0F21 page background     #161937 card
+//   #2A3934 tint box fill       green 20% on the card
+//   #393C55 card border         white 15% on the card
+//   #A2A3AF body text           white 60% on the card
+//   #FFFFFF headings, strong text and links; the button is green with navy text
 import { escapeHtml } from './escape-html';
 import { buildWebAppLink } from './web-app-link.util';
 
 export const EMAIL_LOGO_PATH = '/email/soccernity-logo-mark.png';
+// The same mark with its navy parts in white, for the dark card.
+export const EMAIL_DARK_LOGO_PATH = '/email/soccernity-logo-mark-dark.png';
 
 export const EMAIL_COLOURS = {
   navy: '#282E65',
@@ -23,6 +32,17 @@ export const EMAIL_COLOURS = {
   border: '#E9EAF0',
   body: '#575C87',
   white: '#FFFFFF',
+} as const;
+
+export const EMAIL_DARK_COLOURS = {
+  page: '#0D0F21',
+  card: '#161937',
+  tint: '#2A3934',
+  border: '#393C55',
+  body: '#A2A3AF',
+  white: '#FFFFFF',
+  button: EMAIL_COLOURS.green,
+  buttonText: EMAIL_COLOURS.navy,
 } as const;
 
 const { navy: NAVY, green: GREEN, page: PAGE, tint: TINT, border: BORDER, body: BODY, white: WHITE } = EMAIL_COLOURS;
@@ -46,6 +66,24 @@ const MOBILE_CSS =
   '.sn-pad{padding-left:24px !important;padding-right:24px !important;}' +
   '.sn-title{font-size:24px !important;line-height:32px !important;}' +
   '.sn-btn{width:100% !important;}' +
+  '}';
+
+// Dark scheme. Classes and !important, because the light values are inline. A later rule of equal weight wins, so
+// the button's link (.sn-card .sn-btn-cell a) is written to outweigh the other links.
+const DARK = EMAIL_DARK_COLOURS;
+const DARK_CSS =
+  '@media (prefers-color-scheme:dark){' +
+  `.sn-page{background-color:${DARK.page} !important;color-scheme:dark !important;}` +
+  `.sn-card{background-color:${DARK.card} !important;border-color:${DARK.border} !important;}` +
+  `.sn-pad,.sn-page p,.sn-page ul,.sn-page li,.sn-tint{color:${DARK.body} !important;}` +
+  `.sn-title,.sn-word,.sn-card strong{color:${DARK.white} !important;}` +
+  `.sn-card a{color:${DARK.white} !important;text-decoration:underline !important;}` +
+  `.sn-tint span{color:${DARK.white} !important;}` +
+  `.sn-tint{background-color:${DARK.tint} !important;}` +
+  `.sn-btn-cell{background-color:${DARK.button} !important;}` +
+  `.sn-card .sn-btn-cell a{color:${DARK.buttonText} !important;text-decoration:none !important;}` +
+  '.sn-logo-light{display:none !important;}' +
+  '.sn-logo-dark{display:block !important;}' +
   '}';
 
 export interface EmailLayoutOptions {
@@ -74,7 +112,7 @@ export function renderEmailButton(label: string, href: string): string {
     `<table ${TABLE} width="100%" style="width:100%;border-collapse:collapse;">` +
     `<tr><td align="center" style="padding:8px 0 28px 0;">` +
     `<table ${TABLE} class="sn-btn" width="280" style="width:280px;border-collapse:separate;">` +
-    `<tr><td align="center" bgcolor="${NAVY}" ` +
+    `<tr><td class="sn-btn-cell" align="center" bgcolor="${NAVY}" ` +
     `style="background-color:${NAVY};border-radius:8px;mso-padding-alt:16px 8px;">` +
     `<a href="${escapeHtml(href)}" style="display:block;padding:16px 8px;${FONT}font-size:16px;` +
     `font-weight:bold;line-height:20px;color:${WHITE};text-decoration:none;">${escapeHtml(label)}</a>` +
@@ -114,7 +152,7 @@ export function renderEmailFallback(leadIn: string, url: string): string {
     `<table ${TABLE} width="100%" style="width:100%;border-collapse:collapse;">` +
     `<tr><td style="padding:0 0 20px 0;">` +
     `<table ${TABLE} width="100%" style="width:100%;border-collapse:separate;">` +
-    `<tr><td align="center" bgcolor="${TINT}" style="background-color:${TINT};border-radius:8px;padding:14px 18px;` +
+    `<tr><td class="sn-tint" align="center" bgcolor="${TINT}" style="background-color:${TINT};border-radius:8px;padding:14px 18px;` +
     `${FONT}font-size:13px;line-height:20px;color:${BODY};text-align:center;overflow-wrap:break-word;">` +
     `${escapeHtml(leadIn)}<br>` +
     fallbackUrl(url) +
@@ -131,7 +169,7 @@ export function renderEmailList(items: readonly string[]): string {
     `<table ${TABLE} width="100%" style="width:100%;border-collapse:collapse;">` +
     `<tr><td style="padding:0 0 20px 0;">` +
     `<table ${TABLE} width="100%" style="width:100%;border-collapse:separate;">` +
-    `<tr><td align="left" bgcolor="${TINT}" style="background-color:${TINT};border-radius:12px;padding:20px 24px 10px 24px;">` +
+    `<tr><td class="sn-tint" align="left" bgcolor="${TINT}" style="background-color:${TINT};border-radius:12px;padding:20px 24px 10px 24px;">` +
     `<ul style="margin:0;padding:0 0 0 20px;${FONT}font-size:15px;line-height:24px;color:${BODY};text-align:left;">` +
     items.map((item) => `<li style="${li}">${escapeHtml(item)}</li>`).join('') +
     `</ul>` +
@@ -150,15 +188,20 @@ function styleBody(bodyHtml: string): string {
 }
 
 function renderHeader(logoUrl: string | null | undefined): string {
+  // Two marks: the dark one is hidden until the dark rules swap them. Outlook's desktop app is not given it at all.
   const mark = logoUrl
     ? `<td style="padding:0 8px 0 0;vertical-align:middle;">` +
-      `<img src="${escapeHtml(logoUrl)}" alt="" width="28" height="29" ` +
-      `style="display:block;width:28px;height:29px;border:0;outline:none;"></td>`
+      `<img src="${escapeHtml(logoUrl)}" alt="" width="28" height="29" class="sn-logo-light" ` +
+      `style="display:block;width:28px;height:29px;border:0;outline:none;">` +
+      `<!--[if !mso]><!-->` +
+      `<img src="${escapeHtml(logoUrl.replace(EMAIL_LOGO_PATH, EMAIL_DARK_LOGO_PATH))}" alt="" width="28" height="29" ` +
+      `class="sn-logo-dark" style="display:none;width:28px;height:29px;border:0;outline:none;">` +
+      `<!--<![endif]--></td>`
     : '';
   return (
     `<table ${TABLE} align="center" style="margin:0 auto;border-collapse:collapse;"><tr>` +
     mark +
-    `<td style="vertical-align:middle;${WORDMARK_FONT}font-size:18px;font-weight:bold;line-height:29px;` +
+    `<td class="sn-word" style="vertical-align:middle;${WORDMARK_FONT}font-size:18px;font-weight:bold;line-height:29px;` +
     `color:${NAVY};">Soccernity</td>` +
     `</tr></table>`
   );
@@ -178,15 +221,15 @@ export function renderEmailLayout({ title, bodyHtml, preheader, footer, logoUrl 
     `<head>` +
     `<meta charset="utf-8">` +
     `<meta name="viewport" content="width=device-width, initial-scale=1">` +
-    `<meta name="color-scheme" content="light">` +
-    `<meta name="supported-color-schemes" content="light">` +
+    `<meta name="color-scheme" content="light dark">` +
+    `<meta name="supported-color-schemes" content="light dark">` +
     `<title>${safeTitle}</title>` +
-    `<style>${MOBILE_CSS}</style>` +
+    `<style>${MOBILE_CSS}${DARK_CSS}</style>` +
     `</head>` +
-    `<body style="margin:0;padding:0;width:100%;background-color:${PAGE};color-scheme:light;">` +
+    `<body class="sn-page" style="margin:0;padding:0;width:100%;background-color:${PAGE};color-scheme:light;">` +
     `<div style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;` +
     `line-height:1px;color:${PAGE};">${escapeHtml(preheader ?? title)}</div>` +
-    `<table ${TABLE} width="100%" bgcolor="${PAGE}" ` +
+    `<table ${TABLE} class="sn-page" width="100%" bgcolor="${PAGE}" ` +
     `style="width:100%;background-color:${PAGE};border-collapse:collapse;">` +
     `<tr><td class="sn-outer" align="center" style="padding:32px 16px 40px 16px;">` +
     // Outlook ignores max-width, so it gets a fixed 600px table of its own.

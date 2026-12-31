@@ -194,8 +194,8 @@
   .username-review__textarea,
   .acct-interstitial .acct-input
 ):where(:focus) {
-  border-color: var(--sn-brand-navy);
-  outline: 2px solid var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
   box-shadow: 0 0 0 4px var(--sn-green-tint-28);
 }
@@ -276,7 +276,7 @@
   height: 20px;
   transform: translateY(-50%);
   pointer-events: none;
-  background-color: var(--sn-brand-navy);
+  background-color: var(--sn-text-primary);
   -webkit-mask: url("../assets/icons/chevron-down.svg") center / contain no-repeat;
   mask: url("../assets/icons/chevron-down.svg") center / contain no-repeat;
 }
@@ -300,7 +300,7 @@
   flex: none;
   width: 16px;
   height: 16px;
-  background-color: var(--sn-brand-navy);
+  background-color: var(--sn-text-primary);
   -webkit-mask: url("../assets/icons/email-change-alert.svg") center / contain no-repeat;
   mask: url("../assets/icons/email-change-alert.svg") center / contain no-repeat;
 }
@@ -326,7 +326,7 @@
   isolation: isolate;
   padding-inline: 2px;
   margin-inline: -2px;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font-weight: 600;
   text-decoration-line: underline;
   text-decoration-color: var(--sn-brand-green);
@@ -454,7 +454,7 @@
 .auth-check__tick {
   width: 16px;
   height: 16px;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   pointer-events: none;
   visibility: hidden;
 }
@@ -562,7 +562,7 @@
 .signup-form__accent-text:focus-visible,
 .verify-link-button:focus-visible,
 .club-picker__item-error a:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 

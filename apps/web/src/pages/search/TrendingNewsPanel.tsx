@@ -80,7 +80,7 @@ export default function TrendingNewsPanel() {
                   <span className="news-card__headline">{article.title}</span>
                   <span className="news-card__blurb">{article.excerpt}</span>
                   <span className="news-card__date">
-                    <img src={timeIcon} alt="" width={12} height={12} />
+                    <img className="sn-ink-icon" src={timeIcon} alt="" width={12} height={12} />
                     {DATE_FMT.format(new Date(article.publishedAt))}
                   </span>
                 </span>

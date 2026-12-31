@@ -261,7 +261,7 @@ export interface DobCorrectionResult {
 }
 
 // The correction crosses an age line (child to adult, adult to child, or across 13, 16 or 18): nothing was changed.
-// It waits for a second child-safety-vetted admin (a different one, role superadmin) to approve it.
+// It waits for a second child-safety-vetted admin (a different one, role admin or superadmin) to approve it.
 export interface DobCorrectionApprovalRequired {
   status: "approval_required";
   requestId: string;

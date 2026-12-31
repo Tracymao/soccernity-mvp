@@ -31,8 +31,8 @@ function RemovedIcon({ size }: { size: number }) {
       aria-hidden="true"
       focusable="false"
     >
-      <circle cx="7" cy="7" r="5.75" stroke="var(--sn-brand-navy)" strokeWidth="1.25" />
-      <path d="M2.9 11.1L11.1 2.9" stroke="var(--sn-brand-navy)" strokeWidth="1.25" strokeLinecap="round" />
+      <circle cx="7" cy="7" r="5.75" stroke="var(--sn-text-primary)" strokeWidth="1.25" />
+      <path d="M2.9 11.1L11.1 2.9" stroke="var(--sn-text-primary)" strokeWidth="1.25" strokeLinecap="round" />
     </svg>
   );
 }

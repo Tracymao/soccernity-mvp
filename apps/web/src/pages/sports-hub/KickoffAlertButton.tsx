@@ -204,7 +204,7 @@ export function KickoffAlertButton({
         }}
       >
         <img
-          className={state === "loading" ? "ka__glyph ka__glyph--spin" : "ka__glyph"}
+          className={`${state === "loading" ? "ka__glyph ka__glyph--spin" : "ka__glyph"} sn-ink-icon`}
           src={GLYPH[state]}
           alt=""
           aria-hidden="true"

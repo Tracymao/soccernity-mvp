@@ -1,6 +1,6 @@
 /* global Buffer, process */
 import { createRequire } from "node:module";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { crc32, deflateSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
@@ -16,7 +16,80 @@ export const ENABLED = process.env.SWEEP_STATES === "1";
 export const APP_URL = process.env.APP_URL ?? "http://localhost:5199";
 export const API_ORIGIN = "http://localhost:3000";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-export const OUT = path.resolve(HERE, "../../../../docs/screens/web-states-sweep-4");
+export const OUT = process.env.SWEEP_OUT ? path.resolve(process.env.SWEEP_OUT) : path.resolve(HERE, "../../../../docs/screens/web-states-sweep-4");
+
+// DM-2 (Decision Log #1048), all optional:
+//   SWEEP_OUT=<dir>       where the pictures go.
+//   SWEEP_THEME=dark|light  the saved theme choice and the device colour scheme.
+//   SWEEP_WIDTHS=1280     overrides every state's widths.
+//   SWEEP_CONTRAST=<file> appends, per shot, the visible text under 4.5:1 (one JSON line each).
+//   SWEEP_LIST=<file>     takes no pictures; appends each state's id and route.
+const THEME = process.env.SWEEP_THEME;
+const WIDTHS = process.env.SWEEP_WIDTHS?.split(",").map(Number);
+
+/** Runs in the page: text nodes whose colour is under 4.5:1 on the flat colour behind them. */
+export const contrastAudit = () => {
+  const doc = document;
+  const cx = doc.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+  const rgba = (css: string) => {
+    cx.clearRect(0, 0, 1, 1);
+    cx.fillStyle = "#000";
+    cx.fillStyle = css;
+    cx.fillRect(0, 0, 1, 1);
+    const d = cx.getImageData(0, 0, 1, 1).data;
+    return [d[0], d[1], d[2], d[3] / 255];
+  };
+  const over = (top: number[], base: number[]) => [0, 1, 2].map((i) => top[i] * top[3] + base[i] * (1 - top[3]));
+  const lum = (c: number[]) => {
+    const [r, g, b] = c.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const hex = (c: number[]) => "#" + c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
+  const out: Record<string, unknown>[] = [];
+  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const text = node.textContent?.trim();
+    const el = node.parentElement;
+    if (!text || !el || el.closest("svg, option, .visually-hidden, .sr-only")) continue;
+    if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const range = doc.createRange();
+    range.selectNodeContents(node);
+    const box = range.getBoundingClientRect();
+    if (box.width < 2 || box.height < 2 || box.right <= 0 || box.bottom + window.scrollY <= 0 || el.getBoundingClientRect().width <= 1) continue;
+    const layers: number[][] = [];
+    let opacity = 1;
+    let picture = false;
+    for (let a: Element | null = el; a; a = a.parentElement) {
+      const cs = getComputedStyle(a);
+      opacity *= Number(cs.opacity);
+      if (!layers.some((l) => l[3] >= 1)) {
+        if (cs.backgroundImage !== "none") picture = true;
+        const bg = rgba(cs.backgroundColor);
+        if (bg[3] > 0) layers.push(bg);
+      }
+    }
+    if (picture) continue; // over artwork or a gradient: looked at by eye
+    const base = rgba(getComputedStyle(doc.documentElement).getPropertyValue("--sn-background-base") || "#fff");
+    const bg = layers.reduceRight((under, layer) => over(layer, under), base.slice(0, 3));
+    const cs = getComputedStyle(el);
+    const fg = rgba(cs.color);
+    const ink = over([fg[0], fg[1], fg[2], fg[3] * opacity], bg);
+    const [hi, lo] = [lum(ink), lum(bg)].sort((x, y) => y - x);
+    const ratio = (hi + 0.05) / (lo + 0.05);
+    if (ratio >= 4.5) continue;
+    out.push({
+      text: text.slice(0, 40),
+      cls: (el.closest("[class]")?.getAttribute("class") ?? el.tagName).slice(0, 80),
+      ink: hex(ink),
+      bg: hex(bg),
+      ratio: Math.round(ratio * 100) / 100,
+      size: parseFloat(cs.fontSize),
+      weight: Number(cs.fontWeight),
+      disabled: !!el.closest("[disabled], [aria-disabled='true']"),
+    });
+  }
+  return out;
+};
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type Page = any;
@@ -217,15 +290,17 @@ async function installApi(pg: Page, own: Mock[]) {
 async function capture(def: StateDef) {
   mkdirSync(OUT, { recursive: true });
   const b = await browser();
-  for (const width of def.widths ?? [1280, 390]) {
+  for (const width of WIDTHS ?? def.widths ?? [1280, 390]) {
     const ctx = await b.newContext({
       viewport: { width, height: width >= 1000 ? 900 : 844 },
       deviceScaleFactor: 1,
       reducedMotion: def.deviceMotionOff ? "no-preference" : "reduce",
+      ...(THEME ? { colorScheme: THEME } : {}),
     });
     const pg: Page = await ctx.newPage();
     await installApi(pg, def.mocks ?? []);
     if (def.init) await def.init(pg);
+    if (THEME) await pg.addInitScript((choice: string) => window.localStorage.setItem("soccernity.theme.v1", choice), THEME);
     try {
       await pg.goto(`${APP_URL}${def.route}`, { waitUntil: "domcontentloaded" });
       await pg.getByText(def.ready).first().waitFor({ state: "visible", timeout: 15000 });
@@ -236,6 +311,10 @@ async function capture(def: StateDef) {
       if (!def.keepFocus) await pg.evaluate(() => (document.activeElement as HTMLElement | null)?.blur?.());
       // A full-page picture of a scrolled page draws the off-screen skip link over the content.
       if (!def.viewportOnly) await pg.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+      if (process.env.SWEEP_CONTRAST) {
+        const items = await pg.evaluate(contrastAudit);
+        appendFileSync(process.env.SWEEP_CONTRAST, JSON.stringify({ state: def.state, route: def.route, width, theme: THEME ?? "default", items }) + "\n");
+      }
       await pg.screenshot({ path: path.join(OUT, `${def.state}-${width}.jpg`), type: "jpeg", quality: 60, fullPage: !def.viewportOnly });
     } catch (e) {
       // SWEEP_FAILSHOT=<dir outside the repo>: keep a picture of the page where a state failed.
@@ -256,6 +335,10 @@ export async function runAll(defs: StateDef[]) {
   const failed: string[] = [];
   const only = process.env.SWEEP_ONLY?.split(",").filter(Boolean);
   const match = process.env.SWEEP_MATCH ? new RegExp(process.env.SWEEP_MATCH) : null;
+  if (process.env.SWEEP_LIST) {
+    for (const d of defs) appendFileSync(process.env.SWEEP_LIST, JSON.stringify({ state: d.state, route: d.route, widths: d.widths ?? null, keepFocus: !!d.keepFocus, hasAct: !!d.act }) + "\n");
+    return;
+  }
   for (const d of defs.filter((x) => (!only || only.includes(x.state)) && (!match || match.test(x.state)))) {
     try {
       await capture(d);

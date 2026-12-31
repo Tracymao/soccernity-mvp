@@ -153,7 +153,7 @@ const changeEmail: StateDef[] = [
   { state: "change-email-two-factor-sending", route: CE, ready: "Enter your password to continue.", mocks: [twoFactorThen(hold)], act: seq(toCode, type("#ec-code", "123456"), press("Continue")), after: "Sending…" },
   { state: "change-email-two-factor-form-error", route: CE, ready: "Enter your password to continue.", mocks: [twoFactorThen(fail(429))], act: seq(toCode, type("#ec-code", "123456"), press("Continue")), after: "Too many attempts. Please wait a while and try again." },
   { state: "change-email-sent", route: CE, ready: "Enter your password to continue.", mocks: [sentOk], act: sendLink, after: "Check your inbox" },
-  { state: "change-email-sent-under-18", route: CE, ready: "Enter your password to continue.", mocks: [sentOk, getMe({ isMinor: true, dateOfBirth: "2011-05-14" })], act: sendLink, after: "Your guardian will be told about this change." },
+  { state: "change-email-sent-under-18", route: CE, ready: "Enter your password to continue.", mocks: [sentOk, getMe({ isMinor: true, dateOfBirth: "2011-05-14" })], act: sendLink, after: "Your guardian may be told about this change." },
   { state: "change-email-sent-again", route: CE, ready: "Enter your password to continue.", mocks: [sentOk], act: resend, after: "We sent the link again." },
   { state: "change-email-sent-resending", route: CE, ready: "Enter your password to continue.", init: resetSends, mocks: [sentThen(hold)], act: resend },
   { state: "change-email-sent-resend-failed", route: CE, ready: "Enter your password to continue.", init: resetSends, mocks: [sentThen(fail())], act: resend, after: /couldn’t start the email change/ },

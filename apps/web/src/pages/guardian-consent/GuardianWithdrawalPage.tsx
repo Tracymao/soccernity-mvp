@@ -319,7 +319,7 @@ function Header({
 }
 
 function Icon() {
-  return <img className="gw__icon" src={checkIcon} alt="" width={88} height={88} />;
+  return <img className="gw__icon sn-ink-icon" src={checkIcon} alt="" width={88} height={88} />;
 }
 
 function AlertIcon() {

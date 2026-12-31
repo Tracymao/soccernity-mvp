@@ -143,7 +143,7 @@ export function RefreshButton({
       }}
     >
       <img
-        className={spin ? "trends-card__refresh-icon trends-card__refresh-icon--spin" : "trends-card__refresh-icon"}
+        className={`${spin ? "trends-card__refresh-icon trends-card__refresh-icon--spin" : "trends-card__refresh-icon"} sn-ink-icon`}
         src={refreshIcon}
         alt=""
         width={24}

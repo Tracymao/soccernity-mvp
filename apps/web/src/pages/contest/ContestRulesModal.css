@@ -67,7 +67,7 @@
 
 .contest-rules-placeholder {
   background: var(--sn-green-tint-12);
-  border: 1.5px dashed var(--sn-brand-navy);
+  border: 1.5px dashed var(--sn-text-primary);
   border-radius: var(--sn-radius-lg);
   padding: 18px;
   display: flex;
@@ -124,6 +124,6 @@
 }
 
 .contest-rules-modal__close:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }

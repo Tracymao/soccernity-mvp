@@ -19,13 +19,13 @@
 }
 
 .contest-status--error {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 .contest-hero__eyebrow {
   font: 600 var(--sn-text-body-sm-size) var(--sn-font-ui);
   letter-spacing: 0.02em;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   margin: 0 0 4px;
 }
 
@@ -56,7 +56,7 @@
 .contest-phase__pill {
   display: inline-block;
   background: var(--sn-green-tint-12);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   border-radius: var(--sn-radius-full);
   padding: 6px 14px;
   font: 600 var(--sn-text-body-sm-size) var(--sn-font-ui);
@@ -64,8 +64,8 @@
 
 .contest-cta {
   align-self: flex-start;
-  background: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
   border-radius: var(--sn-radius-md);
   padding: 10px 20px;
   font: 600 var(--sn-text-body-size) var(--sn-font-ui);
@@ -105,7 +105,7 @@
   height: 34px;
   border-radius: 50%;
   background: var(--sn-green-tint-12);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -132,7 +132,7 @@
 }
 
 .contest-footnote a {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   text-decoration: underline;
   text-decoration-color: var(--sn-brand-green);
   text-decoration-thickness: 2px;
@@ -146,7 +146,7 @@
   border: none;
   padding: 0;
   cursor: pointer;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   text-decoration: underline;
   text-decoration-color: var(--sn-brand-green);
   text-decoration-thickness: 2px;
@@ -213,7 +213,7 @@
 .contest-footnote a:focus-visible,
 .contest-footnote__link:focus-visible,
 .contest-winner__name--link:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 

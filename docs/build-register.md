@@ -1340,7 +1340,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #995 | none (no B-ID added) | Yes (2026-12-26); default accepted by the founder: follower and following names look like links. Built in FX13 (PR #1422). |
 | #996 | none (no B-ID added) | Yes (2026-12-27); founder instruction: the filter tabs on `/search` filter the results (For you: plain search; Trending; News; Sport). Built on PR #1425, see Section 526. |
 | #997 | none (no B-ID added) | Yes (2026-12-27); founder instruction: the reported person is never told about a dismissed report. No in-app notification is created for them, and existing ones are hidden. This departs from Build Plan 8.4 ("both parties are notified of the outcome"); the reporter is still told. See Section 527. |
-| #998 | none (no B-ID added) | Yes (2026-12-28); founder decisions, for the full Figma pass: (1) "mobile" means the phone-width web (390px); (2) every state gets a frame; (3) dark mode follows and is designed and built before launch. (3) replaces the 2026-11-22 timing ("after launch") that `docs/trn-4f2-report.md` and `docs/trn-4o2-report.md` mention; no earlier Decision Log entry records that timing, so no Status needed a forward pointer. See Section 528. |
+| #998 | none (no B-ID added) | Yes (2026-12-28); founder decisions, for the full Figma pass: (1) "mobile" means the phone-width web (390px); (2) every state gets a frame; (3) dark mode follows and is designed and built before launch. (3) replaces the 2026-11-22 timing ("after launch") that `docs/trn-4f2-report.md` and `docs/trn-4o2-report.md` mention; no earlier Decision Log entry records that timing, so no Status needed a forward pointer. See Section 528. Web app built: see #1048 (Section 576). Admin Console and emails built: see #1053 (Section 581). |
 | #999 | none (no B-ID added) | Yes (2026-12-28); founder instruction: fix push alerts staying on after switching accounts without logging out. How it is done is for the founder's review on the pull request: the web app keeps one `localStorage` key, `sn_push_owner`, holding only the account id of whoever turned push on in this browser, and removed with the subscription. Include this key in the cookie and storage audit (as #991 asks for `sn_signout_pending`). See Section 529. |
 | #1000 | none (no B-ID added) | Yes (2026-12-28); FA-2 of the full Figma pass, carrying out the founder decisions in #998 for the Admin Console. Admin shots are 1280 only. A state with a frame in `docs/figma-a32g-ledger.tsv` reads "exists"; every other state reads "to check", because the A32-C map is a guess. See Section 530. |
 | #1001 | none (no B-ID added) | Yes (2026-12-28); FA-3 run 1 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: faded navy borders and fills in the article image frames now use `color/icon/inactive`, as the CSS does; states that cannot be seen are marked "not needed"; older pre-refresh Clubs frames are left in place. See Section 531. |
@@ -1386,6 +1386,11 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1042 | none (no B-ID added) | Yes (2026-12-30); founder decision: six small screen fixes from the staging check. The guardian details box on the correction form has new words and shows when a correction moves the account into a different minor age group with no guardian on file, not for an account waiting for deletion. The pending date of birth corrections table has its own seven columns and shows whole names; the closing date of a waiting correction reads like the queue; the password boxes under Deactivate and Delete match the other inputs; a fixture the other registered team has not accepted is tagged AWAITING REPLY; a Join refused because the room was just deactivated updates the screen and keeps the refusal. One result is held for the founder. Left as they are: Decline and Withdraw act on one click; "Report" shows again on a room after a reload; only the person who reported gets an email after a removal. Extends #1030. See Section 570. |
 | #1043 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 27 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1330 to 1381 done (19 exists, 30 drawn, 2 fixed), 60 new frames, 214 web rows left and 0 admin rows. Report: `docs/figma-fa3-run-27-report.md`. See Section 571. |
 | #1044 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 28 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1382 to 1446 done (10 exists, 29 drawn, 25 fixed, 1 no screen), 58 new frames, 149 web rows left and 0 admin rows. Report: `docs/figma-fa3-run-28-report.md`. See Section 572. |
+| #1045 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 29 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1447 to 1539 done (62 exists, 30 drawn, 1 fixed), 60 new frames, 56 web rows left and 0 admin rows. Report: `docs/figma-fa3-run-29-report.md`. See Section 573. |
+| #1046 | none (no B-ID added) | Yes (2026-12-31); FA-3 run 30, the last run of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1540 to 1595 done (32 exists, 18 drawn, 6 fixed), no rows left on either ledger, 41 new frames, and the closing check written. Report: `docs/figma-fa3-run-30-report.md`. Closeout: `docs/figma-fa-closeout.md`. See Section 574. |
+| #1047 | none (no B-ID added) | Yes (2026-12-31); founder decision: four wording changes so that screens say what the server does, with no server or behaviour change. The guardian details box on the correction form now says the account is under 18 after the correction. The suspend dialog says when the guardian is told (the guardian has approved the account and guardian notices are on). The three date of birth approval sentences say "child-safety-vetted admin or superadmin". The Change email page says the guardian may be told. Left as they are: a same age group correction for an account that is already a minor with no guardian on file still applies at once and records no guardian; a correction asked for while an account was waiting for deletion is still refused at approval if the deletion was cancelled and no guardian is on file. One result is held for the founder. Extends #1042. See Section 575. |
+| #1048 | none (no B-ID added) | Yes (2026-12-31); founder decisions on dark mode in the web app: (1) dark mode ships before launch, follows the device setting, and Settings offers Light, Dark or System, System being the default; (2) the colours are the existing dark tokens, with no new hue or hex; (3) the main button is navy with white text in light and green with navy text in dark, as the new tokens `buttonPrimaryBg` and `buttonPrimaryText`. Carries out #998 (3) for the web app. The choice is saved on the device only, with no API change. Light mode is kept as it was, so buttons that were already green in light stay green in both. Not done here: the Admin Console and emails (since done: see #1053, Section 581). The two Figma variables `color/button/primary-bg` and `color/button/primary-text` were added by DM-1 (#1049). Report: `docs/dm-2-dark-web-report.md`. See Section 576. |
+| #1053 | none (no B-ID added) | Yes (2026-12-31); founder decision: dark mode in the Admin Console and in emails, the same way as on the web (#1048): existing dark tokens with no new hue or hex, the device setting with Light, Dark or System, main buttons green with navy text in dark. Emails use solid hex values of the same tokens and follow the mail app's dark setting only where it reads `prefers-color-scheme`. The admin control is on Admin Profile, which every staff role reaches. Carries out #998 (3) for the Admin Console and emails, and applies #1052 in code. Report: `docs/dm-3-dark-admin-email-report.md`. See Section 581. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -10077,3 +10082,77 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - 65 web ledger rows done: 10 exists, 29 drawn, 25 fixed, 1 no screen.
 - 58 new frames. 149 web rows are still "to check"; the admin ledger has none.
 - Report: `docs/figma-fa3-run-28-report.md`.
+
+## 573. Updates 2026-12-30 (FA-3 run 29 of the full Figma pass; no B-ID; Decision Log #1045; counter: register size unchanged)
+
+- Figma and docs only. No code changed. Light mode only.
+- 93 web ledger rows done: 62 exists, 30 drawn, 1 fixed.
+- 60 new frames. 56 web rows are still "to check"; the admin ledger has none.
+- Report: `docs/figma-fa3-run-29-report.md`.
+
+## 574. Updates 2026-12-31 (FA-3 run 30, the last run of the full Figma pass; no B-ID; Decision Log #1046; counter: register size unchanged)
+
+- Figma and docs only. No code changed. Light mode only.
+- 56 web ledger rows done: 32 exists, 18 drawn, 6 fixed. No rows are left on either ledger.
+- The closing check found an admin confirm box and one admin message with no frame; both are now drawn. 41 new frames in all.
+- Frames with a colour not bound to a variable are listed in `docs/figma-fa-closeout.md`.
+- Report: `docs/figma-fa3-run-30-report.md`.
+
+## 575. Updates 2026-12-31 (FX20: wording fixes; founder decision; no B-ID; Decision Log #1047; counter: register size unchanged)
+
+- Admin, guardian details box on the correction form: the founder's new words. When the box shows is unchanged.
+- Admin, suspend dialog: the guardian line now says the guardian is told if the guardian has approved the account and guardian notices are on.
+- Admin, date of birth approval: three sentences now say "child-safety-vetted admin or superadmin".
+- Web, Change email: the under-18 line now says the guardian may be told. The same people see it.
+- No server or behaviour change.
+- Founder decision, left as they are: a same age group correction for an account that is already a minor with no guardian on file still applies at once and records no guardian; a correction asked for while an account was waiting for deletion is still refused at approval if the deletion was cancelled and no guardian is on file.
+- One result is held for the founder.
+- Figma is to be updated afterwards. Report: `docs/qa-prelaunch-fx20-report.md`.
+
+## 576. Updates 2026-12-31 (DM-2: dark mode in the web app; founder decision; no B-ID; Decision Log #1048; counter: register size unchanged)
+
+- The web app follows the device setting. Settings, Accessibility has a Light, Dark or System control (System is the default), saved on the device. It works signed out.
+- The theme is set before the page draws, by a script served from the app.
+- Two new tokens for the main button: navy with white text in light, green with navy text in dark.
+- Navy used as text, icon or line colour now follows the text colour. Navy fills that stay navy keep white text.
+- Light mode is kept as it was.
+- Not done: the Admin Console and emails. DM-1 (Section 577) added the two Figma button variables.
+- Second pass, against the DM-1 dark frames (Sections 577 and 578): the signed-in header takes the page colour; Register, Create your profile, Forgot and Reset password, Sports Hub, the match page and the invitation opt-out page sit on the card colour. Remaining differences are listed in the report.
+- Third pass, against the DM-1 run 3 menus and dialogs (Section 579): crop cover photo box and profile club picker rows changed to match; the final week carousel play triangle fixed.
+- Report: `docs/dm-2-dark-web-report.md`. Screens: `docs/screens/dark-web/`.
+
+## 577. Updates 2026-12-31 (DM-1 run 1: dark mode designs in Figma; founder decision; no B-ID; Decision Log #1049; counter: register size unchanged)
+
+- Founder decisions (2026-12-31): one dark design per screen, plus main dialogs and every email; existing Dark mode, no new hue or hex; main buttons are green with navy text in dark and stay navy with white text in light.
+- Two new Figma variables: `color/button/primary-bg` and `color/button/primary-text`. The shared primary Button is bound to them. 20 colour variables now.
+- 189 dark frames in the new section `8727:430028` (51 emails, 69 web routes at desktop and phone). One missing light email drawn.
+- Ledger: `docs/figma-dark-ledger.tsv`. 120 of 338 rows done, 213 to do.
+- Low-contrast items and open points are in `docs/figma-dm1-run-1-report.md`.
+- Section 576 and #1048 belong to the open PR #1497.
+
+## 578. Updates 2026-12-31 (DM-1 run 2: dark mode designs in Figma; founder decision; no B-ID; Decision Log #1050; counter: register size unchanged)
+
+- 160 more dark frames in section `8727:430028`: 41 web routes, 67 admin routes and 12 web menus and dialogs.
+- Ledger: `docs/figma-dark-ledger.tsv`. 240 of 338 rows done, 93 to do (menus and dialogs).
+- No code, variable, component or light frame changed.
+- Low-contrast items and open points are in `docs/figma-dm1-run-2-report.md`.
+
+## 579. Updates 2026-12-31 (DM-1 run 3, the last run: dark mode designs in Figma; founder decision; no B-ID; Decision Log #1051; counter: register size unchanged)
+
+- The last 93 ledger rows: menus, dialogs and overlays (32 web, 61 admin). 92 new dark frames; one row reuses a frame from run 2.
+- DM-1 is finished: 441 dark frames in section `8727:430028`. Samples section `8722:429616` renamed to ARCHIVED.
+- No code, variable, component or light frame changed.
+- Low-contrast items and open points are in `docs/figma-dm1-run-3-report.md`.
+
+## 580. Updates 2026-12-31 (dark admin dashboard chart colour; founder decision; no B-ID; Decision Log #1052; counter: register size unchanged)
+
+- Founder decision (2026-12-31): the admin dashboard chart bars are brand green in dark. Light stays navy.
+- Changed in Figma on the dark dashboard frame (`8748:21551`). Contrast on the card goes from 1.4 to 7.2.
+- The admin app has no dark mode in code yet. When it gets one, `.admin-dashboard__chart-bar` should follow this decision. Done in code by #1053 (Section 581).
+
+## 581. Updates 2026-12-31 (DM-3: dark mode in the admin console and emails; founder decision; no B-ID; Decision Log #1053; counter: register size unchanged)
+
+- The Admin Console follows the device setting, with Light, Dark or System on Admin Profile (every staff role reaches it), saved on the device. No inline script.
+- Emails: one dark `prefers-color-scheme` block in the shared layout, with a dark logo mark. Light is unchanged.
+- Gmail does not support the media query and may recolour mail itself. Real mail apps were not tested.
+- Report: `docs/dm-3-dark-admin-email-report.md`. Screens: `docs/screens/dark-admin/`, `docs/screens/dark-email/`.

@@ -50,7 +50,7 @@
   border: 1px solid var(--sn-icon-inactive);
   border-radius: 50%;
   background: var(--sn-background-surface);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   cursor: pointer;
   opacity: 0;
   transition:
@@ -166,7 +166,7 @@
   border: 0;
   border-radius: var(--sn-radius-md);
   background: transparent;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   text-align: left;
   cursor: pointer;
   transition: background-color var(--social-fast) ease;
@@ -247,7 +247,7 @@
 .msg-modal__title {
   margin: 0;
   font: 600 var(--sn-text-title-sm-size) / var(--sn-text-title-sm-line) var(--sn-font-display);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 .msg-modal__body {
@@ -270,7 +270,7 @@
   border-radius: var(--sn-radius-sm);
   background: var(--sn-green-tint-12);
   font: 500 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 /* The delete choice rows behave like cards: the border lifts to the hover mix. */
@@ -285,7 +285,7 @@
   border: 1px solid var(--sn-icon-inactive);
   border-radius: var(--sn-radius-lg);
   background: var(--sn-background-surface);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   text-align: left;
   cursor: pointer;
   transition:
@@ -333,15 +333,15 @@
 }
 
 .msg-btn--primary {
-  border: 1px solid var(--sn-brand-navy);
-  background: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  border: 1px solid var(--sn-button-primary-bg);
+  background: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 .msg-btn--secondary {
   border: 1px solid var(--social-border);
   background: var(--sn-background-surface);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 @media (hover: hover) {
@@ -406,7 +406,7 @@
 
 .msg-edit__title {
   font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 /* Cancel: 40 tall, 44 hit area. */
@@ -419,7 +419,7 @@
   border-radius: var(--sn-radius-md);
   background: none;
   font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   cursor: pointer;
   transition: background-color var(--social-fast) ease;
 }
@@ -520,7 +520,7 @@
 .msg-btn:focus-visible,
 .msg-edit__cancel:focus-visible,
 .msg-edit__input:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 

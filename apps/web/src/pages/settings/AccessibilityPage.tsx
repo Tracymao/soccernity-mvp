@@ -11,20 +11,63 @@
 // (localStorage, lib/accessibilityPrefs.ts) and applied before the first paint. The device's own setting
 // always wins: when it already asks, the switch shows On, is locked, and says so. "Text size" is not built
 // yet and stays a disabled value row. No Submit action, no backend.
+//
+// Decision Log #1048: "Theme" (Light, Dark, System) is kept on this device too (lib/themePref.ts). It needs no
+// account, so a signed-out visitor gets it, above the log-in line for the other settings.
 import { Link } from "react-router";
 import { getStoredAccessToken } from "../../lib/session";
 import { useAccessibilityPrefs } from "../../lib/accessibilityPrefs";
+import { THEME_CHOICES, useThemeChoice, type ThemeChoice } from "../../lib/themePref";
 import SettingToggle from "./SettingToggle";
 import "../../styles/socialControls.css";
 import "./SettingsDisplayPage.css";
+
+const THEME_LABELS: Record<ThemeChoice, string> = { light: "Light", dark: "Dark", system: "System" };
+
+function ThemeRow() {
+  const [choice, setChoice] = useThemeChoice();
+  return (
+    <li className="display-row display-row--theme">
+      <div className="display-row__body">
+        <p className="display-row__title" id="a11y-theme-label">
+          Theme
+        </p>
+        <p className="display-row__desc" id="a11y-theme-desc">
+          System follows your device setting.
+        </p>
+        <p className="display-row__note">Saved on this device.</p>
+      </div>
+      <div className="theme-choice" role="radiogroup" aria-labelledby="a11y-theme-label" aria-describedby="a11y-theme-desc">
+        {THEME_CHOICES.map((value) => (
+          <label key={value} className="theme-choice__option">
+            <input
+              type="radio"
+              name="theme"
+              value={value}
+              checked={choice === value}
+              onChange={() => setChoice(value)}
+            />
+            <span>{THEME_LABELS[value]}</span>
+          </label>
+        ))}
+      </div>
+    </li>
+  );
+}
 
 export default function AccessibilityPage() {
   const prefs = useAccessibilityPrefs();
   if (!getStoredAccessToken()) {
     return (
-      <p className="settings-status" role="status">
-        Log in to manage accessibility settings. <Link to="/login">Log in</Link>
-      </p>
+      <div className="settings-page">
+        <h2 className="settings-page__title">Accessibility</h2>
+        <ul className="display-rows">
+          <ThemeRow />
+        </ul>
+        <p className="settings-status" role="status">
+          Log in to manage accessibility settings. <Link to="/login">Log in</Link>
+        </p>
+      </div>
     );
   }
 
@@ -36,6 +79,8 @@ export default function AccessibilityPage() {
       </div>
 
       <ul className="display-rows">
+        <ThemeRow />
+
         <li className="display-row">
           <div className="display-row__body">
             <p className="display-row__title" id="a11y-motion-label">

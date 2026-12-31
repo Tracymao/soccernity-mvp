@@ -44,7 +44,7 @@ export default function InvitationOptOutPage() {
   }
 
   return (
-    <main className="verify-page" style={verifyThemeVars}>
+    <main className="verify-page verify-page--invite" style={verifyThemeVars}>
       <div className="verify-page__column">
         <section className="verify-card">
           <header className="verify-header">

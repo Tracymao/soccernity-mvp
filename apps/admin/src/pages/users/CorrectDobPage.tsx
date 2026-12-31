@@ -329,9 +329,9 @@ export default function CorrectDobPage() {
               <fieldset className="ud-guardian" data-testid="guardian-fields">
                 <legend>Guardian details</legend>
                 <p className="ud-field__help">
-                  This correction makes the account a minor and no guardian is on file. A second approver has to approve
-                  it first. After that we email the consent request to the guardian at the address you enter below. Use
-                  the address from the support ticket.
+                  After this correction the account is under 18 and no guardian is on file. A second approver has to
+                  approve it first. After that we email the consent request to the guardian at the address you enter
+                  below. Use the address from the support ticket.
                 </p>
                 <div className="ud-field">
                   <label htmlFor="guardian-name">Guardian&rsquo;s full name</label>
@@ -417,7 +417,7 @@ export default function CorrectDobPage() {
             </h2>
             <p>
               This correction changes which age group the account is in, so nothing has changed yet. A different
-              child-safety-vetted superadmin has to approve it. The request closes on {formatDate(waiting.expiresAt)} if
+              child-safety-vetted admin or superadmin has to approve it. The request closes on {formatDate(waiting.expiresAt)} if
               nobody does. Whether a guardian is emailed when it is approved depends on the account.
             </p>
             <Link to="/users/dob-correction-requests" className="us-btn us-btn--outline us-btn--lg">
@@ -507,8 +507,8 @@ export default function CorrectDobPage() {
                 </li>
                 <li>
                   If the new date puts the account in a different age group (a child to an adult, an adult to a child,
-                  or across 13, 16 or 18), it is not applied yet. A different child-safety-vetted superadmin has to
-                  approve it. Whether a guardian is emailed depends on the account.
+                  or across 13, 16 or 18), it is not applied yet. A different child-safety-vetted admin or superadmin
+                  has to approve it. Whether a guardian is emailed depends on the account.
                 </li>
                 <li>
                   The correction is recorded in the audit log together with your reason.

@@ -33,7 +33,7 @@
 
 .ct-error {
   padding: 10px 12px;
-  border: 1px solid var(--sn-brand-navy);
+  border: 1px solid var(--sn-text-primary);
   border-radius: 4px;
   background-color: var(--sn-green-tint-12);
   color: var(--sn-text-primary);
@@ -183,13 +183,13 @@
 }
 
 .ct-btn--primary {
-  background-color: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background-color: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 .ct-btn--outline {
   background-color: var(--sn-background-surface);
-  border-color: var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
   color: var(--sn-text-primary);
 }
 
@@ -208,7 +208,7 @@
   font: inherit;
   font-size: 13px;
   font-weight: 600;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   cursor: pointer;
 }
 
@@ -224,7 +224,7 @@
 }
 
 .ct-back a {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font-weight: 600;
 }
 
@@ -500,7 +500,7 @@
   align-self: stretch;
   min-height: 20px;
   border-radius: 2px;
-  background-color: var(--sn-brand-navy);
+  background-color: var(--sn-text-primary);
 }
 
 .ct-callout--alert .ct-callout__bar {
@@ -583,7 +583,7 @@
 .ct-field input:focus,
 .ct-field select:focus,
 .ct-field textarea:focus {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 1px;
 }
 
@@ -963,7 +963,7 @@
 }
 
 .ct-bar__fill--outside {
-  background-color: var(--sn-brand-navy);
+  background-color: var(--sn-text-primary);
 }
 
 .ct-footnote {

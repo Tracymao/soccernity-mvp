@@ -17,7 +17,7 @@
    * is green); a literal keeps it exact without inventing a token. This
    * is the same call AdminShell/Admin-shell work in Figma made (Decision
    * Log #199). */
-  background-color: rgba(40, 46, 101, 0.12);
+  background-color: color-mix(in srgb, var(--sn-text-primary) 12%, transparent);
   border-right: 1px solid var(--sn-icon-inactive);
   display: flex;
   flex-direction: column;
@@ -124,15 +124,15 @@
 }
 
 .admin-nav__item:hover {
-  background-color: rgba(40, 46, 101, 0.08);
+  background-color: color-mix(in srgb, var(--sn-text-primary) 8%, transparent);
 }
 
 .admin-nav__item:active {
-  background-color: rgba(40, 46, 101, 0.15);
+  background-color: color-mix(in srgb, var(--sn-text-primary) 15%, transparent);
 }
 
 .admin-nav__item:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -226,10 +226,10 @@
 .admin-shell__logout {
   height: 44px;
   padding: 0 18px;
-  border: 1px solid var(--sn-brand-navy);
+  border: 1px solid var(--sn-text-primary);
   border-radius: var(--sn-radius-md);
   background-color: transparent;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font-size: var(--sn-text-body-lg-size);
   font-weight: 400;
   cursor: pointer;
@@ -240,15 +240,15 @@
 }
 
 .admin-shell__logout:hover {
-  background-color: rgba(40, 46, 101, 0.08);
+  background-color: color-mix(in srgb, var(--sn-text-primary) 8%, transparent);
 }
 
 .admin-shell__logout:active {
-  background-color: rgba(40, 46, 101, 0.15);
+  background-color: color-mix(in srgb, var(--sn-text-primary) 15%, transparent);
 }
 
 .admin-shell__logout:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -285,7 +285,7 @@
   cursor: pointer;
 }
 .admin-narrow__menu[aria-expanded="true"] { background-color: var(--sn-brand-navy); border-color: var(--sn-brand-navy); color: var(--sn-text-on-navy); }
-.admin-narrow__menu:focus-visible { outline: 2px solid var(--sn-brand-navy); outline-offset: 2px; }
+.admin-narrow__menu:focus-visible { outline: 2px solid var(--sn-text-primary); outline-offset: 2px; }
 
 .admin-narrow__burger { display: inline-flex; flex-direction: column; gap: 4px; width: 18px; }
 .admin-narrow__burger i { display: block; height: 2px; border-radius: 1px; background-color: currentColor; }
@@ -324,7 +324,7 @@
   padding: 8px;
   border: 1px solid var(--sn-icon-inactive);
   border-radius: var(--sn-radius-md);
-  background-color: rgba(40, 46, 101, 0.12);
+  background-color: color-mix(in srgb, var(--sn-text-primary) 12%, transparent);
 }
 .admin-narrow__panel .admin-nav__group { padding: 0; }
 

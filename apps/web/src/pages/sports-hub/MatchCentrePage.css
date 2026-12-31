@@ -335,7 +335,7 @@
 }
 
 .mc-status--error {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 /* --- goals (summary) ------------------------------------------------- */
@@ -608,8 +608,8 @@
 
 .mc-form-chip--l {
   background: var(--sn-green-tint-12);
-  color: var(--sn-brand-navy);
-  border: 1px solid var(--sn-brand-navy);
+  color: var(--sn-text-primary);
+  border: 1px solid var(--sn-text-primary);
 }
 
 /* --- CH-H21: shared green-tint band (Figma 632:943, 667:1952) ----- */
@@ -662,6 +662,11 @@
   height: 12px;
   border-radius: 3px;
   background: var(--sn-brand-navy);
+}
+
+/* Dark only: the home square stays the shirt's navy and takes a light edge to show on the dark card. */
+:root[data-theme="dark"] .mc-pitch-legend__team--home::before {
+  box-shadow: 0 0 0 1px var(--sn-text-on-navy);
 }
 
 .mc-pitch-legend__team--away::before {
@@ -1007,7 +1012,7 @@
 
 .mc-zone--relegation {
   background: var(--mc-badge-red);
-  color: var(--sn-background-page);
+  color: var(--sn-text-on-navy);
 }
 
 .mc-zone-legend {
@@ -1085,7 +1090,7 @@
   display: block;
   height: 100%;
   border-radius: var(--sn-radius-full);
-  background: var(--sn-brand-navy);
+  background: var(--sn-text-primary);
 }
 
 .mc-compare__track--away .mc-compare__fill {
@@ -1227,7 +1232,7 @@
   width: 10px;
   height: 10px;
   border-radius: var(--sn-radius-full);
-  background: var(--sn-brand-navy);
+  background: var(--sn-text-primary);
 }
 
 .mc-stats-header__team--right::before {
@@ -1322,8 +1327,8 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: var(--sn-background-surface);
-  box-shadow: 0 0 0 2px var(--sn-brand-navy), var(--sn-elevation-1);
+  background: var(--sn-text-on-navy);
+  box-shadow: 0 0 0 2px var(--sn-text-primary), var(--sn-elevation-1);
 }
 
 .mc-pitch__shirt svg {
@@ -1796,7 +1801,7 @@
 
 .mc-lineup-list--ratings h4 {
   font-weight: 700;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 /* "← Sports Hub" and the one-step "← Back" share a line. */
@@ -1822,4 +1827,9 @@ button.mc-back {
 
 .mc-event--away .mc-sub {
   justify-content: flex-end;
+}
+
+/* Dark designs: the match page sits on the card colour, like Sports Hub. */
+:root[data-theme="dark"] .sn-app-shell:has(.mc-page) {
+  background-color: var(--sn-background-surface);
 }

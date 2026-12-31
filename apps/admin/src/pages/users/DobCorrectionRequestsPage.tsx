@@ -3,8 +3,8 @@
 // and .../:requestId/decline.
 //
 // A correction that moves the account across an age line (child to adult, adult to child, or across 13, 16 or 18) is not
-// applied when it is asked for. A different child-safety-vetted superadmin approves it here (the API's gate, which the
-// `admin` role also passes); what a guardian is emailed depends on the account (DobApproveConfirmDialog.tsx). The asker
+// applied when it is asked for. A different child-safety-vetted admin or superadmin approves it here (the API's gate
+// names `superadmin`, and the `admin` role also passes it); what a guardian is emailed depends on the account (DobApproveConfirmDialog.tsx). The asker
 // can withdraw their own request but cannot approve it. Approve, and Decline on someone else's request, are offered only
 // to a role that passes the gate. The list is for child-safety-vetted admins only: anyone else gets the coded 403, shown
 // here as "Needs child-safety vetting". No date of
@@ -113,7 +113,7 @@ export default function DobCorrectionRequestsPage() {
           <>
             <p className="ud-callout" role="note">
               A correction that changes which age group an account is in needs a second approver: a different
-              child-safety-vetted superadmin. You cannot approve a request you asked for. Approving applies the correction.
+              child-safety-vetted admin or superadmin. You cannot approve a request you asked for. Approving applies the correction.
               Whether a guardian is emailed depends on the account, and you are shown what happens before you confirm. A
               request closes by itself after 7 days.
             </p>

@@ -60,7 +60,7 @@ function ClubPicker({
   return (
     <div className="preferred-club__picker" role="group" aria-label="Choose a club" data-testid="preferred-club-picker">
       <div className="preferred-club__search-bar">
-        <img src={searchIcon} alt="" aria-hidden="true" className="preferred-club__search-icon" width={18} height={18} />
+        <img src={searchIcon} alt="" aria-hidden="true" className="preferred-club__search-icon sn-ink-icon" width={18} height={18} />
         <input
           ref={searchRef}
           type="search"
