@@ -12,16 +12,8 @@ import { MOBILE, fulfillJson, settled, sidewaysOverflow } from '../support/q6-ad
 const RUN = Date.now().toString(36);
 const SCHEMES = ['light', 'dark'] as const;
 
-/** A picture for people, at twice the pixel size. */
-async function sharpPicture(page: Page, info: TestInfo, name: string): Promise<void> {
-  const size = page.viewportSize()!;
-  const session = await page.context().newCDPSession(page);
-  await session.send('Emulation.setDeviceMetricsOverride', { ...size, deviceScaleFactor: 2, mobile: false });
-  await page.screenshot({ path: info.outputPath(`${name}.png`) });
-  await session.send('Emulation.clearDeviceMetricsOverride');
-  await session.detach();
-  await page.setViewportSize(size);
-}
+// Plain screenshots: the viewport must stay as set for the checks that follow each picture.
+const picture = (page: Page, info: TestInfo, name: string) => page.screenshot({ path: info.outputPath(`${name}.png`) });
 
 // ---------------------------------------------------------------------------
 // 1. The sentences, on a phone
@@ -37,6 +29,8 @@ const REPORTS_NOTE =
   'If they are under 18 and their guardian has approved the account, the guardian is emailed about every decision except a dismissal, unless guardian notices are switched off for the account.';
 
 async function expectWhole(page: Page, text: Locator, label: string): Promise<void> {
+  // The window itself, not only the size Playwright remembers.
+  expect(await page.evaluate(() => window.innerWidth), label).toBe(MOBILE.width);
   await text.scrollIntoViewIfNeeded();
   await expect(text, label).toBeInViewport({ ratio: 1 });
   expect(
@@ -91,7 +85,7 @@ test.describe('guardian sentences at 390px', () => {
         const text = dialog.locator('.mod-dialog__text');
         await expect(text).toHaveText(words);
         await expectWhole(page, text, shot);
-        await sharpPicture(page, info, `${shot}-${scheme}-390`);
+        await picture(page, info, `${shot}-${scheme}-390`);
         await dialog.getByRole('button', { name: 'Cancel' }).click();
         await expect(dialog).toBeHidden();
       };
@@ -101,20 +95,20 @@ test.describe('guardian sentences at 390px', () => {
       const reportsNote = page.locator('.mod-callout__text p').filter({ hasText: 'their guardian has approved' });
       await expect(reportsNote).toContainText(REPORTS_NOTE);
       await expectWhole(page, reportsNote, 'reports-note');
-      await sharpPicture(page, info, `reports-note-${scheme}-390`);
+      await picture(page, info, `reports-note-${scheme}-390`);
 
       await page.getByRole('button', { name: 'Appeals', exact: true }).click();
       const appealsNote = page.locator('p.mod-note').filter({ hasText: 'Appeals are reviewed' });
       await expect(appealsNote).toContainText(APPEALS_NOTE);
       await expectWhole(page, appealsNote, 'appeals-note');
-      await sharpPicture(page, info, `appeals-note-${scheme}-390`);
+      await picture(page, info, `appeals-note-${scheme}-390`);
 
       await page.goto(`${URLS.admin}/moderation/reports/${postReportId}`);
       await settled(page);
       const detailNote = page.locator('p.mod-note').filter({ hasText: 'their guardian has approved' });
       await expect(detailNote).toContainText(REPORTS_NOTE);
       await expectWhole(page, detailNote, 'detail-note');
-      await sharpPicture(page, info, `detail-note-${scheme}-390`);
+      await picture(page, info, `detail-note-${scheme}-390`);
       await dialogWords('Remove Content', 'Remove this content?', REMOVE, 'remove-dialog');
       await dialogWords('Warn User', 'Warn this user?', WARN, 'warn-dialog');
 
@@ -200,7 +194,7 @@ test.describe('age group column', () => {
             expect(box.x + box.width, `${name} inside the screen`).toBeLessThanOrEqual(width);
           }
         }
-        await sharpPicture(page, info, `age-column-${width}-${scheme}`);
+        await picture(page, info, `age-column-${width}-${scheme}`);
         await page.context().close();
       });
     }
