@@ -1126,6 +1126,13 @@
   color: var(--sn-brand-green);
 }
 
+/* Dark: a selected toggle is filled like the main button (Decision Log #1054). */
+:root[data-theme="dark"] .mc-player-toggle button[aria-pressed="true"] {
+  background: var(--sn-button-primary-bg);
+  border-color: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
+}
+
 .mc-player-table-wrap {
   overflow-x: auto;
   border: 1px solid var(--sn-icon-inactive);

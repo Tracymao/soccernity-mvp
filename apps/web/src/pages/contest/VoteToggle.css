@@ -18,8 +18,9 @@
 }
 
 .vote-toggle__button--on {
-  background-color: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  border-color: var(--sn-button-primary-bg);
+  background-color: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 .vote-toggle__button:disabled {

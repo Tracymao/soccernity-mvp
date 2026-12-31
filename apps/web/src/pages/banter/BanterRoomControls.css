@@ -591,9 +591,9 @@
 }
 
 .banter-topics-pick__chip--on {
-  border-color: var(--sn-brand-navy);
-  background: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  border-color: var(--sn-button-primary-bg);
+  background: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 .banter-topics-pick__chip:disabled:not(.banter-topics-pick__chip--on) {
