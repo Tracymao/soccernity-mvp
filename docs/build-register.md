@@ -10181,5 +10181,6 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - The source document keeps all of it for counsel, between `<!--internal-->` and `<!--/internal-->` markers. Its wording is unchanged. New notes meant for the team go between the same markers; a test fails if the usual kinds reach a page.
 - The draft warning and the [PROPOSAL] and [OPEN] markers stay. Three broken bullets in Privacy section 7 are fixed.
 - Later the same day (founder): "not yet built" is removed from the labels on passages checked as built, keeping [PROPOSAL]; Terms 9.1 says Discover "once it launches"; the Contact Us form "is a further route". It stays on the investigation hold (the text promises more than the code does in two places) and on the review at the age of majority (not built).
+- The eight Terms and Privacy frames in Figma now carry the same text as the pages (founder request).
 - Founder requests: the draft warning is no longer see-through while scrolling in light theme, and on phones it scrolls away with the page.
 - Report, with every removed passage and what is left to check: `docs/legal-pages-internal-text-report.md`. Screens: `docs/screens/legal-internal-text-removed/`.
