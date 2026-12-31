@@ -97,10 +97,10 @@ describe("public/theme-init.js", () => {
   });
 
   it("is loaded from a file in <head>, with no inline script", () => {
-    const html = read("../../index.html");
-    expect(html.indexOf('src="/theme-init.js"')).toBeGreaterThan(-1);
-    expect(html.indexOf('src="/theme-init.js"')).toBeLessThan(html.indexOf("</head>"));
-    expect(html).not.toMatch(/<script>/);
+    const doc = new DOMParser().parseFromString(read("../../index.html"), "text/html");
+    expect(doc.head.querySelector('script[src="/theme-init.js"]')).not.toBeNull();
+    const inline = Array.from(doc.querySelectorAll("script")).filter((script) => !script.hasAttribute("src"));
+    expect(inline).toEqual([]);
   });
 
   it("splash.css carries the dark token values for the paint before React", () => {
