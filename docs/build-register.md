@@ -1372,7 +1372,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1027 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 18 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: (1) 59 new frames; 32 web ledger rows closed, 855 left; (2) on desktop Sports Hub cards "Postponed" and "Cancelled" are wider than the status chip, as the code has it; (3) on phones the standings "Form" column squeezes team names into one letter a line, as the code has it. See Section 555. |
 | #1028 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 19 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: 40 web states drawn (60 frames: blog article, search page and side panels, logged-out Leaderboard); three existing states fixed to match the code (article comments block hidden per #879, "Load more clubs" button, report success tick); one email frame moved to end an overlap; Contact Us and Report a concern frames checked and recorded as existing. Figma and docs only, no code change. See Section 556. |
 | #1029 | none (no B-ID added) | Yes (2026-12-30); A34-A wording and small screen fixes (pull request #1470, brought in with FX18): clearer wording while media is checked, one line when a message cannot be started, date of birth queue wording with Approve and Decline only for roles that pass the gate, two email sentences, team page rows and counts, add-players layout on phones, two-factor button and Register your team. See Section 557. |
-| #1030 | none (no B-ID added) | Yes (2026-12-30); founder decision: a Bants room that is not active does not offer Join or Add to My Bants (someone already in it can still leave or remove it), the create dialog is headed "Create a room" with a "Create" button, and "Report" showing again after a reload stays as it is. The founder then asked for two layout faults the browser run found to be fixed here. See Section 558. |
+| #1030 | none (no B-ID added) | Yes (2026-12-30); founder decision: a Bants room that is not active does not offer Join or Add to My Bants (someone already in it can still leave or remove it), the create dialog is headed "Create a room" with a "Create" button, and "Report" showing again after a reload stays as it is. The founder then asked for two layout faults the browser run found to be fixed here. See Section 558. The refused Join on an open page is taken further by #1042. |
 | #1031 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 20 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 793 to 856 (Leaderboard tabs and the Contest page); 60 new frames; existing frames changed where they differed from the code, with no layer deleted. No code, variable or colour changed. See Section 559. |
 | #1032 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 21 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 857 to 935 (voting page, past contests and Competitions screens); 60 new frames; the post picker frames, the desktop voting frame and the vote button component's colour binding changed, with no layer deleted. No code, variable or colour changed. See Section 560. |
 | #1033 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 22 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 936 to 993 (prediction competition, competition voting, Teams and register-team screens); 60 new frames; ten existing frames changed and two predict start frames moved, with no layer deleted. No code, variable or colour changed. See Section 561. |
@@ -1382,6 +1382,13 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1037 | none (no B-ID added) | Yes (2026-12-30); A34-B, Figma brought in line with the A34-A wording and screen changes, by founder instruction. For the founder's review on the pull request: existing frames changed in place (wording, team page and add-player layouts, two email frames) and six new frames; no layer deleted. No code, variable or colour changed. See Section 565. |
 | #1038 | none (no B-ID added) | Yes (2026-12-30); founder decision: the optional "Reason (optional)" text on the report page is saved with Remove Content as well as Dismiss Report. Warn User, Suspend User and Deactivate Room do not save it. It is for staff only, in the action log, and is not added to any notice or email. Extends #980. See Section 566. |
 | #1039 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 25 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1192 to 1270 (tournament consent and age proof pages, the Bants rooms list, filters and create dialog); 60 new frames; existing frames changed to match the code with no layer deleted, including hiding a Decline button on the adult consent frames because the code has none. No code, variable or colour changed. See Section 567. |
+| #1041 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 26 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1271 to 1329 and 1331 done (14 exists, 29 drawn, 17 fixed), 60 new frames, 265 web rows left and 0 admin rows. Room frames now follow code that changed after the screenshots (Report room; inactive rooms take no posts). Report: `docs/figma-fa3-run-26-report.md`. See Section 569. |
+| #1042 | none (no B-ID added) | Yes (2026-12-30); founder decision: six small screen fixes from the staging check. The guardian details box on the correction form has new words and shows when a correction moves the account into a different minor age group with no guardian on file, not for an account waiting for deletion. The pending date of birth corrections table has its own seven columns and shows whole names; the closing date of a waiting correction reads like the queue; the password boxes under Deactivate and Delete match the other inputs; a fixture the other registered team has not accepted is tagged AWAITING REPLY; a Join refused because the room was just deactivated updates the screen and keeps the refusal. One result is held for the founder. Left as they are: Decline and Withdraw act on one click; "Report" shows again on a room after a reload; only the person who reported gets an email after a removal. Extends #1030. See Section 570. |
+| #1043 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 27 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1330 to 1381 done (19 exists, 30 drawn, 2 fixed), 60 new frames, 214 web rows left and 0 admin rows. Report: `docs/figma-fa3-run-27-report.md`. See Section 571. |
+| #1044 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 28 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1382 to 1446 done (10 exists, 29 drawn, 25 fixed, 1 no screen), 58 new frames, 149 web rows left and 0 admin rows. Report: `docs/figma-fa3-run-28-report.md`. See Section 572. |
+| #1045 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 29 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1447 to 1539 done (62 exists, 30 drawn, 1 fixed), 60 new frames, 56 web rows left and 0 admin rows. Report: `docs/figma-fa3-run-29-report.md`. See Section 573. |
+| #1046 | none (no B-ID added) | Yes (2026-12-31); FA-3 run 30, the last run of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1540 to 1595 done (32 exists, 18 drawn, 6 fixed), no rows left on either ledger, 41 new frames, and the closing check written. Report: `docs/figma-fa3-run-30-report.md`. Closeout: `docs/figma-fa-closeout.md`. See Section 574. |
+| #1047 | none (no B-ID added) | Yes (2026-12-31); founder decision: four wording changes so that screens say what the server does, with no server or behaviour change. The guardian details box on the correction form now says the account is under 18 after the correction. The suspend dialog says when the guardian is told (the guardian has approved the account and guardian notices are on). The three date of birth approval sentences say "child-safety-vetted admin or superadmin". The Change email page says the guardian may be told. Left as they are: a same age group correction for an account that is already a minor with no guardian on file still applies at once and records no guardian; a correction asked for while an account was waiting for deletion is still refused at approval if the deletion was cancelled and no guardian is on file. One result is held for the founder. Extends #1042. See Section 575. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -10025,7 +10032,7 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 
 - The API accepts an optional `reason` (500 characters at most) with `content_removed` as well as `dismissed`, and stores `content_removed; reason=...` in the action-log notes. Any other action with a reason is still refused.
 - The report page sends the typed reason with Remove Content and Dismiss Report only. The line under the box says which of the two are offered and who can read the text.
-- The action log reads "Content removed. Reason: ...". Report: `docs/a35-removal-reason-report.md`. Figma is to be updated afterwards.
+- The action log reads "Content removed. Reason: ...". Report: `docs/a35-removal-reason-report.md`. Figma is to be updated afterwards. (Figma done: Section 568, Decision Log #1040.)
 
 ## 567. Updates 2026-12-30 (FA-3 run 25 of the full Figma pass; no B-ID; Decision Log #1039; counter: register size unchanged)
 
@@ -10033,3 +10040,69 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - The create dialog frames follow the code's current wording ("Create a room", "Create"); the sweep-4 pictures of it are older.
 - For the founder: the adult consent page has no Decline button because the API has no route for an adult to decline. The frames that drew one now hide it.
 - Report: `docs/figma-fa3-run-25-report.md`. Figma and docs only. Light mode only.
+
+## 568. Updates 2026-12-30 (A35-B Figma sync with A35-A; no B-ID; Decision Log #1040; counter: register size unchanged)
+
+- The line under the reason box follows the code on 47 report page frames: 39 name Remove Content or Dismiss Report, 8 name Dismiss Report only.
+- The audit log "Decision notes" frame has a row for a removal with a reason.
+- Figma and docs only. Light mode only. Report: `docs/figma-a35b-sync-report.md`.
+
+## 569. Updates 2026-12-30 (FA-3 run 26 of the full Figma pass; no B-ID; Decision Log #1041; counter: register size unchanged)
+
+- Figma and docs only. No code changed. Light mode only.
+- 60 web ledger rows checked, each by opening the frame and the screenshot: 14 exists, 29 drawn, 17 fixed.
+- 60 new frames. 265 web rows are still "to check"; the admin ledger has none.
+- Where the code changed after the screenshots, the frames follow the code.
+- Report: `docs/figma-fa3-run-26-report.md`.
+
+## 570. Updates 2026-12-30 (FX19: small screen fixes from the staging check; founder decision; no B-ID; Decision Log #1042; counter: register size unchanged)
+
+- Admin, pending date of birth corrections: seven columns of its own above 720px, names wrap and are not cut off, Approve and Decline are in view at 1280px and wider. The card layout at 720px and below is unchanged.
+- Admin, "Waiting for a second approver": the closing date is written as in the queue (06 Jan 2027).
+- Web, Edit Profile: the password boxes under Deactivate and Delete look like the other inputs in the dialog.
+- Web, fixtures: one that the other registered team has not accepted is tagged AWAITING REPLY. On phones that row's team name has a line of its own.
+- Web, Bants: when a Join or Add to My Bants is refused and the room is no longer active, the card or page updates in place and the refusal stays on screen. The server is unchanged.
+- Admin, guardian details box on the correction form: the founder's new words. The box shows when the new date makes the account a minor in a different age group, no guardian is on file and the account is not waiting for deletion (founder, 2026-12-30).
+- One result is held for the founder.
+- Founder decision, left as they are: Decline and Withdraw act on one click; "Report" shows again on a room after a reload; only the person who reported gets an email after a removal.
+- Figma is to be updated afterwards. Report: `docs/qa-prelaunch-fx19-report.md`.
+
+## 571. Updates 2026-12-30 (FA-3 run 27 of the full Figma pass; no B-ID; Decision Log #1043; counter: register size unchanged)
+
+- Figma and docs only. No code changed. Light mode only.
+- 51 web ledger rows checked, each by opening the frame and the screenshot: 19 exists, 30 drawn, 2 fixed.
+- 60 new frames. 214 web rows are still "to check"; the admin ledger has none.
+- Report: `docs/figma-fa3-run-27-report.md`.
+
+## 572. Updates 2026-12-30 (FA-3 run 28 of the full Figma pass; no B-ID; Decision Log #1044; counter: register size unchanged)
+
+- Figma and docs only. No code changed. Light mode only.
+- 65 web ledger rows done: 10 exists, 29 drawn, 25 fixed, 1 no screen.
+- 58 new frames. 149 web rows are still "to check"; the admin ledger has none.
+- Report: `docs/figma-fa3-run-28-report.md`.
+
+## 573. Updates 2026-12-30 (FA-3 run 29 of the full Figma pass; no B-ID; Decision Log #1045; counter: register size unchanged)
+
+- Figma and docs only. No code changed. Light mode only.
+- 93 web ledger rows done: 62 exists, 30 drawn, 1 fixed.
+- 60 new frames. 56 web rows are still "to check"; the admin ledger has none.
+- Report: `docs/figma-fa3-run-29-report.md`.
+
+## 574. Updates 2026-12-31 (FA-3 run 30, the last run of the full Figma pass; no B-ID; Decision Log #1046; counter: register size unchanged)
+
+- Figma and docs only. No code changed. Light mode only.
+- 56 web ledger rows done: 32 exists, 18 drawn, 6 fixed. No rows are left on either ledger.
+- The closing check found an admin confirm box and one admin message with no frame; both are now drawn. 41 new frames in all.
+- Frames with a colour not bound to a variable are listed in `docs/figma-fa-closeout.md`.
+- Report: `docs/figma-fa3-run-30-report.md`.
+
+## 575. Updates 2026-12-31 (FX20: wording fixes; founder decision; no B-ID; Decision Log #1047; counter: register size unchanged)
+
+- Admin, guardian details box on the correction form: the founder's new words. When the box shows is unchanged.
+- Admin, suspend dialog: the guardian line now says the guardian is told if the guardian has approved the account and guardian notices are on.
+- Admin, date of birth approval: three sentences now say "child-safety-vetted admin or superadmin".
+- Web, Change email: the under-18 line now says the guardian may be told. The same people see it.
+- No server or behaviour change.
+- Founder decision, left as they are: a same age group correction for an account that is already a minor with no guardian on file still applies at once and records no guardian; a correction asked for while an account was waiting for deletion is still refused at approval if the deletion was cancelled and no guardian is on file.
+- One result is held for the founder.
+- Figma is to be updated afterwards. Report: `docs/qa-prelaunch-fx20-report.md`.

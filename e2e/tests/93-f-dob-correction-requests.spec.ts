@@ -88,7 +88,7 @@ test('the correction form shows "Waiting for a second approver" with a link to t
   const waiting = page.getByTestId('dob-waiting');
   await expect(waiting.getByRole('heading', { name: 'Waiting for a second approver' })).toBeVisible();
   await expect(waiting).toContainText('nothing has changed yet');
-  await expect(waiting).toContainText('A different child-safety-vetted superadmin has to approve it.');
+  await expect(waiting).toContainText('A different child-safety-vetted admin or superadmin has to approve it.');
   await expect(waiting).toContainText('Whether a guardian is emailed when it is approved depends on the account.');
   await waiting.getByRole('link', { name: 'Pending corrections' }).click();
   await expect(page).toHaveURL(/\/users\/dob-correction-requests$/);

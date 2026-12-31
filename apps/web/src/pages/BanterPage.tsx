@@ -327,6 +327,15 @@ export default function BanterPage() {
     setRooms((prev) => prev.map((r) => (r.id === roomId ? { ...r, joined: next.joined, memberCount: next.memberCount } : r)));
   }
 
+  // A room found to be deactivated after a refused join: update its card in place.
+  function applyClosed(fresh: BanterRoom) {
+    setRooms((prev) =>
+      prev.map((r) =>
+        r.id === fresh.id ? { ...r, status: fresh.status, joined: fresh.joined, memberCount: fresh.memberCount } : r,
+      ),
+    );
+  }
+
   if (!token || !decoded) {
     return (
       <div className="banter-status" role="status">
@@ -495,6 +504,7 @@ export default function BanterPage() {
                   onGone={(button) =>
                     button.closest("li")?.querySelector<HTMLElement>(".banter-room__link")?.focus({ preventScroll: true })
                   }
+                  onClosed={applyClosed}
                 />
                 {/* Decision Log #357 — creates a banter_room report (POST /reports,
                     JwtAuthGuard only). The room page offers the same control, and, like it, not to the room's

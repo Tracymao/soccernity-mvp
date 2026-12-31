@@ -57,7 +57,7 @@ export const MESSAGES = {
 
 // Tagged sentences, as the frames draw them.
 export const OLD_ADDRESS_NOTICE = "We’ve also told your current address about this change.";
-export const GUARDIAN_NOTICE = "Your guardian will be told about this change.";
+export const GUARDIAN_NOTICE = "Your guardian may be told about this change.";
 
 type Step = "password" | "twofactor" | "newEmail" | "sent";
 
@@ -106,7 +106,7 @@ export default function ChangeEmailPage() {
   const [isMinor, setIsMinor] = useState(false);
   const focusId = useRef<string | null>(null);
 
-  // Only to know whether to say the guardian will be told (the server tells them either way).
+  // Only to know whether to draw the guardian line. Whether anything is sent is the server's decision.
   useEffect(() => {
     if (!token || !myId) return;
     let cancelled = false;

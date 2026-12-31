@@ -302,7 +302,8 @@ test.describe('E3 scheduling against another organiser’s registered team', () 
     const mine = fixtureRowOn(page, teamB.name);
     await expect(mine).toContainText(`v ${teamB.name}`);
     await expect(mine).toContainText(`Waiting for ${teamB.name} to accept`);
-    await expect(mine).toContainText('SCHEDULED');
+    await expect(mine).toContainText('AWAITING REPLY');
+    await expect(mine).not.toContainText('SCHEDULED');
     await expect(mine).toContainText(venue);
     await expect(mine.getByRole('link', { name: 'Manage' })).toHaveAttribute('href', fixturePath(id));
 
