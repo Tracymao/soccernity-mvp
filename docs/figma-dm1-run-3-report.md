@@ -53,7 +53,7 @@ The figures are worked out from the fill colours. Text over photos and illustrat
 
 ## Open points across the three runs
 
-- The dashboard chart bars stay navy on the dark card (1.4). A founder decision is needed if they should use another existing colour.
+- Resolved 2026-12-31: the dashboard chart bars are `brand/green` in dark (founder decision #1052). They were navy on the dark card (1.4); green is 7.2. The light dashboard keeps navy.
 - The light tournament consent emails still show "[COPY PENDING LEGAL REVIEW]" tags (run 1). The dark copies show the same.
 - The search box on admin media upload overlaps the line below it, and the privacy page shows literal `**` marks, in the light designs too (run 2).
 - The dark frames follow the light designs as they were on 2026-12-31. Compare them with the web dark mode (PR #1497) once both are merged.
