@@ -224,8 +224,8 @@
 }
 
 .signup-split--light .signup-button {
-  background-color: var(--signup-brand-navy);
-  color: var(--sn-text-on-navy);
+  background-color: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 /* Age Gate / Guardian Details (Figma 5108:6626, 5108:6627): light panel on the
@@ -236,22 +236,22 @@
 }
 
 .signup-split--navy-right .signup-button.signup-button--navy {
-  background-color: var(--signup-brand-navy);
-  color: var(--sn-text-on-navy);
+  background-color: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 /* Navy primary button on the dark (Age Gate family) shell -- the "Back to
    sign up" button of the below-minimum-age screen (Figma 5464:7113). */
 .signup-button--navy {
-  background-color: var(--signup-brand-navy);
-  color: var(--sn-text-on-navy);
+  background-color: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
   border: 1px solid var(--signup-icon-inactive, transparent);
 }
 
 .signup-button:disabled {
   background-color: var(--sn-icon-inactive);
   border-color: var(--sn-icon-inactive);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -277,6 +277,12 @@
 /* Residual sweep, Decision Log #832 (A12-C2). */
 /* .signup-button already has a navy focus ring in styles/authForm.css (shared rule). */
 .signup-split__back:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
+}
+
+/* Dark designs: Register and Create your profile sit on the card colour; the age gate and guardian steps
+ * (navy right panel) stay on the page colour. */
+:root[data-theme="dark"] .signup-split:not(.signup-split--navy-right) {
+  background-color: var(--sn-background-surface);
 }

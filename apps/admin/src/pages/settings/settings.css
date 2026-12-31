@@ -17,7 +17,7 @@
 }
 
 .rl-back a {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font-weight: 600;
 }
 
@@ -62,7 +62,7 @@
   padding: 8px 12px;
   border-radius: var(--sn-radius-sm);
   background-color: var(--sn-green-tint-12);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font-size: 13px;
   font-weight: 600;
 }
@@ -233,7 +233,7 @@
 
 .rl-callout__bar {
   flex: 0 0 3px;
-  background-color: var(--sn-brand-navy);
+  background-color: var(--sn-text-primary);
   align-self: stretch;
 }
 
@@ -253,7 +253,7 @@
   font: inherit;
   font-size: 13px;
   font-weight: 600;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   cursor: pointer;
   text-decoration: none;
 }
@@ -279,13 +279,13 @@
 
 .rl-btn--outline {
   background-color: var(--sn-background-surface);
-  border-color: var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
   color: var(--sn-text-primary);
 }
 
 .rl-btn--primary {
-  background-color: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background-color: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 .rl-btn--sm {

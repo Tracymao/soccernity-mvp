@@ -47,7 +47,7 @@
 
 @media (hover: hover) {
   .report-action__trigger:hover {
-    color: var(--sn-brand-navy);
+    color: var(--sn-text-primary);
     background: var(--sn-green-tint-12);
   }
 }
@@ -178,8 +178,8 @@
 
 .report-action__submit {
   position: relative;
-  background: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
   border: none;
   border-radius: var(--sn-radius-md);
   box-sizing: border-box;
@@ -244,7 +244,7 @@
 
 .report-action__error {
   font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   margin: 0;
 }
 
@@ -255,7 +255,7 @@
 .report-action__cancel:focus-visible,
 .report-action select:focus-visible,
 .report-action input[type="checkbox"]:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -339,7 +339,7 @@
 }
 
 .report-dialog:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -370,7 +370,7 @@
   padding: 4px 0;
   background-color: var(--sn-background-surface);
   font: 500 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 /* The button row sticks to the bottom of the card, so on a short screen (a phone, a large text size) the card
@@ -408,13 +408,13 @@
 }
 
 .report-dialog__submit {
-  border: 1px solid var(--sn-brand-navy);
-  background-color: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  border: 1px solid var(--sn-button-primary-bg);
+  background-color: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 .report-dialog__cancel {
-  border: 1px solid var(--sn-brand-navy);
+  border: 1px solid var(--sn-text-primary);
   background-color: var(--sn-background-surface);
   color: var(--sn-text-primary);
 }
@@ -430,7 +430,7 @@
 
 .report-dialog__submit:focus-visible,
 .report-dialog__cancel:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 

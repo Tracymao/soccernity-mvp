@@ -78,7 +78,7 @@
 }
 
 .msg-bar:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -264,7 +264,7 @@
 }
 
 .msg-panel__status--error {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 /* "Try again" under a tray load error (it already existed as an inline link; Decision Log #721 makes it the
@@ -512,7 +512,7 @@
   align-items: center;
   gap: 6px;
   font: 500 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   min-width: 0;
 }
 
@@ -527,7 +527,7 @@
 .msg-row__time {
   flex-shrink: 0;
   font: 500 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 /* Unread is never colour alone: a bold name and preview, and the dot's alt text ("N unread"). */
@@ -667,7 +667,7 @@
 }
 
 .chat-window__status--error {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 .chat-window__retry,
@@ -680,7 +680,7 @@
   border-radius: var(--sn-radius-md);
   padding: 0 12px;
   font: 500 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   text-decoration: underline;
   cursor: pointer;
   align-self: center;
@@ -702,7 +702,7 @@
 
 .chat-message-time {
   font: 500 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   text-align: center;
   margin: 8px 0 4px;
 }
@@ -759,7 +759,7 @@
 .chat-window__send-error {
   margin: 8px 20px 0;
   font: 500 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 .chat-window__composer {
@@ -802,8 +802,8 @@
   padding: 0 18px;
   border: 0;
   border-radius: var(--sn-radius-md);
-  background: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
   font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   cursor: pointer;
   transition: transform var(--social-fast) ease;
@@ -900,7 +900,7 @@
 .chat-window__input:focus-visible,
 .chat-window__send:focus-visible,
 .chat-minimised:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 

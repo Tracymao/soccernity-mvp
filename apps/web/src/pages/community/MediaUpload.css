@@ -96,7 +96,7 @@
 }
 
 .media-item--problem {
-  border-color: var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
 }
 
 .media-item__thumb {
@@ -112,7 +112,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font-size: var(--sn-text-title-sm-size);
 }
 
@@ -150,7 +150,7 @@
 .media-item__error {
   margin: 0;
   font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 .media-item__bar {
@@ -219,15 +219,15 @@
 }
 
 .media-item__action--primary {
-  background: var(--sn-brand-navy);
-  border-color: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background: var(--sn-button-primary-bg);
+  border-color: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 @media (hover: hover) {
   .media-item__action--primary:hover:not(:disabled) {
-    background: var(--sn-brand-navy);
-    border-color: var(--sn-brand-navy);
+    background: var(--sn-button-primary-bg);
+    border-color: var(--sn-button-primary-bg);
     box-shadow: var(--sn-elevation-1);
     transform: translateY(-1px);
   }
@@ -277,7 +277,7 @@
 }
 
 .post-media-author__row--bad {
-  border-color: var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
 }
 
 .post-media-author__note {
@@ -359,12 +359,12 @@
 /* Cancel matches the Report dialog's Cancel: a full navy 1px border (the other panel buttons keep the 60% one).
    Disabled keeps the grey border from .media-item__action:disabled (same specificity, later rule would win, so it is restated). */
 .media-report__buttons .media-report__cancel {
-  border-color: var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
 }
 
 @media (hover: hover) {
   .media-report__buttons .media-report__cancel:hover:not(:disabled) {
-    border-color: var(--sn-brand-navy);
+    border-color: var(--sn-text-primary);
   }
 }
 
@@ -531,7 +531,7 @@
 .media-item__action:focus-visible,
 .media-report__trigger:focus-visible,
 .media-report__reason:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 

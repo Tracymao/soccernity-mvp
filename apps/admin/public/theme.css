@@ -1,0 +1,10 @@
+/* The paint before React. color-scheme makes scrollbars and native controls follow the theme.
+   The hex is the dark page token (themePref.test.ts checks it). */
+:root {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  background-color: #0d0f21;
+}

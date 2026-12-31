@@ -24,7 +24,7 @@
  * matching every other Settings leaf's own-CSS-file precedent.
  *
  * Colour values reference the app-wide --sn-* custom properties from
- * src/theme/applyTheme.ts. Light theme only.
+ * src/theme/applyTheme.ts, so they follow the light or dark theme.
  *
  * Premium pass (Decision Log #729, register Section 302, branch
  * sprint-6/web-settings-notifications): geometry, type, borders, focus, hover and
@@ -90,6 +90,80 @@
   align-self: center;
 }
 
+/* --- Theme: Light / Dark / System (Decision Log #1048). Three native radios drawn as one
+   segmented control: each option is at least 44px tall, and the chosen one is filled. --- */
+
+.display-row--theme {
+  flex-wrap: wrap;
+}
+
+.display-row--theme .display-row__body {
+  flex-basis: 220px;
+}
+
+.theme-choice {
+  display: flex;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
+}
+
+.theme-choice__option {
+  position: relative;
+  display: flex;
+}
+
+/* The radio covers its segment and draws nothing itself, so the whole segment is the click and touch target. */
+.theme-choice__option input {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+
+.theme-choice__option span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 80px;
+  min-height: 44px;
+  padding: 0 12px;
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
+  color: var(--sn-text-primary);
+}
+
+.theme-choice__option:first-child span {
+  border-top-left-radius: var(--sn-radius-sm);
+  border-bottom-left-radius: var(--sn-radius-sm);
+}
+
+.theme-choice__option:last-child span {
+  border-top-right-radius: var(--sn-radius-sm);
+  border-bottom-right-radius: var(--sn-radius-sm);
+}
+
+.theme-choice__option input:checked + span {
+  background: var(--sn-brand-navy);
+  color: var(--sn-text-on-navy);
+}
+
+.theme-choice__option input:focus-visible + span {
+  outline: 2px solid var(--sn-text-primary);
+  outline-offset: -4px;
+}
+
+.theme-choice__option input:checked:focus-visible + span {
+  outline-color: var(--sn-button-primary-text);
+}
+
+@media (hover: hover) {
+  .theme-choice__option input:hover:not(:checked) + span {
+    background: var(--sn-green-tint-12);
+  }
+}
+
 /* --- "value + chevron" rows (Text size, Display density, Image quality): look like a link
    to a picker screen, but no such screen exists and none of the three has a backend, so
    the row is disabled. Disabled treatment: navy text on the inactive fill, not-allowed. --- */
@@ -137,7 +211,7 @@
 .display-callout a,
 .display-callout .display-callout__link {
   position: relative;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font-weight: 600;
   text-decoration-line: underline;
   text-decoration-color: var(--sn-brand-green);
@@ -153,7 +227,7 @@
 }
 
 .display-callout .display-callout__link:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
   border-radius: var(--sn-radius-sm);
 }
@@ -188,7 +262,7 @@
 }
 
 .display-radio:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -212,12 +286,12 @@
 }
 
 .display-radio--selected {
-  border-color: var(--sn-brand-navy);
-  box-shadow: inset 0 0 0 1px var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
+  box-shadow: inset 0 0 0 1px var(--sn-text-primary);
 }
 
 .display-radio--selected .display-radio__ring {
-  border-color: var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
 }
 
 .display-radio__dot {
@@ -284,6 +358,23 @@
 
   .display-radio__dot {
     background: Highlight;
+  }
+
+  .theme-choice {
+    border-color: CanvasText;
+  }
+
+  .theme-choice__option input:checked + span {
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .theme-choice__option input:focus-visible + span {
+    outline-color: Highlight;
+  }
+
+  .theme-choice__option input:checked:focus-visible + span {
+    outline-color: HighlightText;
   }
 
   .display-radio:focus-visible,

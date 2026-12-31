@@ -153,8 +153,8 @@
 }
 
 .pvl-option--selected {
-  border-color: var(--sn-brand-navy);
-  box-shadow: inset 0 0 0 1px var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
+  box-shadow: inset 0 0 0 1px var(--sn-text-primary);
 }
 
 /* While the options load (the fieldset is disabled) or a save runs (--busy, still focusable): not-allowed, no
@@ -177,7 +177,7 @@
   box-sizing: border-box;
   width: 20px;
   height: 20px;
-  border: 2px solid var(--sn-brand-navy);
+  border: 2px solid var(--sn-text-primary);
   border-radius: 50%;
   background: var(--sn-background-surface);
   display: flex;
@@ -190,11 +190,11 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--sn-brand-navy);
+  background: var(--sn-text-primary);
 }
 
 .pvl-option__input:focus-visible + .pvl-option__radio {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -290,7 +290,7 @@
   border: 1px solid var(--social-border);
   border-radius: var(--sn-radius-md);
   background: var(--sn-background-surface);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   cursor: pointer;
   transition:
@@ -301,7 +301,7 @@
 
 .pvl__back:focus-visible,
 .pvl__retry:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -325,9 +325,9 @@
   }
 
   .pvl-group:not(:disabled):not(.pvl-group--busy) .pvl-option--selected:hover {
-    border-color: var(--sn-brand-navy);
+    border-color: var(--sn-text-primary);
     box-shadow:
-      inset 0 0 0 1px var(--sn-brand-navy),
+      inset 0 0 0 1px var(--sn-text-primary),
       var(--sn-elevation-1);
   }
 }

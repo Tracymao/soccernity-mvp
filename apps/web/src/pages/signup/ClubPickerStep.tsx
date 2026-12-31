@@ -133,7 +133,7 @@ export default function ClubPickerStep({ accessToken, onDone, confirmationMessag
           </p>
 
           <div className="club-picker__search-bar">
-            <img src={searchIcon} alt="" aria-hidden="true" className="club-picker__search-icon" width={18} height={18} />
+            <img src={searchIcon} alt="" aria-hidden="true" className="club-picker__search-icon sn-ink-icon" width={18} height={18} />
             <input
               type="search"
               className="club-picker__search"

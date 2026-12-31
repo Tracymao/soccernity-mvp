@@ -17,7 +17,7 @@
 }
 
 .med-back a {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font-weight: 600;
 }
 
@@ -48,7 +48,7 @@
 
 .med-tab--active {
   color: var(--sn-text-primary);
-  border-bottom-color: var(--sn-brand-navy);
+  border-bottom-color: var(--sn-text-primary);
 }
 
 .med-note {
@@ -187,7 +187,7 @@
   font: inherit;
   font-size: 13px;
   font-weight: 600;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   cursor: pointer;
   text-decoration: none;
 }
@@ -217,13 +217,13 @@
 }
 
 .med-btn--primary {
-  background-color: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background-color: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 .med-btn--outline {
   background-color: var(--sn-background-surface);
-  border-color: var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
   color: var(--sn-text-primary);
 }
 
@@ -282,7 +282,7 @@
 }
 
 .med-file-row__status--done {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 .med-file-row__status--failed {

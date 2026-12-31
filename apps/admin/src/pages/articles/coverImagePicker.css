@@ -59,7 +59,7 @@
 
 .ac-cover-picker__item:hover,
 .ac-cover-picker__item:focus-visible {
-  border-color: var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
 }
 
 .ac-cover-picker__item img {

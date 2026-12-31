@@ -1,7 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
-import { applyTheme } from "./theme/applyTheme";
+import { initThemePreference } from "./lib/themePref";
 import { installSilentRefresh } from "./lib/silentRefresh";
 import { installFetchActivity } from "./components/loading/activity";
 import { initSessionChannel } from "./lib/session";
@@ -26,9 +26,10 @@ import "./styles/accessibilityPrefs.css";
 // Accessibility preferences (Decision Log #878): data-motion / data-contrast on <html> before anything paints.
 initAccessibilityPrefs();
 
-// Sets --sn-* CSS custom properties from packages/shared's design tokens
-// before first paint. See src/theme/applyTheme.ts.
-applyTheme("light");
+// Sets --sn-* CSS custom properties from packages/shared's design tokens, light or dark
+// (the choice on Settings > Accessibility, else the device). See src/theme/applyTheme.ts;
+// public/theme-init.js has already set data-theme, so the first paint matches.
+initThemePreference();
 
 // B-246: the session is in memory only (the refresh token is the httpOnly cookie).
 // Start listening on the cross-tab channel before anything can be missed.

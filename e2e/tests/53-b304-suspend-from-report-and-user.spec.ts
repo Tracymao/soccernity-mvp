@@ -65,7 +65,7 @@ test.describe.serial('suspend an account: from a report and from the user page',
     for (const text of [
       'They can’t sign in, and every session they have ends now.',
       'Engagement points they earned from views, likes and comments are removed.',
-      'If they are under 18, their guardian is told once.',
+      'If they are under 18, their guardian is told once, if the guardian has approved the account and guardian notices are on.',
       'If an appeal against this report is overturned, the account is reinstated automatically.',
     ]) {
       await expect(dialog.getByText(textMatching(text, { exact: true }))).toBeVisible();

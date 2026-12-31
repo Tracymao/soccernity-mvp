@@ -89,8 +89,8 @@
 
 .report-page__input:focus-visible,
 .report-page__textarea:focus-visible {
-  border-color: var(--sn-brand-navy);
-  outline: 2px solid var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 1px;
 }
 
@@ -101,11 +101,11 @@
 }
 
 .report-page__hint a {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 .report-page__hint a:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
   border-radius: var(--sn-radius-sm);
 }
@@ -127,12 +127,12 @@
   width: 20px;
   height: 20px;
   flex-shrink: 0;
-  accent-color: var(--sn-brand-navy);
+  accent-color: var(--sn-text-primary);
   cursor: pointer;
 }
 
 .report-page__checkbox input[type="checkbox"]:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -159,7 +159,7 @@
 /* An error is navy text, never red. */
 .report-page__error {
   font: 500 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   margin: 0;
 }
 
@@ -185,9 +185,9 @@
 }
 
 .report-page__btn--primary {
-  background-color: var(--sn-brand-navy);
-  border-color: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background-color: var(--sn-button-primary-bg);
+  border-color: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 /* Disabled (an incomplete form, or a report on its way): navy text on the inactive fill, no opacity. */
@@ -199,7 +199,7 @@
 }
 
 .report-page__btn:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 

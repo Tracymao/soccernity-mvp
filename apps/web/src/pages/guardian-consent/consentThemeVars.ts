@@ -1,27 +1,18 @@
-// CSS custom properties for the guardian-consent screens (GuardianConsentPage,
-// GuardianConsentConfirmPage, CardVerificationPanel), sourced from
-// packages/shared's design tokens -- never hardcoded hex, per CLAUDE.md.
-//
-// LIGHT theme (build register B-127, Decision Log #406 item 2): the Figma
-// frames (5108:6629, 5108:6631, 5491:8241, 5501:8453 ...) were retrofitted to
-// the light-mode tokens, and the whole app runs light-only. These screens used
-// to be built from `colors.dark` (an earlier Sprint D state of the frames).
-//
-// Same technique authThemeVars.ts established (scope the token values as
-// component-local CSS variables), kept as its own file because each distinct
-// route/flow gets its own scoped theme-vars file even when the values match.
+// CSS custom properties for the guardian-consent screens
+// (GuardianConsentPage, GuardianConsentConfirmPage, CardVerificationPanel). Each one points at
+// the app's live --sn-* token, so these screens follow the light or dark theme.
+// Kept as its own file because each route/flow gets its own scoped set.
 import type { CSSProperties } from "react";
-import { colors } from "@soccernity/shared";
 
 export const consentThemeVars = {
-  "--consent-bg": colors.light.backgroundPage,
-  "--consent-surface": colors.light.backgroundSurface,
-  "--consent-text-primary": colors.light.textPrimary,
-  "--consent-text-secondary": colors.light.textSecondary,
-  "--consent-brand-green": colors.light.brandGreen,
-  "--consent-brand-navy": colors.light.brandNavy,
-  "--consent-text-on-green": colors.light.textOnGreen,
-  "--consent-green-tint": colors.light.greenTint12,
-  "--consent-green-tint-28": colors.light.greenTint28,
-  "--consent-icon-inactive": colors.light.iconInactive,
+  "--consent-bg": "var(--sn-background-page)",
+  "--consent-surface": "var(--sn-background-surface)",
+  "--consent-text-primary": "var(--sn-text-primary)",
+  "--consent-text-secondary": "var(--sn-text-secondary)",
+  "--consent-brand-green": "var(--sn-brand-green)",
+  "--consent-brand-navy": "var(--sn-brand-navy)",
+  "--consent-text-on-green": "var(--sn-text-on-green)",
+  "--consent-green-tint": "var(--sn-green-tint-12)",
+  "--consent-green-tint-28": "var(--sn-green-tint-28)",
+  "--consent-icon-inactive": "var(--sn-icon-inactive)",
 } as unknown as CSSProperties;

@@ -94,7 +94,7 @@
   height: 36px;
   padding: 0 14px;
   border-radius: var(--sn-radius-sm);
-  border: 1px solid var(--sn-brand-navy);
+  border: 1px solid var(--sn-text-primary);
   background-color: var(--sn-background-surface);
   color: var(--sn-text-primary);
   font: 500 var(--sn-text-body-sm-size) var(--sn-font-ui);
@@ -102,14 +102,14 @@
 }
 
 .profile-image__button--primary {
-  background-color: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background-color: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 .profile-image__button:disabled {
   background-color: var(--sn-icon-inactive);
   border-color: var(--sn-icon-inactive);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -151,7 +151,7 @@
 
 /* Residual sweep, Decision Log #832 (A12-C2). */
 .profile-image__button:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 

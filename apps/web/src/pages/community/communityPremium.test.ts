@@ -156,7 +156,7 @@ describe("focus ring", () => {
     for (const cls of classes) {
       const decls = rings.get(cls);
       expect(decls, `${file}: no :focus-visible rule for ${cls}`).toBeDefined();
-      expect(decls?.find((d) => d.prop === "outline")?.value).toBe("2px solid var(--sn-brand-navy)");
+      expect(decls?.find((d) => d.prop === "outline")?.value).toBe("2px solid var(--sn-text-primary)");
       expect(decls?.find((d) => d.prop === "outline-offset")?.value).toMatch(/^-?\d+px$/);
     }
   });
@@ -432,7 +432,7 @@ describe("green and red are never text (Decision Log #721)", () => {
     expect(active).toContain("font-weight: 600");
     const heart = /\.post__action\[aria-pressed="true"\] \.post__action-icon--like \{([^}]*)\}/.exec(css)?.[1] ?? "";
     expect(heart).toContain("-webkit-text-fill-color: var(--sn-brand-green)");
-    expect(heart).toContain("-webkit-text-stroke: 1.5px var(--sn-brand-navy)");
+    expect(heart).toContain("-webkit-text-stroke: 1.5px var(--sn-text-primary)");
   });
 
   it("computed contrast: navy text passes 4.5:1 everywhere the green text used to be, and the navy stroke passes 3:1", () => {
@@ -634,13 +634,13 @@ describe("media report panel Cancel border (Decision Log #847)", () => {
 
   it(".media-report__cancel draws the full navy border, like .report-dialog__cancel", () => {
     const [rule] = rules(".media-report__buttons .media-report__cancel");
-    expect(border(rule, "border-color")).toBe("var(--sn-brand-navy)");
+    expect(border(rule, "border-color")).toBe("var(--sn-text-primary)");
     const dialog = postcss
       .parse(read("community/ReportAction.css"))
       .nodes.filter((n): n is Rule => n.type === "rule" && n.selector === ".report-dialog__cancel")
       .map((r) => border(r, "border"))
       .find(Boolean);
-    expect(dialog).toBe("1px solid var(--sn-brand-navy)");
+    expect(dialog).toBe("1px solid var(--sn-text-primary)");
   });
 
   it("the shared .media-item__action keeps its 60% border", () => {

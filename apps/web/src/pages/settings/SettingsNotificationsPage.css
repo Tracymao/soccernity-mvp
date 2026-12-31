@@ -168,7 +168,7 @@
 }
 
 .notif-state__retry:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -211,7 +211,7 @@
   align-self: stretch;
   width: 3px;
   border-radius: var(--sn-radius-sm);
-  background: var(--sn-brand-navy);
+  background: var(--sn-text-primary);
 }
 
 .push-callout--alert .push-callout__bar {
@@ -222,7 +222,7 @@
   flex-shrink: 0;
   width: 20px;
   height: 20px;
-  stroke: var(--sn-brand-navy);
+  stroke: var(--sn-text-primary);
 }
 
 .push-callout--alert .push-callout__icon {

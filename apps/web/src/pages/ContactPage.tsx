@@ -477,7 +477,7 @@ function CategorySelect(props: {
         onKeyDown={onKeyDown}
       >
         <span>{props.value ? CATEGORY_LABELS[props.value] : props.placeholder}</span>
-        <img src={chevronDown} alt="" width={24} height={24} className="contact-page__chevron" />
+        <img src={chevronDown} alt="" width={24} height={24} className="contact-page__chevron sn-ink-icon" />
       </button>
       {open && (
         <ul id={listId} role="listbox" aria-label="Category" className="contact-page__options">

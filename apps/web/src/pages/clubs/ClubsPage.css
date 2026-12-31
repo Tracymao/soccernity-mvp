@@ -31,7 +31,7 @@
 }
 
 .clubs-status--error {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 /* --- Browse: header + search ------------------------------------- */
@@ -67,7 +67,7 @@
 
 /* The input has no outline of its own, so the box shows the ring. */
 .clubs-search:focus-within {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -133,7 +133,7 @@
   align-items: center;
   justify-content: center;
   font: 600 var(--sn-text-title-sm-size)/var(--sn-text-title-sm-line) var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   background: var(--sn-green-tint-12);
 }
 
@@ -210,7 +210,7 @@
 .clubs-join__button:disabled {
   background: var(--sn-icon-inactive);
   border-color: transparent;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -219,13 +219,13 @@
 .clubs-load-more:focus-visible,
 .clubs-back:focus-visible,
 .clubs-roster__follow:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
 .clubs-join__error {
   font: 400 var(--sn-text-body-sm-size)/1.4 var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   margin: 0;
 }
 
@@ -244,7 +244,7 @@
 .clubs-load-more:disabled {
   background: var(--sn-icon-inactive);
   border-color: transparent;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -274,7 +274,7 @@
   justify-content: center;
   /* 36px is a display size above the 32 headline step, kept raw (Decision Log #836). */
   font: 600 36px var(--sn-font-display);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   background: var(--sn-green-tint-12);
 }
 
@@ -376,7 +376,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   background: var(--sn-green-tint-12);
 }
 
@@ -406,7 +406,7 @@
 .clubs-roster__follow:disabled {
   background: var(--sn-icon-inactive);
   border-color: transparent;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 

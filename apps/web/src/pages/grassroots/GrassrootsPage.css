@@ -36,7 +36,7 @@
 }
 
 .grassroots-status--error {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 /* --- Browse: header + search --------------------------------------- */
@@ -133,7 +133,7 @@
   align-items: center;
   justify-content: center;
   font: 600 20px "Inter", sans-serif;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   background: var(--sn-green-tint-12);
 }
 
@@ -252,7 +252,7 @@
   align-items: center;
   justify-content: center;
   font: 700 30px "Inter", sans-serif;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   background: var(--sn-green-tint-12);
 }
 
@@ -380,7 +380,7 @@
   align-items: center;
   justify-content: center;
   font: 700 13px "Inter", sans-serif;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   background: var(--sn-green-tint-12);
 }
 
@@ -454,7 +454,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--sn-brand-navy);
+  background: var(--sn-text-primary);
 }
 
 /* --- organiser toolbar on the team page (PR 2) ---------------- */
@@ -577,7 +577,7 @@
 .grassroots-segmented__option--selected {
   background: var(--sn-brand-navy);
   border-color: var(--sn-brand-navy);
-  color: #fff;
+  color: var(--sn-text-on-navy);
 }
 
 .grassroots-callout {
@@ -616,9 +616,9 @@
 }
 
 .grassroots-btn--primary {
-  background: var(--sn-brand-navy);
-  border: 1px solid var(--sn-brand-navy);
-  color: #fff;
+  background: var(--sn-button-primary-bg);
+  border: 1px solid var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 .grassroots-btn--secondary {
@@ -652,7 +652,7 @@
 
 .grassroots-form__error {
   font: 400 13px/1.5 "Inter", sans-serif;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   margin: 0;
 }
 
@@ -690,7 +690,7 @@
 }
 
 .grassroots-picker__row--selected {
-  border-color: var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
   background: var(--sn-green-tint-12);
 }
 
@@ -791,7 +791,7 @@
   align-items: center;
   justify-content: center;
   font: 700 18px "Inter", sans-serif;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   background: var(--sn-green-tint-12);
 }
 
@@ -844,7 +844,7 @@
   align-items: center;
   justify-content: center;
   font: 700 20px "Inter", sans-serif;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   background: var(--sn-green-tint-12);
 }
 

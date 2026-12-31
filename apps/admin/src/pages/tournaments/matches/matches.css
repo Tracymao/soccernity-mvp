@@ -87,7 +87,7 @@
 .tm-finish__sub { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--sn-text-primary); }
 .tm-finish__effects { margin: 0 0 8px; padding-left: 20px; font-size: 14px; line-height: 22px; color: var(--sn-text-primary); }
 .tm-finish__see { display: inline-flex; align-items: center; min-height: 44px; align-self: flex-start; }
-.tm-finished .ct-callout__bar { background-color: var(--sn-brand-navy); }
+.tm-finished .ct-callout__bar { background-color: var(--sn-text-primary); }
 
 /* The Reopen dialog when the next match already has a result: the API would refuse, so the button is drawn disabled (the grey fill, navy text,
    as everywhere else; the dialog's own disabled primary is the lighter navy, so this is restated for this one button only). */

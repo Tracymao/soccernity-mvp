@@ -154,7 +154,7 @@ test.describe('pending date-of-birth corrections table', () => {
 // ---------------------------------------------------------------------------
 test.describe('guardian box on the date-of-birth correction form', () => {
   const SENTENCE =
-    'This correction makes the account a minor and no guardian is on file. A second approver has to approve it first. After that we email the consent request to the guardian at the address you enter below. Use the address from the support ticket.';
+    'After this correction the account is under 18 and no guardian is on file. A second approver has to approve it first. After that we email the consent request to the guardian at the address you enter below. Use the address from the support ticket.';
   let asker: QaAdmin;
 
   test.beforeAll(async () => {

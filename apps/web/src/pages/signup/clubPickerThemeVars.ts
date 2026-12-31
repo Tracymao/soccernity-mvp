@@ -1,25 +1,18 @@
 // CSS custom properties for the Club Picker step of signup (see
-// ClubPickerStep.tsx), sourced from packages/shared's design tokens -- never
-// hardcoded hex, per CLAUDE.md.
-//
-// LIGHT theme (build register B-127, Decision Log #406 item 2): the Club
-// Picker frames (5146:6635 ...) are light, and the whole app runs light-only.
-// This step used to be built from `colors.dark`.
-//
-// Same technique as guardian-consent/consentThemeVars.ts, kept as its own file
-// because each distinct route/flow gets its own scoped theme-vars file.
+// ClubPickerStep.tsx). Each one points at
+// the app's live --sn-* token, so these screens follow the light or dark theme.
+// Kept as its own file because each route/flow gets its own scoped set.
 import type { CSSProperties } from "react";
-import { colors } from "@soccernity/shared";
 
 export const clubPickerThemeVars = {
-  "--picker-bg": colors.light.backgroundPage,
-  "--picker-surface": colors.light.backgroundSurface,
-  "--picker-text-primary": colors.light.textPrimary,
-  "--picker-text-secondary": colors.light.textSecondary,
-  "--picker-brand-green": colors.light.brandGreen,
-  "--picker-brand-navy": colors.light.brandNavy,
-  "--picker-text-on-green": colors.light.textOnGreen,
-  "--picker-green-tint": colors.light.greenTint12,
-  "--picker-green-tint-28": colors.light.greenTint28,
-  "--picker-icon-inactive": colors.light.iconInactive,
+  "--picker-bg": "var(--sn-background-page)",
+  "--picker-surface": "var(--sn-background-surface)",
+  "--picker-text-primary": "var(--sn-text-primary)",
+  "--picker-text-secondary": "var(--sn-text-secondary)",
+  "--picker-brand-green": "var(--sn-brand-green)",
+  "--picker-brand-navy": "var(--sn-brand-navy)",
+  "--picker-text-on-green": "var(--sn-text-on-green)",
+  "--picker-green-tint": "var(--sn-green-tint-12)",
+  "--picker-green-tint-28": "var(--sn-green-tint-28)",
+  "--picker-icon-inactive": "var(--sn-icon-inactive)",
 } as unknown as CSSProperties;

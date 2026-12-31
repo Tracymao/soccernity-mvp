@@ -122,7 +122,7 @@ const SHEETS: Sheet[] = [
   },
 ];
 
-const RING = "2px solid var(--sn-brand-navy)";
+const RING = "2px solid var(--sn-text-primary)";
 const SCALE_RADIUS = new Set([
   "var(--sn-radius-sm)",
   "var(--sn-radius-md)",
@@ -338,7 +338,7 @@ describe("the named changes", () => {
   ];
 
   it.each(LINKS)("%s %s is navy text with the 2px green underline, offset 3px", (file, selector) => {
-    expect(prop(file, selector, "color")).toEqual(["var(--sn-brand-navy)"]);
+    expect(prop(file, selector, "color")).toEqual(["var(--sn-text-primary)"]);
     expect(prop(file, selector, "text-decoration")).toContain("underline");
     expect(prop(file, selector, "text-decoration-color")).toContain("var(--sn-brand-green)");
     expect(prop(file, selector, "text-decoration-thickness")).toContain("2px");
@@ -347,20 +347,20 @@ describe("the named changes", () => {
 
   it("makes the Edit profile success line navy text on the green 12% tint with a 3px green bar", () => {
     const f = "pages/profile/EditProfileModal.css";
-    expect(prop(f, ".edit-profile-success", "color")).toEqual(["var(--sn-brand-navy)"]);
+    expect(prop(f, ".edit-profile-success", "color")).toEqual(["var(--sn-text-primary)"]);
     expect(prop(f, ".edit-profile-success", "background-color")).toEqual(["var(--sn-green-tint-12)"]);
     expect(prop(f, ".edit-profile-success", "border-left")).toEqual(["3px solid var(--sn-brand-green)"]);
   });
 
   it("leaves the required-field mark and the approved tick as navy, not red or green", () => {
-    expect(prop("pages/profile/CreateProfilePage.css", ".create-profile__required", "color")).toEqual(["var(--sn-brand-navy)"]);
+    expect(prop("pages/profile/CreateProfilePage.css", ".create-profile__required", "color")).toEqual(["var(--sn-text-primary)"]);
     expect(prop("pages/guardian-consent/GuardianConsent.css", ".consent-icon-circle--approved", "color")).toEqual([
-      "var(--consent-brand-navy)",
+      "var(--consent-text-primary)",
     ]);
   });
 
   it("keeps .profile-load-more navy", () => {
-    expect(prop("pages/profile/ProfilePage.css", ".profile-load-more", "color")).toEqual(["var(--sn-brand-navy)"]);
+    expect(prop("pages/profile/ProfilePage.css", ".profile-load-more", "color")).toEqual(["var(--sn-text-primary)"]);
   });
 
   it("draws the video progress track with a transform, not a height transition, 3px at rest and 5px on hover", () => {

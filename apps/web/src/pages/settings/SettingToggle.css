@@ -102,7 +102,7 @@
 }
 
 .setting-toggle:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -114,7 +114,12 @@
 }
 
 .setting-toggle:disabled .setting-toggle__knob {
-  background: var(--sn-brand-navy);
+  background: var(--sn-text-primary);
+}
+
+/* The disabled knob follows the text colour (white in dark), so its check takes the surface colour. */
+.setting-toggle:disabled .setting-toggle__knob::after {
+  border-color: var(--sn-background-surface);
 }
 
 /* Forced colours: the track keeps a border, the on state uses Highlight, the knob and check use the
