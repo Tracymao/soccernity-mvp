@@ -201,7 +201,7 @@ describe("focus rings", () => {
       expect(
         focusRules.some(
           (r) =>
-            declValue(r, "outline") === "2px solid var(--sn-brand-navy)" && declValue(r, "outline-offset") === "2px",
+            declValue(r, "outline") === "2px solid var(--sn-text-primary)" && declValue(r, "outline-offset") === "2px",
         ),
         cls,
       ).toBe(true);
@@ -254,10 +254,10 @@ describe("geometry the pass sets", () => {
   it("the radio is 20px with a 2px navy ring and a navy dot when selected", () => {
     const radio = ruleFor("PrivacyLeaves.css", ".pvl-option__radio");
     expect(declValue(radio, "width")).toBe("20px");
-    expect(declValue(radio, "border")).toBe("2px solid var(--sn-brand-navy)");
+    expect(declValue(radio, "border")).toBe("2px solid var(--sn-text-primary)");
     const dot = ruleFor("PrivacyLeaves.css", ".pvl-option--selected .pvl-option__radio::after");
-    expect(declValue(dot, "background")).toBe("var(--sn-brand-navy)");
-    expect(declValue(ruleFor("PrivacyLeaves.css", ".pvl-option--selected"), "border-color")).toBe("var(--sn-brand-navy)");
+    expect(declValue(dot, "background")).toBe("var(--sn-text-primary)");
+    expect(declValue(ruleFor("PrivacyLeaves.css", ".pvl-option--selected"), "border-color")).toBe("var(--sn-text-primary)");
   });
 
   it("the pending spinner is 16px, and still (animation none) under reduced motion", () => {

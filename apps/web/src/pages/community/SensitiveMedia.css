@@ -94,7 +94,7 @@
 
 /* Inside the box (offset -4px): the box clips with overflow:hidden, so a ring outside it would be cut off. */
 .sensitive__state--button:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: -4px;
 }
 
@@ -145,7 +145,7 @@
 
 .sensitive__cover:focus-visible,
 .sensitive__hide:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -190,7 +190,7 @@
   border: none;
   border-radius: var(--sn-radius-full);
   background: var(--sn-background-surface);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font: 600 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   cursor: pointer;
   box-shadow: var(--sn-elevation-1);

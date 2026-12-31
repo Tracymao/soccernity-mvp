@@ -48,7 +48,7 @@ const navy = parse(light.brandNavy);
 const green = parse(light.brandGreen);
 const white = parse(light.backgroundSurface);
 
-const navyFill = /\.sn-auth-field__input\s*\{[^}]*background-color:\s*(rgba\([^)]*\))/.exec(
+const fillShare = /\.sn-auth-field__input\s*\{[^}]*background-color:\s*color-mix\(in srgb, var\(--sn-text-primary\) (\d+)%, transparent\)/.exec(
   read("components/auth/Auth.css"),
 )?.[1];
 const borderShare = /--auth-border:\s*color-mix\(in srgb, var\(--sn-brand-navy\) (\d+)%, white\)/.exec(
@@ -58,7 +58,7 @@ const borderShare = /--auth-border:\s*color-mix\(in srgb, var\(--sn-brand-navy\)
 const fills: [string, Rgba][] = [
   ["white", white],
   ["green-tint", over(parse(light.greenTint12), white)],
-  ["navy-5%", over(parse(navyFill ?? "unset"), white)],
+  ["navy-5%", over([navy[0], navy[1], navy[2], fillShare ? Number(fillShare) / 100 : NaN], white)],
 ];
 
 describe("core auth contrast", () => {
@@ -117,7 +117,7 @@ describe("two-factor contrast", () => {
   });
 
   it("the link text (navy) on the banner and callout fill is at least 4.5:1", () => {
-    expect(rule(".tf-link")).toContain("color: var(--sn-brand-navy)");
+    expect(rule(".tf-link")).toContain("color: var(--sn-text-primary)");
     expect(contrast(navy, tint)).toBeGreaterThanOrEqual(4.5);
   });
 
@@ -195,8 +195,8 @@ describe("verify email and club picker contrast", () => {
 
   it("the disabled Continue text (navy 75% on white) on its lighter green fill, and the disabled Load more text, are at least 4.5:1", () => {
     const rule = ruleIn(club, ".club-picker__continue:disabled");
-    expect(rule).toContain("color-mix(in srgb, var(--picker-brand-green) 25%, white)");
-    expect(rule).toContain("color: color-mix(in srgb, var(--picker-brand-navy) 75%, white)");
+    expect(rule).toContain("color-mix(in srgb, var(--picker-brand-green) 25%, var(--picker-surface))");
+    expect(rule).toContain("color: color-mix(in srgb, var(--picker-text-primary) 75%, var(--picker-surface))");
     expect(rule).not.toContain("opacity");
     expect(contrast(mix(navy, 0.75, white), mix(green, 0.25, white))).toBeGreaterThanOrEqual(4.5);
     expect(ruleIn(club, ".club-picker__load-more:disabled")).toContain("color: var(--picker-text-secondary)");

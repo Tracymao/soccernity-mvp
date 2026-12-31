@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router";
 import AccessibilityPage from "./AccessibilityPage";
 import { ACCESSIBILITY_STORAGE_KEY, resetAccessibilityPrefsForTests } from "../../lib/accessibilityPrefs";
 import { seedSession, clearSession } from "../../test/session";
+import { THEME_STORAGE_KEY, resetThemePrefForTests } from "../../lib/themePref";
 
 function mockDevice(motion: boolean, contrast: boolean) {
   window.matchMedia = vi.fn().mockImplementation((query: string) => ({
@@ -28,6 +29,7 @@ describe("AccessibilityPage", () => {
     seedSession("token");
     window.localStorage.clear();
     resetAccessibilityPrefsForTests();
+    resetThemePrefForTests();
     mockDevice(false, false);
   });
   afterEach(() => {
@@ -40,7 +42,7 @@ describe("AccessibilityPage", () => {
     const [motion, contrast] = screen.getAllByRole("switch") as HTMLButtonElement[];
     expect(motion.getAttribute("aria-checked")).toBe("false");
     expect(contrast.getAttribute("aria-checked")).toBe("false");
-    expect(screen.getAllByText("Saved on this device.")).toHaveLength(2);
+    expect(screen.getAllByText("Saved on this device.")).toHaveLength(3); // Theme and the two switches
     expect(screen.queryByText(/Not adjustable yet\. (Motion|Contrast)/)).toBeNull();
   });
 
@@ -70,6 +72,25 @@ describe("AccessibilityPage", () => {
     }
     expect(screen.getByText("Your device already asks for reduced motion, so this stays on.")).not.toBeNull();
     expect(screen.getByText("Your device already asks for more contrast, so this stays on.")).not.toBeNull();
+  });
+
+  it("offers Light, Dark or System, System by default, and applies the choice", () => {
+    renderPage();
+    const system = screen.getByRole("radio", { name: "System" }) as HTMLInputElement;
+    expect(system.checked).toBe(true);
+    fireEvent.click(screen.getByRole("radio", { name: "Dark" }));
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    fireEvent.click(screen.getByRole("radio", { name: "Light" }));
+    expect(document.documentElement.dataset.theme).toBe("light");
+  });
+
+  it("offers the theme signed out too", () => {
+    clearSession();
+    renderPage();
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.getByRole("link", { name: "Log in" })).not.toBeNull();
   });
 
   it("Text size is untouched", () => {

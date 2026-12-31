@@ -45,7 +45,7 @@
   position: relative;
   /* Keeps the hover tint (::before, behind the text) inside the link. */
   isolation: isolate;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font-weight: 600;
   text-decoration-line: underline;
   text-decoration-color: var(--sn-brand-green);
@@ -88,7 +88,7 @@
 }
 
 .groups-status--error {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -142,7 +142,7 @@
 }
 
 .groups-retry:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -633,10 +633,10 @@
 .groups-join__error,
 .groups-form__error {
   font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   margin: 0;
   padding-left: 12px;
-  border-left: 3px solid var(--sn-brand-navy);
+  border-left: 3px solid var(--sn-text-primary);
 }
 
 /* --- Group Page: members section -------------------------------- */
@@ -928,14 +928,14 @@
   .groups-join__error .consent-status-link,
   .groups-form__error .consent-status-link
 ):focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
 /* Fields: navy border, the 2px ring, and the green halo the auth fields have. */
 :is(.groups-filterbar__search-input, .groups-filterbar__input, .groups-field__input):focus-visible {
-  border-color: var(--sn-brand-navy);
-  outline: 2px solid var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
   box-shadow: 0 0 0 4px var(--sn-green-tint-28);
 }

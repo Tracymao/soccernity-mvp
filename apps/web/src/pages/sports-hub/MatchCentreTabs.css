@@ -20,7 +20,7 @@
 }
 
 .mc-swatch--home {
-  background: var(--sn-brand-navy);
+  background: var(--sn-text-primary);
 }
 
 .mc-swatch--away {
@@ -75,7 +75,7 @@
 
 @media (hover: hover) {
   .mc-h2h-row:hover {
-    border-color: var(--sn-brand-navy);
+    border-color: var(--sn-text-primary);
   }
 }
 
@@ -150,7 +150,7 @@
 
 .mc-h2h-result--L {
   background: var(--mc-badge-red);
-  color: var(--sn-background-surface);
+  color: var(--sn-text-on-navy);
 }
 
 .mc-h2h-more {
@@ -308,7 +308,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--sn-brand-navy);
+  background: var(--sn-text-primary);
 }
 
 .mc-card-glyph {
@@ -389,7 +389,7 @@
 }
 
 .mc-mo-pill--home {
-  background: var(--sn-brand-navy);
+  background: var(--sn-text-primary);
   color: var(--sn-background-surface);
 }
 
@@ -447,7 +447,7 @@
 
 .mc-mo-half--home .mc-mo-bar {
   border-radius: var(--sn-radius-full) var(--sn-radius-full) 0 0;
-  background: var(--sn-brand-navy);
+  background: var(--sn-text-primary);
   transform-origin: bottom;
 }
 
@@ -656,8 +656,8 @@
 }
 
 .mc-chip[aria-pressed="true"] {
-  border-color: var(--sn-brand-navy);
-  background: var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
+  background: var(--sn-text-primary);
   color: var(--sn-background-surface);
 }
 
@@ -734,12 +734,12 @@
 .mc-badge--goal {
   border-color: var(--sn-brand-green);
   background: var(--sn-brand-green);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-on-green);
 }
 
 .mc-badge--var {
-  border-color: var(--sn-brand-navy);
-  background: var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
+  background: var(--sn-text-primary);
   color: var(--sn-background-surface);
 }
 
@@ -842,7 +842,7 @@
   height: 44px;
   padding-left: 4px;
   border-radius: 50%;
-  background: var(--sn-brand-navy);
+  background: var(--sn-text-primary);
   color: var(--sn-background-surface);
   transition: transform var(--sn-duration-fast) var(--sn-ease-out);
 }
@@ -906,7 +906,7 @@
 
 @media (hover: hover) {
   .mc-video-card:hover {
-    border-color: var(--sn-brand-navy);
+    border-color: var(--sn-text-primary);
   }
 }
 

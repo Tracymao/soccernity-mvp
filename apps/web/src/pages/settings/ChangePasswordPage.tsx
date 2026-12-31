@@ -89,7 +89,7 @@ export default function ChangePasswordPage() {
           &larr;
         </Link>
         <div className="cpw__disc" aria-hidden="true">
-          <img src={checkIcon} alt="" width={28} height={28} />
+          <img className="sn-ink-icon" src={checkIcon} alt="" width={28} height={28} />
         </div>
         <div className="cpw__header" role="status">
           <h2 className="cpw__title">Password changed</h2>

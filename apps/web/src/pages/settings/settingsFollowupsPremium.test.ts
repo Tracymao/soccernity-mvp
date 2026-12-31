@@ -145,13 +145,13 @@ describe("focus rings: a :focus-visible rule with the navy 2px outline for each 
     it.each(classes)(`${name}: %s`, (cls) => {
       const focus = rules(sheet(name).root).filter((r) => r.selector.includes(":focus-visible") && r.selector.includes(cls));
       expect(focus.length, cls).toBeGreaterThan(0);
-      expect(focus.some((r) => /^2px solid var\(--sn-brand-(navy|green)\)$/.test(declValue(r, "outline") ?? "") || declValue(r, "outline-color") !== undefined || declValue(r, "box-shadow") !== undefined), cls).toBe(true);
+      expect(focus.some((r) => /^2px solid var\(--sn-(text-primary|brand-green)\)$/.test(declValue(r, "outline") ?? "") || declValue(r, "outline-color") !== undefined || declValue(r, "box-shadow") !== undefined), cls).toBe(true);
     });
   }
 
   it("the profile text button has a navy :focus-visible outline", () => {
     const focus = rules(PROFILE.root).find((r) => r.selector === ".profile-load-more:focus-visible");
-    expect(declValue(focus, "outline")).toBe("2px solid var(--sn-brand-navy)");
+    expect(declValue(focus, "outline")).toBe("2px solid var(--sn-text-primary)");
   });
 });
 
@@ -332,7 +332,7 @@ describe("the rail in forced colours (item 6)", () => {
   });
   it("the rail focus ring is an outline (which forced colours keeps), not a shadow", () => {
     const focus = rules(layout.root).find((r) => selectorsOf(r).includes(".settings-rail__row:focus-visible"));
-    expect(declValue(focus, "outline")).toBe("2px solid var(--sn-brand-navy)");
+    expect(declValue(focus, "outline")).toBe("2px solid var(--sn-text-primary)");
     expect(declValue(focus, "box-shadow")).toBeUndefined();
   });
 });
@@ -350,7 +350,7 @@ describe("the Settings lead (item 8)", () => {
 describe("the profile text button (item 7)", () => {
   const rule = ruleFor(PROFILE.root, ".profile-load-more");
   it("is navy 600 text with the 2px green underline, not green text", () => {
-    expect(declValue(rule, "color")).toBe("var(--sn-brand-navy)");
+    expect(declValue(rule, "color")).toBe("var(--sn-text-primary)");
     expect(declValue(rule, "font")).toMatch(/^600 /);
     expect(declValue(rule, "text-decoration-color")).toBe("var(--sn-brand-green)");
     expect(declValue(rule, "text-decoration-thickness")).toBe("2px");

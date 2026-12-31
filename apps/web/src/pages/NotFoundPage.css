@@ -49,8 +49,8 @@
   padding: 16px 32px;
   border: 0;
   border-radius: var(--sn-radius-lg);
-  background: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
   font: 600 var(--sn-text-body-lg-size)/var(--sn-text-body-lg-line) var(--sn-font-ui);
   text-decoration: none;
   white-space: nowrap;
@@ -64,13 +64,13 @@
 
 .not-found__links a {
   font: 600 var(--sn-text-nav-size)/var(--sn-text-nav-line) var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   text-decoration: underline;
 }
 
 .not-found__button:focus-visible,
 .not-found__links a:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 

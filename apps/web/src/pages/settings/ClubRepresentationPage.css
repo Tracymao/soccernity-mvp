@@ -26,7 +26,7 @@
 }
 
 .club-rep__status--error {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 .club-rep__status a,
@@ -38,7 +38,7 @@
   border-radius: var(--sn-radius-sm);
   font: inherit;
   font-weight: 600;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   text-decoration: underline;
   text-decoration-color: var(--sn-brand-green);
   text-decoration-thickness: 2px;
@@ -55,7 +55,7 @@
 
 .club-rep__status a:focus-visible,
 .club-rep__retry:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -65,7 +65,7 @@
   align-self: flex-start;
   min-height: 44px;
   font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   text-decoration: none;
   border-radius: var(--sn-radius-md);
 }
@@ -80,7 +80,7 @@
 }
 
 .club-rep__back:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -152,18 +152,18 @@
   }
 
   .club-rep__card--selected:hover {
-    border-color: var(--sn-brand-navy);
+    border-color: var(--sn-text-primary);
   }
 }
 
 /* The selected row: a 2px navy border (the padding gives the 1px back, so nothing shifts). */
 .club-rep__card--selected {
-  border: 2px solid var(--sn-brand-navy);
+  border: 2px solid var(--sn-text-primary);
   padding: 15px;
 }
 
 .club-rep__card:has(.club-rep__radio:focus-visible) {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -177,7 +177,7 @@
   justify-content: center;
   background: var(--sn-green-tint-12);
   font: 600 var(--sn-text-body-lg-size) / 1 var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 .club-rep__info {
@@ -196,12 +196,12 @@
 
 .club-rep__card--selected .club-rep__name {
   font-weight: 600;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 .club-rep__current {
   font: 500 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 .club-rep__meta {
@@ -235,7 +235,7 @@
   top: 3px;
   width: 5px;
   height: 10px;
-  border: solid var(--sn-text-on-navy);
+  border: solid var(--sn-background-surface);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
   opacity: 0;
@@ -243,8 +243,8 @@
 }
 
 .club-rep__radio:checked {
-  border-color: var(--sn-brand-navy);
-  background: var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
+  background: var(--sn-text-primary);
 }
 
 .club-rep__radio:checked::after {
@@ -252,7 +252,7 @@
 }
 
 .club-rep__radio:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -269,9 +269,9 @@
   min-height: var(--social-control-height);
   padding: 0 24px;
   border-radius: var(--sn-radius-md);
-  border: 1px solid var(--sn-brand-navy);
-  background: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  border: 1px solid var(--sn-button-primary-bg);
+  background: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
   font: 600 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-ui);
   cursor: pointer;
   text-decoration: none;
@@ -296,14 +296,14 @@
 }
 
 .club-rep__cta:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
 .club-rep__cta:disabled {
   border-color: var(--sn-icon-inactive);
   background: var(--sn-icon-inactive);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -338,7 +338,7 @@
   top: 6px;
   width: 3px;
   height: 7px;
-  border: solid var(--sn-brand-navy);
+  border: solid var(--sn-text-primary);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
@@ -346,7 +346,7 @@
 /* Error: navy text with a 3px alert bar on the left, never red text. */
 .club-rep__feedback--error {
   padding-left: 13px;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font-weight: 500;
 }
 

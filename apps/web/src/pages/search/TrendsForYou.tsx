@@ -88,7 +88,7 @@ export default function TrendsForYou() {
                 aria-label={`More options for #${item.tag} (not available yet)`}
                 title="Not available yet"
               >
-                <img src={moreIcon} alt="" width={12} height={12} />
+                <img className="sn-ink-icon" src={moreIcon} alt="" width={12} height={12} />
               </button>
             </li>
           ))}

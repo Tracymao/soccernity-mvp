@@ -43,7 +43,7 @@
   padding: 6px 12px;
   border-radius: var(--sn-radius-full);
   background-color: var(--consent-green-tint-28);
-  color: var(--consent-brand-navy);
+  color: var(--consent-text-primary);
   font: 600 var(--sn-text-caption-size) var(--sn-font-ui);
 }
 
@@ -92,7 +92,7 @@
 
 .consent-row__icon--on {
   background-color: var(--consent-green-tint-28);
-  color: var(--consent-brand-navy);
+  color: var(--consent-text-primary);
 }
 
 .consent-row__icon--off {
@@ -130,7 +130,7 @@
 .consent-pill--status-on {
   border: none;
   background-color: var(--consent-green-tint-28);
-  color: var(--consent-brand-navy);
+  color: var(--consent-text-primary);
 }
 
 .consent-actions {
@@ -199,12 +199,12 @@
   font-size: 36px;
   line-height: 1;
   background-color: var(--consent-icon-inactive);
-  color: var(--consent-brand-navy);
+  color: var(--consent-text-primary);
 }
 
 .consent-icon-circle--approved {
   background-color: var(--consent-green-tint-28);
-  color: var(--consent-brand-navy);
+  color: var(--consent-text-primary);
 }
 
 /* B-021 / B-029: request summary rows and the "Report incorrect details"
@@ -287,6 +287,6 @@
 /* Residual sweep, Decision Log #832 (A12-C2). */
 .consent-button:focus-visible,
 .consent-checkbox-row label:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }

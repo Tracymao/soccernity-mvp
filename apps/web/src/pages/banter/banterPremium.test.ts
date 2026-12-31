@@ -219,7 +219,7 @@ describe("focus ring", () => {
         rule.walkDecls("outline", (d) => {
           outline = d.value;
         });
-        return /^2px solid var\(--sn-(brand-navy|text-on-navy)\)$/.test(outline);
+        return /^2px solid var\(--sn-(text-primary|text-on-navy)\)$/.test(outline);
       });
       expect(ring).toBe(true);
     },
@@ -227,7 +227,7 @@ describe("focus ring", () => {
 
   it("the search bar carries the ring for its input", () => {
     const css = read("pages/banter/BanterPage.css");
-    expect(css).toMatch(/\.banter-search:focus-within\s*\{[^}]*outline:\s*2px solid var\(--sn-brand-navy\)/);
+    expect(css).toMatch(/\.banter-search:focus-within\s*\{[^}]*outline:\s*2px solid var\(--sn-text-primary\)/);
   });
 
   it("nothing removes an outline without a replacement", () => {

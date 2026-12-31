@@ -407,7 +407,7 @@ export default function ChangeEmailPage() {
     <div className="ec">
       {backLink}
       <div className="ec__disc" aria-hidden="true">
-        <img src={mailIcon} alt="" width={28} height={28} />
+        <img className="sn-ink-icon" src={mailIcon} alt="" width={28} height={28} />
       </div>
       <div className="ec__header" role="status">
         <h2 className="ec__title">Check your inbox</h2>

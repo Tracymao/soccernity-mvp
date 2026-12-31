@@ -94,7 +94,7 @@
 
 .sh-league--active {
   background: var(--sn-green-tint-12);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font-weight: 600;
 }
 
@@ -147,7 +147,7 @@
 }
 
 .sh-tab--active {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 .sh-filters {
@@ -201,7 +201,7 @@
 
 @media (hover: hover) {
   .sh-match:hover {
-    border-color: var(--sn-brand-navy);
+    border-color: var(--sn-text-primary);
   }
 }
 
@@ -240,7 +240,7 @@
   align-items: center;
   justify-content: center;
   background: var(--sn-green-tint-12);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font: 700 12px "Inter", sans-serif;
 }
 
@@ -273,7 +273,7 @@
 .sh-status--ft,
 .sh-status--off {
   background: var(--sn-green-tint-12);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 .sh-status--scheduled {
@@ -291,7 +291,7 @@
 }
 
 .sh-page-status--error {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 /* The list load error: the sentence, then a "Try again" button (the .sh-load-more look) centred under it. */
@@ -634,7 +634,7 @@ a.sh-story:active {
   }
 
   .sh-league-toggle:focus-visible {
-    outline: 2px solid var(--sn-brand-navy);
+    outline: 2px solid var(--sn-text-primary);
     outline-offset: 2px;
   }
 
@@ -764,4 +764,9 @@ a.sh-story:active {
   .sh-league-toggle__chevron {
     transition: none;
   }
+}
+
+/* Dark designs: Sports Hub sits on the card colour. */
+:root[data-theme="dark"] .sn-app-shell:has(.sh-page) {
+  background-color: var(--sn-background-surface);
 }

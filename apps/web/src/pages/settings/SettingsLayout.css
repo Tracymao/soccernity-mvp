@@ -72,7 +72,7 @@
 .settings-link__chev {
   flex: none;
   font: 400 var(--sn-text-lead-size) / 1 var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   transition: transform var(--social-fast) ease-out;
 }
 
@@ -94,7 +94,7 @@
 .settings-rail__row:focus-visible,
 .settings-link:focus-visible,
 .settings-allcard:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -102,7 +102,7 @@
    own overflow: hidden rounds the bar to the row's corners. */
 .settings-rail__row--active {
   background: var(--sn-green-tint-12);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font-weight: 600;
 }
 
@@ -150,7 +150,7 @@
   min-height: 44px;
   padding: 0 12px 0 0;
   font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   text-decoration: none;
   border-radius: var(--sn-radius-md);
 }
@@ -165,7 +165,7 @@
 }
 
 .settings-backbar:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -200,7 +200,7 @@
   height: 40px;
   border-radius: 50%;
   background: var(--sn-green-tint-12);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -273,7 +273,7 @@
 .settings-status a {
   position: relative;
   font-weight: 600;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   text-decoration: underline;
   text-decoration-color: var(--sn-brand-green);
   text-decoration-thickness: 2px;
@@ -287,13 +287,13 @@
 }
 
 .settings-status a:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
   border-radius: var(--sn-radius-sm);
 }
 
 .settings-placeholder {
-  border: 1px dashed var(--sn-brand-navy);
+  border: 1px dashed var(--sn-text-primary);
   background: var(--sn-green-tint-12);
   border-radius: var(--sn-radius-md);
   padding: 20px;

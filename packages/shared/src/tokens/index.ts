@@ -39,6 +39,10 @@ export const colors = {
     // modes. Error-callout accent only (bar / border / icon), never text or a
     // button fill (Decision Log #408 item 4, B-166).
     semanticAlert: "#FA0606",
+    // color/button/primary-bg and primary-text: the main action on a screen.
+    // Navy with white text in light; green with navy text in dark (founder, Decision Log #1048).
+    buttonPrimaryBg: "#282E65",
+    buttonPrimaryText: "#FFFFFF",
   },
   dark: {
     brandGreen: "#7BB929",
@@ -58,6 +62,8 @@ export const colors = {
     shadowElevated: "rgba(13, 15, 33, 0.45)",
     shadowKey: "rgba(13, 15, 33, 0.55)",
     semanticAlert: "#FA0606",
+    buttonPrimaryBg: "#7BB929",
+    buttonPrimaryText: "#282E65",
   },
 };
 

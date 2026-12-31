@@ -170,7 +170,7 @@ describe("Community Groups stylesheet", () => {
     const withOutline = focusRules.filter((r) => r.selector.includes(selector));
     expect(
       withOutline.some((r) =>
-        r.nodes.some((n) => n.type === "decl" && n.prop === "outline" && n.value === "2px solid var(--sn-brand-navy)"),
+        r.nodes.some((n) => n.type === "decl" && n.prop === "outline" && n.value === "2px solid var(--sn-text-primary)"),
       ),
     ).toBe(true);
   });

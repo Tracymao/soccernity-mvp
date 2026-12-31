@@ -56,7 +56,7 @@
 
 .cge__error {
   font: 400 14px/1.5 var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   margin: 0;
 }
 
