@@ -608,7 +608,7 @@ function whoIsToldLine(report: Report): string {
   lines.push("The reported person gets a notice in the app that says what was decided. They are not told about a dismissed report.");
   if (isUserSuspensionTarget(report.targetType)) lines.push("When Suspend User suspends their account, they are also emailed.");
   lines.push(
-    "If they are under 18, their guardian is emailed about every decision except a dismissal, unless guardian notices are switched off for the account.",
+    "If they are under 18 and their guardian has approved the account, the guardian is emailed about every decision except a dismissal, unless guardian notices are switched off for the account.",
   );
   return lines.join(" ");
 }

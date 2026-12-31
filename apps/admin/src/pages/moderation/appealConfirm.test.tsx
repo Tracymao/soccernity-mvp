@@ -135,7 +135,7 @@ describe("what the dialog says", () => {
       for (const action of actions) {
         const text = appealConfirmText(decision, action);
         expect(text).toContain("The reported user is told in the app and by email");
-        expect(text).toContain("their guardian is emailed too if they are under 18 and guardian notices are on");
+        expect(text).toContain("their guardian is emailed too if they are under 18, the guardian has approved the account and guardian notices are on");
         expect(text).toContain("the person who reported is not told.");
         expect(text).not.toMatch(/undo|undone|—|–/);
       }
