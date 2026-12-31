@@ -167,7 +167,7 @@ describe.each(SHEETS)("%s", (file) => {
 });
 
 // A keyboard ring on everything you can tab to. Navy 2px on every light ground; green 2px on the navy footer.
-const NAVY_RING = "2px solid var(--sn-brand-navy)";
+const NAVY_RING = "2px solid var(--sn-text-primary)";
 const GREEN_RING = "2px solid var(--sn-brand-green)";
 const FOCUS: Record<string, { ring: string; selectors: string[] }> = {
   "layout/Header.css": {
@@ -316,7 +316,7 @@ describe("states", () => {
     const bar = (css.match(/\.sn-header__nav-link--active::after \{[^}]*\}/) ?? [""])[0];
     expect(bar).toContain("height: 3px");
     expect(bar).toContain("width: 16px");
-    expect(bar).toContain("background-color: var(--sn-brand-navy)");
+    expect(bar).toContain("background-color: var(--sn-text-primary)");
     expect(bar).not.toContain("green");
     expect(css).toMatch(/@media \(forced-colors: active\) \{\s*\.sn-header__nav-link--active::after \{[^}]*Highlight/);
   });

@@ -49,7 +49,7 @@
 
 .sn-skip-link:focus-visible {
   transform: none;
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
   box-shadow: 0 0 0 2px var(--sn-background-surface);
 }

@@ -82,7 +82,7 @@ export default function VerifyEmailPromptPage() {
   return (
     <div className="verify-page verify-page--prompt" style={verifyThemeVars} data-testid="verify-email-prompt">
       <div className="verify-page__column">
-        <img src={mailIcon} alt="" aria-hidden="true" className="verify-prompt-icon" width={88} height={88} />
+        <img src={mailIcon} alt="" aria-hidden="true" className="verify-prompt-icon sn-ink-icon" width={88} height={88} />
         <div className="verify-header">
           <h1 className="verify-heading">{signedIn ? "Verify your email to continue" : "Check your email"}</h1>
           <p className="verify-subheading">

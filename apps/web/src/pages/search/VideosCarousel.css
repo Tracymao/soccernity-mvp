@@ -37,7 +37,7 @@
   background: none;
   padding: 0;
   font: inherit;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   text-decoration: underline;
   cursor: pointer;
 }
@@ -71,7 +71,7 @@
 .videos-card__tile:focus-visible,
 .videos-card__retry:focus-visible,
 .videos-modal__close:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -98,8 +98,8 @@
   bottom: 13px;
   padding: 2px 5px;
   border-radius: var(--sn-radius-sm);
-  /* No token carries white at 38%: the literal is kept (Decision Log #836). */
-  background: rgba(255, 255, 255, 0.38);
+  /* The surface at 38% (white in light, Decision Log #836). */
+  background: color-mix(in srgb, var(--sn-background-surface) 38%, transparent);
   font-size: var(--sn-text-caption-size);
   font-weight: 600;
   line-height: normal;

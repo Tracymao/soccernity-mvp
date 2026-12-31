@@ -37,6 +37,8 @@ const CSS_VAR_MAP: Record<keyof Palette, string> = {
   shadowElevated: "--sn-shadow-elevated",
   shadowKey: "--sn-shadow-key",
   semanticAlert: "--sn-semantic-alert",
+  buttonPrimaryBg: "--sn-button-primary-bg",
+  buttonPrimaryText: "--sn-button-primary-text",
 };
 
 export function applyAdminTheme(mode: AdminThemeMode = "light"): void {

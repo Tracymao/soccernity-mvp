@@ -88,7 +88,7 @@ export default function EmailChangeConfirmPage() {
       <div className="ec-confirm">
         <div className="ec">
           <div className="ec__disc" aria-hidden="true">
-            <img src={checkIcon} alt="" width={28} height={28} />
+            <img className="sn-ink-icon" src={checkIcon} alt="" width={28} height={28} />
           </div>
           <div className="ec__header" role="status">
             <h2 className="ec__title">Your email is changed</h2>
@@ -129,7 +129,7 @@ export default function EmailChangeConfirmPage() {
     <div className="ec-confirm">
       <div className="ec">
         <div className="ec__disc" aria-hidden="true">
-          <img src={alertIcon} alt="" width={28} height={28} />
+          <img className="sn-ink-icon" src={alertIcon} alt="" width={28} height={28} />
         </div>
         <div className="ec__header" role="alert">
           <h2 className="ec__title">This link has expired</h2>

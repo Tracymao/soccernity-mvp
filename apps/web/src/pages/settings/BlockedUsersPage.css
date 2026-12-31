@@ -144,9 +144,9 @@
 }
 
 .blocked-users__unblock--primary {
-  border-color: var(--sn-brand-navy);
-  background-color: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  border-color: var(--sn-button-primary-bg);
+  background-color: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 /* Disabled: navy text on the inactive fill, not-allowed, no opacity. */
@@ -203,7 +203,7 @@
   justify-content: center;
   margin-bottom: 4px;
   font: 400 40px / 1 var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 .blocked-users__empty-title {
@@ -277,7 +277,7 @@
 .blocked-users__retry:focus-visible,
 .blocked-users .settings-page__title:focus-visible,
 .blocked-users__dialog:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -309,7 +309,7 @@
   }
 
   .blocked-users__unblock--primary:hover:not(:disabled) {
-    border-color: var(--sn-brand-navy);
+    border-color: var(--sn-button-primary-bg);
     transform: translateY(-1px);
     box-shadow: var(--sn-elevation-2);
   }

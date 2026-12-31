@@ -96,7 +96,7 @@
 }
 
 .community-status--error {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 .community-status a {
@@ -180,7 +180,7 @@
   height: 36px;
   border-radius: 50%;
   background: var(--sn-green-tint-12);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -320,7 +320,7 @@
   height: 44px;
   border-radius: 50%;
   background: var(--sn-green-tint-12);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -394,14 +394,14 @@
 }
 
 .composer__count--over {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font-weight: 600;
 }
 
 .composer__submit {
   position: relative;
-  background: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
   border: none;
   border-radius: var(--sn-radius-md);
   box-sizing: border-box;
@@ -445,7 +445,7 @@
 
 .composer__error {
   font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   margin: 0;
 }
 
@@ -490,7 +490,7 @@
   height: 40px;
   border-radius: 50%;
   background: var(--sn-green-tint-12);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -533,7 +533,7 @@
   min-height: 32px;
   background: none;
   border: 1px solid var(--social-border);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   border-radius: var(--sn-radius-full);
   padding: 0 16px;
   font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
@@ -697,7 +697,7 @@
 .post__action[aria-pressed="true"] .post__action-icon--like {
   color: var(--sn-text-primary);
   -webkit-text-fill-color: var(--sn-brand-green);
-  -webkit-text-stroke: 1.5px var(--sn-brand-navy);
+  -webkit-text-stroke: 1.5px var(--sn-text-primary);
 }
 
 /* 150ms scale pop on your own like or save tap. */
@@ -779,7 +779,7 @@
 
 .post__error {
   font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   margin: 0;
 }
 
@@ -814,7 +814,7 @@
   height: 32px;
   border-radius: 50%;
   background: var(--sn-green-tint-12);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -879,8 +879,8 @@
 
 .comment-form__submit {
   position: relative;
-  background: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
   border: none;
   border-radius: var(--sn-radius-md);
   box-sizing: border-box;
@@ -1033,7 +1033,7 @@
 .post__locked {
   margin: 0;
   padding: 12px 16px;
-  border-left: 3px solid var(--sn-brand-navy);
+  border-left: 3px solid var(--sn-text-primary);
   border-radius: var(--sn-radius-md);
   background: var(--sn-green-tint-12);
   color: var(--sn-text-primary);
@@ -1069,7 +1069,7 @@
 .community-status a:focus-visible,
 .composer__contest-done a:focus-visible,
 .post__media a:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 

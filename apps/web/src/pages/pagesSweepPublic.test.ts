@@ -150,7 +150,7 @@ describe("keyboard rings", () => {
     postcss.parse(css).walkRules((rule) => {
       if (!rule.selectors.some((s) => s.startsWith(cls) && /:focus-visible$|:focus-within$/.test(s))) return;
       const outline = rule.nodes.find((n) => n.type === "decl" && n.prop === "outline") as Declaration | undefined;
-      if (outline && /2px solid var\(--sn-brand-navy\)/.test(outline.value)) found = true;
+      if (outline && /2px solid var\(--sn-text-primary\)/.test(outline.value)) found = true;
     });
     return found;
   };

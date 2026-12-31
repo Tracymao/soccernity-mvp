@@ -66,7 +66,7 @@ function contrast(a: string, b: string): number {
 describe("active-page bar is navy", () => {
   it("has no green in the rule, keeps 3px x 16px, 2px radius, the position, and the forced-colours Highlight rule", () => {
     const bar = topLevel("layout/Header.css", ".sn-header__nav-link--active::after");
-    expect(decl(bar, "background-color")).toBe("var(--sn-brand-navy)");
+    expect(decl(bar, "background-color")).toBe("var(--sn-text-primary)");
     expect(bar.toString()).not.toMatch(/green/i);
     expect(decl(bar, "height")).toBe("3px");
     expect(decl(bar, "width")).toBe("16px");
@@ -141,7 +141,7 @@ describe("back-to-top button over the navy footer", () => {
 
   it("focus is two-tone on any ground: a 6px surface spread under the navy outline, so over navy it is two white bands round a navy one, not the resting ring", () => {
     const focus = topLevel(FILE, ".sn-back-to-top:focus-visible");
-    expect(decl(focus, "outline")).toBe("2px solid var(--sn-brand-navy)");
+    expect(decl(focus, "outline")).toBe("2px solid var(--sn-text-primary)");
     expect(decl(focus, "outline-offset")).toBe("2px");
     const shadow = (decl(focus, "box-shadow") ?? "").replace(/\s+/g, " ");
     expect(shadow).toContain("0 0 0 6px var(--sn-background-surface)");

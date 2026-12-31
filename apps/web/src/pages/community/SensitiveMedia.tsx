@@ -105,7 +105,7 @@ export default function SensitiveMedia({ kind, src, playVideo, onLoadError }: Pr
               setRevealed(true);
             }}
           >
-            <img className="sensitive__cover-icon" src={eyeOffIcon} alt="" width={22} height={22} />
+            <img className="sensitive__cover-icon sn-ink-icon" src={eyeOffIcon} alt="" width={22} height={22} />
             <span className="sensitive__cover-title">Sensitive content</span>
             <span className="sensitive__cover-hint">Tap to view</span>
           </button>
@@ -127,7 +127,7 @@ export default function SensitiveMedia({ kind, src, playVideo, onLoadError }: Pr
             setRevealed(false);
           }}
         >
-          <img src={eyeOffIcon} alt="" width={14} height={14} />
+          <img className="sn-ink-icon" src={eyeOffIcon} alt="" width={14} height={14} />
           Hide
         </button>
       )}

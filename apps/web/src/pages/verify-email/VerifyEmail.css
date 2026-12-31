@@ -174,7 +174,7 @@
   font-size: 12px;
   font-weight: 700;
   background-color: var(--verify-green-tint-28);
-  color: var(--verify-brand-navy);
+  color: var(--verify-text-primary);
 }
 
 .verify-row__text {
@@ -262,7 +262,7 @@
 }
 
 .verify-button:focus-visible {
-  outline: 2px solid var(--verify-brand-navy);
+  outline: 2px solid var(--verify-text-primary);
   outline-offset: 2px;
 }
 

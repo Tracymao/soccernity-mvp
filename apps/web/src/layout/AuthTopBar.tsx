@@ -15,6 +15,8 @@
 // The lockup links to "/" (home), same as the site Header's own brand.
 import { Link } from "react-router";
 import logoMark from "../assets/icons/soccernity-logo-mark.svg";
+import logoMarkDark from "../assets/icons/dark/soccernity-logo-mark.svg";
+import ThemedImg from "../components/ThemedImg/ThemedImg";
 import "../styles/socialControls.css";
 import "./wordmark.css";
 import "./AuthTopBar.css";
@@ -23,7 +25,7 @@ export default function AuthTopBar() {
   return (
     <header className="sn-auth-topbar">
       <Link to="/" className="sn-auth-topbar__logo" aria-label="Soccernity home">
-        <img src={logoMark} alt="" width={28} height={28} />
+        <ThemedImg src={logoMark} darkSrc={logoMarkDark} alt="" width={28} height={28} />
         <span className="sn-wordmark">Soccernity</span>
       </Link>
     </header>

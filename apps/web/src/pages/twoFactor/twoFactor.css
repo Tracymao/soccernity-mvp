@@ -72,7 +72,7 @@
 .tf-error {
   margin: 0;
   font: 500 14px / 21px var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 /* Banner and callout: green-tint fill, 3px navy bar on the left. semantic/alert is not used here;
@@ -83,7 +83,7 @@
   width: 100%;
   margin: 0;
   padding: 16px;
-  border-left: 3px solid var(--sn-brand-navy);
+  border-left: 3px solid var(--sn-text-primary);
   border-radius: var(--auth-radius);
   background: var(--sn-green-tint-12);
 }
@@ -188,8 +188,8 @@
 
 /* The same ring as a field: navy carries the contrast, the green halo is the accent. */
 .tf-code__digit:focus {
-  border-color: var(--sn-brand-navy);
-  outline: 2px solid var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
   box-shadow: 0 0 0 4px var(--sn-green-tint-28);
 }
@@ -200,12 +200,12 @@
 
 /* Wrong code: a 2px navy border, not a colour change alone (the message says what happened). */
 .tf-code__digit--invalid {
-  border: 2px solid var(--sn-brand-navy);
+  border: 2px solid var(--sn-text-primary);
 }
 
 @media (hover: hover) {
   .tf-code__digit--invalid:hover:not(:disabled) {
-    border: 2px solid var(--sn-brand-navy);
+    border: 2px solid var(--sn-text-primary);
   }
 }
 
@@ -290,14 +290,14 @@
 }
 
 .tf-input:focus {
-  border-color: var(--sn-brand-navy);
-  outline: 2px solid var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
   box-shadow: 0 0 0 4px var(--sn-green-tint-28);
 }
 
 .tf-input[aria-invalid="true"] {
-  border: 2px solid var(--sn-brand-navy);
+  border: 2px solid var(--sn-text-primary);
 }
 
 .tf-input:disabled {
@@ -318,7 +318,7 @@
   min-height: var(--auth-control-height);
   padding: 8px 24px;
   border-radius: var(--auth-radius);
-  border: 1.5px solid var(--sn-brand-navy);
+  border: 1.5px solid var(--sn-text-primary);
   font: 600 16px / 20px var(--sn-font-ui);
   text-align: center;
   cursor: pointer;
@@ -348,8 +348,8 @@
 }
 
 .tf-btn--primary {
-  background: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 .tf-btn--ghost {
@@ -379,7 +379,7 @@
   background: none;
   cursor: pointer;
   font: 600 14px / 20px var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   text-align: left;
   text-decoration-line: underline;
   text-decoration-color: var(--sn-brand-green);
@@ -418,7 +418,7 @@
 
 .tf-btn:focus-visible,
 .tf-link:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 

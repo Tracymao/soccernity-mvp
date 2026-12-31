@@ -41,7 +41,7 @@
   border: 0;
   border-radius: 50%;
   background: var(--sn-green-tint-12);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font: 700 var(--sn-text-title-sm-size) / 1 var(--sn-font-ui);
   cursor: pointer;
   display: flex;
@@ -236,21 +236,21 @@
 }
 
 .fwc__dot--active::after {
-  border-color: var(--sn-brand-navy);
-  background: var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
+  background: var(--sn-text-primary);
 }
 
 @media (hover: hover) {
   .fwc__dot--active:hover::after {
-    border-color: var(--sn-brand-navy);
-    background: var(--sn-brand-navy);
+    border-color: var(--sn-text-primary);
+    background: var(--sn-text-primary);
   }
 }
 
 .fwc__arrow:focus-visible,
 .fwc__dot:focus-visible,
 .fwc__tile-link:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 

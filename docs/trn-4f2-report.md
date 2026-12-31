@@ -124,7 +124,7 @@ The shell is the collapsed one at 820, so content is 780 wide.
    - **The reopen after a finish.** The finished page (21i) says results can no longer be entered or changed. TRN-4F1 leaves the match reopen allowed to an admin and a super admin and asks the founder (options a, b, c) what else should be. 21i does not draw a reopen; it follows whatever the founder picks.
 3. **The Waves table** in the register's Section 1 still reads 388 and was not touched (it has not been updated by the last passes either).
 4. **Ready for dev** could not be set from here, so no frame carries the mark. Every new frame is checked and finished; none is a draft.
-5. **Not drawn:** Dark mode (a single coordinated pass after launch, founder decision 2026-11-22), the public Tables and Bracket tabs at tablet width, and the search box at narrow width.
+5. **Not drawn:** Dark mode (a single coordinated pass after launch, founder decision 2026-11-22; since replaced: before launch, Decision Log #998, web app built in #1048), the public Tables and Bracket tabs at tablet width, and the search box at narrow width.
 
 ## 8. Checks
 
