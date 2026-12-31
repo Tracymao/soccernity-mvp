@@ -243,97 +243,97 @@ Dialog — feature on home panel	web	8651:352989	8748:47454	done	desktop frame; 
 Dialog — report target menu	web	7116:69268	8748:47525	done	desktop frame; light: community-report-target-menu
 Dialog — report	web	6946:40232	8748:47600	done	desktop frame; light: community-report-dialog
 Dialog — media report confirm	web	6849:30010	8748:47652	done	desktop frame; light: community-media-report-confirm
-Dialog — message menu	web	8659:352919		to do	desktop frame; light: conversation-message-menu-own
-Dialog — delete message confirm	web	6979:48119		to do	desktop frame; light: conversation-delete-confirm-everyone
-Dialog — conversation menu	web	7016:59066		to do	desktop frame; light: conversation-menu
-Dialog — block user	web	6655:27355		to do	desktop frame; light: conversation-block-dialog
-Dialog — delete chat	web	8659:358758		to do	desktop frame; light: conversation-delete-chat-dialog
-Dialog — report message	web	7945:195596		to do	desktop frame; light: conversation-report-dialog
-Dialog — toast message	web	8659:357720		to do	desktop frame; light: conversation-toast-marked-read
-Dialog — profile menu	web	7016:59292		to do	desktop frame; light: profile-other-menu-open
-Dialog — report profile	web	8664:370696		to do	desktop frame; light: profile-other-report-dialog
-Dialog — crop cover picture	web	6812:29354		to do	desktop frame; light: cover-crop-dialog
-Dialog — remove picture confirm	web	6799:29478		to do	desktop frame; light: edit-profile-picture-remove-confirm
-Dialog — club picker	web	8160:256964		to do	desktop frame; light: edit-profile-club-picker
-Dialog — unblock user	web	6705:26659		to do	desktop frame; light: blocked-users-unblock-dialog
-Dialog — delete account on sign-in	web	6217:14677		to do	desktop frame; light: inactive-account-delete-confirm
-Dialog — deactivate account confirm	web	6213:15640		to do	desktop frame; light: deactivate-account-confirm
-Dialog — contest forfeit	web	6671:28756		to do	desktop frame; light: contest-forfeit-popup
-Dialog — contest rules	web	6241:14657		to do	desktop frame; light: contest-rules-modal
-Dialog — competition entry confirm	web	7558:110758		to do	desktop frame; light: competition-enter-confirm
-Dialog — leaderboard filter list	web	7535:104516		to do	desktop frame; light: leaderboard-filter-dropdown-open
-Dialog — sports hub league list	web	8675:378059		to do	phone frame; light: sh-league-dropdown-open
-Dialog — kickoff alert tooltip	web	6992:58498		to do	desktop frame; light: sh-alert-card-tooltip-on
-Dialog — search video	web	8678:384030		to do	desktop frame; light: search-videos-dialog
-Dialog — withdraw tournament entry	web	7952:196669		to do	desktop frame; light: grassroots-my-entries-withdraw-confirm
-Dialog — decline team request	web	8282:262087		to do	desktop frame; light: grassroots-team-waiting-decline-confirm
-Dialog — remove from roster	web	7587:123627		to do	desktop frame; light: grassroots-roster-remove-confirm
-Dialog — withdraw fixture	web	8276:261571		to do	desktop frame; light: grassroots-fixture-withdraw-confirm
-Dialog — cancel fixture	web	8277:261680		to do	desktop frame; light: grassroots-fixture-cancel-confirm
-Dialog — remove entry player	web	7821:170434		to do	desktop frame; light: tournament-entry-players-remove-confirm
-Dialog — withdraw adult consent	web	7824:173204		to do	desktop frame; light: tournament-adult-consent-withdraw-confirm
-Dialog — create Bants topic	web	2355:2137		to do	desktop frame; light: banter-create-dialog
-Dialog — Bants room menu	web	7002:55385		to do	desktop frame; light: banter-room-menu
-Dialog — deactivate Bants room	web	7002:55553		to do	desktop frame; light: banter-room-deactivate-dialog
+Dialog — message menu	web	8659:352919	8750:482275	done	desktop frame; light: conversation-message-menu-own
+Dialog — delete message confirm	web	6979:48119	8750:482551	done	desktop frame; light: conversation-delete-confirm-everyone
+Dialog — conversation menu	web	7016:59066	8750:482804	done	desktop frame; light: conversation-menu
+Dialog — block user	web	6655:27355	8750:483095	done	desktop frame; light: conversation-block-dialog
+Dialog — delete chat	web	8659:358758	8750:486451	done	desktop frame; light: conversation-delete-chat-dialog
+Dialog — report message	web	7945:195596	8750:486711	done	desktop frame; light: conversation-report-dialog
+Dialog — toast message	web	8659:357720	8750:486763	done	desktop frame; light: conversation-toast-marked-read
+Dialog — profile menu	web	7016:59292	8750:487000	done	desktop frame; light: profile-other-menu-open
+Dialog — report profile	web	8664:370696	8750:487885	done	desktop frame; light: profile-other-report-dialog
+Dialog — crop cover picture	web	6812:29354	8750:491493	done	desktop frame; light: cover-crop-dialog
+Dialog — remove picture confirm	web	6799:29478	8750:491534	done	desktop frame; light: edit-profile-picture-remove-confirm
+Dialog — club picker	web	8160:256964	8750:491552	done	desktop frame; light: edit-profile-club-picker
+Dialog — unblock user	web	6705:26659	8750:491605	done	desktop frame; light: blocked-users-unblock-dialog
+Dialog — delete account on sign-in	web	6217:14677	8750:491841	done	desktop frame; light: inactive-account-delete-confirm
+Dialog — deactivate account confirm	web	6213:15640	8750:491983	done	desktop frame; light: deactivate-account-confirm
+Dialog — contest forfeit	web	6671:28756	8750:492170	done	desktop frame; light: contest-forfeit-popup
+Dialog — contest rules	web	6241:14657	8750:492177	done	desktop frame; light: contest-rules-modal
+Dialog — competition entry confirm	web	7558:110758	8750:492329	done	desktop frame; light: competition-enter-confirm
+Dialog — leaderboard filter list	web	7535:104516	8750:492458	done	desktop frame; light: leaderboard-filter-dropdown-open
+Dialog — sports hub league list	web	8675:378059	8750:492837	done	phone frame; light: sh-league-dropdown-open
+Dialog — kickoff alert tooltip	web	6992:58498	8750:493357	done	desktop frame; light: sh-alert-card-tooltip-on
+Dialog — search video	web	8678:384030	8750:494837	done	desktop frame; light: search-videos-dialog
+Dialog — withdraw tournament entry	web	7952:196669	8750:495049	done	desktop frame; light: grassroots-my-entries-withdraw-confirm
+Dialog — decline team request	web	8282:262087	8750:495282	done	desktop frame; light: grassroots-team-waiting-decline-confirm
+Dialog — remove from roster	web	7587:123627	8750:495454	done	desktop frame; light: grassroots-roster-remove-confirm
+Dialog — withdraw fixture	web	8276:261571	8750:495697	done	desktop frame; light: grassroots-fixture-withdraw-confirm
+Dialog — cancel fixture	web	8277:261680	8750:495838	done	desktop frame; light: grassroots-fixture-cancel-confirm
+Dialog — remove entry player	web	7821:170434	8750:495983	done	desktop frame; light: tournament-entry-players-remove-confirm
+Dialog — withdraw adult consent	web	7824:173204	8750:496191	done	desktop frame; light: tournament-adult-consent-withdraw-confirm
+Dialog — create Bants topic	web	2355:2137	8750:496317	done	desktop frame; light: banter-create-dialog
+Dialog — Bants room menu	web	7002:55385	8750:499057	done	desktop frame; light: banter-room-menu
+Dialog — deactivate Bants room	web	7002:55553	8750:499275	done	desktop frame; light: banter-room-deactivate-dialog
 Dialog — dashboard menu	admin			no light frame	no light frame exists for this menu; light: admin-dashboard-menu-open
-Dialog — competitions filter	admin	8608:308389		to do	light: admin-competitions-filter-open
-Dialog — cover picture picker	admin	7122:69602		to do	light: admin-article-create-cover-picker-images
-Dialog — add club	admin	7955:221504		to do	light: admin-clubs-add-dialog
-Dialog — edit club	admin	7955:222346		to do	light: admin-clubs-edit-dialog
-Dialog — disable club	admin	8263:261092		to do	light: admin-clubs-disable-dialog
-Dialog — mark competition ready	admin	8405:272071		to do	light: admin-competition-manage-ready-dialog
-Dialog — open competition	admin	8405:270659		to do	light: admin-competition-manage-open-dialog
-Dialog — close competition	admin	8405:271413		to do	light: admin-competition-manage-close-dialog
-Dialog — publish with no winners	admin	8605:309405		to do	light: admin-competition-manage-publish-no-winners-dialog
-Dialog — age proof approve	admin	8588:299746		to do	light: admin-age-proof-approve-confirm
-Dialog — age proof set aside	admin	8418:274249		to do	light: admin-age-proof-set-aside-dialog
-Dialog — appeal decision confirm	admin	8670:365630		to do	light: admin-appeal-review-confirm-uphold
-Dialog — appeal legal hold	admin	8589:301845		to do	light: admin-appeal-review-legal-hold-dialog
-Dialog — escalate enquiry	admin	6879:31526		to do	light: admin-contact-enquiry-detail-escalate-dialog
-Dialog — remove staff account	admin	8037:246596		to do	light: admin-delete-role-confirm
-Dialog — date of birth correction	admin	6649:25463		to do	light: admin-dob-correction-confirm-dialog
-Dialog — approve date of birth request	admin	8670:365880		to do	light: admin-dob-requests-approve-confirm
-Dialog — staff password reset	admin	8058:248186		to do	light: admin-settings-roles-reset-dialog
-Dialog — staff vetting	admin	8629:324605		to do	light: admin-edit-role-vetting-dialog
-Dialog — replace fixtures	admin	8629:328266		to do	light: admin-generate-replace-dialog
-Dialog — lift hold	admin	8629:329326		to do	light: admin-held-investigations-lift-dialog
-Dialog — bad faith lift	admin	8629:329555		to do	light: admin-held-investigations-lift-bad-faith-dialog
-Dialog — resolve incorrect details	admin	6738:30173		to do	light: admin-incorrect-details-resolve-dialog
-Dialog — cancel invitation	admin	8038:247121		to do	light: admin-invitations-cancel-confirm
-Dialog — cancel match	admin	8634:329854		to do	light: admin-match-cancel-dialog
-Dialog — postpone match	admin	8634:330032		to do	light: admin-match-postpone-dialog
-Dialog — reschedule match	admin	8634:330209		to do	light: admin-match-reschedule-dialog
-Dialog — approve media	admin	8670:365986		to do	light: admin-media-review-item-approve-confirm-picture
-Dialog — reject media	admin	6852:31327		to do	light: admin-media-review-item-reject-dialog
-Dialog — set media aside	admin	7092:67168		to do	light: admin-media-review-item-set-aside-dialog
-Dialog — points caps confirm	admin	8031:245834		to do	light: admin-points-caps-confirm
-Dialog — new backup codes	admin	6902:32811		to do	light: admin-profile-2fa-regenerate-dialog
-Dialog — turn off two-factor	admin	6906:33808		to do	light: admin-profile-2fa-turn-off-dialog
-Dialog — progression confirm	admin	8416:273433		to do	light: admin-progression-confirm-dialog
-Dialog — record appeal	admin	7044:62187		to do	light: admin-report-detail-appeal-dialog
-Dialog — report bad faith	admin	6672:27278		to do	light: admin-report-detail-bad-faith-dialog
-Dialog — report legal hold	admin	6672:27349		to do	light: admin-report-detail-legal-hold-dialog
-Dialog — report lift hold	admin	6672:27420		to do	light: admin-report-detail-lift-hold-dialog
-Dialog — suspend account from report	admin	7042:61845		to do	light: admin-report-detail-suspend-dialog
-Dialog — confirm result	admin	7848:179807		to do	light: admin-result-confirm-dialog
-Dialog — reopen result	admin	7848:180712		to do	light: admin-result-reopen-dialog-confirmed
-Dialog — standings tie order	admin	8416:273554		to do	light: admin-standings-tie-dialog
-Dialog — discard talent week	admin	7501:103780		to do	light: admin-talent-week-discard-dialog
-Dialog — end talent week	admin	7607:145168		to do	light: admin-talent-week-end-dialog
-Dialog — publish talent week	admin	7501:103519		to do	light: admin-talent-week-publish-dialog
-Dialog — pull talent entry	admin	7501:103656		to do	light: admin-talent-week-pull-dialog
-Dialog — paste team names	admin	8409:271562		to do	light: admin-tournament-create-paste-dialog
-Dialog — paste areas	admin	8412:272213		to do	light: admin-tournament-detail-area-paste-dialog
-Dialog — cancel tournament	admin	8412:273414		to do	light: admin-tournament-detail-cancel-dialog
-Dialog — player names confirm	admin	8412:274434		to do	light: admin-tournament-detail-player-names-confirm
-Dialog — start tournament	admin	8412:275619		to do	light: admin-tournament-detail-start-dialog
-Dialog — reject entry	admin	8414:273206		to do	light: admin-tournament-entries-reject-dialog
-Dialog — clear notices off	admin	6921:35894		to do	light: admin-user-detail-notices-clear-dialog
-Dialog — review notices	admin	6921:35655		to do	light: admin-user-detail-notices-review-dialog
-Dialog — withhold notices	admin	6921:34878		to do	light: admin-user-detail-notices-withhold-dialog
-Dialog — remove username	admin	6647:25789		to do	light: admin-user-detail-revoke-dialog
-Dialog — suspend user	admin	7045:63231		to do	light: admin-user-detail-suspend-dialog
-Dialog — decline username review	admin	8642:360303		to do	light: admin-username-review-detail-decline-dialog
-Dialog — reinstate username	admin	6955:44021		to do	light: admin-username-review-detail-reinstate-dialog
-Dialog — block user	admin	8398:269784		to do	light: admin-users-block-dialog
-Dialog — delete user	admin	8401:270409		to do	light: admin-users-delete-confirm
+Dialog — competitions filter	admin	8608:308389	8750:499503	done	light: admin-competitions-filter-open
+Dialog — cover picture picker	admin	7122:69602	8750:499688	done	light: admin-article-create-cover-picker-images
+Dialog — add club	admin	7955:221504	8750:499954	done	light: admin-clubs-add-dialog
+Dialog — edit club	admin	7955:222346	8750:500332	done	light: admin-clubs-edit-dialog
+Dialog — disable club	admin	8263:261092	8750:500712	done	light: admin-clubs-disable-dialog
+Dialog — mark competition ready	admin	8405:272071	8750:501078	done	light: admin-competition-manage-ready-dialog
+Dialog — open competition	admin	8405:270659	8750:501346	done	light: admin-competition-manage-open-dialog
+Dialog — close competition	admin	8405:271413	8750:501663	done	light: admin-competition-manage-close-dialog
+Dialog — publish with no winners	admin	8605:309405	8750:501937	done	light: admin-competition-manage-publish-no-winners-dialog
+Dialog — age proof approve	admin	8588:299746	8750:502169	done	light: admin-age-proof-approve-confirm
+Dialog — age proof set aside	admin	8418:274249	8750:502383	done	light: admin-age-proof-set-aside-dialog
+Dialog — appeal decision confirm	admin	8670:365630	8750:502618	done	light: admin-appeal-review-confirm-uphold
+Dialog — appeal legal hold	admin	8589:301845	8750:502882	done	light: admin-appeal-review-legal-hold-dialog
+Dialog — escalate enquiry	admin	6879:31526	8750:503113	done	light: admin-contact-enquiry-detail-escalate-dialog
+Dialog — remove staff account	admin	8037:246596	8748:43536	done	light: admin-delete-role-confirm; same dark frame as the /settings/roles/delete/:id row
+Dialog — date of birth correction	admin	6649:25463	8750:503333	done	light: admin-dob-correction-confirm-dialog
+Dialog — approve date of birth request	admin	8670:365880	8750:503595	done	light: admin-dob-requests-approve-confirm
+Dialog — staff password reset	admin	8058:248186	8750:503827	done	light: admin-settings-roles-reset-dialog
+Dialog — staff vetting	admin	8629:324605	8750:504062	done	light: admin-edit-role-vetting-dialog
+Dialog — replace fixtures	admin	8629:328266	8750:504262	done	light: admin-generate-replace-dialog
+Dialog — lift hold	admin	8629:329326	8750:504450	done	light: admin-held-investigations-lift-dialog
+Dialog — bad faith lift	admin	8629:329555	8750:504691	done	light: admin-held-investigations-lift-bad-faith-dialog
+Dialog — resolve incorrect details	admin	6738:30173	8750:504932	done	light: admin-incorrect-details-resolve-dialog
+Dialog — cancel invitation	admin	8038:247121	8750:505284	done	light: admin-invitations-cancel-confirm
+Dialog — cancel match	admin	8634:329854	8750:505477	done	light: admin-match-cancel-dialog
+Dialog — postpone match	admin	8634:330032	8750:505705	done	light: admin-match-postpone-dialog
+Dialog — reschedule match	admin	8634:330209	8750:505932	done	light: admin-match-reschedule-dialog
+Dialog — approve media	admin	8670:365986	8750:506161	done	light: admin-media-review-item-approve-confirm-picture
+Dialog — reject media	admin	6852:31327	8750:506406	done	light: admin-media-review-item-reject-dialog
+Dialog — set media aside	admin	7092:67168	8750:506694	done	light: admin-media-review-item-set-aside-dialog
+Dialog — points caps confirm	admin	8031:245834	8750:507096	done	light: admin-points-caps-confirm
+Dialog — new backup codes	admin	6902:32811	8750:507254	done	light: admin-profile-2fa-regenerate-dialog
+Dialog — turn off two-factor	admin	6906:33808	8750:507484	done	light: admin-profile-2fa-turn-off-dialog
+Dialog — progression confirm	admin	8416:273433	8750:507719	done	light: admin-progression-confirm-dialog
+Dialog — record appeal	admin	7044:62187	8750:507916	done	light: admin-report-detail-appeal-dialog
+Dialog — report bad faith	admin	6672:27278	8750:508237	done	light: admin-report-detail-bad-faith-dialog
+Dialog — report legal hold	admin	6672:27349	8750:508562	done	light: admin-report-detail-legal-hold-dialog
+Dialog — report lift hold	admin	6672:27420	8750:508887	done	light: admin-report-detail-lift-hold-dialog
+Dialog — suspend account from report	admin	7042:61845	8750:509223	done	light: admin-report-detail-suspend-dialog
+Dialog — confirm result	admin	7848:179807	8750:509526	done	light: admin-result-confirm-dialog
+Dialog — reopen result	admin	7848:180712	8750:509735	done	light: admin-result-reopen-dialog-confirmed
+Dialog — standings tie order	admin	8416:273554	8750:510033	done	light: admin-standings-tie-dialog
+Dialog — discard talent week	admin	7501:103780	8750:510466	done	light: admin-talent-week-discard-dialog
+Dialog — end talent week	admin	7607:145168	8750:510604	done	light: admin-talent-week-end-dialog
+Dialog — publish talent week	admin	7501:103519	8750:510742	done	light: admin-talent-week-publish-dialog
+Dialog — pull talent entry	admin	7501:103656	8750:510893	done	light: admin-talent-week-pull-dialog
+Dialog — paste team names	admin	8409:271562	8750:511031	done	light: admin-tournament-create-paste-dialog
+Dialog — paste areas	admin	8412:272213	8750:511261	done	light: admin-tournament-detail-area-paste-dialog
+Dialog — cancel tournament	admin	8412:273414	8750:511740	done	light: admin-tournament-detail-cancel-dialog
+Dialog — player names confirm	admin	8412:274434	8750:512213	done	light: admin-tournament-detail-player-names-confirm
+Dialog — start tournament	admin	8412:275619	8750:512686	done	light: admin-tournament-detail-start-dialog
+Dialog — reject entry	admin	8414:273206	8750:513159	done	light: admin-tournament-entries-reject-dialog
+Dialog — clear notices off	admin	6921:35894	8750:513505	done	light: admin-user-detail-notices-clear-dialog
+Dialog — review notices	admin	6921:35655	8750:513841	done	light: admin-user-detail-notices-review-dialog
+Dialog — withhold notices	admin	6921:34878	8750:514190	done	light: admin-user-detail-notices-withhold-dialog
+Dialog — remove username	admin	6647:25789	8750:514510	done	light: admin-user-detail-revoke-dialog
+Dialog — suspend user	admin	7045:63231	8750:514805	done	light: admin-user-detail-suspend-dialog
+Dialog — decline username review	admin	8642:360303	8750:515189	done	light: admin-username-review-detail-decline-dialog
+Dialog — reinstate username	admin	6955:44021	8750:515487	done	light: admin-username-review-detail-reinstate-dialog
+Dialog — block user	admin	8398:269784	8750:515774	done	light: admin-users-block-dialog
+Dialog — delete user	admin	8401:270409	8750:516086	done	light: admin-users-delete-confirm

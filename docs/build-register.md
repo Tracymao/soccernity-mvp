@@ -10134,3 +10134,16 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Ledger: `docs/figma-dark-ledger.tsv`. 240 of 338 rows done, 93 to do (menus and dialogs).
 - No code, variable, component or light frame changed.
 - Low-contrast items and open points are in `docs/figma-dm1-run-2-report.md`.
+
+## 579. Updates 2026-12-31 (DM-1 run 3, the last run: dark mode designs in Figma; founder decision; no B-ID; Decision Log #1051; counter: register size unchanged)
+
+- The last 93 ledger rows: menus, dialogs and overlays (32 web, 61 admin). 92 new dark frames; one row reuses a frame from run 2.
+- DM-1 is finished: 441 dark frames in section `8727:430028`. Samples section `8722:429616` renamed to ARCHIVED.
+- No code, variable, component or light frame changed.
+- Low-contrast items and open points are in `docs/figma-dm1-run-3-report.md`.
+
+## 580. Updates 2026-12-31 (dark admin dashboard chart colour; founder decision; no B-ID; Decision Log #1052; counter: register size unchanged)
+
+- Founder decision (2026-12-31): the admin dashboard chart bars are brand green in dark. Light stays navy.
+- Changed in Figma on the dark dashboard frame (`8748:21551`). Contrast on the card goes from 1.4 to 7.2.
+- The admin app has no dark mode in code yet. When it gets one, `.admin-dashboard__chart-bar` should follow this decision.
