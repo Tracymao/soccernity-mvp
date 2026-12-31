@@ -218,12 +218,12 @@ this exceeds both Figma boxes' no-scroll capacity; plan for a scrollable body or
 
 # Soccernity Terms of Service
 
-**Effective date: [PROPOSAL — TBD, to be set only once counsel has signed off; do not publish
-with a live date before that.]**
+**Effective date: [PROPOSAL — TBD<!--internal-->, to be set only once counsel has signed off; do not publish
+with a live date before that.<!--/internal-->]**
 
 **[PROPOSAL] Soccernity is operated by [Soccernity's legal entity name, registration number, and
-registered address, TBD; not yet incorporated/confirmed at the time of this draft. Counsel and
-the founder must supply this before publication.]** In this document, "Soccernity," "we," "us,"
+registered address, TBD; not yet incorporated/confirmed at the time of this draft. <!--internal-->Counsel and
+the founder must supply this before publication.<!--/internal-->]** In this document, "Soccernity," "we," "us,"
 and "our" refer to that entity; "you" refers to anyone who creates or uses a Soccernity account,
 or, where a Player is a minor, to the Player and, where the context requires it, their Guardian
 acting on the Player's behalf under the guardian-consent flow described in Section 3.
@@ -236,21 +236,21 @@ club fan pages, community discussion ("Banter Rooms" and community groups), a Le
 grassroots team/fixture/result record-keeping, without requiring affiliation with a formal club
 or league. **Soccernity does not currently offer AI-based talent scouting, a "Talent Passport,"
 a scout-facing search tool, or any careers/academy marketplace feature.** Those are documented,
-deliberately deferred product ideas (Build Plan Section 2.2) and are not part of the service you
+deliberately deferred product ideas <!--internal-->(Build Plan Section 2.2)<!--/internal--> and are not part of the service you
 are agreeing to use today. If Soccernity ever launches them, they will be covered by updated
 terms and, because they involve materially higher-risk processing of minors' data, a fresh
 safeguarding and data-protection review, not a quiet extension of this document.
 
 ### 2. Eligibility and age requirements
 
-2.1. You must be at least **5 years old** to create a Soccernity account at all (Decision Log
-#19: confirmed, not a proposal). Soccernity will not create an account, under any
+2.1. You must be at least **5 years old** to create a Soccernity account at all <!--internal-->(Decision Log
+#19: confirmed, not a proposal)<!--/internal-->. Soccernity will not create an account, under any
 circumstances, for anyone who declares an age below this floor.
 
 2.2. If you are under 18, Soccernity requires the involvement of a parent or legal guardian
 before your account has full access to the platform. This applies to the full under-18 age band,
 not only the narrower age at which UK GDPR Article 8 itself would require it, a deliberate,
-considered safety decision, not an over-reading of the law (Decision Log #8), because Soccernity
+considered safety decision, not an over-reading of the law <!--internal-->(Decision Log #8)<!--/internal-->, because Soccernity
 is a platform where unaffiliated adults and organisations may eventually seek to contact
 grassroots players. Full detail on how this works is in Section 3.
 
@@ -280,21 +280,21 @@ profile.
 3.2. Until a guardian confirms consent, the minor's account exists but is **restricted**. A
 restricted-pending account cannot: have a publicly visible profile; send direct messages, or be
 found as a recipient by anyone trying to message it; participate in Banter Rooms beyond read-only viewing; or, as
-currently implemented, create posts or comments (Build Plan Section 8.3 step 5; Decision Log
-#21 for the current scope of what "restricted" covers). ****[v0.18 CHANGED — #370: built; "not yet built" marker removed]**** The restriction is intended to be uniform: a restricted-pending account also cannot complete
+currently implemented, create posts or comments <!--internal-->(Build Plan Section 8.3 step 5; Decision Log
+#21 for the current scope of what "restricted" covers)<!--/internal-->. ****[v0.18 CHANGED — #370: built; "not yet built" marker removed]**** The restriction is intended to be uniform: a restricted-pending account also cannot complete
 its profile, edit its profile, follow anyone, like or save anything, or join a club or group. It can
 still report content and appeal, change the guardian's email address, change its password, deactivate
 or delete the account, and log out. **Registration cannot be completed until the guardian approves**
 (including the card verification in 3.7 where it applies). A restricted-pending minor also does not
-appear in another user's followers/following lists (Decision Log #41), and does not appear in
-Leaderboard rankings (Decision Log #45); see the Privacy Policy for what changes once consent
+appear in another user's followers/following lists <!--internal-->(Decision Log #41)<!--/internal-->, and does not appear in
+Leaderboard rankings <!--internal-->(Decision Log #45)<!--/internal-->; see the Privacy Policy for what changes once consent
 is confirmed.
 
 3.3. While consent is pending, **the minor (the account holder), not the guardian, can change
 the guardian's email address on file.** The guardian has no way to do this themselves. Changing it
 **restarts the consent process from scratch**: the previous consent link stops working, the
 account remains (or returns to) restricted-pending, and a new single-use link is sent to the new
-address (Decision Log #60). This is deliberate: a recorded or pending consent is tied to a
+address <!--internal-->(Decision Log #60)<!--/internal-->. This is deliberate: a recorded or pending consent is tied to a
 specific person at a specific address, and changing the address without restarting the process
 would mean the record no longer reflects who was actually asked.
 
@@ -343,8 +343,8 @@ to **any viewer of that profile**, so that anyone who needs to reach the child h
 through the guardian. It stops showing automatically when the account turns 18. No other guardian
 detail is shown. For an under-16 account, which can neither send nor receive direct messages, it is
 the only route by which anyone can reach the child. The guardian is told this on the consent screen
-before they confirm. *Founder states counsel agrees to this for all minors; counsel review of this
-wording is pending.*
+before they confirm. <!--internal-->*Founder states counsel agrees to this for all minors; counsel review of this
+wording is pending.*<!--/internal-->
 
 3.6. **Your age status is recalculated automatically.** Soccernity re-checks, once a day, whether
 each account is under 18 and under 16, using the date of birth on the account (which we do not
@@ -376,7 +376,7 @@ registration request (see the Privacy Policy, Section 1.8); the country the pers
 Gate is kept alongside it, but the derived country is the one that decides whether this step applies,
 and if it cannot be determined we apply this stronger step. Someone using a VPN or similar tool can
 still appear to be in another country; we do not claim to prevent that. We will add further
-verification steps only if a regulator requires them. **[OPEN: counsel to confirm.]**
+verification steps only if a regulator requires them. **[OPEN<!--internal-->: counsel to confirm.<!--/internal-->]**
 
 ### 4. Your account
 
@@ -426,13 +426,13 @@ or a Banter Room to other users, or in a notification to a user you interacted w
 6.2. You are solely responsible for your own User Content. Soccernity is not obliged to monitor
 User Content before it is posted, but does operate the reporting and moderation process described
 in Section 7, and may remove content or suspend accounts that breach Section 5. **[PROPOSAL, not yet
-built — Decision Log #371]** Photos you upload as your avatar or cover photo are checked
+built<!--internal--> — Decision Log #371<!--/internal-->]** Photos you upload as your avatar or cover photo are checked
 automatically when you upload them, by a third-party image-analysis provider (see the Privacy Policy,
 Section 5); an image that is flagged is not shown until a Soccernity moderator has reviewed it.
-Location and device information embedded in an image is removed. **[OPEN: counsel.]**
+Location and device information embedded in an image is removed. **[OPEN<!--internal-->: counsel.<!--/internal-->]**
 
 6.3. If you delete one of your posts, it is **permanently deleted**, together with every comment,
-like and save other users have made on it (Decision Log #360). If you delete a comment, it is
+like and save other users have made on it <!--internal-->(Decision Log #360)<!--/internal-->. If you delete a comment, it is
 removed. A picture or video that a child-safety reviewer has set aside because it may be illegal imagery is not deleted when the post, your account, or a moderator's removal would otherwise delete it. It is kept privately, away from other users, for a limited period set by Soccernity, so that it can be reported to the proper authority if that is needed, and for longer if the law requires it. **[v0.17 CHANGED — #525, #530]** If you delete your account,
 Section 8 explains what happens to your content: it is not removed, but stays visible without
 your identity attached, because other users' replies, likes, and saves on it are not yours to
@@ -446,7 +446,7 @@ total.
 ### 7. Reporting, moderation, and appeals
 
 7.1. If you see content or behaviour that breaches these Terms, you can report it against the
-specific post, comment, or account (Build Plan Section 8.4). Reports are reviewed by Soccernity's
+specific post, comment, or account <!--internal-->(Build Plan Section 8.4)<!--/internal-->. Reports are reviewed by Soccernity's
 moderation staff (an "Admin" account with the moderator role).
 
 7.2. Following a report, Soccernity may take action including content removal, a warning, or
@@ -455,9 +455,9 @@ outcome.
 
 7.3. If you disagree with a moderation decision made against your account or content, you may
 appeal it. **An appeal against a decision recorded on a report is reviewed by a member of the
-moderation team who did not take or record that decision** (Decision Log #138). **An appeal against
+moderation team who did not take or record that decision** <!--internal-->(Decision Log #138)<!--/internal-->. **An appeal against
 a suspension that a moderator made directly from the user page, without a report, is reviewed by a
-moderator.** **[v0.18 CHANGED — built state]** The staff screens for deciding an appeal are built in the Admin Console. If your account is suspended
+moderator.** **[v0.18 CHANGED — built state]** <!--internal-->The staff screens for deciding an appeal are built in the Admin Console.<!--/internal--> If your account is suspended
 and you cannot sign in, see Section 7.9.
 
 7.4. You may report content or behaviour that violates these Terms using the reporting tools
@@ -542,18 +542,18 @@ made unusable, and the account is marked permanently deleted. Specifically:
   name and city.
 - **Guardian-consent records** are handled separately; see the Privacy Policy, Section 9.
 - **Pictures and videos set aside as possibly illegal imagery.** A picture or video that a child-safety reviewer has set aside because it may be illegal imagery is not deleted when the post, your account, or a moderator's removal would otherwise delete it. It is kept privately, away from other users, for a limited period set by Soccernity, so that it can be reported to the proper authority if that is needed, and for longer if the law requires it. **[v0.17 CHANGED — #525, #530]**
-- **Anonymised accounts with nothing left in them are removed.** **[PROPOSAL, not yet built — Decision
-  Log #375]** 30 days after anonymisation, the anonymised record is permanently deleted if it
+- **Anonymised accounts with nothing left in them are removed.** **[PROPOSAL, not yet built<!--internal--> — Decision
+  Log #375<!--/internal-->]** 30 days after anonymisation, the anonymised record is permanently deleted if it
   belonged to a minor whose guardian never approved the account, or if the account has no content.
   An anonymised account that still has content stays anonymised and is not purged.
-  **[OPEN: counsel review pending.]**
+  **[OPEN<!--internal-->: counsel review pending.<!--/internal-->]**
 
 8.4. **Investigation hold: a genuine exception to the 30-day timer.** If you are the reporter,
 the reported party, or the author of reported content in a moderation report that has not yet
 been resolved, anonymization is **held**. Your account stays identifiable to moderators until the
 investigation concludes. Preserving evidence takes priority over the ordinary 30-day timer. During
-the hold you still cannot log in. **[PROPOSAL, not yet built — Decision Log #376; counsel review
-pending]** The hold lasts while the report is open, then until any appeal period has ended or the
+the hold you still cannot log in. **[PROPOSAL, not yet built<!--internal--> — Decision Log #376; counsel review
+pending<!--/internal-->]** The hold lasts while the report is open, then until any appeal period has ended or the
 appeal has been decided, then for **6 months** after the matter is closed, whatever the outcome.
 While it lasts we keep the report, the reported content and messages, and the identifiers needed to
 tie them to a person, and clear data that is not evidence (such as your password). If you were
@@ -586,7 +586,7 @@ visible to all users, including minors. Soccernity's product
 decision is to show your username on the
 Leaderboard and in Discover for all eligible users, including minors, with no pseudonym option,
 because the platform's purpose is to give grassroots players visibility to scouts and
-clubs (Decision Log #45); a restricted-pending minor is simply absent from this data until
+clubs <!--internal-->(Decision Log #45)<!--/internal-->; a restricted-pending minor is simply absent from this data until
 consent is confirmed, not shown under a pseudonym. See the Privacy Policy, Section 10, for the
 full detail and for what is deliberately kept private even once an account is active (for
 example, a minor's exact date of birth and any un-shared contact details).
@@ -602,10 +602,10 @@ disclosed.
 error-free, or available at all times.
 
 10.2. Live scores, fixtures, and news content are sourced, in part, from third-party sports-data
-providers (our current sports-data provider is Highlightly, Decision Log #6, resolved); we do
+providers (our current sports-data provider is Highlightly<!--internal-->, Decision Log #6, resolved<!--/internal-->); we do
 not guarantee the accuracy or timeliness of that content.
 
-10.3. You agree that all information you submit is truthful and that you will not misuse, manipulate, or interfere with the service. **[PROPOSAL — standard limitation-of-liability language; drafted deliberately narrow here because a platform serving minors should not use broad liability waivers to avoid safeguarding responsibilities.]** To the fullest extent permitted by law, Soccernity is not liable for indirect or consequential loss, harm, or consequences arising from your use of the service and or inaccurate information provided by you or from your use of the app in a manner that violates these Terms. Nothing in these Terms limits liability that cannot lawfully be limited, including for death or personal injury caused by negligence, or for any failure to meet our safeguarding obligations to minors using the platform. Your continued use of the Soccernity signifies your acceptance of these conditions and your responsibility to use the platform lawfully and appropriately.
+10.3. You agree that all information you submit is truthful and that you will not misuse, manipulate, or interfere with the service. **[PROPOSAL<!--internal--> — standard limitation-of-liability language; drafted deliberately narrow here because a platform serving minors should not use broad liability waivers to avoid safeguarding responsibilities.<!--/internal-->]** To the fullest extent permitted by law, Soccernity is not liable for indirect or consequential loss, harm, or consequences arising from your use of the service and or inaccurate information provided by you or from your use of the app in a manner that violates these Terms. Nothing in these Terms limits liability that cannot lawfully be limited, including for death or personal injury caused by negligence, or for any failure to meet our safeguarding obligations to minors using the platform. Your continued use of the Soccernity signifies your acceptance of these conditions and your responsibility to use the platform lawfully and appropriately.
 
 ### 11. Changes to these Terms
 
@@ -625,7 +625,7 @@ live.
 ### 13. Contact us
 
 Questions about these Terms, or about your account, can be sent to
-**support@soccernity.com** (Decision Log #37), or through the Contact Us page in the app.
+**support@soccernity.com** <!--internal-->(Decision Log #37)<!--/internal-->, or through the Contact Us page in the app.
 The Contact Us page asks for your name, your email address, a category, a
 subject and your message, and our support team reads what is sent. If your account has been suspended
 and you cannot sign in, choose the category "Appeal a suspension" to ask for the decision to be looked at
@@ -644,16 +644,16 @@ body box or a resized frame more than the Terms of Service will.
 
 # Soccernity Privacy Policy
 
-**Effective date: [PROPOSAL — TBD, to be set only once counsel has signed off; do not publish
-with a live date before that.]**
+**Effective date: [PROPOSAL — TBD<!--internal-->, to be set only once counsel has signed off; do not publish
+with a live date before that.<!--/internal-->]**
 
 This Privacy Policy explains what personal data Soccernity collects, why, how long we keep it,
 who we share it with, and what rights you (or, for a minor's account, you and your guardian
 together) have over it. It should be read alongside the Terms of Service.
 
 **[PROPOSAL] Soccernity is the data controller for the personal data described in this Policy,
-operated by [Soccernity's legal entity name, registration number, and registered address, TBD;
-see the same placeholder in the Terms of Service, Section title].**
+operated by [Soccernity's legal entity name, registration number, and registered address, TBD<!--internal-->;
+see the same placeholder in the Terms of Service, Section title<!--/internal-->].**
 
 **A note on scope:** this Policy applies to users in the United Kingdom, Nigeria, the United States
 and the European Union. It is written against UK GDPR, Nigeria's NDPA 2023, EU GDPR and, for
@@ -685,7 +685,7 @@ Guardians are themselves data subjects with respect to this information, it is p
 in connection with the consent flow, and is subject to the retention rules in Section 9. If the
 minor's account is **under 18**, the guardian's email address is also shown on that minor's profile
 card, labelled "Guardian contact", to any viewer of the profile, until the account turns 18 (see
-Sections 7 and 8). *Founder states counsel agrees; counsel review of the wording is pending.*
+Sections 7 and 8). <!--internal-->*Founder states counsel agrees; counsel review of the wording is pending.*<!--/internal-->
 
 #### 1.3 Content you create
 
@@ -719,8 +719,8 @@ followed a report, which report led to it.
 
 #### 1.7 Data we do not collect
 
-**Worth stating plainly, because it is a genuine strength of the current design (noted in the
-project's own DPIA draft):** Soccernity does not currently use advertising identifiers, device
+**Worth stating plainly, because it is a genuine strength of the current design <!--internal-->(noted in the
+project's own DPIA draft)<!--/internal-->:** Soccernity does not currently use advertising identifiers, device
 fingerprinting, third-party behavioural-advertising tracking, or a third-party analytics SDK.
 We do not track your precise location. We do count visits to the service in aggregate (for example,
 how many requests a given page of the service received in a month); that count stores no user
@@ -731,7 +731,7 @@ before it does, not after.
 
 #### 1.8 Country and IP address
 
-****[v0.18 CHANGED — #368: built; "not yet built" marker removed]** **[OPEN: counsel to confirm]**** We ask for your **country**
+****[v0.18 CHANGED — #368: built; "not yet built" marker removed]** **[OPEN<!--internal-->: counsel to confirm<!--/internal-->]**** We ask for your **country**
 at sign-up (the Age Gate). We also work out which country a registration is coming from, by looking
 up the IP address of the request in a database that is held on our own servers; no third party
 receives the IP address. **The IP address is read in memory for that lookup and is never stored or
@@ -753,7 +753,7 @@ If a message is a safeguarding concern or a complaint, a moderator may turn it i
 record; it is then kept for as long as that record is kept (Section 9), which can be longer than 12
 months, and if that record is later deleted the enquiry goes back to the 12-month rule. When your account is
 deleted, the enquiries it sent are deleted too, unless one was turned into a report or case record.
-*Google and Facebook sign-in:* **[v0.18 CHANGED — #479]** this was planned and has been removed; we do not offer it and do not receive data from those providers. *Two-factor authentication:* **[v0.18 CHANGED — built state]** if you turn it on, uses an authenticator app; we hold the secret needed to check the codes it generates, encrypted at rest, and single-use backup codes stored only as hashes. **[OPEN: counsel to read what is stored (Part C row 44)]** *Email verification:* every user must verify their email address, which is
+*Google and Facebook sign-in:* **[v0.18 CHANGED — #479]** this was planned and has been removed; we do not offer it and do not receive data from those providers. *Two-factor authentication:* **[v0.18 CHANGED — built state]** if you turn it on, uses an authenticator app; we hold the secret needed to check the codes it generates, encrypted at rest, and single-use backup codes stored only as hashes. **[OPEN<!--internal-->: counsel to read what is stored (Part C row 44)<!--/internal-->]** *Email verification:* every user must verify their email address, which is
 processed by our email provider (Section 5).
 
 ### 2. How we use your data
@@ -786,7 +786,7 @@ information to profile users, target them, or make decisions about them.
 ### 3. Restricted-pending accounts: what changes before and after guardian consent
 
 A minor's account is created at the Register step, after the Age Gate and the guardian's details,
-and is **restricted** until a guardian confirms consent (see the Terms of Service, Section 3, and Build Plan Section 8.3). While
+and is **restricted** until a guardian confirms consent (see the Terms of Service, Section 3<!--internal-->, and Build Plan Section 8.3<!--/internal-->). While
 restricted:
 
 - The account's profile is not visible to other users.
@@ -798,13 +798,13 @@ restricted:
 - The account cannot send direct messages and cannot be found as a recipient by anyone trying to
   message it.
 - The account cannot post to Banter Rooms beyond read-only viewing, and, as currently
-  implemented, cannot create feed posts or comments (Decision Log #21).
-- The account does not appear in other users' followers/following lists (Decision Log #41), and
-  does not appear on the public Leaderboard (Decision Log #45).
+  implemented, cannot create feed posts or comments <!--internal-->(Decision Log #21)<!--/internal-->.
+- The account does not appear in other users' followers/following lists <!--internal-->(Decision Log #41)<!--/internal-->, and
+  does not appear on the public Leaderboard <!--internal-->(Decision Log #45)<!--/internal-->.
 
 Once a guardian confirms consent, the account unlocks to its normal minor-safe default
 permissions, still more restricted than an adult account's permissions, consistent with the
-trust-and-safety approach in Log Book Section 10.1. **This restriction exists specifically so
+trust-and-safety approach<!--internal--> in Log Book Section 10.1<!--/internal-->. **This restriction exists specifically so
 that a minor's data is not collected or shown more broadly than necessary before a guardian has
 had the chance to say no**, it fails closed.
 
@@ -832,7 +832,7 @@ flags the account for support, and declining remains available. When the guardia
 is sent to the minor ****[v0.18 CHANGED — #373: built; "not yet built" marker removed]****. This
 action is recorded, including the method and the time it happened. **The consent record also
 captures the version of the consent screen the guardian was shown and a coarse device type
-("mobile", "desktop" or "unknown")** (Decision Log #348). This record does **not** include the
+("mobile", "desktop" or "unknown")** <!--internal-->(Decision Log #348)<!--/internal-->. This record does **not** include the
 guardian's browser string or IP address (the registration country lookup in Section 1.8 concerns the
 person registering, not the guardian, and is not stored either); the device type is derived at the moment of
 confirmation and only the three-value category is kept. This is deliberately minimal: a fuller
@@ -846,7 +846,7 @@ backfilled. The snapshot kept after account deletion (Section 9) includes both f
 4.3. While consent is pending, the **minor (the account holder), not the guardian,** can change the
 guardian's email address on file; the guardian has no access to do so. Submitting the new address
 **restarts this process from scratch**: the old link is invalidated, the account (re)enters the
-restricted-pending state, and a new link is sent to the new address (Decision Log #60).
+restricted-pending state, and a new link is sent to the new address <!--internal-->(Decision Log #60)<!--/internal-->.
 
 4.4. **Declining and withdrawing consent.** A guardian can formally decline a pending request,
 and can withdraw consent already given, in the product (see Terms of Service, Section 3.4). There
@@ -859,7 +859,7 @@ with no resolution. Withdrawal is as easy as giving consent: a single-use link a
 confirmation.
 
 4.5. **When a minor turns 16 or 18.** A daily job recalculates whether each account is under 18 and
-under 16 from its date of birth (Decision Log #349). The change takes effect immediately for the
+under 16 from its date of birth <!--internal-->(Decision Log #349)<!--/internal-->. The change takes effect immediately for the
 account's next request, including on a session that is already signed in. When an account turns
 **16**, the under-16 limits lift and the user gets an in-app notification ("Your account now has
 access to more of Soccernity"). When an account turns **18**, guardian consent stops gating the
@@ -872,7 +872,7 @@ relies on the declared date of birth, which we do not verify. (c) If a date of b
 corrected so an account becomes *younger*, the stricter classification is re-applied, no
 notification is sent, and the case is flagged for manual review. (d) Each change is written to an
 append-only log (account ID, which classification, before/after, age at that moment) that is kept
-after the account itself is anonymised, and **has no retention period set** (Part C).
+after the account itself is anonymised, and **has no retention period set** <!--internal-->(Part C)<!--/internal-->.
 
 4.6. **Extra card verification for younger children in the United States.** For an account
 registered with a date of birth under 13 and a self-selected country of the United States (or no
@@ -899,29 +899,29 @@ We do not sell your personal data. We share it with the following categories of 
 acting on Soccernity's instructions as a data processor unless stated otherwise:
 
 - **Postmark**: our email delivery provider, used to send verification, password-reset, and
-  guardian-consent emails (Decision Log #17). A guardian-consent email necessarily includes the
+  guardian-consent emails <!--internal-->(Decision Log #17)<!--/internal-->. A guardian-consent email necessarily includes the
   minor's display name and a single-use activation link.
-- **Cloudflare (R2 object storage)**: used to store photos and videos you upload, in buckets in the EU jurisdiction, with the public media address served through Cloudflare **[v0.19 CHANGED, #536, #541]** (Decision Log
-  #307, #541).
+- **Cloudflare (R2 object storage)**: used to store photos and videos you upload, in buckets in the EU jurisdiction, with the public media address served through Cloudflare **[v0.19 CHANGED, #536, #541]** <!--internal-->(Decision Log
+  #307, #541)<!--/internal-->.
 - **Stripe**: payment provider, used only for the guardian card-verification step in Section 4.6
   for the younger-child US group. Card details go directly to Stripe and never reach Soccernity.
 - **Amazon Web Services (Amazon Rekognition)**: ****[v0.18 CHANGED — #371: built; "not yet built" marker removed]****
   automated safety check on uploaded pictures and videos (for a video, on still frames taken from it), including avatars and cover photos, in an EU/UK region where
-  available. Files the check is unsure about, and files that users report, go to a Soccernity reviewer, and a file is not shown to other users until it has passed. No hash-matching against known abuse imagery is in place. An AWS account exists and the check key is configured, so the automatic check can run. **[v0.17 CHANGED — #524, #525]** **[v0.22 CHANGED, accounts live, 2026-11-23]** **[v0.23 CHANGED, Rekognition key configured and API deployed, 2026-11-23]**
-  **[OPEN: counsel — cross-border transfer, and any duties that apply to hosting images of
+  available. Files the check is unsure about, and files that users report, go to a Soccernity reviewer, and a file is not shown to other users until it has passed. No hash-matching against known abuse imagery is in place. <!--internal-->An AWS account exists and the check key is configured, so the automatic check can run.<!--/internal--> **[v0.17 CHANGED — #524, #525]** **[v0.22 CHANGED, accounts live, 2026-11-23]** **[v0.23 CHANGED, Rekognition key configured and API deployed, 2026-11-23]**
+  **[OPEN: <!--internal-->counsel —<!--/internal--> cross-border transfer, and any duties that apply to hosting images of
   minors, including hash-matching for child sexual abuse material, whose availability on our
   storage provider (Cloudflare R2, buckets in the EU jurisdiction) is unconfirmed.]**
 - **MaxMind GeoLite2**: ****[v0.18 CHANGED — #368: built; "not yet built" marker removed]**** a country database held on
   our own servers and used for the registration country lookup in Section 1.8. No IP address is sent
   to MaxMind or anyone else.
 - **Sentry**: an error-monitoring tool, wired into the platform (EU data region) **[v0.19 CHANGED, #536, #541]** but not yet actively collecting
-  data from real use as of this draft (the account exists, the deployed API holds the DSN in staging and production, and the product has not launched). **[v0.22 CHANGED, accounts live, 2026-11-23]** **[PROPOSAL, carried from the DPIA draft]** **[v0.23 CHANGED, Rekognition key configured and API deployed, 2026-11-23]** **[v0.24 CHANGED, Sentry DSN held by the deployed API, both environments deployed, 2026-11-23]**
+  data from real use as of this draft <!--internal-->(the account exists, the deployed API holds the DSN in staging and production, and the product has not launched)<!--/internal-->. **[v0.22 CHANGED, accounts live, 2026-11-23]** **[PROPOSAL<!--internal-->, carried from the DPIA draft<!--/internal-->]** **[v0.23 CHANGED, Rekognition key configured and API deployed, 2026-11-23]** **[v0.24 CHANGED, Sentry DSN held by the deployed API, both environments deployed, 2026-11-23]**
   Before Sentry is switched on, we should configure it to avoid capturing request bodies or user
   identifiers from safety-sensitive endpoints (in particular, the guardian-consent flow), so
   that an error trace does not itself become a place where children's or guardians' data ends up
   in a third-party system.
 - **Render, Neon, and Upstash**: our infrastructure providers (Render in Frankfurt; Neon and Upstash in London, eu-west-2) **[v0.19 CHANGED, #536, #541]**, hosting the application, database,
-  and caching layer respectively (Decision Log #26, #536) **[v0.19 CHANGED, #536, #541]**. Other users of the platform do not have
+  and caching layer respectively <!--internal-->(Decision Log #26, #536)<!--/internal--> **[v0.19 CHANGED, #536, #541]**. Other users of the platform do not have
   direct access to this infrastructure.
 - **Other Soccernity users**, to the extent you choose to share content publicly or the platform
   displays it as part of the service, for example, your posts, profile (once your account is
@@ -931,16 +931,16 @@ acting on Soccernity's instructions as a data processor unless stated otherwise:
 - **Law enforcement or regulators**, where we are legally required to disclose data, or where we
   believe in good faith it is necessary to protect the safety of a child or another user.
 
-**[OPEN — Decision Log #9/#26 context]** We have not yet completed a full assessment of where
+**[OPEN<!--internal--> — Decision Log #9/#26 context<!--/internal-->]** We have not yet completed a full assessment of where
 each of the providers above stores data, or whether that involves a transfer of personal data
 across borders that would require additional safeguards under UK GDPR or Nigeria's NDPA 2023.
-This is flagged as an open item for counsel, not assessed as low-risk by default.
+This is <!--internal-->flagged as an open item for counsel,<!--/internal--> not assessed as low-risk by default.
 
 **[v0.18 CHANGED — #479]** Google and Facebook sign-in was planned and has been removed. No sign-in provider receives any data about you from Soccernity.
 
 ### 6. Cookies and similar technologies
 
-**[v0.18 CHANGED — built state (B-246); OPEN: no engineering audit of what the web app stores is recorded, Part C row 15]** Soccernity's web application keeps a short-lived access token only in the page's memory, and your refresh token in a cookie that scripts on the page cannot read (httpOnly), sent only to Soccernity's own servers and used solely to keep you signed in, not for advertising or cross-site tracking. If you choose "stay signed in" the cookie is kept across browser sessions; otherwise it ends when the browser is closed. This section should be revisited and expanded once a formal cookie and storage audit is done, particularly if any analytics or advertising technology is added in future.
+**[v0.18 CHANGED — built state (B-246); OPEN: no engineering audit of what the web app stores is recorded<!--internal-->, Part C row 15<!--/internal-->]** Soccernity's web application keeps a short-lived access token only in the page's memory, and your refresh token in a cookie that scripts on the page cannot read (httpOnly), sent only to Soccernity's own servers and used solely to keep you signed in, not for advertising or cross-site tracking. If you choose "stay signed in" the cookie is kept across browser sessions; otherwise it ends when the browser is closed. <!--internal-->This section should be revisited and expanded once a formal cookie and storage audit is done, particularly if any analytics or advertising technology is added in future.<!--/internal-->
 
 ### 7. Public and semi-public visibility of your information
 
@@ -959,16 +959,16 @@ feature. This is described here so it is not a surprise:
   option**. This is a product decision, not an oversight: the
   platform's purpose is to give grassroots players visibility to scouts and clubs before formal
   scouting begins, and a pseudonymised or hidden minor would defeat that purpose for the users
-  it is meant to help most (Decision Log #45). A restricted-pending minor is excluded from this
-  data entirely, not shown pseudonymously, consistent with Section 3. **[PROPOSAL]** Counsel and
+  it is meant to help most <!--internal-->(Decision Log #45)<!--/internal-->. A restricted-pending minor is excluded from this
+  data entirely, not shown pseudonymously, consistent with Section 3. **[PROPOSAL]** <!--internal-->Counsel and
   the founder should consider whether this trade-off, real names for minors, in service of
   future scouting visibility, ahead of the Discover pillar this MVP does not yet build, needs
   its own dedicated review before the Leaderboard actually goes live, given it is one of the
-  more consequential minors'-data decisions in the product.
-- **Followers/following lists** are public by default for accounts that are not restricted-pending
-  (Decision Log #31), a deliberate departure from how saved posts are treated (see below), because
-  this data is standard on the platforms Soccernity is modelled after. **[PROPOSAL, flagged by
-  the founder's own prior decision]** If Soccernity ever introduces a private-account setting,
+  more consequential minors'-data decisions in the product.<!--/internal-->
+- **Followers/following lists** are public by default for accounts that are not restricted-pending<!--internal-->
+  (Decision Log #31)<!--/internal-->, a deliberate departure from how saved posts are treated (see below), because
+  this data is standard on the platforms Soccernity is modelled after. **[PROPOSAL<!--internal-->, flagged by
+  the founder's own prior decision<!--/internal-->]** If Soccernity ever introduces a private-account setting,
   this default would need to be revisited.
 - **Avatars, cover photos, bio and country** ****[v0.18 CHANGED — #371: built; "not yet built" marker removed]**** are
 visible to other users, **including minors**, once the account is active. Country is shown in
@@ -983,8 +983,8 @@ from followers/following).
 contact", to **any viewer of that profile**, until the account turns 18. We do this so that anyone
 who needs to reach the child has a route that goes through the guardian; for an under-16, who cannot
 send or receive messages, it is the only route. It does not appear in lists, rosters or feeds, and no
-other guardian detail (name, relationship) is shown. *Founder states counsel agrees; counsel
-review of the wording is pending.*)
+other guardian detail (name, relationship) is shown. <!--internal-->*Founder states counsel agrees; counsel
+review of the wording is pending.*<!--/internal-->)
 
 ### 8. Direct messages and Banter Rooms
 
@@ -1013,56 +1013,56 @@ summary, not exceptions to it.
 
 **Under-16 accounts.** An account under 16 cannot send or receive direct messages, cannot use
 Bants at all (reading included), and can view, join and leave Community Groups but not create
-them. These limits apply even after a guardian has confirmed consent (Decision Log #346). The
+them. These limits apply even after a guardian has confirmed consent <!--internal-->(Decision Log #346)<!--/internal-->. The
 account is also one of the minor accounts whose profile card shows a "Guardian contact" line with
 the guardian's email (Section 7; this applies to every minor under 18, not only under-16s), for an
 under-16 it is the only route by which anyone can reach the child. When
 someone tries to message an under-16, they receive the same "user not found" response as for a
-non-existent account, so the response does not reveal that the account exists (Decision Log #351).
+non-existent account, so the response does not reveal that the account exists <!--internal-->(Decision Log #351)<!--/internal-->.
 
 **Adults cannot start a conversation with a 16 to 17-year-old.** This rule concerns 16- and
 17-year-olds whose guardian consent is confirmed (the only minors who can use direct messaging at
 all). If an adult tries to start a new direct message to such a minor, the attempt fails with the
 same "user not found" response as a non-existent, deactivated or restricted-pending recipient, so
-the answer does not reveal that a minor's account exists (Decision Log #347). We also make the
+the answer does not reveal that a minor's account exists <!--internal-->(Decision Log #347)<!--/internal-->. We also make the
 server do the same lookups for every such attempt, so the number of database queries does not
 distinguish the cases.
 **What this does not do:** it does not remove tiny differences in response time caused by ordinary
 network and database variation. Someone able to send a very large number of repeated requests at one
 target account might in principle extract a signal from that variation. We decided **not** to add
 artificial delay to every message start to hide it, because that would slow every legitimate user
-for a low-yield attack (Decision Log #350, an accepted limitation, revisited only if counsel or a
-compliance requirement demands constant-time behaviour). The rule covers **starting** a
+for a low-yield attack <!--internal-->(Decision Log #350, an accepted limitation, revisited only if counsel or a
+compliance requirement demands constant-time behaviour)<!--/internal-->. The rule covers **starting** a
 conversation only: an existing conversation (for example one the minor started) continues, and a
 minor may message an adult. Guardian-consent gating (Section 3) still applies to a
 restricted-pending minor in both directions.
 
 ### 9. How long we keep your data
 
-**Every period below is a starting proposal for counsel to confirm or revise, not final policy,
+**Every period below is a starting proposal <!--internal-->for counsel to confirm or revise<!--/internal-->, not final policy<!--internal-->,
 per the retention-policy skeleton in Build Plan Section 8.2, refined where the product has since
-made a concrete decision (Decision Log #42, #341, #344).**
+made a concrete decision (Decision Log #42, #341, #344)<!--/internal-->.**
 
 | Data type | Retention period | What triggers change |
 |---|---|---|
 | Active account data (profile, content, guardian-consent record while the account is active) | For as long as your account remains active | Account deletion request (see below), guardian refusal of consent, or a defined review at the age of majority **[PROPOSAL, not yet built]** |
 | **Account deletion: the 30-day grace period** | Your account and content are retained for **30 days** after you request deletion, in a `pending_deletion` state during which you cannot log in | Automatic, scheduled, once the 30-day window elapses |
-| **Account deletion: after the 30-day window** | Your account record is **anonymized in place**: email, phone, date of birth, and club affiliation cleared; display name replaced with "[deleted user]"; password made unusable; account marked permanently deleted. **[PROPOSAL, not yet built — Decision Log #375; counsel review pending]** 30 days after anonymisation the record is permanently deleted for (a) a minor's account whose guardian never approved it and (b) any account with no content; an anonymised account that still has content stays anonymised and is not purged until counsel has reviewed it (this replaces the earlier "no purge timer" position, Decision Log #344) | Automatic, scheduled, unless a hold applies |
+| **Account deletion: after the 30-day window** | Your account record is **anonymized in place**: email, phone, date of birth, and club affiliation cleared; display name replaced with "[deleted user]"; password made unusable; account marked permanently deleted. **[PROPOSAL, not yet built<!--internal--> — Decision Log #375; counsel review pending<!--/internal-->]** 30 days after anonymisation the record is permanently deleted for (a) a minor's account whose guardian never approved it and (b) any account with no content; an anonymised account that still has content stays anonymised and is not purged<!--internal--> until counsel has reviewed it<!--/internal--> <!--internal-->(this replaces the earlier "no purge timer" position, Decision Log #344)<!--/internal--> | Automatic, scheduled, unless a hold applies |
 | **Content you posted** (posts, comments, match results; direct messages are covered in their own row below; content a moderator has removed is covered in the rows after the messages row) | On **account** deletion: **not deleted.** Stays visible, attributed to "[deleted user]" | — |
-| **A post you delete yourself** | **Permanently deleted**, with every comment, like and save others made on it (Decision Log #360) | Immediate, on your request |
+| **A post you delete yourself** | **Permanently deleted**, with every comment, like and save others made on it <!--internal-->(Decision Log #360)<!--/internal--> | Immediate, on your request |
 | **Signals that are yours alone** (follows, likes, saves, notifications, group/room/club memberships) | Removed at anonymization | Automatic, at anonymization |
 | **Grassroots teams you organised** | The team survives: dormant, visible read-only, and reassignable to a new user who registers the same team name and city | Reclaim by a new registration of the same name and city |
-| **Investigation hold** **[PROPOSAL, not yet built — Decision Log #376; counsel review pending]** | If you are the reporter, the reported party, or the author of reported content in a moderation report, erasure is paused while the report is open, then until any appeal period has ended or the appeal is decided, then for **6 months** after the matter is closed, whatever the outcome. During the hold we keep the report, the reported content and messages, and identifiers (user ID, name, email, date of birth) and clear data that is not evidence (such as the password hash). A reported person, and the author of reported content, is then deleted in the ordinary way. A reporter whose report was upheld, or where neither party was found at fault, follows the ordinary deletion path and only the report record is kept for the 6 months; a reporter found to have acted in bad faith is held in full for the 6 months. A moderator may also place a **legal hold** on both accounts, which lasts until it is lifted | Closure of the report or appeal, plus 6 months, or lifting of a legal hold. While a report is open no maximum duration is set **[OPEN]** |
-| **A reporter's data held in full** **[PROPOSAL, not yet built — counsel review pending]** | Held in full only so that records exist if the reported person takes legal action against the reporter. It is not used for any other purpose | As above |
+| **Investigation hold** **[PROPOSAL, not yet built<!--internal--> — Decision Log #376; counsel review pending<!--/internal-->]** | If you are the reporter, the reported party, or the author of reported content in a moderation report, erasure is paused while the report is open, then until any appeal period has ended or the appeal is decided, then for **6 months** after the matter is closed, whatever the outcome. During the hold we keep the report, the reported content and messages, and identifiers (user ID, name, email, date of birth) and clear data that is not evidence (such as the password hash). A reported person, and the author of reported content, is then deleted in the ordinary way. A reporter whose report was upheld, or where neither party was found at fault, follows the ordinary deletion path and only the report record is kept for the 6 months; a reporter found to have acted in bad faith is held in full for the 6 months. A moderator may also place a **legal hold** on both accounts, which lasts until it is lifted | Closure of the report or appeal, plus 6 months, or lifting of a legal hold. While a report is open no maximum duration is set **[OPEN]** |
+| **A reporter's data held in full** **[PROPOSAL, not yet built<!--internal--> — counsel review pending<!--/internal-->]** | Held in full only so that records exist if the reported person takes legal action against the reporter. It is not used for any other purpose | As above |
 | **Contact Us form submissions** | Name, email address, category, subject and message (and the account it came from, if you were signed in), kept to answer the enquiry. Deleted automatically 12 months after the last message in the enquiry. A message that is a safeguarding concern or a complaint may be turned into a report or case record by a moderator; it is then kept with the retention that applies to those records (see "Moderation reports and actions" below), and the 12-month deletion no longer applies to it; if that record is later deleted, the enquiry goes back to the 12-month rule. When your account is deleted, the enquiries it sent are deleted unless one was turned into such a record | 12 months after the last message in the enquiry, automatic; or the retention of the report or case record it became part of |
 | **Country information** ****[v0.18 CHANGED — #368: built; "not yet built" marker removed]**** | Declared country code, derived country code, method and time are kept with the account. The IP address used for the lookup is never stored. **[OPEN: retention period.]** | To be set |
 | **Guardian-consent records: separate exception** | Not deleted with the rest of your account. Separately snapshotted (the consent status, when consent was confirmed, how it was captured, and, where captured, the consent-screen version and coarse device type; not the full guardian record, the guardian's name, email and relationship to the minor are **not** retained past anonymisation: and never the raw browser string) and kept a further **6 months** after the 30-day grace period ends (**~7 months total**), so Soccernity can demonstrate valid guardian consent if challenged | Automatic, on its own separate timer |
-| **Age-reclassification log** (Decision Log #349) | One row per change to your under-18 / under-16 classification: account ID, which classification, before/after, your age at that moment (no date of birth). While the account is a minor account it follows the same retention as the rest of a minor's account data; once the account is promoted to adult, the ordinary adult retention rules apply | Promotion to adult |
+| **Age-reclassification log** <!--internal-->(Decision Log #349)<!--/internal--> | One row per change to your under-18 / under-16 classification: account ID, which classification, before/after, your age at that moment (no date of birth). While the account is a minor account it follows the same retention as the rest of a minor's account data; once the account is promoted to adult, the ordinary adult retention rules apply | Promotion to adult |
 | **Guardian record once you turn 18** | Kept, not deleted, as consent history; no longer used to restrict the account. When you later delete your account, guardian data is handled on the normal guardian-data deletion timeframe, snapshotted into the consent record above, then deleted | Account deletion |
-| **Messages between users** **[PROPOSAL, not yet built — Decision Log #478]** | Deleted automatically **12 months after the message was sent**, for every user, including under-18s. After an account is anonymised its messages stay visible in the conversation, attributed to "[deleted user]," until they reach that age. A message that is the subject of a report, or that the reporter chose to include as context, is not deleted at 12 months: it is kept with that report, under the retention that applies to reports (see "Moderation reports and actions" below). A conversation left with no messages is deleted with its last message | 12 months after each message was sent, automatic; or the retention of the report the message is attached to |
-| **Content a moderator has removed** (a post, a comment or a message) **[PROPOSAL, not yet built — Decision Log #483]** | Hidden from other people as soon as the moderator removes it. The item itself is not erased: it is kept, hidden, with the report it belongs to, under the retention for "Moderation reports and actions" below. A removed message is therefore not deleted at 12 months, and a removed item is not made visible again by account anonymisation. When that report is deleted, the removed item is deleted with it. If an appeal succeeds, the item is restored | Deletion of the report (see "Moderation reports and actions" below); restored if the appeal succeeds |
-| **Pictures and videos of a post a moderator removed** **[PROPOSAL, not yet built — Decision Log #484]** | Made unavailable at once. A private copy is kept only while the removal can still be appealed, then the stored file is deleted when the removal is confirmed (the time allowed for an appeal has passed, or an appeal has been decided and the removal stands). A file kept as evidence under a hold (see "Investigation hold" above) is kept for as long as the hold lasts. The record of the file stays with the post; the file does not | Confirmation of the removal; or the end of a hold. **[OPEN: statutory reporting and evidence set-aside, Part C row 37]** |
-| **Pictures and videos set aside as possibly illegal imagery** **[v0.17 CHANGED — #525, #530]** | A picture or video (including a profile picture or cover photo) that a child-safety reviewer set aside as possibly illegal imagery is kept privately, away from other users, and is not deleted with the post, the account or a removal. A record of who set it aside and when is kept. | A limited period set by Soccernity from the set-aside, and longer if the law requires it. **[v0.18 CHANGED — #534: the figure is configuration and is not stated in the public text]** **[OPEN: counsel, the period and any release of the file, Part C row 37]** |
+| **Messages between users** **[PROPOSAL, not yet built<!--internal--> — Decision Log #478<!--/internal-->]** | Deleted automatically **12 months after the message was sent**, for every user, including under-18s. After an account is anonymised its messages stay visible in the conversation, attributed to "[deleted user]," until they reach that age. A message that is the subject of a report, or that the reporter chose to include as context, is not deleted at 12 months: it is kept with that report, under the retention that applies to reports (see "Moderation reports and actions" below). A conversation left with no messages is deleted with its last message | 12 months after each message was sent, automatic; or the retention of the report the message is attached to |
+| **Content a moderator has removed** (a post, a comment or a message) **[PROPOSAL, not yet built<!--internal--> — Decision Log #483<!--/internal-->]** | Hidden from other people as soon as the moderator removes it. The item itself is not erased: it is kept, hidden, with the report it belongs to, under the retention for "Moderation reports and actions" below. A removed message is therefore not deleted at 12 months, and a removed item is not made visible again by account anonymisation. When that report is deleted, the removed item is deleted with it. If an appeal succeeds, the item is restored | Deletion of the report (see "Moderation reports and actions" below); restored if the appeal succeeds |
+| **Pictures and videos of a post a moderator removed** **[PROPOSAL, not yet built<!--internal--> — Decision Log #484<!--/internal-->]** | Made unavailable at once. A private copy is kept only while the removal can still be appealed, then the stored file is deleted when the removal is confirmed (the time allowed for an appeal has passed, or an appeal has been decided and the removal stands). A file kept as evidence under a hold (see "Investigation hold" above) is kept for as long as the hold lasts. The record of the file stays with the post; the file does not | Confirmation of the removal; or the end of a hold. **[OPEN: statutory reporting and evidence set-aside<!--internal-->, Part C row 37<!--/internal-->]** |
+| **Pictures and videos set aside as possibly illegal imagery** **[v0.17 CHANGED — #525, #530]** | A picture or video (including a profile picture or cover photo) that a child-safety reviewer set aside as possibly illegal imagery is kept privately, away from other users, and is not deleted with the post, the account or a removal. A record of who set it aside and when is kept. | A limited period set by Soccernity from the set-aside, and longer if the law requires it. **[v0.18 CHANGED — #534: the figure is configuration and is not stated in the public text]** **[OPEN: <!--internal-->counsel,<!--/internal--> the period and any release of the file<!--internal-->, Part C row 37<!--/internal-->]** |
 | Moderation reports and actions | Data tied to a concluded investigation or moderation case is held for **6–7 years**, for accountability, legal claims and pattern detection. A report is concluded when it is dismissed, or when the time allowed for an appeal has passed, or when an appeal has been decided and the decision stands; it is not concluded while it is open or while an appeal is pending. At the end of the period we delete the content the report removed first, with its stored pictures and videos, and then the report. The link between the report and any messages a reporter attached as context is deleted with the report; those messages are then deleted by the ordinary message rule above. A report is kept longer, and not deleted, while a legal hold is in place, while an active hold covers an account involved in it, when the matter has been escalated for statutory reporting, or where deleting it would break another record that depends on it. Our staff action log, which records that an action was taken and by whom (not the content), is not deleted when a report is deleted **[OPEN: retention period for that log]** | End of the retention period; or the end of a hold |
 | Media you upload (photos/videos) | Tied to the lifecycle of the post or article it belongs to; stays with content that remains visible | Deleted when the parent content is deleted, or when a moderator's removal of the post is confirmed (see "Pictures and videos of a post a moderator removed" and "Pictures and videos set aside as possibly illegal imagery") |
 
@@ -1070,15 +1070,15 @@ made a concrete decision (Decision Log #42, #341, #344).**
 anonymized in place (and, **[PROPOSAL, not yet built]**, permanently deleted a further 30 days later
 if it belonged to a minor whose guardian never approved it or has no content). The content you posted stays, under "[deleted user]," because other users'
 replies, likes, and saves on it are not yours to take down. Only the signals that are yours alone
-are removed. This is a deliberate design (Decision Log #341), chosen because removing a person's
+are removed. This is a deliberate design <!--internal-->(Decision Log #341)<!--/internal-->, chosen because removing a person's
 identity does not require removing other people's contributions.
 
 **Investigation hold: a genuine exception, not a technicality.** If you are the reporter, the
 reported party, or the author of reported content in a report that has not been resolved, we do
 not anonymize your account when the 30-day window ends. Your account stays identifiable to
 moderators until the investigation concludes, because preserving evidence takes priority over the
-ordinary 30-day timer. You still cannot log in during this time. **[PROPOSAL, not yet built —
-Decision Log #376; counsel review pending]** After the investigation and any appeal, the hold
+ordinary 30-day timer. You still cannot log in during this time. **[PROPOSAL, not yet built<!--internal--> —
+Decision Log #376; counsel review pending<!--/internal-->]** After the investigation and any appeal, the hold
 continues for 6 months. **A reporter's data is held in full only where a moderator finds the report
 was made in bad faith, or where a legal hold is placed, and only so that records exist if the
 reported person takes legal action against the reporter; it is not held for any other purpose.**
@@ -1096,9 +1096,9 @@ a removed post is deleted earlier, when the removal is confirmed.
 **Guardians and minors.** A guardian's request to delete a minor's account supersedes the
 minor's own wishes. A minor cannot independently consent to keep, or delete, their own account.
 
-**[OPEN — Nigerian-counsel cross-check]** Whether Nigeria's NDPA 2023 expects an identical
+**[OPEN<!--internal--> — Nigerian-counsel cross-check<!--/internal-->]** Whether Nigeria's NDPA 2023 expects an identical
 retention window for consent records as the UK-GDPR-derived reasoning above has not been
-separately confirmed by Nigerian counsel and should not be assumed identical without that review.
+separately confirmed<!--internal--> by Nigerian counsel<!--/internal--> and should not be assumed identical<!--internal--> without that review<!--/internal-->.
 
 A minor's account that never receives guardian consent no longer remains restricted-pending
 indefinitely: it is closed and enters the deletion process described above (Section 4.4).
@@ -1108,7 +1108,7 @@ indefinitely: it is closed and enters the deletion process described above (Sect
 Depending on where you are, you have rights under **UK GDPR**, **EU GDPR**, **Nigeria's NDPA
 2023** and, where they apply, United States children's-privacy rules (including a parent's right to
 review a child's information). These regimes give you broadly similar rights, and Soccernity's own
-stated principle (Log Book Section 10.1) is to apply the stricter wherever they differ.
+stated principle <!--internal-->(Log Book Section 10.1)<!--/internal--> is to apply the stricter wherever they differ.
 These include the right to:
 
 - **Access** the personal data we hold about you.
@@ -1119,19 +1119,19 @@ These include the right to:
   circumstances.
 - **Receive a copy of your data** in a portable format (data portability), where applicable.
 - **Not be subject to a decision based solely on automated processing** that produces a legal or
-  similarly significant effect on you, without human involvement, **[PROPOSAL, for counsel to
-  confirm]** Soccernity does not currently make any such automated decision about a user (the
+  similarly significant effect on you, without human involvement, **[PROPOSAL<!--internal-->, for counsel to
+  confirm<!--/internal-->]** Soccernity does not currently make any such automated decision about a user (the
   Leaderboard's ranking is a straightforward calculation, not an automated decision "about" a
-  user in this legal sense, but counsel should confirm that reading).
+  user in this legal sense<!--internal-->, but counsel should confirm that reading<!--/internal-->).
 
 **For a minor's account:** these rights are the minor's own. However, a guardian's request to
 delete a minor's account supersedes the minor's own wishes (Section 9). Other cases where a
 minor's and guardian's wishes differ, and at what age a minor may exercise which right alone,
-remain open for counsel (Part C).
+remain open <!--internal-->for counsel (Part C)<!--/internal-->.
 
 **To exercise any of these rights**, contact us at **support@soccernity.com**. We respond within
-**30 days**, for consistency across jurisdictions. **[PROPOSAL]** Counsel should confirm this is
-consistent with NDPA 2023's own requirements.
+**30 days**, for consistency across jurisdictions. **[PROPOSAL]** <!--internal-->Counsel should confirm this is
+consistent with NDPA 2023's own requirements.<!--/internal-->
 
 **You also have the right to complain to a data protection regulator**: in the UK, the
 Information Commissioner's Office (ICO); in Nigeria, the Nigeria Data Protection Commission
@@ -1147,12 +1147,12 @@ moderation and administration tools.
 **[PROPOSAL — technical standard TBD]** We commit to encryption at rest, and to a breach
 notification procedure that separately notifies a minor's guardian as well as the affected user.
 The actual technical standard has not yet been chosen; it depends in part on the still-developing
-hosting setup (Decision Log #26).
+hosting setup <!--internal-->(Decision Log #26)<!--/internal-->.
 
 ### 12. Children's privacy: summary
 
 Soccernity is built with the expectation that a meaningful share of its users are children, not
-as an edge case bolted onto an adult product (Log Book Section 10.1). Sections 3 and 4 above
+as an edge case bolted onto an adult product <!--internal-->(Log Book Section 10.1)<!--/internal-->. Sections 3 and 4 above
 describe the guardian-consent mechanism in full; this section exists only to point you to them,
 because it is the single most important part of this Policy for anyone assessing whether the
 product is safe for a child to use.

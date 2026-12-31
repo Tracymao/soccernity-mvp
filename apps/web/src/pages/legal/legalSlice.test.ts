@@ -29,9 +29,9 @@ describe("legal copy build-time slice", () => {
     expect({ ...legal }).toEqual(sliceLegalCopy(raw));
   });
 
-  it.each(["TERMS_MARKDOWN", "PRIVACY_MARKDOWN"] as const)("%s loses only the change notes", (key) => {
+  it.each(["TERMS_MARKDOWN", "PRIVACY_MARKDOWN"] as const)("%s loses only the change and internal notes", (key) => {
     // The one open point written inside a note is kept.
-    const before = rawParts(raw)[key];
+    const before = rawParts(raw)[key].replace(/<!--internal-->[\s\S]*?<!--\/internal-->/g, "");
     const expected = before.replace(/\[v0\.[^\]]*?;\s*(OPEN:[^\]]*)\]/g, "[$1]").replace(/\[v0\.[^\]]*\]/g, "");
     expect(words(legal[key])).toBe(words(expected));
   });
@@ -75,6 +75,24 @@ describe("legal copy build-time slice", () => {
         ].join("\n"),
         PRIVACY_MARKDOWN: "# Soccernity Privacy Policy\nprivacy body",
       });
+    }
+  });
+
+  it("strips <!--internal--> spans, within a line and across lines", () => {
+    const fixture = [
+      "# Soccernity Terms of Service",
+      "One <!--internal-->(Decision Log #1)<!--/internal-->. Two [OPEN<!--internal-->: counsel to confirm<!--/internal-->]",
+      "Three (<!--internal-->B-1; <!--/internal-->see 2). <!--internal-->*A note that runs",
+      "over two lines.*<!--/internal--> Four.",
+      "## PART B",
+      "# Soccernity Privacy Policy",
+      "body",
+      "## PART C",
+    ].join("\n");
+    for (const input of [fixture, fixture.replace(/\n/g, "\r\n")]) {
+      expect(sliceLegalCopy(input).TERMS_MARKDOWN).toBe(
+        "# Soccernity Terms of Service\nOne. Two [OPEN]\nThree (see 2). Four.",
+      );
     }
   });
 

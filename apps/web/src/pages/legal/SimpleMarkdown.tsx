@@ -23,6 +23,9 @@ function inline(text: string, keyPrefix: string): ReactNode[] {
   return out;
 }
 
+const startsBlock = (line: string) =>
+  /^#{1,4}\s/.test(line) || line.trim().startsWith("|") || /^---+\s*$/.test(line);
+
 const splitRow = (line: string) =>
   line
     .trim()
@@ -100,8 +103,9 @@ export default function SimpleMarkdown({ source }: { source: string }) {
         if (m) {
           items.push(m[3]);
           i++;
-        } else if (/^\s{2,}\S/.test(lines[i]) && items.length) {
-          items[items.length - 1] += " " + lines[i].trim(); // continuation line
+        } else if (items.length && lines[i].trim() && !startsBlock(lines[i])) {
+          // Continuation line, indented or not, as Markdown reads it.
+          items[items.length - 1] += " " + lines[i].trim();
           i++;
         } else break;
       }
