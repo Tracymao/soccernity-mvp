@@ -4,7 +4,7 @@
 
 ## How
 
-- In `docs/legal-copy-draft-tos-privacy-policy.md`, text meant for the team is wrapped in `<!--internal-->` and `<!--/internal-->`. With the markers taken out, the file is byte for byte what it was, so counsel still sees everything.
+- In `docs/legal-copy-draft-tos-privacy-policy.md`, text meant for the team is wrapped in `<!--internal-->` and `<!--/internal-->`. Counsel still sees everything. That step changed no wording; the founder's later wording changes are listed below.
 - `legalSlice.ts` strips the marked text when the pages are built. It is not in the web bundle.
 - A new test fails if either page shows "Decision Log", "Build Plan", "Log Book", "DPIA", "Part C", "Founder", "founder", a "#123" or "B-123" code, "<!--", or "counsel" anywhere but the draft warning.
 
@@ -33,16 +33,23 @@ Each labelled passage was checked against the code on `main`. Where it is built,
 
 **Removed (built):** email verification before completing a profile (Terms 3.1); the image check and removal of location data (Terms 6.2, Privacy 2); the removal notices (Terms 7.5, with "the notices described here are designed but not yet in the app"); the 30-day purge of empty anonymised accounts (Terms 8.3, Privacy 9, two places); the email to a minor when their guardian approves and the safeguarding checks (Privacy 2); reporting a message with context (Privacy 8); a reporter's data held in full (Privacy 9 table); 12-month message deletion, keeping removed content, and removed pictures and videos (Privacy 9); the Contact Us form (Privacy 15, now "is a further route").
 
-**Kept:**
+**Kept:** the review at the age of majority (Privacy 9, "Active account data" row). The app moves an account from minor to adult at 18 and emails the guardian. Nothing reviews the account's data then.
 
-- **Review at the age of majority** (Privacy 9, "Active account data" row). The app moves an account from minor to adult at 18 and emails the guardian. Nothing reviews the account's data then.
-- **Investigation hold** (Terms 8.4; Privacy 9, table row and paragraph). The hold is built, but the text promises more than the code does in two places. (1) The text holds the account of anyone reported while the report is unresolved. The code holds a minor's account only once a moderator has looked at the report, or for a child-safety report; a child-safety report nobody has looked at, from a signed-out, unverified or new reporter, holds it for 30 days only. (2) The text holds "until any appeal period has ended". For the person who made the report, the code holds only while the report is open or an appeal is waiting. Either change the wording or the code; the labels can then go.
+**Investigation hold, reworded (founder request).** The first check found the text promising more than the code does, so its label was kept. The wording of Terms 8.4 and of the paragraph and table row in Privacy 9 now follows `account-hold.rules.ts`, and "not yet built" is removed there too:
+
+- A reported adult, or adult author of reported content: held while the report and any appeal run, then 6 months (as before).
+- Under 18: the same once a moderator has looked at the report. Before that, only a child-safety concern holds the account, and only for a limited time where it comes from someone signed out or from a new or unverified account. The text states no number, because these limits are settings.
+- The person who made the report: held only while the report is open or an appeal is waiting (the old text said until any appeal period had ended).
+- A bad-faith hold runs 6 months from the finding (the old text said "for the 6 months").
+- When a hold ends, deletion goes ahead in the ordinary way.
+
+Counsel has not seen this wording. Rows 23 and 39 of the counsel question list in the source document say so.
 
 **Built, but depends on live settings not visible from here:** the image check runs only with the image-checking keys set (without them a picture stays unpublished for a moderator), and uploads stay off until `MEDIA_UPLOADS_ENABLED` is set by hand.
 
 **Also changed:** Terms 9.1 now reads "on the Leaderboard and, once it launches, in Discover".
 
-The line count of the source document is unchanged, so `docs/counsel-pack-check.py` still lines up.
+The line count of the source document is unchanged (also after the rewording), so `docs/counsel-pack-check.py` still lines up.
 
 ## Figma frames (founder request, later the same day)
 
