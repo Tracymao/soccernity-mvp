@@ -62,8 +62,8 @@
 }
 
 .banter-filter__chip--active {
-  background: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 /* A selected chip also gets a check, so it is not told apart by colour alone. The empty alt keeps the

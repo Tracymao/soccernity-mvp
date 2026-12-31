@@ -656,9 +656,9 @@
 }
 
 .mc-chip[aria-pressed="true"] {
-  border-color: var(--sn-text-primary);
-  background: var(--sn-text-primary);
-  color: var(--sn-background-surface);
+  border-color: var(--sn-button-primary-bg);
+  background: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 /* --- commentary ------------------------------------------------------ */

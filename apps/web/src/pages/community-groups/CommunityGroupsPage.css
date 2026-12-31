@@ -813,9 +813,9 @@
 }
 
 .groups-segmented__option--selected {
-  background: var(--sn-brand-navy);
-  border-color: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background: var(--sn-button-primary-bg);
+  border-color: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
   box-shadow: inset 0 -2px 0 var(--sn-brand-green);
 }
 

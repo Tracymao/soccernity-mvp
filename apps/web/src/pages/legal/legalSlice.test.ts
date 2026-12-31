@@ -8,46 +8,79 @@ import * as legal from "./legalDocument";
 const SOURCE_PATH = path.resolve(process.cwd(), "../../docs/legal-copy-draft-tos-privacy-policy.md");
 const raw = fs.readFileSync(SOURCE_PATH, "utf8");
 
-// The logic legalDocument.ts used before the build-time slice (R112), kept here
-// as the reference the new exports must equal byte for byte.
-function oldLogic(rawSource: string) {
+// The two public parts as they stand in the source file, before any change note is taken out.
+function rawParts(rawSource: string) {
   const source = rawSource.replace(/\r\n?/g, "\n");
   const between = (startMarker: string, endMarker: string): string => {
     const start = source.indexOf(startMarker);
-    if (start === -1) return "";
     const end = source.indexOf(endMarker, start);
     return (end === -1 ? source.slice(start) : source.slice(start, end)).replace(/\n---\s*$/, "").trim();
   };
   return {
-    IS_NOT_APPROVED: /NOT APPROVED/.test(source),
     TERMS_MARKDOWN: between("# Soccernity Terms of Service", "## PART B"),
     PRIVACY_MARKDOWN: between("# Soccernity Privacy Policy", "## PART C"),
-    SOURCE_VERSION: /\*\*Version:\*\*\s*(.+)/.exec(source)?.[1]?.trim() ?? "",
   };
 }
 
+const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+
 describe("legal copy build-time slice", () => {
-  it("the virtual module exports equal the old logic on the real file", () => {
-    const old = oldLogic(raw);
-    expect(legal.IS_NOT_APPROVED).toBe(old.IS_NOT_APPROVED);
-    expect(legal.SOURCE_VERSION).toBe(old.SOURCE_VERSION);
-    expect(legal.TERMS_MARKDOWN).toBe(old.TERMS_MARKDOWN);
-    expect(legal.PRIVACY_MARKDOWN).toBe(old.PRIVACY_MARKDOWN);
+  it("the virtual module exports equal sliceLegalCopy on the real file", () => {
+    expect({ ...legal }).toEqual(sliceLegalCopy(raw));
   });
 
-  it("sliceLegalCopy equals the old logic, with LF and with CRLF input", () => {
-    const fixture =
-      "# Header\n**Version:** 9.9 (draft, NOT APPROVED)\n\n# Soccernity Terms of Service\nterms body\n\n---\n\n## PART B\n# Soccernity Privacy Policy\nprivacy body\n\n---\n\n## PART C\ncounsel notes DISPOSITION\n";
+  it.each(["TERMS_MARKDOWN", "PRIVACY_MARKDOWN"] as const)("%s loses only the change notes", (key) => {
+    // The one open point written inside a note is kept.
+    const before = rawParts(raw)[key];
+    const expected = before.replace(/\[v0\.[^\]]*?;\s*(OPEN:[^\]]*)\]/g, "[$1]").replace(/\[v0\.[^\]]*\]/g, "");
+    expect(words(legal[key])).toBe(words(expected));
+  });
+
+  it("strips every note shape, keeping [OPEN] and [PROPOSAL], with LF and with CRLF input", () => {
+    const fixture = [
+      "# Header",
+      "- **Version:** 9.9 (draft, NOT APPROVED). Earlier versions: v0.1 drafted.",
+      "",
+      "# Soccernity Terms of Service",
+      "One. ****[v0.18 CHANGED — #370: built]**** Two (three) **[v0.19 CHANGED, #536]**. Four.",
+      "****[v0.18 CHANGED — #368: built]** **[OPEN: counsel to confirm]**** Five.",
+      "- **Bullet**: **[v0.18 CHANGED — #479]** six",
+      "  **[v0.22 CHANGED, accounts live]** **[v0.23 CHANGED]**",
+      "  seven. **[PROPOSAL, carried]**",
+      "**[v0.18 CHANGED — built state (B-246); OPEN: no audit, row 15]** Eight.",
+      "",
+      "---",
+      "",
+      "## PART B",
+      "# Soccernity Privacy Policy",
+      "privacy body",
+      "",
+      "---",
+      "",
+      "## PART C",
+      "counsel notes DISPOSITION",
+      "",
+    ].join("\n");
     for (const input of [fixture, fixture.replace(/\n/g, "\r\n")]) {
-      expect(sliceLegalCopy(input)).toEqual(oldLogic(input));
+      expect(sliceLegalCopy(input)).toEqual({
+        IS_NOT_APPROVED: true,
+        SOURCE_VERSION: "9.9",
+        TERMS_MARKDOWN: [
+          "# Soccernity Terms of Service",
+          "One. Two (three). Four.",
+          "**[OPEN: counsel to confirm]** Five.",
+          "- **Bullet**: six",
+          "  seven. **[PROPOSAL, carried]**",
+          "**[OPEN: no audit, row 15]** Eight.",
+        ].join("\n"),
+        PRIVACY_MARKDOWN: "# Soccernity Privacy Policy\nprivacy body",
+      });
     }
-    expect(sliceLegalCopy(fixture).TERMS_MARKDOWN).toBe("# Soccernity Terms of Service\nterms body");
   });
 
   it("the public text carries no Part C or disposition marker", () => {
-    // Part C and the disposition markers are counsel notes. Other bracketed
-    // markers ([OPEN, [PROPOSAL, [v0.) legitimately appear inside the rendered
-    // Terms and Privacy text today, so they are not asserted absent here.
+    // Part C and the disposition markers are counsel notes. [OPEN and [PROPOSAL
+    // legitimately appear inside the rendered Terms and Privacy text.
     for (const text of [legal.TERMS_MARKDOWN, legal.PRIVACY_MARKDOWN]) {
       expect(text).not.toContain("PART C");
       expect(text).not.toContain("DISPOSITION");
