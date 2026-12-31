@@ -50,7 +50,7 @@ Not measured: text over pictures or gradients, placeholder text, icons and borde
 ## Not done, or could not be checked
 
 - Admin Console and emails (a later prompt). Admin only gained the two token names so that it still type-checks.
-- Figma: nothing was edited. `color/button/primary-bg` and `color/button/primary-text` do not exist there yet. No section named "DARK MODE" was found on page `0:1`; only section `8722:429616` (samples marked not final) was used.
+- Figma: this work edited nothing and used section `8722:429616` (samples marked not final). No "DARK MODE" section existed when it was built. While the pull request was open, DM-1 (Decision Log #1049) added section `8727:430028` and the variables `color/button/primary-bg` and `color/button/primary-text`, with the same values as the tokens here. **The web build has not been compared with those frames.**
 - No real phone, Safari or Firefox, and no screen reader.
 - The pictures do not cover every state of every page.
 - No full test suite, end-to-end or integration run, or release build.

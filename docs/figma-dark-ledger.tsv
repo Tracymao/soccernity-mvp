@@ -1,0 +1,339 @@
+item	web, admin or email	light frame ids	dark frame ids	status	note
+verify-email	email	7710:147831	8730:1233	done	
+guardian-consent	email	5108:6628	8732:1233	done	
+guardian-consent-withdrawal-request	email	7710:147854	8732:1279	done	
+guardian-approved-minor	email	5501:8584	8732:1301	done	
+guardian-consent-declined	email	5501:8607	8732:1342	done	
+guardian-reinstatement-link	email	7710:147879	8732:1381	done	
+guardian-reinstatement-confirmed	email	7710:147903	8732:1402	done	
+account-reinstated-by-guardian	email	7710:147923	8732:1422	done	
+guardian-consent-withdrawn	email	7710:147945	8732:1441	done	
+guardian-consent-reminder	email	7710:147967	8732:1462	done	
+guardian-consent-decline-lapse-reminder	email	7710:147987	8732:1479	done	
+guardian-consent-expired	email	7710:148007	8732:1496	done	
+guardian-minor-turned-18	email	7710:148029	8732:1517	done	
+guardian-email-replaced	email	7710:148051	8732:1536	done	
+guardian-security-notice	email	7710:148070	8732:1552	done	
+guardian-safety-notice	email	7710:148089	8732:1568	done	
+guardian-feature-request	email	7502:102880	8732:1584	done	
+guardian-roster-request	email	7710:148108	8732:1613	done	
+guardian-tournament-consent	email	7825:173768	8732:1635	done	
+guardian-tournament-consent-given	email	7825:173814	8731:1233	done	
+guardian-tournament-withdraw-link	email	8725:441752	8732:1675	done	light frame drawn in DM-1 run 1
+guardian-tournament-consent-withdrawn	email	7825:173860	8732:1697	done	
+two-factor-recovery-link	email	7710:148133	8732:1714	done	
+two-factor-recovery-guardian-link	email	7710:148155	8732:1733	done	
+two-factor-recovery-minor-notice	email	7710:148177	8732:1752	done	
+two-factor-recovery-waiting	email	7710:148197	8732:1769	done	
+two-factor-recovery-completed	email	7710:148219	8732:1788	done	
+two-factor-recovery-approved	email	7710:148238	8732:1804	done	
+two-factor-recovery-declined	email	7710:148257	8732:1820	done	
+public-report-acknowledgement	email	7710:148276	8732:1836	done	
+report-actioned	email	7710:148295	8732:1852	done	
+appeal-decision	email	7710:148316	8732:1870	done	
+username-revoked	email	7710:148336	8732:1887	done	
+login-lockout-notice	email	7710:148367	8732:1915	done	
+contact-enquiry-notification	email	7710:148389	8732:1934	done	
+email-change-verify	email	7008:57101	8732:1950	done	
+email-change-notice	email	7008:57124	8732:1985	done	
+email-change-unavailable	email	7710:148408	8732:2013	done	
+signup-confirm	email	8294:262858	8732:2028	done	
+signup-existing-account	email	8294:262879	8732:2048	done	
+password-changed	email	7008:57034	8732:2068	done	
+password-reset-completed	email	7008:57056	8731:1273	done	
+welcome	email	7008:56942	8732:2098	done	
+staff-account-created	email	7008:56965	8732:2136	done	
+staff-password-reset	email	8063:249130	8732:2174	done	
+member-invitation	email	8048:247686	8732:2193	done	
+account-deletion-requested	email	7008:57079	8732:2235	done	
+account-deletion-cancelled	email	8294:262900	8732:2267	done	
+account-suspended	email	7046:63413	8732:2288	done	
+account-reinstated	email	7046:63441	8732:2319	done	
+password-reset-link	email	5372:7272	8732:2348	done	not one of the 50 templates: sent by the password reset service
+/	web	5204:6728 5543:7407	8736:1442 8736:2049	done	light: home-populated
+/login	web	407:844 1625:2303	8736:2571 8736:2811	done	light: login-default
+/login — two-factor step	web	8644:389325 8644:389357	8736:2873 8736:2917	done	light: two-factor-code-filled
+/signup — age gate	web	5108:6626 5539:7264	8736:2967 8736:3031	done	light: signup-age-gate
+/signup — guardian details	web	5108:6627 5539:7354	8736:3073 8736:3135	done	light: signup-guardian-details
+/signup	web	407:1051 1625:2333	8736:3175 8736:3479	done	light: signup-register
+/forgot-password	web	409:1264 1625:2375	8736:3603 8736:3813	done	light: forgot-password-default
+/reset-password	web	409:1463 1625:2404	8736:3845 8736:4060	done	light: reset-password-default
+/account/inactive	web	1662:2782 5780:8679	8736:4099 8736:4126	done	light: inactive-account-choices
+/verify-email/prompt	web	8644:391511 8644:391562	8736:4148 8736:4198	done	light: verify-email-prompt-signup
+/create-profile	web	8175:1237 8176:1316	8736:4248 8736:4523	done	light: create-profile-default
+/signup/clubs	web	5146:6635 5645:8023	8736:4624 8736:4691	done	light: club-picker-signup
+/continue	web	8647:388904 8647:388925	8736:4762 8736:4782	done	light: continue-loading
+/guardian-consent/withdraw	web	6654:2 6654:26727	8736:4802 8736:4830	done	light: guardian-withdraw-request
+/guardian-consent/reinstate	web	7588:123751 7588:123774	8736:4858 8736:4882	done	light: guardian-reinstate-request-form
+/guardian-consent/confirm	web	5108:6629 5531:7626	8736:4906 8736:5039	done	light: guardian-confirm-form
+/guardian-consent/feature	web	7502:102811 7502:102833	8736:5172 8736:5198	done	light: guardian-feature-pending
+/guardian-consent/team	web	7588:123545 7588:123570	8736:5224 8736:5250	done	light: grassroots-guardian-team-ask
+/guardian-consent/tournament	web	7824:173510 7824:173571	8736:5276 8736:5337	done	light: tournament-guardian-consent-ask
+/guardian-consent/tournament/withdraw	web	7843:180743 7843:180797	8736:5398 8736:5430	done	light: tournament-guardian-withdraw-ready
+/two-factor-recovery/confirm	web	6914:34766 6914:34794	8736:5462 8736:5492	done	light: two-factor-recovery-confirm
+/two-factor-recovery/cancel	web	6914:34878 6914:34902	8736:5522 8736:5547	done	light: two-factor-recovery-cancel-page
+/two-factor-recovery/guardian	web	6915:34893 6915:34766	8736:5572 8736:5610	done	light: two-factor-recovery-guardian
+/email-change/confirm	web	6990:51373 6990:51993	8736:5648 8736:5805	done	light: email-change-confirm-verified
+/sports-hub	web	205:2 5647:8023	8736:5841 8736:6351	done	light: sh-list-populated
+/blog	web	5953:10771 5956:10960	8736:6774 8736:7533	done	light: blog-hero-with-image
+/blog/:articleId	web	5997:10905 6000:11346	8736:8068 8736:8596	done	light: article-signed-in
+/academy	web	7974:207303 7974:207557	8736:9092 8736:9310	done	light: coming-soon
+/contact	web	6113:14053 6115:14611	8736:9443 8736:9704	done	light: contact-prefilled
+* (page not found)	web	7141:70207 7141:70548	8736:9875 8736:10102	done	light: not-found-signed-in
+/community	web	8649:396918 8649:397906	8736:10240 8736:10558	done	light: community-feed
+/competitions	web	7551:108053 7551:108244	8736:10659 8736:10852	done	light: competitions-list
+/competitions/:id	web	7553:109023 7553:109156	8736:10956 8736:11089	done	light: competition-detail-open-can-enter
+/competitions/:id/predict	web	7557:110201 7557:110322	8736:11133 8736:11254	done	light: competition-predict
+/competitions/:id/enter	web	8683:392578 8683:392733	8736:11286 8736:11440	done	light: competition-enter
+/competitions/:id/vote	web	8686:392903 8686:393070	8736:11505 8736:11665	done	light: competition-vote-entries
+/posts/:postId	web	2256:11081 5651:8253	8736:11736 8736:14051	done	light: bants-post-page
+/search	web	2876:4628 5780:8581	8736:14166 8736:16625	done	light: search-trending
+/banter	web	2256:6802 5650:8074	8736:16756 8736:19162	done	light: bants-list
+/banter/:roomId	web	7736:148181 6999:54768	8736:19612 8736:19821	done	light: bants-room
+/messages	web	5708:8184 5709:8354	8736:19980 8736:20218	done	light: messages-list
+/messages/new	web	8659:359820 5784:8717	8736:20359 8736:20591	done	light: new-message-results
+/messages/:conversationId	web	5706:8271 5709:8419	8736:20682 8736:20917	done	light: conversation-thread
+/clubs	web	5841:9240 5841:9306	8736:21022 8736:21239	done	light: clubs-list
+/clubs/:id	web	5841:9365 5841:9431	8736:21361 8736:21614	done	light: club-fan-page
+/grassroots	web	6402:18078 6404:18180	8736:21773 8736:22001	done	light: grassroots-list
+/grassroots/register	web	8686:398683 8686:398829	8736:22233 8736:22378	done	light: grassroots-register-filled
+/grassroots/tournaments	web	7775:161944 7775:162089	8736:22468 8736:22630	done	light: tournaments-list
+/grassroots/tournaments/:id	web	7776:162201 7776:162345	8736:22698 8736:22859	done	light: tournament-page-open
+/grassroots/tournaments/:id/areas/:areaId	web	7778:163445 7778:163607	8736:22931 8736:23094	done	light: tournament-area-page
+/grassroots/tournaments/:id/fixtures	web	7858:182455 7858:183550	8736:23168 8736:23411	done	light: tournament-fixtures-list
+/grassroots/tournaments/:id/results	web	7858:182687 7858:183675	8736:23547 8736:23750	done	light: tournament-results-list
+/grassroots/tournaments/:id/tables	web	7859:183745 7859:184927	8736:23855 8736:25486	done	light: tournament-tables-list
+/grassroots/tournaments/:id/bracket	web	7859:186338 7859:186863	8736:26782 8736:27115	done	light: tournament-bracket-list
+/grassroots/tournaments/:id/matches/:matchId	web	7858:184498 7858:185964	8736:27291 8736:27449	done	light: tournament-match-played
+/grassroots/tournaments/:id/enter	web	7779:163838 7779:163993	8736:27520 8736:27676	done	light: tournament-enter-form
+/grassroots/tournaments/entries/:entryId/players/add	web	7821:172920 7821:173121	8736:27743 8736:27964	done	light: tournament-add-players-list
+/grassroots/my-tournaments	web	7822:171139 7822:171327	8736:28100 8736:28291	done	light: tournament-mine-list
+/grassroots/my-tournaments/:playerId/age-proof	web	7823:171526 7823:171665	8736:28393 8736:28565	done	light: tournament-age-proof-upload
+/grassroots/my-tournaments/:playerId/consent	web	7824:172816 7824:172977	8736:28648 8736:28811	done	light: tournament-adult-consent-ask
+/grassroots/fixtures/:fixtureId	web	6372:17141 6377:17724	8736:28885 8736:29028	done	light: grassroots-fixture-scheduled
+/grassroots/:teamId	web	6373:17444 6379:17751	8736:29109 8736:29380	done	light: grassroots-team-page
+/grassroots/:teamId/fixtures/new	web	7607:138765 7607:141500	8736:29700 8736:29861	done	light: grassroots-schedule-form
+/groups	web	6450:18580 6455:18580	8736:29934 8736:30140	done	light: community-groups-list
+/groups/new	web	8705:416278 8705:416864	8736:30238 8736:30384	done	light: community-group-create-filled
+/groups/:groupId	web	6453:18580 6457:18580	8736:30441 8736:30685	done	light: community-group-page
+/sports-hub/matches/:matchId	web	632:943 5820:8976	8736:30839 8736:31306	done	light: mc-summary-populated
+/leaderboard	web	6838:29800 6838:30234	8736:31686 8736:32047	done	light: leaderboard-overall
+/contest	web	8680:392688 8680:392998	8736:32295 8736:32606	done	light: contest-week-entries-entered
+/contest/voting	web	2094:994 5802:8726		to do	light: contest-voting
+/contest/past	web	8030:244625 8030:245140		to do	light: contest-past-list
+/contest/past/:cycleId	web	8030:245299 8030:245842		to do	light: contest-past-detail
+/report	web	6947:39889 6947:40628		to do	light: report-filled
+/guardian-consent	web	5108:6630 5531:7461		to do	light: guardian-consent-pending
+/guardian-consent/change-email	web	5498:7164 5501:8536		to do	light: change-guardian-email-form
+/profile	web	8659:362217 8659:362312		to do	light: profile-own-with-pictures
+/users/:userId	web	8664:361293 8664:361504		to do	light: profile-other-with-pictures
+/notifications	web	5640:7815 5643:8003		to do	light: notifications-feed
+/follow-requests	web	8295:262858 8295:263115		to do	light: follow-requests-list
+/feature-on-home/:postId	web	8666:368673 8666:368796		to do	light: feature-on-home-on
+/settings	web	6295:15068 6297:15173		to do	light: settings-landing
+/settings/menu	web	6289:15068		to do	light: settings-menu
+/settings/account	web	2905:4798 5607:7813		to do	light: settings-account
+/settings/account/change-password	web	2924:6870 5695:8234		to do	light: change-password
+/settings/account/information	web	6989:49962 6989:50344		to do	light: account-information
+/settings/account/information/change-email	web	6990:50619 6990:51823		to do	light: change-email-new-address
+/settings/account/deactivate	web	2924:7358 5695:8262		to do	light: deactivate-account-intro
+/settings/account/delete	web	6225:14789 6225:15024		to do	light: delete-account
+/settings/privacy	web	7014:58155 7014:58537		to do	light: privacy-settings
+/settings/privacy/blocked	web	6705:26172 6706:26580		to do	light: blocked-users-list
+/settings/privacy/direct-messages	web	7012:57260 7013:57948		to do	light: direct-messages
+/settings/privacy/your-posts	web	6983:48741 6983:49391		to do	light: your-posts-on
+/settings/privacy/download-data	web	6991:53920 6991:55566		to do	light: data-export-form
+/settings/security	web	2926:8056 5695:8279		to do	light: security-overview
+/settings/security/two-factor	web	2926:8294 5696:8213		to do	light: two-factor-settings-off
+/settings/notifications	web	2926:9721 5696:8340		to do	light: notification-preferences
+/settings/notifications/filters	web	6990:54979 6990:55939		to do	light: notification-filters-off
+/settings/notifications/push	web	6990:54293 6990:55818		to do	light: push-notifications-on
+/settings/notifications/email	web	2927:10205 5696:8384		to do	light: email-notifications
+/settings/notifications/muted-accounts	web	6990:55319 6990:55997		to do	light: muted-accounts-list
+/settings/display	web	2922:5832 5649:8140		to do	light: display-settings
+/settings/display/accessibility	web	6304:15181 6303:15173		to do	light: settings-accessibility-both-off
+/settings/display/density	web	6304:15329 6303:15221		to do	light: display-density
+/settings/display/language	web	6304:15471 6303:15262		to do	light: language-settings
+/settings/display/data-usage	web	6304:15615 6303:15307		to do	light: data-usage
+/settings/account/club-representation	web	5570:7813 5570:7887		to do	light: which-club-do-i-represent
+/verify-email	web	5143:6648 5531:7284		to do	light: verify-email-verified
+/invitations/opt-out	web	8046:247311 8046:247517		to do	light: opt-out-ask
+/terms	web	6114:14222 6116:14627		to do	light: terms-signed-in
+/privacy	web	6114:14471 6116:14734		to do	light: privacy-signed-in
+/scouting	web			no frame needed	same screen as /academy with another name in it
+/competitions/:id/entries/:entryId	web			no frame needed	same screen as /competitions/:id/predict
+/settings/deactivate	web			no frame needed	redirect only
+/settings/delete-account	web			no frame needed	redirect only
+/login	admin	6896:32445		to do	light: admin-login-empty
+/login — two-factor code	admin	6900:32510		to do	light: admin-login-code-prompt
+/login — two-factor set-up	admin	6899:32495		to do	light: admin-login-enrol-qr
+/reset-password	admin	8061:248744		to do	light: admin-reset-password-form
+/dashboard	admin	6990:56075		to do	light: admin-dashboard-populated
+/talents	admin	7501:101595		to do	light: admin-talents-weeks-populated
+/talents/:weekStart	admin	7501:101776		to do	light: admin-talent-week-full-draft
+/articles	admin	8327:263644		to do	light: admin-articles-populated
+/articles/new	admin	8591:302974		to do	light: admin-article-create-filled
+/users	admin	8349:264790		to do	light: admin-users-populated
+/users/invite	admin	8630:325665		to do	light: admin-invite-one-ready
+/users/invitations	admin	8038:246925		to do	light: admin-invitations-list
+/users/incorrect-details-reports	admin	6737:27844		to do	light: admin-incorrect-details-populated
+/users/dob-correction-requests	admin	8625:318303		to do	light: admin-dob-requests-populated
+/users/:id	admin	6921:35255		to do	light: admin-user-detail-notices-on
+/users/:id/dob-correction	admin	6649:24980		to do	light: admin-dob-correction-form
+/moderation	admin	5794:8635		to do	light: admin-moderation-open-populated
+/moderation/reports/:id	admin	7041:60951		to do	light: admin-report-detail-open-post
+/moderation/appeals/:id	admin	5796:8753		to do	light: admin-appeal-review-pending
+/moderation/held-investigations	admin	6647:23351		to do	light: admin-held-investigations-populated
+/moderation/contact-enquiries	admin	6876:30850		to do	light: admin-contact-enquiries-populated
+/moderation/contact-enquiries/:id	admin	6878:31198		to do	light: admin-contact-enquiry-detail-new
+/moderation/media	admin	6851:29675		to do	light: admin-media-review-queue-populated
+/moderation/media/:id	admin	6852:30003		to do	light: admin-media-review-item-picture
+/moderation/suspected-illegal	admin	7074:64435		to do	light: admin-suspected-illegal-list-populated
+/moderation/suspected-illegal/:id	admin	7077:65267		to do	light: admin-suspected-illegal-detail-open
+/username-reviews	admin	6955:42228		to do	light: admin-username-reviews-populated
+/username-reviews/:id	admin	6955:43541		to do	light: admin-username-review-detail-pending
+/categories	admin	8354:265017		to do	light: admin-categories-populated
+/categories/new	admin	8354:266308		to do	light: admin-category-add-filled
+/contest	admin	6644:22559		to do	light: admin-contest-running
+/contest/history	admin	6645:22444		to do	light: admin-contest-history-populated
+/contest/cycles/new	admin	8620:312786		to do	light: admin-contest-form-create-filled
+/contest/impressions	admin	6838:29547		to do	light: admin-contest-impressions-live
+/contest/cycles/:id	admin	8615:311411		to do	light: admin-contest-cycle-detail-active
+/contest/cycles/:id/edit	admin	8620:313467		to do	light: admin-contest-form-edit-open
+/competitions	admin	8331:264285		to do	light: admin-competitions-populated
+/competitions/new	admin	8500:289291		to do	light: admin-competition-create-filled-community-vote
+/competitions/:id	admin	8602:307052		to do	light: admin-competition-manage-opened
+/tournaments	admin	8332:264789		to do	light: admin-tournaments-populated
+/tournaments/new	admin	8361:266267		to do	light: admin-tournament-create-filled
+/tournaments/age-proofs	admin	8370:267142		to do	light: admin-age-proofs-queue-populated
+/tournaments/age-proofs/:playerId	admin	8371:267267		to do	light: admin-age-proof-review-opened
+/tournaments/:id	admin	8507:291224		to do	light: admin-tournament-detail-running
+/tournaments/:id/entries	admin	8514:292106		to do	light: admin-tournament-entries-filtered-status
+/tournaments/:id/matches	admin	7843:181083		to do	light: admin-matches-populated-load-more
+/tournaments/:id/matches/new	admin	8375:267392		to do	light: admin-match-add-filled
+/tournaments/:id/matches/:matchId	admin	7880:196769		to do	light: admin-match-scheduled-team-sheets
+/tournaments/:id/matches/:matchId/edit	admin	8377:267642		to do	light: admin-match-edit-populated
+/tournaments/:id/generate	admin	8629:325040		to do	light: admin-generate-form
+/tournaments/:id/schedule	admin	8519:293031		to do	light: admin-schedule-form-filled
+/tournaments/:id/standings	admin	8368:266892		to do	light: admin-standings-populated
+/tournaments/:id/progression	admin	8369:267017		to do	light: admin-progression-preview
+/tournaments/:id/entries/:entryId/players	admin	8366:266642		to do	light: admin-entry-players-populated
+/clubs	admin	8385:268392		to do	light: admin-clubs-populated
+/media	admin	361:553		to do	light: admin-media-populated
+/media/preview/:id	admin	396:442		to do	light: admin-media-preview-image
+/media/upload	admin	917:24		to do	light: admin-media-upload-selected
+/settings	admin	8057:247936		to do	light: admin-settings-roles-populated
+/settings/roles/new	admin	8583:298214		to do	light: admin-add-role-filled
+/settings/roles/edit/:id	admin	8037:246289		to do	light: admin-edit-role-loaded
+/settings/roles/delete/:id	admin	8037:246596		to do	light: admin-delete-role-confirm
+/settings/points-caps	admin	8031:245528		to do	light: admin-points-caps-loaded
+/profile	admin	5403:7327		to do	light: admin-profile-view
+/search	admin	6928:36772		to do	light: admin-search-results-all-groups
+/activity	admin	6939:39109		to do	light: admin-activity-audit-populated
+* (page not found)	admin	8638:335992		to do	light: admin-not-found
+Dialog — account menu	web	7831:178439		to do	desktop frame; light: account-dropdown-open
+Dialog — navigation drawer	web	7833:176348		to do	phone frame; light: nav-drawer-signed-in
+Dialog — header tooltip	web	7831:177161		to do	desktop frame; light: header-nav-tooltip
+Dialog — messages window	web	8655:353552		to do	desktop frame; light: community-messages-window
+Dialog — chat tray	web	1456:8885		to do	desktop frame; light: community-messages-chat-open
+Dialog — own post menu	web	7747:147975		to do	desktop frame; light: community-post-menu-own
+Dialog — delete post confirm	web	7747:148087		to do	desktop frame; light: community-post-delete-confirm
+Dialog — comment settings	web	7747:148199		to do	desktop frame; light: community-post-comment-settings
+Dialog — feature on home panel	web	8651:352989		to do	desktop frame; light: community-post-feature-on-home-panel
+Dialog — report target menu	web	7116:69268		to do	desktop frame; light: community-report-target-menu
+Dialog — report	web	6946:40232		to do	desktop frame; light: community-report-dialog
+Dialog — media report confirm	web	6849:30010		to do	desktop frame; light: community-media-report-confirm
+Dialog — message menu	web	8659:352919		to do	desktop frame; light: conversation-message-menu-own
+Dialog — delete message confirm	web	6979:48119		to do	desktop frame; light: conversation-delete-confirm-everyone
+Dialog — conversation menu	web	7016:59066		to do	desktop frame; light: conversation-menu
+Dialog — block user	web	6655:27355		to do	desktop frame; light: conversation-block-dialog
+Dialog — delete chat	web	8659:358758		to do	desktop frame; light: conversation-delete-chat-dialog
+Dialog — report message	web	7945:195596		to do	desktop frame; light: conversation-report-dialog
+Dialog — toast message	web	8659:357720		to do	desktop frame; light: conversation-toast-marked-read
+Dialog — profile menu	web	7016:59292		to do	desktop frame; light: profile-other-menu-open
+Dialog — report profile	web	8664:370696		to do	desktop frame; light: profile-other-report-dialog
+Dialog — crop cover picture	web	6812:29354		to do	desktop frame; light: cover-crop-dialog
+Dialog — remove picture confirm	web	6799:29478		to do	desktop frame; light: edit-profile-picture-remove-confirm
+Dialog — club picker	web	8160:256964		to do	desktop frame; light: edit-profile-club-picker
+Dialog — unblock user	web	6705:26659		to do	desktop frame; light: blocked-users-unblock-dialog
+Dialog — delete account on sign-in	web	6217:14677		to do	desktop frame; light: inactive-account-delete-confirm
+Dialog — deactivate account confirm	web	6213:15640		to do	desktop frame; light: deactivate-account-confirm
+Dialog — contest forfeit	web	6671:28756		to do	desktop frame; light: contest-forfeit-popup
+Dialog — contest rules	web	6241:14657		to do	desktop frame; light: contest-rules-modal
+Dialog — competition entry confirm	web	7558:110758		to do	desktop frame; light: competition-enter-confirm
+Dialog — leaderboard filter list	web	7535:104516		to do	desktop frame; light: leaderboard-filter-dropdown-open
+Dialog — sports hub league list	web	8675:378059		to do	phone frame; light: sh-league-dropdown-open
+Dialog — kickoff alert tooltip	web	6992:58498		to do	desktop frame; light: sh-alert-card-tooltip-on
+Dialog — search video	web	8678:384030		to do	desktop frame; light: search-videos-dialog
+Dialog — withdraw tournament entry	web	7952:196669		to do	desktop frame; light: grassroots-my-entries-withdraw-confirm
+Dialog — decline team request	web	8282:262087		to do	desktop frame; light: grassroots-team-waiting-decline-confirm
+Dialog — remove from roster	web	7587:123627		to do	desktop frame; light: grassroots-roster-remove-confirm
+Dialog — withdraw fixture	web	8276:261571		to do	desktop frame; light: grassroots-fixture-withdraw-confirm
+Dialog — cancel fixture	web	8277:261680		to do	desktop frame; light: grassroots-fixture-cancel-confirm
+Dialog — remove entry player	web	7821:170434		to do	desktop frame; light: tournament-entry-players-remove-confirm
+Dialog — withdraw adult consent	web	7824:173204		to do	desktop frame; light: tournament-adult-consent-withdraw-confirm
+Dialog — create Bants topic	web	2355:2137		to do	desktop frame; light: banter-create-dialog
+Dialog — Bants room menu	web	7002:55385		to do	desktop frame; light: banter-room-menu
+Dialog — deactivate Bants room	web	7002:55553		to do	desktop frame; light: banter-room-deactivate-dialog
+Dialog — dashboard menu	admin			no light frame	no light frame exists for this menu; light: admin-dashboard-menu-open
+Dialog — competitions filter	admin	8608:308389		to do	light: admin-competitions-filter-open
+Dialog — cover picture picker	admin	7122:69602		to do	light: admin-article-create-cover-picker-images
+Dialog — add club	admin	7955:221504		to do	light: admin-clubs-add-dialog
+Dialog — edit club	admin	7955:222346		to do	light: admin-clubs-edit-dialog
+Dialog — disable club	admin	8263:261092		to do	light: admin-clubs-disable-dialog
+Dialog — mark competition ready	admin	8405:272071		to do	light: admin-competition-manage-ready-dialog
+Dialog — open competition	admin	8405:270659		to do	light: admin-competition-manage-open-dialog
+Dialog — close competition	admin	8405:271413		to do	light: admin-competition-manage-close-dialog
+Dialog — publish with no winners	admin	8605:309405		to do	light: admin-competition-manage-publish-no-winners-dialog
+Dialog — age proof approve	admin	8588:299746		to do	light: admin-age-proof-approve-confirm
+Dialog — age proof set aside	admin	8418:274249		to do	light: admin-age-proof-set-aside-dialog
+Dialog — appeal decision confirm	admin	8670:365630		to do	light: admin-appeal-review-confirm-uphold
+Dialog — appeal legal hold	admin	8589:301845		to do	light: admin-appeal-review-legal-hold-dialog
+Dialog — escalate enquiry	admin	6879:31526		to do	light: admin-contact-enquiry-detail-escalate-dialog
+Dialog — remove staff account	admin	8037:246596		to do	light: admin-delete-role-confirm
+Dialog — date of birth correction	admin	6649:25463		to do	light: admin-dob-correction-confirm-dialog
+Dialog — approve date of birth request	admin	8670:365880		to do	light: admin-dob-requests-approve-confirm
+Dialog — staff password reset	admin	8058:248186		to do	light: admin-settings-roles-reset-dialog
+Dialog — staff vetting	admin	8629:324605		to do	light: admin-edit-role-vetting-dialog
+Dialog — replace fixtures	admin	8629:328266		to do	light: admin-generate-replace-dialog
+Dialog — lift hold	admin	8629:329326		to do	light: admin-held-investigations-lift-dialog
+Dialog — bad faith lift	admin	8629:329555		to do	light: admin-held-investigations-lift-bad-faith-dialog
+Dialog — resolve incorrect details	admin	6738:30173		to do	light: admin-incorrect-details-resolve-dialog
+Dialog — cancel invitation	admin	8038:247121		to do	light: admin-invitations-cancel-confirm
+Dialog — cancel match	admin	8634:329854		to do	light: admin-match-cancel-dialog
+Dialog — postpone match	admin	8634:330032		to do	light: admin-match-postpone-dialog
+Dialog — reschedule match	admin	8634:330209		to do	light: admin-match-reschedule-dialog
+Dialog — approve media	admin	8670:365986		to do	light: admin-media-review-item-approve-confirm-picture
+Dialog — reject media	admin	6852:31327		to do	light: admin-media-review-item-reject-dialog
+Dialog — set media aside	admin	7092:67168		to do	light: admin-media-review-item-set-aside-dialog
+Dialog — points caps confirm	admin	8031:245834		to do	light: admin-points-caps-confirm
+Dialog — new backup codes	admin	6902:32811		to do	light: admin-profile-2fa-regenerate-dialog
+Dialog — turn off two-factor	admin	6906:33808		to do	light: admin-profile-2fa-turn-off-dialog
+Dialog — progression confirm	admin	8416:273433		to do	light: admin-progression-confirm-dialog
+Dialog — record appeal	admin	7044:62187		to do	light: admin-report-detail-appeal-dialog
+Dialog — report bad faith	admin	6672:27278		to do	light: admin-report-detail-bad-faith-dialog
+Dialog — report legal hold	admin	6672:27349		to do	light: admin-report-detail-legal-hold-dialog
+Dialog — report lift hold	admin	6672:27420		to do	light: admin-report-detail-lift-hold-dialog
+Dialog — suspend account from report	admin	7042:61845		to do	light: admin-report-detail-suspend-dialog
+Dialog — confirm result	admin	7848:179807		to do	light: admin-result-confirm-dialog
+Dialog — reopen result	admin	7848:180712		to do	light: admin-result-reopen-dialog-confirmed
+Dialog — standings tie order	admin	8416:273554		to do	light: admin-standings-tie-dialog
+Dialog — discard talent week	admin	7501:103780		to do	light: admin-talent-week-discard-dialog
+Dialog — end talent week	admin	7607:145168		to do	light: admin-talent-week-end-dialog
+Dialog — publish talent week	admin	7501:103519		to do	light: admin-talent-week-publish-dialog
+Dialog — pull talent entry	admin	7501:103656		to do	light: admin-talent-week-pull-dialog
+Dialog — paste team names	admin	8409:271562		to do	light: admin-tournament-create-paste-dialog
+Dialog — paste areas	admin	8412:272213		to do	light: admin-tournament-detail-area-paste-dialog
+Dialog — cancel tournament	admin	8412:273414		to do	light: admin-tournament-detail-cancel-dialog
+Dialog — player names confirm	admin	8412:274434		to do	light: admin-tournament-detail-player-names-confirm
+Dialog — start tournament	admin	8412:275619		to do	light: admin-tournament-detail-start-dialog
+Dialog — reject entry	admin	8414:273206		to do	light: admin-tournament-entries-reject-dialog
+Dialog — clear notices off	admin	6921:35894		to do	light: admin-user-detail-notices-clear-dialog
+Dialog — review notices	admin	6921:35655		to do	light: admin-user-detail-notices-review-dialog
+Dialog — withhold notices	admin	6921:34878		to do	light: admin-user-detail-notices-withhold-dialog
+Dialog — remove username	admin	6647:25789		to do	light: admin-user-detail-revoke-dialog
+Dialog — suspend user	admin	7045:63231		to do	light: admin-user-detail-suspend-dialog
+Dialog — decline username review	admin	8642:360303		to do	light: admin-username-review-detail-decline-dialog
+Dialog — reinstate username	admin	6955:44021		to do	light: admin-username-review-detail-reinstate-dialog
+Dialog — block user	admin	8398:269784		to do	light: admin-users-block-dialog
+Dialog — delete user	admin	8401:270409		to do	light: admin-users-delete-confirm
