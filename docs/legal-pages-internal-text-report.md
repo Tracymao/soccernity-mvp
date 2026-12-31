@@ -27,21 +27,33 @@ The warning stays at the top while you scroll, and in light theme its tint was s
 
 On phones the warning now scrolls away with the page (600px wide or less, or 500px tall or less for a phone held sideways); it still stays at the top on tablets and desktops. Founder request. Checked in the browser at 390x844, 600x900, 601x900, 844x390, 768x1024 and 1440x900, light and dark, both pages. Screens: `docs/screens/legal-internal-text-removed/banner-scrolled-*.jpg`.
 
+## "Not yet built" labels (founder request, later the same day)
+
+Each labelled passage was checked against the code on `main`. Where it is built, the words "not yet built" were removed and **[PROPOSAL]** stays. This replaces the earlier instruction to keep them, so the "after" texts in the lists below are the first pass.
+
+**Removed (built):** email verification before completing a profile (Terms 3.1); the image check and removal of location data (Terms 6.2, Privacy 2); the removal notices (Terms 7.5, with "the notices described here are designed but not yet in the app"); the 30-day purge of empty anonymised accounts (Terms 8.3, Privacy 9, two places); the email to a minor when their guardian approves and the safeguarding checks (Privacy 2); reporting a message with context (Privacy 8); a reporter's data held in full (Privacy 9 table); 12-month message deletion, keeping removed content, and removed pictures and videos (Privacy 9); the Contact Us form (Privacy 15, now "is a further route").
+
+**Kept:**
+
+- **Review at the age of majority** (Privacy 9, "Active account data" row). The app moves an account from minor to adult at 18 and emails the guardian. Nothing reviews the account's data then.
+- **Investigation hold** (Terms 8.4; Privacy 9, table row and paragraph). The hold is built, but the text promises more than the code does in two places. (1) The text holds the account of anyone reported while the report is unresolved. The code holds a minor's account only once a moderator has looked at the report, or for a child-safety report; a child-safety report nobody has looked at, from a signed-out, unverified or new reporter, holds it for 30 days only. (2) The text holds "until any appeal period has ended". For the person who made the report, the code holds only while the report is open or an appeal is waiting. Either change the wording or the code; the labels can then go.
+
+**Built, but depends on live settings not visible from here:** the image check runs only with the image-checking keys set (without them a picture stays unpublished for a moderator), and uploads stay off until `MEDIA_UPLOADS_ENABLED` is set by hand.
+
+**Also changed:** Terms 9.1 now reads "on the Leaderboard and, once it launches, in Discover".
+
+The line count of the source document is unchanged, so `docs/counsel-pack-check.py` still lines up.
+
 ## Judgement calls, please check
 
 1. **Markers kept when their note went.** Privacy 7 (Leaderboard) and Privacy 10 (30-day reply) now end in a bare **[PROPOSAL]**, so neither reads as settled.
-2. **"until counsel has reviewed it" removed** (Privacy 9, account deletion row). The draft warning already says legal review is pending, and Terms 8.3 states the same rule without it. It was a condition on the purge, so restore it if you want it shown. The row still says [PROPOSAL, not yet built].
+2. **"until counsel has reviewed it" removed** (Privacy 9, account deletion row). The draft warning already says legal review is pending, and Terms 8.3 states the same rule without it. It was a condition on the purge, so restore it if you want it shown. The row still says [PROPOSAL].
 3. **Cookies (Privacy 6):** the "should be revisited ... once a formal audit is done" sentence was removed as a to-do. The [OPEN] note that no audit is recorded stays.
-4. **Kept, though they could read as internal:** "not yet incorporated/confirmed at the time of this draft"; "documented, deliberately deferred product ideas"; "as currently implemented"; "designed but not yet in the app"; "a genuine strength of the current design"; "an automated check prompts them to"; "wired into the platform"; "we should configure it" (Sentry); "this document describes the intended design".
+4. **Kept, though they could read as internal:** "not yet incorporated/confirmed at the time of this draft"; "documented, deliberately deferred product ideas"; "as currently implemented"; "a genuine strength of the current design"; "an automated check prompts them to"; "wired into the platform"; "we should configure it" (Sentry); "this document describes the intended design".
 
 ## Seen, not changed
 
-- Privacy 15 says the Contact Us form is "[PROPOSAL, not yet built]", while Terms 13 and Privacy 1.9 describe it as working.
-- Privacy 1.9 says every user must verify their email; Terms 3.1 marks that "[PROPOSAL, not yet built]".
-- Privacy 2 marks the image check "[PROPOSAL, not yet built]"; Privacy 1.3 and 5 describe it as working.
-- Terms 9.1 says usernames are shown "in Discover", which is not built.
 - Wording slips: "if you turn it on, uses" (Privacy 1.9); "and or", "use of the Soccernity" (Terms 10.3).
-- The Figma Terms and Privacy frames were not updated.
 
 ## Checks
 

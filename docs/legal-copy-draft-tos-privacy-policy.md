@@ -273,8 +273,8 @@ birth and country; (2) the guardian's name, email address, and relationship are 
 submitting the registration step (Register) the account is created **in a restricted state**, and
 Soccernity sends that guardian a single-use consent link by email. **That link expires after 72
 hours** and can be re-sent from the account's own status page if it lapses. The date of birth is
-entered once, at the Age Gate; later steps show it and do not let it be edited. **[PROPOSAL, not yet
-built]** Every user, adult or minor, must also verify their email address before completing their
+entered once, at the Age Gate; later steps show it and do not let it be edited. **[PROPOSAL]**
+Every user, adult or minor, must also verify their email address before completing their
 profile.
 
 3.2. Until a guardian confirms consent, the minor's account exists but is **restricted**. A
@@ -425,8 +425,8 @@ or a Banter Room to other users, or in a notification to a user you interacted w
 
 6.2. You are solely responsible for your own User Content. Soccernity is not obliged to monitor
 User Content before it is posted, but does operate the reporting and moderation process described
-in Section 7, and may remove content or suspend accounts that breach Section 5. **[PROPOSAL, not yet
-built<!--internal--> — Decision Log #371<!--/internal-->]** Photos you upload as your avatar or cover photo are checked
+in Section 7, and may remove content or suspend accounts that breach Section 5. **[PROPOSAL<!--internal--> — Decision Log #371<!--/internal-->]**
+Photos you upload as your avatar or cover photo are checked
 automatically when you upload them, by a third-party image-analysis provider (see the Privacy Policy,
 Section 5); an image that is flagged is not shown until a Soccernity moderator has reviewed it.
 Location and device information embedded in an image is removed. **[OPEN<!--internal-->: counsel.<!--/internal-->]**
@@ -469,8 +469,8 @@ Soccernity removed it. A removed post no longer appears anywhere, and its author
 that it was removed. We do not erase the removed item at that moment: we keep it, hidden, as
 evidence, for as long as the report it belongs to is kept (Privacy Policy, Section 9). If an appeal
 against the removal succeeds, the content is restored. When the report is deleted (Privacy Policy,
-Section 9), the removed item is deleted with it. **[PROPOSAL, not yet built — the notices
-described here are designed but not yet in the app]**
+Section 9), the removed item is deleted with it. **[PROPOSAL]**
+
 
 7.6. **Pictures and videos of a removed post.** When a post is removed, its pictures and
 videos are made unavailable at once, so that no link to them works. We keep a private copy only
@@ -542,7 +542,7 @@ made unusable, and the account is marked permanently deleted. Specifically:
   name and city.
 - **Guardian-consent records** are handled separately; see the Privacy Policy, Section 9.
 - **Pictures and videos set aside as possibly illegal imagery.** A picture or video that a child-safety reviewer has set aside because it may be illegal imagery is not deleted when the post, your account, or a moderator's removal would otherwise delete it. It is kept privately, away from other users, for a limited period set by Soccernity, so that it can be reported to the proper authority if that is needed, and for longer if the law requires it. **[v0.17 CHANGED — #525, #530]**
-- **Anonymised accounts with nothing left in them are removed.** **[PROPOSAL, not yet built<!--internal--> — Decision
+- **Anonymised accounts with nothing left in them are removed.** **[PROPOSAL<!--internal--> — Decision
   Log #375<!--/internal-->]** 30 days after anonymisation, the anonymised record is permanently deleted if it
   belonged to a minor whose guardian never approved the account, or if the account has no content.
   An anonymised account that still has content stays anonymised and is not purged.
@@ -584,7 +584,7 @@ posts and comments, your club-page membership, and, where the Leaderboard featur
 your ranking and points. **This applies to minors as well as adults**: avatars and cover photos are
 visible to all users, including minors. Soccernity's product
 decision is to show your username on the
-Leaderboard and in Discover for all eligible users, including minors, with no pseudonym option,
+Leaderboard and, once it launches, in Discover for all eligible users, including minors, with no pseudonym option,
 because the platform's purpose is to give grassroots players visibility to scouts and
 clubs <!--internal-->(Decision Log #45)<!--/internal-->; a restricted-pending minor is simply absent from this data until
 consent is confirmed, not shown under a pseudonym. See the Privacy Policy, Section 10, for the
@@ -761,9 +761,9 @@ processed by our email provider (Section 5).
 We use your data to: create and operate your account; show your content to other users as part
 of the service (your feed, club page, Banter Room, or profile); operate the guardian-consent
 process for minors' accounts; send you service emails (verification, password reset, guardian
-consent, account status, and, **[PROPOSAL, not yet built]**: a notice to a minor when their
+consent, account status, and, **[PROPOSAL]**: a notice to a minor when their
 guardian approves); review reports and take moderation action; check uploaded images for safety
-**[PROPOSAL, not yet built]**; apply safeguarding checks and aggregate country grouping using the
+**[PROPOSAL]**; apply safeguarding checks and aggregate country grouping using the
 country derived at registration (Section 1.8); calculate Leaderboard
 rankings where that feature is live; and maintain the security of the platform.
 
@@ -992,7 +992,7 @@ Messages you send through Soccernity's direct-messaging feature are visible to t
 in that conversation and to Soccernity's moderation staff where a report is made. Banter Room
 posts follow the same visibility rules as other community content.
 
-**If a message is reported.** **[PROPOSAL, not yet built]** When a person reports a message, our
+**If a message is reported.** **[PROPOSAL]** When a person reports a message, our
 safeguarding team sees that message and any messages around it that the reporter chooses to include
 with the report, and nothing else of the conversation. If the person who
 sent the reported message, or anyone else in the conversation, is under 18, only staff who have been
@@ -1047,27 +1047,27 @@ made a concrete decision (Decision Log #42, #341, #344)<!--/internal-->.**
 |---|---|---|
 | Active account data (profile, content, guardian-consent record while the account is active) | For as long as your account remains active | Account deletion request (see below), guardian refusal of consent, or a defined review at the age of majority **[PROPOSAL, not yet built]** |
 | **Account deletion: the 30-day grace period** | Your account and content are retained for **30 days** after you request deletion, in a `pending_deletion` state during which you cannot log in | Automatic, scheduled, once the 30-day window elapses |
-| **Account deletion: after the 30-day window** | Your account record is **anonymized in place**: email, phone, date of birth, and club affiliation cleared; display name replaced with "[deleted user]"; password made unusable; account marked permanently deleted. **[PROPOSAL, not yet built<!--internal--> — Decision Log #375; counsel review pending<!--/internal-->]** 30 days after anonymisation the record is permanently deleted for (a) a minor's account whose guardian never approved it and (b) any account with no content; an anonymised account that still has content stays anonymised and is not purged<!--internal--> until counsel has reviewed it<!--/internal--> <!--internal-->(this replaces the earlier "no purge timer" position, Decision Log #344)<!--/internal--> | Automatic, scheduled, unless a hold applies |
+| **Account deletion: after the 30-day window** | Your account record is **anonymized in place**: email, phone, date of birth, and club affiliation cleared; display name replaced with "[deleted user]"; password made unusable; account marked permanently deleted. **[PROPOSAL<!--internal--> — Decision Log #375; counsel review pending<!--/internal-->]** 30 days after anonymisation the record is permanently deleted for (a) a minor's account whose guardian never approved it and (b) any account with no content; an anonymised account that still has content stays anonymised and is not purged<!--internal--> until counsel has reviewed it<!--/internal--> <!--internal-->(this replaces the earlier "no purge timer" position, Decision Log #344)<!--/internal--> | Automatic, scheduled, unless a hold applies |
 | **Content you posted** (posts, comments, match results; direct messages are covered in their own row below; content a moderator has removed is covered in the rows after the messages row) | On **account** deletion: **not deleted.** Stays visible, attributed to "[deleted user]" | — |
 | **A post you delete yourself** | **Permanently deleted**, with every comment, like and save others made on it <!--internal-->(Decision Log #360)<!--/internal--> | Immediate, on your request |
 | **Signals that are yours alone** (follows, likes, saves, notifications, group/room/club memberships) | Removed at anonymization | Automatic, at anonymization |
 | **Grassroots teams you organised** | The team survives: dormant, visible read-only, and reassignable to a new user who registers the same team name and city | Reclaim by a new registration of the same name and city |
 | **Investigation hold** **[PROPOSAL, not yet built<!--internal--> — Decision Log #376; counsel review pending<!--/internal-->]** | If you are the reporter, the reported party, or the author of reported content in a moderation report, erasure is paused while the report is open, then until any appeal period has ended or the appeal is decided, then for **6 months** after the matter is closed, whatever the outcome. During the hold we keep the report, the reported content and messages, and identifiers (user ID, name, email, date of birth) and clear data that is not evidence (such as the password hash). A reported person, and the author of reported content, is then deleted in the ordinary way. A reporter whose report was upheld, or where neither party was found at fault, follows the ordinary deletion path and only the report record is kept for the 6 months; a reporter found to have acted in bad faith is held in full for the 6 months. A moderator may also place a **legal hold** on both accounts, which lasts until it is lifted | Closure of the report or appeal, plus 6 months, or lifting of a legal hold. While a report is open no maximum duration is set **[OPEN]** |
-| **A reporter's data held in full** **[PROPOSAL, not yet built<!--internal--> — counsel review pending<!--/internal-->]** | Held in full only so that records exist if the reported person takes legal action against the reporter. It is not used for any other purpose | As above |
+| **A reporter's data held in full** **[PROPOSAL<!--internal--> — counsel review pending<!--/internal-->]** | Held in full only so that records exist if the reported person takes legal action against the reporter. It is not used for any other purpose | As above |
 | **Contact Us form submissions** | Name, email address, category, subject and message (and the account it came from, if you were signed in), kept to answer the enquiry. Deleted automatically 12 months after the last message in the enquiry. A message that is a safeguarding concern or a complaint may be turned into a report or case record by a moderator; it is then kept with the retention that applies to those records (see "Moderation reports and actions" below), and the 12-month deletion no longer applies to it; if that record is later deleted, the enquiry goes back to the 12-month rule. When your account is deleted, the enquiries it sent are deleted unless one was turned into such a record | 12 months after the last message in the enquiry, automatic; or the retention of the report or case record it became part of |
 | **Country information** ****[v0.18 CHANGED — #368: built; "not yet built" marker removed]**** | Declared country code, derived country code, method and time are kept with the account. The IP address used for the lookup is never stored. **[OPEN: retention period.]** | To be set |
 | **Guardian-consent records: separate exception** | Not deleted with the rest of your account. Separately snapshotted (the consent status, when consent was confirmed, how it was captured, and, where captured, the consent-screen version and coarse device type; not the full guardian record, the guardian's name, email and relationship to the minor are **not** retained past anonymisation: and never the raw browser string) and kept a further **6 months** after the 30-day grace period ends (**~7 months total**), so Soccernity can demonstrate valid guardian consent if challenged | Automatic, on its own separate timer |
 | **Age-reclassification log** <!--internal-->(Decision Log #349)<!--/internal--> | One row per change to your under-18 / under-16 classification: account ID, which classification, before/after, your age at that moment (no date of birth). While the account is a minor account it follows the same retention as the rest of a minor's account data; once the account is promoted to adult, the ordinary adult retention rules apply | Promotion to adult |
 | **Guardian record once you turn 18** | Kept, not deleted, as consent history; no longer used to restrict the account. When you later delete your account, guardian data is handled on the normal guardian-data deletion timeframe, snapshotted into the consent record above, then deleted | Account deletion |
-| **Messages between users** **[PROPOSAL, not yet built<!--internal--> — Decision Log #478<!--/internal-->]** | Deleted automatically **12 months after the message was sent**, for every user, including under-18s. After an account is anonymised its messages stay visible in the conversation, attributed to "[deleted user]," until they reach that age. A message that is the subject of a report, or that the reporter chose to include as context, is not deleted at 12 months: it is kept with that report, under the retention that applies to reports (see "Moderation reports and actions" below). A conversation left with no messages is deleted with its last message | 12 months after each message was sent, automatic; or the retention of the report the message is attached to |
-| **Content a moderator has removed** (a post, a comment or a message) **[PROPOSAL, not yet built<!--internal--> — Decision Log #483<!--/internal-->]** | Hidden from other people as soon as the moderator removes it. The item itself is not erased: it is kept, hidden, with the report it belongs to, under the retention for "Moderation reports and actions" below. A removed message is therefore not deleted at 12 months, and a removed item is not made visible again by account anonymisation. When that report is deleted, the removed item is deleted with it. If an appeal succeeds, the item is restored | Deletion of the report (see "Moderation reports and actions" below); restored if the appeal succeeds |
-| **Pictures and videos of a post a moderator removed** **[PROPOSAL, not yet built<!--internal--> — Decision Log #484<!--/internal-->]** | Made unavailable at once. A private copy is kept only while the removal can still be appealed, then the stored file is deleted when the removal is confirmed (the time allowed for an appeal has passed, or an appeal has been decided and the removal stands). A file kept as evidence under a hold (see "Investigation hold" above) is kept for as long as the hold lasts. The record of the file stays with the post; the file does not | Confirmation of the removal; or the end of a hold. **[OPEN: statutory reporting and evidence set-aside<!--internal-->, Part C row 37<!--/internal-->]** |
+| **Messages between users** **[PROPOSAL<!--internal--> — Decision Log #478<!--/internal-->]** | Deleted automatically **12 months after the message was sent**, for every user, including under-18s. After an account is anonymised its messages stay visible in the conversation, attributed to "[deleted user]," until they reach that age. A message that is the subject of a report, or that the reporter chose to include as context, is not deleted at 12 months: it is kept with that report, under the retention that applies to reports (see "Moderation reports and actions" below). A conversation left with no messages is deleted with its last message | 12 months after each message was sent, automatic; or the retention of the report the message is attached to |
+| **Content a moderator has removed** (a post, a comment or a message) **[PROPOSAL<!--internal--> — Decision Log #483<!--/internal-->]** | Hidden from other people as soon as the moderator removes it. The item itself is not erased: it is kept, hidden, with the report it belongs to, under the retention for "Moderation reports and actions" below. A removed message is therefore not deleted at 12 months, and a removed item is not made visible again by account anonymisation. When that report is deleted, the removed item is deleted with it. If an appeal succeeds, the item is restored | Deletion of the report (see "Moderation reports and actions" below); restored if the appeal succeeds |
+| **Pictures and videos of a post a moderator removed** **[PROPOSAL<!--internal--> — Decision Log #484<!--/internal-->]** | Made unavailable at once. A private copy is kept only while the removal can still be appealed, then the stored file is deleted when the removal is confirmed (the time allowed for an appeal has passed, or an appeal has been decided and the removal stands). A file kept as evidence under a hold (see "Investigation hold" above) is kept for as long as the hold lasts. The record of the file stays with the post; the file does not | Confirmation of the removal; or the end of a hold. **[OPEN: statutory reporting and evidence set-aside<!--internal-->, Part C row 37<!--/internal-->]** |
 | **Pictures and videos set aside as possibly illegal imagery** **[v0.17 CHANGED — #525, #530]** | A picture or video (including a profile picture or cover photo) that a child-safety reviewer set aside as possibly illegal imagery is kept privately, away from other users, and is not deleted with the post, the account or a removal. A record of who set it aside and when is kept. | A limited period set by Soccernity from the set-aside, and longer if the law requires it. **[v0.18 CHANGED — #534: the figure is configuration and is not stated in the public text]** **[OPEN: <!--internal-->counsel,<!--/internal--> the period and any release of the file<!--internal-->, Part C row 37<!--/internal-->]** |
 | Moderation reports and actions | Data tied to a concluded investigation or moderation case is held for **6–7 years**, for accountability, legal claims and pattern detection. A report is concluded when it is dismissed, or when the time allowed for an appeal has passed, or when an appeal has been decided and the decision stands; it is not concluded while it is open or while an appeal is pending. At the end of the period we delete the content the report removed first, with its stored pictures and videos, and then the report. The link between the report and any messages a reporter attached as context is deleted with the report; those messages are then deleted by the ordinary message rule above. A report is kept longer, and not deleted, while a legal hold is in place, while an active hold covers an account involved in it, when the matter has been escalated for statutory reporting, or where deleting it would break another record that depends on it. Our staff action log, which records that an action was taken and by whom (not the content), is not deleted when a report is deleted **[OPEN: retention period for that log]** | End of the retention period; or the end of a hold |
 | Media you upload (photos/videos) | Tied to the lifecycle of the post or article it belongs to; stays with content that remains visible | Deleted when the parent content is deleted, or when a moderator's removal of the post is confirmed (see "Pictures and videos of a post a moderator removed" and "Pictures and videos set aside as possibly illegal imagery") |
 
 **On account deletion specifically, stated plainly:** after the 30-day window your account is
-anonymized in place (and, **[PROPOSAL, not yet built]**, permanently deleted a further 30 days later
+anonymized in place (and, **[PROPOSAL]**, permanently deleted a further 30 days later
 if it belonged to a minor whose guardian never approved it or has no content). The content you posted stays, under "[deleted user]," because other users'
 replies, likes, and saves on it are not yours to take down. Only the signals that are yours alone
 are removed. This is a deliberate design <!--internal-->(Decision Log #341)<!--/internal-->, chosen because removing a person's
@@ -1173,8 +1173,8 @@ guardians, not only publish a changed date at the top of this page.
 ### 15. Contact us
 
 Questions about this Policy, or requests to exercise your data rights, can be sent to
-**support@soccernity.com**. **[PROPOSAL, not yet built]** A Contact Us form in the app (Section 1.9)
-is intended as a further route.
+**support@soccernity.com**. **[PROPOSAL]** A Contact Us form in the app (Section 1.9)
+is a further route.
 
 ---
 
