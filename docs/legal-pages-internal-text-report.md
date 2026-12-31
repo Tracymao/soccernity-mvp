@@ -23,7 +23,9 @@
 
 ## Draft warning in light theme (added at the founder's request)
 
-The warning stays at the top while you scroll, and in light theme its tint was see-through, so page text showed through it. The tint is now laid on the page colour in both themes, as dark already did. No new colour. Screens: `docs/screens/legal-internal-text-removed/banner-scrolled-*.jpg`.
+The warning stays at the top while you scroll, and in light theme its tint was see-through, so page text showed through it. The tint is now laid on the page colour in both themes, as dark already did. No new colour.
+
+On phones the warning now scrolls away with the page (600px wide or less, or 500px tall or less for a phone held sideways); it still stays at the top on tablets and desktops. Founder request. Checked in the browser at 390x844, 600x900, 601x900, 844x390, 768x1024 and 1440x900, light and dark, both pages. Screens: `docs/screens/legal-internal-text-removed/banner-scrolled-*.jpg`.
 
 ## Judgement calls, please check
 
@@ -34,7 +36,6 @@ The warning stays at the top while you scroll, and in light theme its tint was s
 
 ## Seen, not changed
 
-- On a phone (390 wide) the draft warning stays stuck while scrolling and takes over a quarter of the screen.
 - Privacy 15 says the Contact Us form is "[PROPOSAL, not yet built]", while Terms 13 and Privacy 1.9 describe it as working.
 - Privacy 1.9 says every user must verify their email; Terms 3.1 marks that "[PROPOSAL, not yet built]".
 - Privacy 2 marks the image check "[PROPOSAL, not yet built]"; Privacy 1.3 and 5 describe it as working.
