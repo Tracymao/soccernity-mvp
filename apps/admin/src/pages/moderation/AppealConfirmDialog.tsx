@@ -2,8 +2,8 @@
 // ConfirmStepDialog: Cancel and Escape send nothing and focus goes back to the button that opened it.
 //
 // Every sentence says what the server does (moderation.service.ts decideAppeal): the reported person gets a notice in
-// the app and an email, their guardian is emailed if they are under 18 and guardian notices are on, and the person who
-// reported is not told. Overturning also lifts the removal or suspension this report made. It does not reactivate a room.
+// the app and an email, their guardian is emailed if they are under 18, the guardian has approved the account and
+// guardian notices are on, and the person who reported is not told. Overturning also lifts the removal or suspension this report made. It does not reactivate a room.
 import type { RefObject } from "react";
 import ConfirmStepDialog from "../../components/ConfirmStepDialog";
 import type { AppealDecision } from "../../api/moderation";
@@ -19,7 +19,7 @@ export const APPEAL_DECISION_LABELS: Record<AppealDecision, string> = {
 };
 
 const TOLD =
-  "The reported user is told in the app and by email (their guardian is emailed too if they are under 18 and guardian notices are on), and the person who reported is not told.";
+  "The reported user is told in the app and by email (their guardian is emailed too if they are under 18, the guardian has approved the account and guardian notices are on), and the person who reported is not told.";
 
 function overturnAlso(actionTaken: string | null | undefined): string {
   if (actionTaken === "content_removed") return ", and the removal this report made is lifted";

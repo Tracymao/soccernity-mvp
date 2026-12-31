@@ -749,12 +749,13 @@ p.ud-callout {
 }
 
 /* Above the card layout, pending date-of-birth corrections have seven columns of their own. Names wrap inside their cell; in
- * a window too narrow for the columns the table frame scrolls sideways. */
+ * a window too narrow for the columns the table frame scrolls sideways. The age group column holds its longest label
+ * ("Under 16 → Under 18", about 140px) on one line. */
 @media (min-width: 721px) {
   .us-table__row.dcr-row {
-    grid-template-columns: minmax(0, 1.2fr) 108px minmax(0, 1.2fr) 84px 84px minmax(0, 1.2fr) 172px;
+    grid-template-columns: minmax(0, 1.2fr) 144px minmax(0, 1.2fr) 84px 84px minmax(0, 1.2fr) 172px;
     gap: 12px;
-    min-width: 880px;
+    min-width: 916px;
   }
 
   .dcr-row > span {
@@ -764,6 +765,10 @@ p.ud-callout {
 
   .dcr-row > .us-cell--truncate {
     overflow-wrap: normal;
+  }
+
+  .dcr-row > span[data-label="Age group"] {
+    white-space: nowrap;
   }
 }
 
