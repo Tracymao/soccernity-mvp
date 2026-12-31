@@ -10106,3 +10106,12 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Founder decision, left as they are: a same age group correction for an account that is already a minor with no guardian on file still applies at once and records no guardian; a correction asked for while an account was waiting for deletion is still refused at approval if the deletion was cancelled and no guardian is on file.
 - One result is held for the founder.
 - Figma is to be updated afterwards. Report: `docs/qa-prelaunch-fx20-report.md`.
+
+## 577. Updates 2026-12-31 (DM-1 run 1: dark mode designs in Figma; founder decision; no B-ID; Decision Log #1049; counter: register size unchanged)
+
+- Founder decisions (2026-12-31): one dark design per screen, plus main dialogs and every email; existing Dark mode, no new hue or hex; main buttons are green with navy text in dark and stay navy with white text in light.
+- Two new Figma variables: `color/button/primary-bg` and `color/button/primary-text`. The shared primary Button is bound to them. 20 colour variables now.
+- 189 dark frames in the new section `8727:430028` (51 emails, 69 web routes at desktop and phone). One missing light email drawn.
+- Ledger: `docs/figma-dark-ledger.tsv`. 120 of 338 rows done, 213 to do.
+- Low-contrast items and open points are in `docs/figma-dm1-run-1-report.md`.
+- Section 576 and #1048 belong to the open PR #1497.
