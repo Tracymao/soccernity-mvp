@@ -10180,4 +10180,5 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - The public Terms and Privacy pages no longer show references to internal documents, notes to or about the founder and counsel, drafting notes or build status.
 - The source document keeps all of it for counsel, between `<!--internal-->` and `<!--/internal-->` markers. Its wording is unchanged. New notes meant for the team go between the same markers; a test fails if the usual kinds reach a page.
 - The draft warning and the [PROPOSAL] and [OPEN] markers stay. Three broken bullets in Privacy section 7 are fixed.
+- Founder request: the draft warning is no longer see-through while scrolling in light theme.
 - Report, with every removed passage and what is left to check: `docs/legal-pages-internal-text-report.md`. Screens: `docs/screens/legal-internal-text-removed/`.

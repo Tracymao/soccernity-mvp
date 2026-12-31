@@ -21,6 +21,10 @@
 - Privacy 1.1 read "username ( required": a space left by the earlier change-note removal.
 - Privacy section 7: **three** bullets broke mid-sentence, not two (avatars; saved posts; never shown publicly). The page renderer now reads an unindented next line as part of the bullet, as Markdown does. No other block on either page changed.
 
+## Draft warning in light theme (added at the founder's request)
+
+The warning stays at the top while you scroll, and in light theme its tint was see-through, so page text showed through it. The tint is now laid on the page colour in both themes, as dark already did. No new colour. Screens: `docs/screens/legal-internal-text-removed/banner-scrolled-*.jpg`.
+
 ## Judgement calls, please check
 
 1. **Markers kept when their note went.** Privacy 7 (Leaderboard) and Privacy 10 (30-day reply) now end in a bare **[PROPOSAL]**, so neither reads as settled.
@@ -30,7 +34,7 @@
 
 ## Seen, not changed
 
-- **The draft warning is see-through while scrolling in light theme**, so page text shows through it. It did so before this change; dark is fine.
+- On a phone (390 wide) the draft warning stays stuck while scrolling and takes over a quarter of the screen.
 - Privacy 15 says the Contact Us form is "[PROPOSAL, not yet built]", while Terms 13 and Privacy 1.9 describe it as working.
 - Privacy 1.9 says every user must verify their email; Terms 3.1 marks that "[PROPOSAL, not yet built]".
 - Privacy 2 marks the image check "[PROPOSAL, not yet built]"; Privacy 1.3 and 5 describe it as working.
