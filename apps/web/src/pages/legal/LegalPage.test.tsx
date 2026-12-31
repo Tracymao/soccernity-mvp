@@ -45,6 +45,42 @@ describe("legal pages", () => {
   });
 });
 
+describe("legal pages carry no internal text (Decision Log #1057)", () => {
+  // The last column is how many passages are still labelled "not yet built": the review at the age of
+  // majority (Privacy 9) is the only one.
+  it.each([
+    ["/terms", <TermsPage />, 0],
+    ["/privacy", <PrivacyPage />, 1],
+  ] as const)("%s shows nothing meant for the team", (_path, page, unbuilt) => {
+    wrap(page);
+    const text = document.body.textContent ?? "";
+    for (const banned of ["Decision Log", "Build Plan", "Log Book", "DPIA", "Part C", "Founder", "founder", "<!--", "-->"]) {
+      expect(text).not.toContain(banned);
+    }
+    expect(text).not.toMatch(/#\d+/);
+    expect(text).not.toMatch(/\bB-\d+/);
+    // Counsel is named only by the draft warning.
+    screen.getByRole("note").remove();
+    expect(document.body.textContent).not.toMatch(/counsel/i);
+    // The markers for what is undecided or unbuilt stay.
+    expect(document.body.textContent?.match(/not yet built\]/g) ?? []).toHaveLength(unbuilt);
+    expect(document.body.textContent).toContain("[PROPOSAL]");
+    expect(document.body.textContent).toContain("[OPEN");
+  });
+
+  it("/privacy keeps a list item whole when its next line is not indented", () => {
+    wrap(<PrivacyPage />);
+    const items = Array.from(document.querySelectorAll("li"), (li) => li.textContent ?? "");
+    for (const [start, end] of [
+      ["Avatars, cover photos, bio and country are", "(Section 5)."],
+      ["Saved posts are private", "followers/following)."],
+      ["Never shown publicly", "(name, relationship) is shown.)"],
+    ]) {
+      expect(items.find((t) => t.startsWith(start))?.endsWith(end)).toBe(true);
+    }
+  });
+});
+
 // The Terms/Privacy text in the 8 Figma frames was synced from the same source
 // file (legal/tos-pp-figma-sync) and verified to match these pages. These tests
 // keep the live pages honest about the same three things: nothing is dropped by

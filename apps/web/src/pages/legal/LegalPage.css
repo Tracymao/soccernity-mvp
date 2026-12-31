@@ -29,11 +29,12 @@
   margin-bottom: 20px;
   border: 2px solid var(--sn-text-primary);
   border-radius: var(--sn-radius-md);
-  background: var(--sn-green-tint-12);
-}
-/* Dark only: the stuck banner sits over the text, so the tint is laid on the page colour. */
-:root[data-theme="dark"] .legal-banner {
+  /* The stuck banner sits over the text, so the tint is laid on the page colour. */
   background: linear-gradient(var(--sn-green-tint-12), var(--sn-green-tint-12)), var(--sn-background-page);
+}
+/* On a phone, upright or sideways, a stuck banner covers too much of the screen: it scrolls with the page. */
+@media (max-width: 600px), (max-height: 500px) {
+  .legal-banner { position: static; }
 }
 .legal-table-wrap { overflow-x: auto; margin: 12px 0; }
 .legal-page table { border-collapse: collapse; width: 100%; font-size: var(--sn-text-body-size); }
