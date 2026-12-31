@@ -1393,7 +1393,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1053 | none (no B-ID added) | Yes (2026-12-31); founder decision: dark mode in the Admin Console and in emails, the same way as on the web (#1048): existing dark tokens with no new hue or hex, the device setting with Light, Dark or System, main buttons green with navy text in dark. Emails use solid hex values of the same tokens and follow the mail app's dark setting only where it reads `prefers-color-scheme`. The admin control is on Admin Profile, which every staff role reaches. Carries out #998 (3) for the Admin Console and emails, and applies #1052 in code. Report: `docs/dm-3-dark-admin-email-report.md`. See Section 581. **Forward pointer: selected states in dark are now green with navy text, see #1054 (Section 582).** |
 | #1054 | none (no B-ID added) | Yes (2026-12-31); founder decision: in dark mode, selected toggles and tabs that are filled navy turn green with navy text and icons, like main buttons, on web and admin (toggles, segmented controls, filter chips, pill tabs, the Light / Dark / System control, the "Alert on" bell), using the existing button-primary tokens, so light does not change and no new hue or hex is added. Underline tabs and the admin side menu stay as they are. Adds to #1048 and #1053. Same PR, not a founder decision on new policy wording: the internal change notes are stripped from the public Terms and Privacy pages at build time; the source document is not edited, and the draft warning and the [PROPOSAL] and [OPEN] markers stay. Report: `docs/selected-states-and-legal-notes-report.md`. See Section 582. The internal text left on those pages was removed by #1056 (Section 584). |
 | #1055 | none (no B-ID added) | Yes (2026-12-31); founder decision: two screen changes, with no server or behaviour change. (1) Seven sentences in the admin console that say a guardian is emailed now say the guardian must have approved the account: the Remove Content, Warn User and Deactivate Room confirmations, the appeal confirmations, the appeals and reports notes on the Moderation Queue and the note on a report. (2) On pending date of birth corrections, every age group label stays on one line above 720px. Extends #1047. See Section 583. |
-| #1056 | none (no B-ID added) | Yes (2026-12-31); founder decision: the public Terms and Privacy pages show no text meant for the team: Decision Log, Build Plan, Log Book and Part C references, notes to or about the founder and counsel, drafting notes and build status. The source document keeps it all between <!--internal--> markers that the page build strips; that step changed no wording. The draft warning and the [PROPOSAL] and [OPEN] markers stay. Three broken bullets in Privacy section 7 are fixed. Extends #1054. See Section 584. Later the same day (founder): the words "not yet built" are removed from labels on passages checked against the code as built, keeping [PROPOSAL]; they stay on the age-of-majority review only. The investigation hold wording (Terms 8.4, Privacy 9) is rewritten to follow the built rules behind #376 (under-18s, reporters, bad-faith timing); counsel has not seen it. Terms 9.1 says usernames show in Discover once it launches. |
+| #1057 | none (no B-ID added) | Yes (2026-12-31); founder decision: the public Terms and Privacy pages show no text meant for the team: Decision Log, Build Plan, Log Book and Part C references, notes to or about the founder and counsel, drafting notes and build status. The source document keeps it all between <!--internal--> markers that the page build strips; that step changed no wording. The draft warning and the [PROPOSAL] and [OPEN] markers stay. Three broken bullets in Privacy section 7 are fixed. Extends #1054. See Section 585. Later the same day (founder): the words "not yet built" are removed from labels on passages checked against the code as built, keeping [PROPOSAL]; they stay on the age-of-majority review only. The investigation hold wording (Terms 8.4, Privacy 9) is rewritten to follow the built rules behind #376 (under-18s, reporters, bad-faith timing); counsel has not seen it. Terms 9.1 says usernames show in Discover once it launches. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -10071,6 +10071,7 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - One result is held for the founder.
 - Founder decision, left as they are: Decline and Withdraw act on one click; "Report" shows again on a room after a reload; only the person who reported gets an email after a removal.
 - Figma is to be updated afterwards. Report: `docs/qa-prelaunch-fx19-report.md`.
+- Figma was updated: Register Section 584, Decision Log #1056.
 
 ## 571. Updates 2026-12-30 (FA-3 run 27 of the full Figma pass; no B-ID; Decision Log #1043; counter: register size unchanged)
 
@@ -10111,6 +10112,7 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Founder decision, left as they are: a same age group correction for an account that is already a minor with no guardian on file still applies at once and records no guardian; a correction asked for while an account was waiting for deletion is still refused at approval if the deletion was cancelled and no guardian is on file.
 - One result is held for the founder.
 - Figma is to be updated afterwards. Report: `docs/qa-prelaunch-fx20-report.md`.
+- Figma was updated: Register Section 584, Decision Log #1056.
 
 ## 576. Updates 2026-12-31 (DM-2: dark mode in the web app; founder decision; no B-ID; Decision Log #1048; counter: register size unchanged)
 
@@ -10174,8 +10176,17 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Admin, pending date of birth corrections: the age group column is wider (144px, table minimum 916px) and its labels do not wrap above 720px. The cards at 720px and below are unchanged.
 - No server or behaviour change.
 - Figma is to be updated afterwards. Report: `docs/qa-prelaunch-fx21-report.md`.
+- Figma was updated: Register Section 584, Decision Log #1056.
 
-## 584. Updates 2026-12-31 (internal text off the Terms and Privacy pages; founder decision; no B-ID; Decision Log #1056; counter: register size unchanged)
+## 584. Updates 2026-12-31 (Figma follows FX19, FX20 and FX21; founder decision; no B-ID; Decision Log #1056; counter: register size unchanged)
+
+- Figma and docs only. Light frames and the matching dark frames now carry the FX19 to FX21 wording and the seven column pending corrections table.
+- Bants rooms lists no longer draw a Join button on an inactive room.
+- Five new frames: the under 16 to under 18 guardian details box, and four "join refused, room no longer active" screens.
+- Closes the "Figma is to be updated afterwards" notes in Sections 570, 575 and 583.
+- Report: `docs/figma-fx-sync-report.md`.
+
+## 585. Updates 2026-12-31 (internal text off the Terms and Privacy pages; founder decision; no B-ID; Decision Log #1057; counter: register size unchanged)
 
 - The public Terms and Privacy pages no longer show references to internal documents, notes to or about the founder and counsel, drafting notes or build status.
 - The source document keeps all of it for counsel, between `<!--internal-->` and `<!--/internal-->` markers. That step changed no wording. New notes meant for the team go between the same markers; a test fails if the usual kinds reach a page.

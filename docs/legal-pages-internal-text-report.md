@@ -1,6 +1,6 @@
 # Internal text off the Terms and Privacy pages
 
-2026-12-31. Register Section 584, Decision Log #1056. Follows `docs/selected-states-and-legal-notes-report.md`.
+2026-12-31. Register Section 585, Decision Log #1057. Follows `docs/selected-states-and-legal-notes-report.md`.
 
 ## How
 

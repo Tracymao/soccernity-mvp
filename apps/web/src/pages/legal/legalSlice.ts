@@ -18,7 +18,7 @@ export interface LegalCopy {
 //
 // Anything else meant for the team (decision references, notes to the founder or counsel, build status) is
 // wrapped in the source file in <!--internal--> ... <!--/internal--> and taken out the same way
-// (Decision Log #1056). The text between the markers stays in the source file for counsel.
+// (Decision Log #1057). The text between the markers stays in the source file for counsel.
 export function stripInternalNotes(markdown: string): string {
   const REMOVED = "\u0000";
   return (

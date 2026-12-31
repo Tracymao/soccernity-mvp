@@ -45,7 +45,7 @@ describe("legal pages", () => {
   });
 });
 
-describe("legal pages carry no internal text (Decision Log #1056)", () => {
+describe("legal pages carry no internal text (Decision Log #1057)", () => {
   // The last column is how many passages are still labelled "not yet built": the review at the age of
   // majority (Privacy 9) is the only one.
   it.each([
