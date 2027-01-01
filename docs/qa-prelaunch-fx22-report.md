@@ -22,7 +22,8 @@ Log #1060) was opened and merged during the work (`bfffa6a9`, 07:55 UTC); it was
 to the checks below. No pull request was open at the start. #1511 (a promotion of `main` to `staging`) was opened and closed
 without being merged during the work. #1514 (live matches, page titles, headings, the sign-up age step) was opened at
 10:02 UTC and merged at 11:54 UTC, during a full run (`61638ffd`, CI success on `main`); it was merged into this branch
-and added to the checks below as well.
+and added to the checks below as well. #1515 (the wording of the held sign-up screen cleared) merged before the next
+full run (`843d84d2`) and is included too.
 
 ## Runs
 
@@ -125,6 +126,21 @@ any. Rerun alone before the change: 20 passed, 1 failed
 ([run 53100000792](https://github.com/Tracymao/soccernity-mvp/actions/runs/53100000792)); after: 21 passed
 ([run 53100502281](https://github.com/Tracymao/soccernity-mvp/actions/runs/53100502281)).
 
+### Class 1, specs out of date after #1514, fixed
+
+| Spec | What #1514 changed | Change to the spec |
+| --- | --- | --- |
+| `92-i-homepage-signed-out:337` | the homepage reads every page of live matches, 50 at a time | expects `/sports/live-scores?limit=50` |
+| `92-i-homepage-signed-out:1362` | every route has its own tab title | expects `Sports Hub \| Soccernity` and `Log in \| Soccernity` |
+| `91-a-account-deactivate-delete-inactive` | the Deactivate headings are now `h2` | looks for level 2 |
+| `91-i-follow-requests-page` | that page's `main` is now a `div` inside the one `main` | selector follows |
+| `89-a-3-public-pages-names-and-age-band` (A58) | a screen with no heading of its own gets an off-screen `h1` | the only `h1` is that stand-in, "Tournament"; still no tournament name |
+| `98-c` | the legal pages' `main` is now a `div` | selector follows |
+
+The two `92-i` tests failed in a run of the affected specs ([run 53138987400](https://github.com/Tracymao/soccernity-mvp/actions/runs/53138987400)) and again alone, unchanged
+([run 53143268306](https://github.com/Tracymao/soccernity-mvp/actions/runs/53143268306): 48 passed, 2 failed). The other four were changed from reading the diff, before any run. Afterwards
+`92-i` and `98-k` together: 60 passed ([run 53144280756](https://github.com/Tracymao/soccernity-mvp/actions/runs/53144280756)).
+
 ### Class 2, a date fault in a test (1 test), fixed
 
 `15-second-run-new-work.spec.ts:574` (D-19, the Admin Console's Create Contest form): `Test timeout of 90000ms exceeded`
@@ -151,6 +167,7 @@ retry was added.
 - A stored admin token had run out by a later file.
 - Two message menus close when the window is resized; they are now measured without resizing.
 - The appeal dialog needs a suspended account, and the topic picker needs seeded topics.
+- `98-k`: its footer test looked for a landmark the footer does not have; it now reads the footer's own line.
 - `98-j`: the QA stack has no mail provider, so a sent invitation is recorded as failed and its link is refused. The
   spec puts that one invitation back to pending in the QA database, and says so where it does it.
 
@@ -182,6 +199,7 @@ retry was added.
 | #1510 | Privacy Policy sentence removed; two specs' birth years | `98-c` opens Privacy |
 | #1512 | Emailed one-time links carry their code after the `#` | reset password: `91-d`, `91-o`; staff reset: `93-e`; opt-out page: `91-n`; older `?token=` links: `91-c`, `38`, `91-n`, `93-e`. **new**, `98-j`: sign-up from a real invitation (and the older `?invite=` form), opt-out and email change from the emailed link, re-sent verification, staff reset with the new form, and the link pages after a sign-out in another tab |
 | #1514 | Live matches listed for 4 hours after kick-off; homepage live count over every page; a title for every route; one `h1` and one `main` per page; Privacy table areas reachable by keyboard; the sign-up age step (over 120, and an adult date after an under-18 one); footer year | **new**, `98-k`: every route's title, `h1` and `main`, signed out and signed in; the tables; the age step, with blocked storage and the held screen in dark; the footer year; a 5-hour-old match not listed and a count past one page. Pages also by `03`, `89-a-3`, `91-a`, `91-i`, `92-i` and the route sweeps |
+| #1515 | The drafting tags are removed from the held sign-up screen | `98-k`: the held screen shows no tag |
 
 The invitation email leaves through its own send method, which the email capture did not see, so the first runs did not
 dark-check it. The capture now keeps it and `98-h` always sends one.
