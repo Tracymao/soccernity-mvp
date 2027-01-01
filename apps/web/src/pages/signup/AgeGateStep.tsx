@@ -133,13 +133,11 @@ export default function AgeGateStep({ initialValues, initialCountry = "", onCont
         rightPanel={ageStepRightPanel}
       >
         <p className="signup-split__eyebrow">Create your account</p>
-        <h1 className="signup-split__heading">
-          We can&rsquo;t change that date here <span>[COPY PENDING LEGAL REVIEW]</span>
-        </h1>
+        <h1 className="signup-split__heading">We can&rsquo;t change that date here</h1>
         <p className="signup-split__subheading">
           A date of birth under 18 was already entered on this browser, so we can&rsquo;t switch to an adult sign-up
           here. If you are under 18, go back and enter your own date of birth, and a parent or guardian can approve
-          your account. If the first date was a mistake, contact us. <span>[COPY PENDING LEGAL REVIEW]</span>
+          your account. If the first date was a mistake, contact us.
         </p>
 
         <div className="signup-form">

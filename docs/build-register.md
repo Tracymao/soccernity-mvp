@@ -10229,3 +10229,10 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - **Footer.** The copyright line shows the current year.
 - **Tap targets.** Measured at 390px wide against WCAG 2.5.8 (24 by 24 px): the smaller targets found are links inside a sentence or have enough space around them, so nothing changed.
 - **Figma.** The new age-step screen: frames `8771:460811` (desktop) and `8771:460846` (mobile), with dark copies `8771:460869` and `8771:460904` in the DARK MODE section. Existing variables only; nothing deleted. The Privacy frames do not yet carry the section 6 sentence.
+
+## 590. Updates 2027-01-01 (sign-up age step wording cleared; founder decision; no B-ID; Decision Log #1062; counter: register size unchanged)
+
+- **Wording.** The founder cleared the wording of the "We can't change that date here" screen. The two [COPY PENDING LEGAL REVIEW] tags are gone from the screen, the wording is unchanged, and `docs/pending-copy-manifest.md` is empty again. `check:pending-copy` passes on fresh web and admin builds. This supersedes the pending-review note in Section 589.
+- **Figma, sign-up.** On frames `8771:460811`, `460846`, `460869` and `460904` the tag layer is hidden and renamed `ARCHIVED tag — wording cleared 2027-01-01`, and the buttons and log-in line moved up.
+- **Figma, Privacy Policy.** The section 6 sentence about the 24-hour note is in the four light frames (`6114:14601`, `6114:14471`, `6116:14792`, `6116:14734`) and the two dark ones (`8748:20266`, `8748:20928`). Each footer moved down and each frame grew to fit. Nothing deleted; no new variables.
+- **Still different in Figma.** The two dark Privacy frames keep older section 6 wording around the new sentence (a version note and a to-do sentence that the light frames and the page no longer carry).
