@@ -52,7 +52,7 @@ export default function FollowRequestsPage() {
   }
 
   return (
-    <main className="follow-requests">
+    <div className="follow-requests">
       <h1 className="follow-requests__title">Follow requests</h1>
       <p className="follow-requests__intro">
         These people asked to follow you. Someone you approve can see your posts as a follower. Someone you decline is not told.
@@ -85,6 +85,6 @@ export default function FollowRequestsPage() {
           {loadingMore ? "Loading…" : "Load more"}
         </button>
       )}
-    </main>
+    </div>
   );
 }

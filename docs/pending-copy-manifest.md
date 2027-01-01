@@ -2,7 +2,7 @@
 
 Every user-visible string in `apps/web` and `apps/admin` that carries the tag `[COPY PENDING LEGAL REVIEW]`: wording that describes a child, a guardian, images or personal data and that counsel has not approved. Decision Log #405, build register B-124. Founder instruction 2026-10-17.
 
-**The list is empty after TRN-3D1 (2026-12-06).** TRN-3C had added 63 rows for the tournament player, consent and age-proof screens (tagged because its task brief required it); the founder cleared them on 2026-12-06 and TRN-3D1 removed the tag from those 63 strings and deleted the rows. Before that it was empty after CH-H47 (2026-12-06), R108 (2026-11-22) and CH-H46 (2026-12-06). `services/api` had comment-only tags (never in a rendered string); the founder cleared them on 2026-12-06 under CH-H47 and TRN-3D1 found none left there. Only the Terms and Privacy pages stay with counsel. Legal drafts, and the per-country counsel check for a new tournament country, are tracked separately in the build register and are not removed. The tag was shown to the person using the screen, on purpose, so draft wording could not be mistaken for final wording. A string stays here only while it carries the tag.
+**Two rows today: the sign-up age step's "We can't change that date here" screen (2027-01-01, founder decision).** The list was empty after TRN-3D1 (2026-12-06). TRN-3C had added 63 rows for the tournament player, consent and age-proof screens (tagged because its task brief required it); the founder cleared them on 2026-12-06 and TRN-3D1 removed the tag from those 63 strings and deleted the rows. Before that it was empty after CH-H47 (2026-12-06), R108 (2026-11-22) and CH-H46 (2026-12-06). `services/api` had comment-only tags (never in a rendered string); the founder cleared them on 2026-12-06 under CH-H47 and TRN-3D1 found none left there. Only the Terms and Privacy pages stay with counsel. Legal drafts, and the per-country counsel check for a new tournament country, are tracked separately in the build register and are not removed. The tag was shown to the person using the screen, on purpose, so draft wording could not be mistaken for final wording. A string stays here only while it carries the tag.
 
 ## How the guard works
 
@@ -28,6 +28,8 @@ Add the tag to the string in source and add a row here (file, the string exactly
 
 | File | String | Frame |
 |---|---|---|
+| `apps/web/src/pages/signup/AgeGateStep.tsx` | We can’t change that date here [COPY PENDING LEGAL REVIEW] | Frames `8771:460811` (desktop) and `8771:460846` (mobile) |
+| `apps/web/src/pages/signup/AgeGateStep.tsx` | A date of birth under 18 was already entered on this browser, so we can’t switch to an adult sign-up here. If you are under 18, go back and enter your own date of birth, and a parent or guardian can approve your account. If the first date was a mistake, contact us. [COPY PENDING LEGAL REVIEW] | Frames `8771:460811` (desktop) and `8771:460846` (mobile) |
 
 ## services/api
 

@@ -106,7 +106,7 @@ fields hidden today are in `highlightly-vs-sportmonks.md`.
 
 | Route | Section 4.6? | Notes |
 |---|---|---|
-| `GET /sports/live-scores` | Yes | Reads `MatchData` where `status='live'`. **Triggers no upstream call of its own** — see "Caching / refresh strategy" below. |
+| `GET /sports/live-scores` | Yes | Reads `MatchData` where `status='live'` and the match kicked off within the last 4 hours (`LIVE_MATCH_WINDOW_MS`). Shares the today refresh, and corrects older 'live' rows — see "Caching / refresh strategy" below. |
 | `GET /sports/fixtures?date=` | Yes | `date` required (`YYYY-MM-DD`); `league` is an additional, optional filter (flagged, same category as Blog's `categoryId`/`categorySlug`). |
 | `GET /sports/matches/:id` | Yes | The one endpoint that can bootstrap a match Postgres has never seen (see below). |
 | `GET /sports/matches/:id/stats` | Yes | Team-level only — see data-gap #1 above. |
@@ -154,6 +154,15 @@ for "today") together cost **at most one real Highlightly call per stale refresh
 how many individual matches or users are involved. `SPORTS_DATA_MAX_REFRESH_PAGES` (default 1)
 bounds the worst case where a single day genuinely has more matches than one page can hold — a
 deliberate, disclosed cap against the daily budget, not an oversight.
+
+**Older rows still marked live.** The today refresh does not read earlier dates, so a row can keep
+`status='live'` after its match is over. The live list leaves out anything that kicked off more than 4
+hours ago, and also re-reads those older rows from the provider, under one lock
+(`sports:refresh:stale-live`) on the scheduled TTL: at most one match date each time, dates taking
+turns. A past date with several such rows is read once as a whole day (`SPORTS_DATA_MAX_REFRESH_PAGES`
+calls, 1 by default); otherwise one match is read by id (1 call). Worst case at the defaults: **4 extra
+calls a day**. A failure, including a spent budget, is logged and the live list is served as usual. The
+stored status and score always come from the provider; nothing is guessed.
 
 **TTL defaults, each independently overridable via env** (`sports.constants.ts` /
 `.env.example`), reasoned from Highlightly's own documented refresh cadences where confirmed:

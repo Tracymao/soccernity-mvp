@@ -10218,3 +10218,14 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 ## 588. Updates 2027-01-01 (founder decision; no B-ID; Decision Log #1060; counter: register size unchanged)
 
 - Emailed one-time links carry their code after the #. Security finding NEW-M1, details held privately.
+
+## 589. Updates 2027-01-01 (web: live matches, page titles, headings, sign-up age step and small fixes; founder decision; no B-ID; Decision Log #1061; counter: register size unchanged)
+
+- **Live matches.** `GET /sports/live-scores` lists only 'live' matches that kicked off within the last 4 hours (`LIVE_MATCH_WINDOW_MS`). Older rows still stored as live are re-read from the provider: at most one match date per scheduled refresh (6 hours by default), so at most 4 extra provider calls a day at the defaults. Status and score come only from the provider. A refresh that fails or has no budget left does not affect the live list.
+- **Homepage.** The "live now" count and the hero cover every live match (the list is followed page by page, up to 10 pages of 50). The closing buttons are centred on narrow screens.
+- **Page titles.** Each web route sets "Page name | Soccernity"; the homepage stays "Soccernity". Articles use the article title and match pages the two team names. No person's name, username, email address or code appears in a title.
+- **Headings and landmarks.** Each web page has one `h1` and one `main`. Where a state draws no heading, a visually hidden one names the page. The Privacy Policy table area can be reached by keyboard, with a name and a focus ring.
+- **Sign-up age step.** A date giving an age over 120 gets "Enter a valid date of birth.", as the API does. For 24 hours after a date of birth under 18 is entered, this browser keeps an expiry time (no date of birth) under `soccernity.signup.under18.v1`, and a date giving 18 or over shows "We can't change that date here", with "Back" and "Contact us". Invitation links follow the same rule. The new wording is tagged [COPY PENDING LEGAL REVIEW] (two rows in `docs/pending-copy-manifest.md`), so `check:pending-copy` fails until it is cleared. Privacy Policy section 6 gains one sentence about the note; counsel has not seen it.
+- **Footer.** The copyright line shows the current year.
+- **Tap targets.** Measured at 390px wide against WCAG 2.5.8 (24 by 24 px): the smaller targets found are links inside a sentence or have enough space around them, so nothing changed.
+- **Figma.** The new age-step screen: frames `8771:460811` (desktop) and `8771:460846` (mobile), with dark copies `8771:460869` and `8771:460904` in the DARK MODE section. Existing variables only; nothing deleted. The Privacy frames do not yet carry the section 6 sentence.

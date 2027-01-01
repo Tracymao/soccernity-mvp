@@ -50,7 +50,8 @@ function meetsVideoBar(arrow: DOMRect, margin: number): boolean {
 function focusPageStart(): void {
   const main = document.getElementById("main");
   const target =
-    main?.querySelector<HTMLElement>("h1") ??
+    // (not the off-screen stand-in heading: there the landmark is the better place to land)
+    main?.querySelector<HTMLElement>("h1:not([data-fallback-heading])") ??
     main ??
     document.querySelector<HTMLElement>("header a[href], header button");
   if (!target) return;

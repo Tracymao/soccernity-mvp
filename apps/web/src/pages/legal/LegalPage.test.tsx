@@ -95,7 +95,7 @@ describe("legal pages carry the v0.7 source copy", () => {
     const { container, unmount } = wrap(ui);
     const parts: string[] = [];
     let skippedTitle = false;
-    for (const el of Array.from(container.querySelector("main")!.children)) {
+    for (const el of Array.from(container.querySelector(".legal-page")!.children)) {
       if (el.classList.contains("legal-banner") || el.classList.contains("legal-page__other")) continue;
       if (!skippedTitle && /^H[1-5]$/.test(el.tagName)) {
         skippedTitle = true;
