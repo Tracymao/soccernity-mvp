@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { api, db, loginViaUi, verifiedAccount, type Verified } from '../support/helpers';
+import { api, db, loginViaUi, verifiedAccount, type Verified, ownHeading } from '../support/helpers';
 import { addClub, join, RUN } from '../support/clubs-q5';
 import {
   DESKTOP,
@@ -49,7 +49,7 @@ test.describe('follow requests: the page', () => {
   test('i1: a young account with nothing waiting sees the heading, the intro and the empty line (desktop)', async ({ browser }) => {
     const minor = await verifiedAccount('emptym', 15);
     const page = await signedInPage(browser, minor, { path: '/follow-requests' });
-    await expect(page.getByRole('heading', { name: 'Follow requests', level: 1 })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Follow requests', level: 1 })).toBeVisible();
     await expect(page.getByText(INTRO)).toBeVisible();
     await expect(page.getByText(NONE_WAITING)).toBeVisible();
     await expect(page.locator('.follow-requests__row')).toHaveCount(0);
@@ -308,7 +308,7 @@ test.describe('follow requests: the page', () => {
     const ctx = await browser.newContext({ viewport: DESKTOP });
     const page = await ctx.newPage();
     await page.goto('/follow-requests');
-    await expect(page.getByRole('heading', { name: 'Follow requests', level: 1 })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Follow requests', level: 1 })).toBeVisible();
     await expect(page.getByRole('alert').filter({ hasText: 'Couldn’t load your follow requests.' })).toBeVisible();
     await expect(page.locator('.follow-requests__row')).toHaveCount(0);
     await expect(page.getByText(NONE_WAITING)).toHaveCount(0);
@@ -330,7 +330,7 @@ test.describe('follow requests: the page', () => {
     await loginViaUi(page, restricted.email);
     await expect(page).not.toHaveURL(/\/login/);
     await page.goto('/follow-requests');
-    await expect(page.getByRole('heading', { name: 'Follow requests', level: 1 })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Follow requests', level: 1 })).toBeVisible();
     await expect(page.getByText(NONE_WAITING)).toBeVisible();
     await ctx.close();
     // An adult asking to follow it gets the same answer as for an account that does not exist; no row is made.

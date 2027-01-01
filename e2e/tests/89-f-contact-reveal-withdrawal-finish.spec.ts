@@ -1,6 +1,6 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import { adminPage } from '../support/admin-ui';
-import { adminPageAs, api, createQaAdmin, db, everythingScriptCanRead, type QaAdmin } from '../support/helpers';
+import { adminPageAs, api, createQaAdmin, db, everythingScriptCanRead, type QaAdmin, ownHeading } from '../support/helpers';
 import { ADMIN_CREDENTIALS, FAKE_MEDIA, URLS } from '../support/stack';
 import {
   admin,
@@ -1222,7 +1222,7 @@ test.describe('F: a lost place releases the contact and the proof', () => {
     }
     await webSignIn(page, w.pSelf.account);
     await page.goto('/grassroots/my-tournaments');
-    await expect(page.getByRole('heading', { name: 'My tournaments' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'My tournaments' })).toBeVisible();
     const card = page.locator('li.tp-card').filter({ hasText: w.t.name });
     await expect(card).toHaveCount(1);
     await expect(card.locator('.tp-chip')).toHaveText('Consent withdrawn');
@@ -1938,7 +1938,7 @@ test.describe('F: cancel a tournament, screens', () => {
     expectPersonalDataGone(await playerCols(waiting.id), 'waiting player');
     await webSignIn(page, p.account);
     await page.goto('/grassroots/my-tournaments');
-    await expect(page.getByRole('heading', { level: 1, name: 'My tournaments' })).toBeVisible();
+    await expect(ownHeading(page, { level: 1, name: 'My tournaments' })).toBeVisible();
     const card = page.locator('li.tp-card').filter({ hasText: t.name });
     await expect(card).toHaveCount(1);
     await expect(card.locator('.tp-chip')).toHaveText('Removed');

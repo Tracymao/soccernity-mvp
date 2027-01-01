@@ -9,7 +9,7 @@
 // judge the votes. STUBBED IN THE BROWSER: load errors, a one-row page size (to walk "Show more" with few rows) and
 // one failed write each (a healthy server never answers them).
 import { expect, test, type Browser, type Page, type Route } from '@playwright/test';
-import { api, createQaAdmin, db, me, type QaAdmin } from '../support/helpers';
+import { api, createQaAdmin, db, me, type QaAdmin, ownHeading } from '../support/helpers';
 import {
   DESKTOP,
   MOBILE,
@@ -664,7 +664,7 @@ test.describe('Commentary: the detail page and the list', () => {
     await expect(page.locator(`time[datetime="${votingEnds.toISOString()}"]`)).toHaveCount(1);
     await expect(page.getByText(/^Voting ends/)).toBeVisible();
     await expect(page.getByRole('link', { name: 'Vote', exact: true })).toHaveAttribute('href', `/competitions/${voting}/vote`);
-    await expect(page.getByRole('heading', { name: 'Results' })).toHaveCount(0);
+    await expect(ownHeading(page, { name: 'Results' })).toHaveCount(0);
 
     // The vote window is over: Closed, and no way to enter.
     await page.goto(`/competitions/${over}`);
@@ -674,7 +674,7 @@ test.describe('Commentary: the detail page and the list', () => {
     await expect(page.getByText('Entries are closed.')).toBeVisible();
     await page.goto(`/competitions/${judged}`);
     await expect(page.getByText('Closed', { exact: true }).first()).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Results' })).toHaveCount(0);
+    await expect(ownHeading(page, { name: 'Results' })).toHaveCount(0);
 
     // The list: an open competition under "Open now", one in its vote window under "Voting" with its end time.
     await page.goto('/competitions');

@@ -13,6 +13,7 @@ import {
   me,
   userLogin,
   waitForEmail,
+  ownHeading,
 } from '../support/helpers';
 import {
   DESKTOP,
@@ -416,7 +417,7 @@ test.describe('91-b three guardian declines', () => {
     await expect(gp.getByText('If this account has now been closed, you can reinstate it within 30 days.')).toBeVisible();
     await gp.getByRole('link', { name: 'Reinstate an account' }).click();
     await expect(gp).toHaveURL(/\/guardian-consent\/reinstate$/);
-    await expect(gp.getByRole('heading', { name: 'Reinstate an account' })).toBeVisible();
+    await expect(ownHeading(gp, { name: 'Reinstate an account' })).toBeVisible();
     await gp.context().close();
 
     g = await guardianRow(userId);
@@ -507,7 +508,7 @@ test.describe.serial('91-b the guardian reinstates the account (/guardian-consen
       if (r.url().includes('/guardian-consent/reinstate/request') && r.method() === 'POST') seen.push(r.method());
     });
     await page.goto(REINSTATE);
-    await expect(page.getByRole('heading', { name: 'Reinstate an account' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Reinstate an account' })).toBeVisible();
     await expect(page.getByText(/you can give consent again within 30 days of the account being closed/)).toBeVisible();
     const field = page.getByLabel('Email address of the Soccernity account');
     await expect(field).toBeVisible();
@@ -740,7 +741,7 @@ test.describe.serial('91-b the guardian reinstates the account (/guardian-consen
     await expect(page.getByRole('link', { name: 'Request a new link' })).toHaveAttribute('href', '/guardian-consent/reinstate');
     // No token at all: the request form.
     await page.goto(REINSTATE);
-    await expect(page.getByRole('heading', { name: 'Reinstate an account' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Reinstate an account' })).toBeVisible();
   });
 
   test('b22: a check that fails on the way shows its own message, not a blank page', async ({ page }) => {
@@ -754,7 +755,7 @@ test.describe.serial('91-b the guardian reinstates the account (/guardian-consen
     const { child } = await aRefusedChild('b23', 14);
     const gp = await freshWindow(browser, MOBILE);
     await gp.goto(REINSTATE);
-    await expect(gp.getByRole('heading', { name: 'Reinstate an account' })).toBeVisible();
+    await expect(ownHeading(gp, { name: 'Reinstate an account' })).toBeVisible();
     await expectNoSidewaysScroll(gp);
     await expectInsideViewport(gp, gp.getByLabel('Email address of the Soccernity account'));
     await expectTapTargets(gp.getByRole('button', { name: 'Send reinstatement link' }));
@@ -786,7 +787,7 @@ test.describe('91-b the dead-link way back', () => {
     await page.goto(`${REINSTATE}#token=not-a-real-token-b25`);
     await expect(page.getByRole('heading', { name: 'This link can’t be used' })).toBeVisible();
     await page.getByRole('link', { name: 'Request a new link' }).click();
-    await expect(page.getByRole('heading', { name: 'Reinstate an account' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Reinstate an account' })).toBeVisible();
     await expect(page).toHaveURL(/\/guardian-consent\/reinstate$/);
   });
 });
@@ -816,7 +817,7 @@ test.describe.serial('91-b the reinstatement pages are throttled', () => {
     await ask(3);
     const alert = page.getByRole('alert');
     await expect(alert).toHaveText('Too many attempts');
-    await expect(page.getByRole('heading', { name: 'Reinstate an account' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Reinstate an account' })).toBeVisible();
     // The link-check route is counted on its own: a link page still answers (the first two of its own).
     await page.goto('about:blank');
     await page.goto(`${REINSTATE}#token=throttle-b24`);

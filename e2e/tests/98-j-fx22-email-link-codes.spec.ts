@@ -13,6 +13,7 @@ import {
   userByEmail,
   userLogin,
   waitForEmail,
+  ownHeading,
 } from '../support/helpers';
 import { inviteAs, optOutRow, requestResetLink, restartApiWithMailCapture, restoreApi, waitForCaptured } from '../support/q4-account';
 import { createPasswordAdmin, mintStaffResetToken } from '../support/q6-admin';
@@ -64,7 +65,7 @@ test.describe.serial('emailed links with the code after the #', () => {
 
   async function passTheAgeGate(page: Page): Promise<void> {
     await fillAgeGate(page, dobForAge(30));
-    await expect(page.getByRole('heading', { name: 'Register' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Register' })).toBeVisible();
   }
 
   async function expectInvited(page: Page, email: string): Promise<void> {
@@ -172,7 +173,7 @@ test.describe.serial('emailed links with the code after the #', () => {
     const token = await requestResetLink(other.email);
     await withContext(browser, async (context) => {
       const page = await signOutElsewhere(context, `/reset-password#token=${encodeURIComponent(token)}`, async (p) => {
-        await expect(p.getByRole('heading', { name: 'Reset Password' })).toBeVisible();
+        await expect(ownHeading(p, { name: 'Reset Password' })).toBeVisible();
       });
       await page.getByLabel('Password', { exact: true }).fill(NEW_PASSWORD);
       await page.getByLabel('Confirm Password').fill(NEW_PASSWORD);

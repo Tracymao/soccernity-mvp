@@ -11,7 +11,9 @@ import {
   registerViaApi,
   uniqueUsername,
   verifyEmailViaApi,
-  type Account, assignUsername,
+  type Account,
+  assignUsername,
+  ownHeading,
 } from '../support/helpers';
 import { adminPage } from '../support/admin-ui';
 import { URLS } from '../support/stack';
@@ -239,7 +241,7 @@ test.describe('Block and Blocked users', () => {
 
     // Blocked users page
     await page.goto('/settings/privacy/blocked');
-    await expect(page.getByRole('heading', { name: 'Blocked users' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Blocked users' })).toBeVisible();
     await expect(page.getByText(b.username)).toBeVisible();
     await expect(page.getByText('Reason: QA: unwanted contact')).toBeVisible();
     await shot(page, 'blocked-users-list');

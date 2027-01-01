@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { checkBothWidths, darkWebContext, settle } from '../support/dark';
 import { SIGNED_IN_ROUTES, SIGNED_OUT_ROUTES, visit, type Route, type Who } from '../support/dark-routes';
 import { webWorld, type WebWorld } from '../support/dark-world';
-import { api, db, dobForAge, fillAgeGate, loginViaUi, type Dob } from '../support/helpers';
+import { api, db, dobForAge, fillAgeGate, loginViaUi, type Dob, ownHeading } from '../support/helpers';
 import { seedMatch } from '../support/q5-community';
 import { URLS } from '../support/stack';
 
@@ -243,7 +243,7 @@ async function childThenAdult(page: Page): Promise<void> {
 }
 
 const held = (page: Page) => page.getByRole('heading', { level: 1, name: HELD });
-const register = (page: Page) => page.getByRole('heading', { name: 'Register' });
+const register = (page: Page) => ownHeading(page, { name: 'Register' });
 
 async function freshWeb(browser: Browser): Promise<Page> {
   return (await browser.newContext({ baseURL: URLS.web })).newPage();

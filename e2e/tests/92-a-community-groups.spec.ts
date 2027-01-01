@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { api, db } from '../support/helpers';
+import { api, db, ownHeading } from '../support/helpers';
 import {
   DESKTOP,
   MOBILE,
@@ -74,7 +74,7 @@ test.describe('Create a group', () => {
     await signIn(page, creator);
     await page.goto('/groups/new');
 
-    await expect(page.getByRole('heading', { level: 1, name: 'Create a group' })).toBeVisible();
+    await expect(ownHeading(page, { level: 1, name: 'Create a group' })).toBeVisible();
     await expect(page.getByText('No group photo or logo')).toBeVisible();
     const submit = page.getByRole('button', { name: 'Create group' });
     await expect(submit).toBeDisabled();
@@ -513,7 +513,7 @@ test.describe('Mobile (390px)', () => {
     await shot(page, '92a-list-mobile');
 
     await page.goto('/groups/new');
-    await expect(page.getByRole('heading', { level: 1, name: 'Create a group' })).toBeVisible();
+    await expect(ownHeading(page, { level: 1, name: 'Create a group' })).toBeVisible();
     await expectNoSidewaysScroll(page);
     await expectTapTargets(page.getByRole('radio'), 44);
     await expectTapTargets(page.getByRole('button', { name: 'Create group' }), 44);
