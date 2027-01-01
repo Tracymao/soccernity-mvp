@@ -577,6 +577,10 @@ test.describe('admin Contest form known defects', () => {
     await page.setViewportSize({ width: 1440, height: 1184 });
     await page.goto(`${URLS.admin}/contest/cycles/new`);
     await page.getByLabel(/Contest title/i).fill('QA UI Month');
+    // The default month can be one whose first week has already opened; that week then does not run and has
+    // no fields (CH-H54, covered by spec 78). The furthest month offered always has all three weeks.
+    const month = page.getByLabel('Contest month');
+    await month.selectOption((await month.locator('option').last().getAttribute('value'))!);
     await page.getByLabel(/Minimum tally/i).fill('3');
     for (const n of [1, 2, 3]) await page.getByLabel(new RegExp(`watch limit, week ${n}`, 'i')).fill('10');
     const create = page.getByRole('button', { name: 'Create contest' });
