@@ -125,10 +125,11 @@ describe('Sports Hub e2e (Build Plan Section 4.6)', () => {
       });
     });
 
-    it('GET /sports/live-scores returns a seeded status=live row for today, and excludes a finished one', async () => {
-      const today = new Date().toISOString().slice(0, 10);
-      const live = await seedMatch({ status: 'live', kickoffTime: new Date(`${today}T12:00:00.000Z`) });
-      await seedMatch({ status: 'finished', kickoffTime: new Date(`${today}T09:00:00.000Z`) });
+    it('GET /sports/live-scores returns a recent status=live row, and excludes a finished one and an old one', async () => {
+      // Relative to now: the live list only shows matches that kicked off within the last 4 hours.
+      const live = await seedMatch({ status: 'live', kickoffTime: new Date(Date.now() - 60 * 60 * 1000) });
+      await seedMatch({ status: 'finished', kickoffTime: new Date(Date.now() - 3 * 60 * 60 * 1000) });
+      await seedMatch({ status: 'live', kickoffTime: new Date(Date.now() - 5 * 60 * 60 * 1000) }); // too old to be listed
 
       const res = await request(server()).get('/sports/live-scores').expect(200);
 

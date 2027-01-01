@@ -8,7 +8,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { MemoryRouter, Routes, Route } from "react-router";
 import type { ArticleSummary } from "../api/blog";
 import type { MatchListItem } from "../api/sports";
-import HomePage from "./HomePage";
+import HomePage, { LIVE_MAX_PAGES } from "./HomePage";
 
 vi.mock("../api/talents", () => ({ getWeekendSlate: vi.fn() }));
 
@@ -300,6 +300,28 @@ describe("HomePage: hero card", () => {
     const card = await findHero();
     expect(card.querySelectorAll("a.home-hero-row").length).toBe(3);
     expect(within(card).getByText("5 live now")).not.toBeNull();
+  });
+
+  it("counts every live match, following nextCursor", async () => {
+    const batch = (from: number, size: number) => Array.from({ length: size }, (_, i) => match({ id: `l${from + i}` }));
+    vi.mocked(listLiveScores)
+      .mockReset()
+      .mockResolvedValueOnce({ items: batch(0, 50), nextCursor: "next" })
+      .mockResolvedValueOnce({ items: batch(50, 7), nextCursor: null });
+    renderAt("/");
+    const card = await findHero();
+    expect(within(card).getByText("57 live now")).not.toBeNull();
+    expect(listLiveScores).toHaveBeenCalledTimes(2);
+    expect(listLiveScores).toHaveBeenLastCalledWith({ limit: 50, cursor: "next" });
+  });
+
+  it("stops following live pages at the page cap", async () => {
+    vi.mocked(listLiveScores)
+      .mockReset()
+      .mockImplementation(async () => ({ items: [match({ id: "l1" })], nextCursor: "again" }));
+    renderAt("/");
+    await findHero();
+    expect(listLiveScores).toHaveBeenCalledTimes(LIVE_MAX_PAGES);
   });
 
   it("switches tab on click and with the arrow keys, keeping a roving tabindex", async () => {

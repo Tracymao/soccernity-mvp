@@ -139,7 +139,7 @@ export default function DeleteAccountPage() {
       <Link to="/settings/account" className="acct-flow__back">
         &larr; Back to settings
       </Link>
-      <h1 className="acct-heading">Delete your account?</h1>
+      <h2 className="acct-heading">Delete your account?</h2>
       <p className="acct-lead">
         Deleting starts a 30-day grace period.{" "}
         {cancels === true && "Sign back in within 30 days to cancel and keep your account. "}

@@ -39,6 +39,7 @@ import ShareLinks from "./ShareLinks";
 import ArticleBody from "./ArticleBody";
 import "./ArticleDetailPage.css";
 import LoadingState from "../../components/loading/LoadingState";
+import { usePageTitle } from "../../lib/pageTitle";
 
 type LoadState = "loading" | "loaded" | "not-found" | "error";
 
@@ -81,6 +82,7 @@ export default function ArticleDetailPage() {
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [article, setArticle] = useState<Article | null>(null);
   const [related, setRelated] = useState<ArticleSummary[]>([]);
+  usePageTitle(article?.title);
 
   useEffect(() => {
     if (!articleId) {

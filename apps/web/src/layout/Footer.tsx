@@ -100,7 +100,7 @@ export default function Footer() {
       </p>
 
       <p className="sn-footer__legal">
-        Copyright &copy; 2026 Soccernity. All rights reserved. The information contained in Soccernity may not be
+        Copyright &copy; {new Date().getFullYear()} Soccernity. All rights reserved. The information contained in Soccernity may not be
         published, broadcast, rewritten, or redistributed without the prior written authority of Soccernity.
       </p>
     </footer>

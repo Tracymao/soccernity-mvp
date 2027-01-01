@@ -363,7 +363,7 @@ export default function SportsHubPage() {
         </div>
       </aside>
 
-      <main className="sh-main">
+      <div className="sh-main">
         <header className="sh-main__header">
           <h1 className="sh-title">Livescores</h1>
           <nav className="sh-tabs" aria-label="Sports Hub sections">
@@ -424,7 +424,7 @@ export default function SportsHubPage() {
             {loadMoreError}
           </p>
         )}
-      </main>
+      </div>
 
       {showStories && <RecentStories state={stories} />}
     </div>

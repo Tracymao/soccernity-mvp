@@ -197,11 +197,11 @@ export default function BlogPage() {
   return (
     <div className="blog">
       <div className="blog-hero">
-        <p className="blog-hero__title">
+        <h1 className="blog-hero__title">
           Feel The Passion,
           <br />
           Enjoy the Game.
-        </p>
+        </h1>
       </div>
 
       <div className="blog-search">

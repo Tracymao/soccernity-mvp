@@ -14,7 +14,7 @@ import "./LegalPage.css";
 
 function LegalPage({ title, markdown, other }: { title: string; markdown: string; other: { to: string; label: string } }) {
   return (
-    <main className="legal-page">
+    <div className="legal-page">
       {IS_NOT_APPROVED && (
         <div className="legal-banner" role="note">
           <strong>Draft, not approved.</strong> This {title} is a first-pass draft
@@ -27,7 +27,7 @@ function LegalPage({ title, markdown, other }: { title: string; markdown: string
       <p className="legal-page__other">
         See also: <Link to={other.to}>{other.label}</Link>
       </p>
-    </main>
+    </div>
   );
 }
 

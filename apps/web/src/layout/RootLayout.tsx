@@ -16,16 +16,25 @@ import { Fragment, useEffect, useState, useSyncExternalStore } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import { keepsScreenOnSessionReset } from "../app/sessionResetRoutes";
 import RouteProgressBar from "../components/loading/RouteProgressBar";
+import { formatPageTitle, PageNameContext, PageTitleContext, SITE_NAME } from "../lib/pageTitle";
 import { getSessionResetCount, subscribeSession } from "../lib/session";
 import "../styles/viewTransitions.css";
 
-export default function RootLayout() {
+// `routeTitle` is the current route's own name, read by TitledRootLayout (a data-router hook); null on the homepage.
+export default function RootLayout({ routeTitle = null }: { routeTitle?: string | null }) {
   const resetCount = useSyncExternalStore(subscribeSession, getSessionResetCount, getSessionResetCount);
   const location = useLocation();
   const navigate = useNavigate();
   const keep = keepsScreenOnSessionReset(location.pathname);
   const [screen, setScreen] = useState({ resetCount, key: 0 });
   const clearing = screen.resetCount !== resetCount && !keep;
+
+  // The tab title: what the loaded page says about itself, else the route's own name.
+  const [loadedTitle, setLoadedTitle] = useState<string | null>(null);
+  const pageName = loadedTitle ?? routeTitle;
+  useEffect(() => {
+    document.title = formatPageTitle(pageName);
+  }, [pageName]);
 
   // Runs after the old tree is gone (and its own cleanup has run): first drop the router state, then mount anew.
   useEffect(() => {
@@ -43,9 +52,13 @@ export default function RootLayout() {
     <>
       <RouteProgressBar />
       {!clearing && (
-        <Fragment key={screen.key}>
-          <Outlet />
-        </Fragment>
+        <PageTitleContext.Provider value={setLoadedTitle}>
+          <PageNameContext.Provider value={pageName ?? SITE_NAME}>
+            <Fragment key={screen.key}>
+              <Outlet />
+            </Fragment>
+          </PageNameContext.Provider>
+        </PageTitleContext.Provider>
       )}
     </>
   );

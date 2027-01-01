@@ -124,9 +124,9 @@ export default function DeactivateAccountPage() {
           <Link to="/settings/account" className="acct-flow__back">
             &larr; Back to settings
           </Link>
-          <h1 className="acct-heading" ref={headingRef} tabIndex={-1}>
+          <h2 className="acct-heading" ref={headingRef} tabIndex={-1}>
             Deactivate Account
-          </h1>
+          </h2>
           <p className="acct-lead">
             You&rsquo;re about to start the process of deactivating your account. Your display name,
             @username, and public profile will no longer be viewable on Soccernity.
@@ -150,9 +150,9 @@ export default function DeactivateAccountPage() {
           <button type="button" className="acct-flow__back" onClick={() => setStep("intro")}>
             &larr; Back
           </button>
-          <h1 className="acct-heading" ref={headingRef} tabIndex={-1}>
+          <h2 className="acct-heading" ref={headingRef} tabIndex={-1}>
             Deactivate your account
-          </h1>
+          </h2>
           <p className="acct-lead">
             Your account will be hidden until you reactivate it. Enter your password to confirm.
           </p>

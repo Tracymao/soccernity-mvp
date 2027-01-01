@@ -72,6 +72,11 @@
   flex-wrap: wrap;
 }
 
+/* The closing buttons stay centred when they wrap onto two lines (narrow phones). */
+.home-closing .home-cta-row {
+  justify-content: center;
+}
+
 .home-pill {
   display: inline-flex;
   align-items: center;

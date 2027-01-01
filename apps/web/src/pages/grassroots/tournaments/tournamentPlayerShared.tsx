@@ -69,10 +69,12 @@ export function PlayerAvatar() {
   );
 }
 
-export function SignInPrompt({ title, body }: { title: string; body: string }) {
+// `pageHeading`: set where the prompt is all the page shows, so its title is the page's h1.
+export function SignInPrompt({ title, body, pageHeading = false }: { title: string; body: string; pageHeading?: boolean }) {
+  const Heading = pageHeading ? "h1" : "h2";
   return (
     <div className="tn-panel">
-      <h2 className="tn-heading">{title}</h2>
+      <Heading className="tn-heading">{title}</Heading>
       <p className="tn-meta">{body}</p>
       <Link to="/login" className="grassroots-btn grassroots-btn--primary grassroots-btn--inline">
         Sign in
