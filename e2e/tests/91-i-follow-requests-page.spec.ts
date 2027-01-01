@@ -64,10 +64,10 @@ test.describe('follow requests: the page', () => {
     const page = await signedInPage(browser, minor);
     const slow = await followStubApi(page, /\/users\/me\/follow-requests$/, { methods: ['GET'], delayMs: 2500 });
     await page.goto('/follow-requests');
-    await expect(page.locator('main.follow-requests').getByRole('status').filter({ hasText: 'Loading…' })).toBeVisible();
+    await expect(page.locator('div.follow-requests').getByRole('status').filter({ hasText: 'Loading…' })).toBeVisible();
     await expect(page.getByText(NONE_WAITING)).toHaveCount(0);
     await expect(rowOf(page, adult.username)).toBeVisible();
-    await expect(page.locator('main.follow-requests').getByText('Loading…')).toHaveCount(0);
+    await expect(page.locator('div.follow-requests').getByText('Loading…')).toHaveCount(0);
     expect(slow.hits()).toBeGreaterThanOrEqual(1);
     await page.context().close();
   });

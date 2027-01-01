@@ -61,7 +61,7 @@ test.describe('91-a routes: signed out, redirects and the 404 page', () => {
 
     await page.goto('/settings/deactivate');
     await expect(page).toHaveURL(/\/settings\/account\/deactivate$/);
-    await expect(page.getByRole('heading', { name: 'Deactivate Account', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Deactivate Account', level: 2 })).toBeVisible();
 
     await page.goto('/settings/delete-account');
     await expect(page).toHaveURL(/\/settings\/account\/delete$/);
@@ -93,7 +93,7 @@ test.describe('91-a /settings/account/deactivate', () => {
     await expect(page).toHaveURL(/\/settings\/account\/deactivate$/);
 
     // Step 1 (intro).
-    await expect(page.getByRole('heading', { name: 'Deactivate Account', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Deactivate Account', level: 2 })).toBeVisible();
     await expect(page.getByText(/You.re about to start the process of deactivating your account\./)).toBeVisible();
     await expect(page.getByText('What to know')).toBeVisible();
     await expect(page.getByText(/Your account stays recoverable with no time limit\. Just sign back in to reactivate\./)).toBeVisible();
@@ -101,7 +101,7 @@ test.describe('91-a /settings/account/deactivate', () => {
 
     // Step 2 (confirm): focus moves to the new heading.
     await page.getByRole('button', { name: 'Continue' }).click();
-    const confirmHeading = page.getByRole('heading', { name: 'Deactivate your account', level: 1 });
+    const confirmHeading = page.getByRole('heading', { name: 'Deactivate your account', level: 2 });
     await expect(confirmHeading).toBeVisible();
     await expect(confirmHeading).toBeFocused();
     await expect(page.getByText('Your account will be hidden until you reactivate it. Enter your password to confirm.')).toBeVisible();
@@ -110,7 +110,7 @@ test.describe('91-a /settings/account/deactivate', () => {
 
     // Back returns to the intro and focus follows.
     await page.getByRole('button', { name: /Back$/ }).click();
-    await expect(page.getByRole('heading', { name: 'Deactivate Account', level: 1 })).toBeFocused();
+    await expect(page.getByRole('heading', { name: 'Deactivate Account', level: 2 })).toBeFocused();
 
     // Cancel (step 2) leaves the page and the account unchanged.
     await page.getByRole('button', { name: 'Continue' }).click();
@@ -633,7 +633,7 @@ test.describe('91-a mobile (390px)', () => {
     await expect(page).toHaveURL(/\/community$/);
 
     await page.goto(DEACTIVATE);
-    await expect(page.getByRole('heading', { name: 'Deactivate Account', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Deactivate Account', level: 2 })).toBeVisible();
     await expect(page.locator('a.settings-backbar')).toBeVisible(); // the phone's "‹ Settings" back bar
     await expect(page.locator('a.settings-backbar')).toHaveAttribute('href', '/settings/menu');
     await expectNoSidewaysScroll(page);

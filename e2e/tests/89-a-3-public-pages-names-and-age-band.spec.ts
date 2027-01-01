@@ -341,7 +341,8 @@ test('A58: a draft, a cancelled and an unknown tournament all answer "Tournament
     await expect(page.getByText(NOT_FOUND_TITLE, { exact: true })).toBeVisible();
     await expect(page.getByText(NOT_FOUND_BODY)).toBeVisible();
     await expect(page.getByRole('link', { name: '← Tournaments' })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(0);
+    // The only h1 is the stand-in that names the page for screen readers (#1514), never a tournament's name.
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(['Tournament']);
     await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
   }
   // The area page says the same for a draft's area.
