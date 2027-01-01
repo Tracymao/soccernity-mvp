@@ -20,7 +20,7 @@ merged. No product code was changed: tests, the test workflow and records only.
 [run 53076896647](https://github.com/Tracymao/soccernity-mvp/actions/runs/53076896647)). #1512 (emailed links, Decision
 Log #1060) was opened and merged during the work (`bfffa6a9`, 07:55 UTC); it was then merged into this branch and added
 to the checks below. No pull request was open at the start. #1511 (a promotion of `main` to `staging`) was opened and closed
-without being merged during the work. #1514 (live matches, page titles, headings, the sign-up age step) was opened at
+without being merged during the work. #1513, a promotion of `main` (`bfffa6a9`) to `staging`, was merged at 08:21 UTC. #1514 (live matches, page titles, headings, the sign-up age step) was opened at
 10:02 UTC and merged at 11:54 UTC, during a full run (`61638ffd`, CI success on `main`); it was merged into this branch
 and added to the checks below as well. #1515 (the wording of the held sign-up screen cleared) merged before the next
 full run (`843d84d2`) and is included too.
