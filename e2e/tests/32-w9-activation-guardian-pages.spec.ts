@@ -61,7 +61,7 @@ test.describe.serial('guardian confirm page and approved screen', () => {
     for (const body of await collect.locator('.consent-row__body').allTextContents()) {
       expect(body).not.toContain('[COPY PENDING LEGAL REVIEW]');
     }
-    await expect(page.getByText('Only accounts Quinn follows can start a direct message.')).toBeVisible();
+    await expect(page.getByText(/An adult can never start a direct message with an account under 18/)).toBeVisible();
     // Footnote: expiry, cap, withdrawal link, privacy policy.
     await expect(page.getByRole('link', { name: 'guardian withdrawal page' })).toHaveAttribute(
       'href',

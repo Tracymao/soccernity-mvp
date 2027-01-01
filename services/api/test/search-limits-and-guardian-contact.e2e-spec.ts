@@ -264,7 +264,8 @@ describe('W2-D: search limits, adults-only results for signed-out callers, guard
   describe('guardian contact on GET /users/:id/public-profile', () => {
     const profile = (id: string, auth: Record<string, string>) => request(http()).get(`/users/${id}/public-profile`).set(auth);
     const oldAccount = () => new Date(Date.now() - 400 * 86_400_000);
-    const follow = (followerId: string, followeeId: string) => getTestPrismaClient().follow.create({ data: { followerId, followeeId } });
+    // Asked, not yet approved: an approved follow is not counted towards the daily limit.
+    const ask = (requesterId: string, targetId: string) => getTestPrismaClient().followRequest.create({ data: { requesterId, targetId } });
 
     // Decision Log #1063 (founder, 2027-01-01).
     it('a stranger is shown no contact and uses up no daily allowance; asking to follow shows it', async () => {
@@ -285,7 +286,7 @@ describe('W2-D: search limits, adults-only results for signed-out callers, guard
       const unverified = await seedUser({ label: 'unverified', verified: false, createdAt: oldAccount() });
       const noName = await seedUser({ label: 'noname', username: null, createdAt: oldAccount() });
 
-      for (const v of [good, unverified, noName]) await follow(v.id, minor.id);
+      for (const v of [good, unverified, noName]) await ask(v.id, minor.id);
 
       const shown = await profile(minor.id, good.auth).expect(200);
       expect(shown.body.guardianContact).toEqual({ label: 'Guardian contact', email: expect.stringContaining('@example.com') });
@@ -306,7 +307,7 @@ describe('W2-D: search limits, adults-only results for signed-out callers, guard
     it('the same minor shown again does not count twice', async () => {
       const minor = await seedUser({ label: 'minor', isMinor: true, consentStatus: 'confirmed' });
       const viewer = await seedUser({ label: 'viewer', createdAt: oldAccount() });
-      await follow(viewer.id, minor.id);
+      await ask(viewer.id, minor.id);
       await profile(minor.id, viewer.auth).expect(200);
       await profile(minor.id, viewer.auth).expect(200);
       expect(await redis.zcard(`guardian-contact:viewed:${viewer.id}`)).toBe(1);
@@ -336,7 +337,7 @@ describe('W2-D: search limits, adults-only results for signed-out callers, guard
       const gate = app.get(GuardianContactGate);
       const minor = await seedUser({ label: 'minor', isMinor: true, consentStatus: 'confirmed' });
       const viewerRow = await seedUser({ label: 'viewer' });
-      await follow(viewerRow.id, minor.id);
+      await ask(viewerRow.id, minor.id);
       const viewer = await getTestPrismaClient().user.findUniqueOrThrow({ where: { id: viewerRow.id } });
       for (let i = 0; i < 50; i += 1) await gate.mayShow(viewer, `other-${i}`);
       const res = await profile(minor.id, viewerRow.auth).expect(200);
@@ -476,8 +477,8 @@ describe('W2-D: search limits, adults-only results for signed-out callers, guard
       const kidB = await seedUser({ label: 'b', username: 'shr_kid_b', isMinor: true });
       const kidC = await seedUser({ label: 'c', username: 'shr_kid_c', isMinor: true });
       const viewer = await seedUser({ label: 'viewer', username: 'shr_viewer' });
-      // the contact is shown only to a follower (Decision Log #1063)
-      for (const kid of [kidA, kidB, kidC]) await getTestPrismaClient().follow.create({ data: { followerId: viewer.id, followeeId: kid.id } });
+      // the contact is shown only once the viewer has asked to follow (Decision Log #1063)
+      for (const kid of [kidA, kidB, kidC]) await getTestPrismaClient().followRequest.create({ data: { requesterId: viewer.id, targetId: kid.id } });
       const firstTwo = await seedClub([kidA.id, kidB.id, viewer.id]);
       const all = await seedClub([kidA.id, kidB.id, kidC.id, viewer.id]);
       await fillCount(viewer.id, 48);
