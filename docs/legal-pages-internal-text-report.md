@@ -33,7 +33,7 @@ Each labelled passage was checked against the code on `main`. Where it is built,
 
 **Removed (built):** email verification before completing a profile (Terms 3.1); the image check and removal of location data (Terms 6.2, Privacy 2); the removal notices (Terms 7.5, with "the notices described here are designed but not yet in the app"); the 30-day purge of empty anonymised accounts (Terms 8.3, Privacy 9, two places); the email to a minor when their guardian approves and the safeguarding checks (Privacy 2); reporting a message with context (Privacy 8); a reporter's data held in full (Privacy 9 table); 12-month message deletion, keeping removed content, and removed pictures and videos (Privacy 9); the Contact Us form (Privacy 15, now "is a further route").
 
-**Kept:** the review at the age of majority (Privacy 9, "Active account data" row). The app moves an account from minor to adult at 18 and emails the guardian. Nothing reviews the account's data then.
+**Kept:** the review at the age of majority (Privacy 9, "Active account data" row). The app moves an account from minor to adult at 18 and emails the guardian. Nothing reviews the account's data then. *Later removed, with its label, on the founder's instruction (2027-01-01, Decision Log #1059): the row now reads "Account deletion request (see below) or guardian refusal of consent [PROPOSAL]". No label on either page says "not yet built".*
 
 **Investigation hold, reworded (founder request).** The first check found the text promising more than the code does, so its label was kept. The wording of Terms 8.4 and of the paragraph and table row in Privacy 9 now follows `account-hold.rules.ts`, and "not yet built" is removed there too:
 
