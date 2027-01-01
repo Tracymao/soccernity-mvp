@@ -178,7 +178,7 @@ jobs:
           # Playwright's own shard weighting (by test count, one number per part). The long contest specs are few tests
           # but most of the time, so equal shares would overload part 1. These put about 91, 83 and 78 minutes of tests
           # in the three parts. Re-check if they drift apart (e2e/README.md, "Keeping the parts even").
-          PWTEST_SHARD_WEIGHTS: ${{ inputs.spec_filter == '' && '61:22:117' || '' }}
+          PWTEST_SHARD_WEIGHTS: ${{ inputs.spec_filter == '' && '601:447:1346' || '' }}
           SPEC_FILTER: ${{ inputs.spec_filter }}
           QA_TEST_CLOCK_ISO: ${{ inputs.test_clock_iso }}
           # Only meaningful with a pin: lets the pinned clock run on from that instant (e2e/README.md, "Spec 16").
