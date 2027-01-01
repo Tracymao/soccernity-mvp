@@ -14,9 +14,13 @@ merged. No product code was changed: tests, the test workflow and records only.
 
 ## CI and open pull requests
 
-Newest `ci.yml` result on `main`: [run 53076896647](https://github.com/Tracymao/soccernity-mvp/actions/runs/53076896647)
-(push, `c9f806fd`): **success**. `main` did not move during the work. No pull request was open at the start. #1511 (the
-founder's promotion of `main` to `staging`) was opened during the work; it adds nothing to `main`.
+{{CI}}
+
+`main` started at `c9f806fd` (CI success,
+[run 53076896647](https://github.com/Tracymao/soccernity-mvp/actions/runs/53076896647)). #1512 (emailed links, Decision
+Log #1060) was opened and merged during the work (`bfffa6a9`, 07:55 UTC); it was then merged into this branch and added
+to the checks below. No pull request was open at the start. #1511 (the founder's promotion of `main` to `staging`) was
+opened during the work; it adds nothing to `main`.
 
 ## Runs
 
@@ -37,6 +41,7 @@ founder's promotion of `main` to `staging`) was opened during the work; it adds 
 | `98-f`, `98-g` | Dialogs, menus, confirmations, empty and error states, selected toggles green, underline tabs and side menu unchanged |
 | `98-h` | Every kind of email the run sent, opened on a dark device |
 | `98-i` | Two changes that had no journey: the removal reason, and the account confirm button labels |
+| `98-j` | Not dark mode: the emailed-link journeys of #1512 that had none |
 
 Each screen is checked for: the dark theme applied, no large light surface, every visible word at least 4.5:1 against
 the pixels behind it (disabled controls and the three cases the dark mode reports list are exempt), no sideways scroll,
@@ -154,6 +159,10 @@ retry was added.
 | #1507 | Internal text off Terms and Privacy; banner | **new**, `98-c`; `21` opens both pages |
 | #1509 | Add players: phone number label on narrow screens | `96-c`, **widened** to 640 and 700px |
 | #1510 | Privacy Policy sentence removed; two specs' birth years | `98-c` opens Privacy |
+| #1512 | Emailed one-time links carry their code after the `#` | reset password: `91-d`, `91-o`; staff reset: `93-e`; opt-out page: `91-n`; older `?token=` links: `91-c`, `38`, `91-n`, `93-e`. **new**, `98-j`: sign-up from a real invitation (and the older `?invite=` form), opt-out and email change from the emailed link, re-sent verification, staff reset with the new form, and the link pages after a sign-out in another tab |
+
+The invitation email leaves through its own send method, which the email capture did not see, so the first runs did not
+dark-check it. The capture now keeps it and `98-h` always sends one.
 
 Dependency lockfile updates (#1492 to #1494) change no code of ours; the whole suite runs on them.
 
