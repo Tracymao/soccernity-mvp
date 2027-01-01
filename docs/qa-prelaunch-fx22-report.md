@@ -50,6 +50,10 @@ and a screenshot in the run's artifacts. No check was loosened after a failure.
 ## Failures
 
 Every failure was rerun as its own file, alone, and reproduced exactly (the same tests, file for file).
+Reruns for the placeholder failures: `98-a` [53100943134](https://github.com/Tracymao/soccernity-mvp/actions/runs/53100943134), `98-c` [53101491334](https://github.com/Tracymao/soccernity-mvp/actions/runs/53101491334), `98-d` [53102333512](https://github.com/Tracymao/soccernity-mvp/actions/runs/53102333512),
+`98-e` [53103291190](https://github.com/Tracymao/soccernity-mvp/actions/runs/53103291190), `98-f` [53104122706](https://github.com/Tracymao/soccernity-mvp/actions/runs/53104122706), `98-g` [53104757183](https://github.com/Tracymao/soccernity-mvp/actions/runs/53104757183).
+
+The class 3 tests fail in the counting run. The class 1 and class 2 tests failed in earlier runs and pass in it.
 
 ### Class 3, product defect: placeholder text is too faint in dark (27 tests)
 
@@ -118,7 +122,19 @@ any. Rerun alone before the change: 20 passed, 1 failed
 ([run 53100000792](https://github.com/Tracymao/soccernity-mvp/actions/runs/53100000792)); after: 21 passed
 ([run 53100502281](https://github.com/Tracymao/soccernity-mvp/actions/runs/53100502281)).
 
-No failure was a timing, date or environment fault, and nothing was flaky.
+### Class 2, a date fault in a test (1 test), fixed
+
+`15-second-run-new-work.spec.ts:574` (D-19, the Admin Console's Create Contest form): `Test timeout of 90000ms exceeded`
+at `locator.fill`, waiting for the week 1 watch limit (line 581 at that commit). It failed only in the run of
+1 January ([run 53112898410](https://github.com/Tracymao/soccernity-mvp/actions/runs/53112898410)): the form opens on January 2027, whose first week had opened at 08:00, and
+a week that has already opened does not run and has no fields (`apps/admin/src/pages/contest/ContestFormPage.tsx`, as
+designed and covered by spec `78`). Screenshot:
+`15-second-run-new-work-adm-7a07d-ys-which-fields-are-missing/test-failed-3.png`. The test now picks the furthest month
+offered, which always has all three weeks; its assertions are unchanged. Rerun alone before the change: 26 passed,
+1 failed, 1 skipped ([run 53124463680](https://github.com/Tracymao/soccernity-mvp/actions/runs/53124463680)); after: 27 passed, 1 skipped
+([run 53125181816](https://github.com/Tracymao/soccernity-mvp/actions/runs/53125181816)).
+
+No failure was an environment fault, and nothing was flaky.
 
 ## Spec faults found and fixed along the way
 
@@ -132,6 +148,8 @@ retry was added.
 - A stored admin token had run out by a later file.
 - Two message menus close when the window is resized; they are now measured without resizing.
 - The appeal dialog needs a suspended account, and the topic picker needs seeded topics.
+- `98-j`: the QA stack has no mail provider, so a sent invitation is recorded as failed and its link is refused. The
+  spec puts that one invitation back to pending in the QA database, and says so where it does it.
 
 ## Test parts
 
