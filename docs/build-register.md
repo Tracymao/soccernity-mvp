@@ -10212,3 +10212,4 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - The four Privacy frames in Figma carry the same text.
 - No server or behaviour change: at 18 an account becomes an adult account and the guardian is emailed, as before.
 - Counsel has not seen the change.
+- Also, to get CI green: two e2e specs seeded a "16 to 17" person born 2009-01-01, who turned 18 on 2027-01-01 (`main` failed on it too). Their birth years are now worked out from today. Test-only.
