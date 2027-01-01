@@ -44,7 +44,76 @@ and a screenshot in the run's artifacts. No check was loosened after a failure.
 
 ## Failures
 
-{{FAILURES}}
+Every failure was rerun as its own file, alone, and reproduced exactly (the same tests, file for file).
+
+### Class 3, product defect: placeholder text is too faint in dark (27 tests)
+
+A field whose style sets no `::placeholder` colour keeps the browser's default grey (`#757575`) in dark. It measures
+3.71:1 on cards, 4.12:1 on the page colour and 2.63:1 on the Admin Console's tinted text areas (those are 4.17:1 in
+light, also under 4.5, and not among the cases the two dark mode reports accept). The DM-2 report records that
+placeholder text was not measured. Typed text, labels and every other part of these screens passed, and the check found
+no large light surface and no sideways scroll on any screen. **Not fixed here; the check was not loosened.**
+
+A likely fix, for the founder to decide: one shared `::placeholder` rule in each app using the secondary text colour.
+
+| Fields | Style rule with no placeholder colour | Ratio |
+| --- | --- | --- |
+| Community composer | `apps/web/src/pages/community/CommunityPage.css:338` | 4.12 |
+| Comment box | `apps/web/src/pages/community/CommunityPage.css:866` | 4.12 |
+| Score prediction boxes | `apps/web/src/pages/competitions/CompetitionPlay.css:179` | 3.71 |
+| Bants room composer | `apps/web/src/pages/banter/BanterRoomPage.css:175` | 3.71 |
+| Create a room, Add topics | `apps/web/src/pages/banter/BanterRoomControls.css:385` | 3.71 |
+| Bants filter inputs | `apps/web/src/pages/banter/BanterFilterForm.css:14` | 3.71 |
+| Edit Profile inputs and text area | `apps/web/src/pages/profile/EditProfileModal.css:75` | 4.12 |
+| Block user note | `apps/web/src/pages/profile/OtherProfilePage.css:181` | 3.71 |
+| Tournament consent form | `apps/web/src/pages/grassroots/tournaments/tournaments.css:701` | 3.71 |
+| Delete account password | `apps/web/src/pages/account/accountActions.css:127` | 3.71 |
+| Admin: date of birth reason | `apps/admin/src/pages/users/users.css:408` | 2.63 |
+| Admin: notes and dialog reasons | `apps/admin/src/pages/moderation/moderation.css:506 and :681` | 2.63 |
+
+The failing tests (error in each: `text under 4.5:1`). Screenshot paths are inside the run artifact's `artifacts/` folder.
+
+| Spec and line | Test | Element and ratio | Screenshot |
+| --- | --- | --- | --- |
+| `98-a-fx22-theme-control-web:319` | with Increase contrast on, dark screens still pass the dark check | `textarea.composer__textarea` 4.12 | `98-a-fx22-theme-control-we-c8257-s-still-pass-the-dark-check/dark/contrast-on-home-1280.jpg` |
+| `98-c-fx22-dark-web-signed-out:87` | signed out, dark: guardian tournament | `input.tp-field__control` 3.71 | `98-c-fx22-dark-web-signed--b8932-ut-dark-guardian-tournament/dark/signed-out-guardian-tournament-1280.jpg` |
+| `98-d-fx22-dark-web-signed-in:132` | signed in (me), dark: home | `textarea.composer__textarea` 4.12 | `98-d-fx22-dark-web-signed-in-signed-in-me-dark-home/dark/me-home-1280.jpg` |
+| `98-d-fx22-dark-web-signed-in:132` | signed in (me), dark: community | `textarea.composer__textarea` 4.12 | `98-d-fx22-dark-web-signed-in-signed-in-me-dark-community/dark/me-community-1280.jpg` |
+| `98-d-fx22-dark-web-signed-in:132` | signed in (me), dark: post | `input.comment-form__input` 4.12 | `98-d-fx22-dark-web-signed-in-signed-in-me-dark-post/dark/me-post-1280.jpg` |
+| `98-d-fx22-dark-web-signed-in:132` | signed in (me), dark: predict | `input.competition-stepper__value` 3.71 | `98-d-fx22-dark-web-signed-in-signed-in-me-dark-predict/dark/me-predict-1280.jpg` |
+| `98-d-fx22-dark-web-signed-in:132` | signed in (me), dark: prediction entry | `input.competition-stepper__value` 3.71 | `98-d-fx22-dark-web-signed--3f702-in-me-dark-prediction-entry/dark/me-prediction-entry-1280.jpg` |
+| `98-d-fx22-dark-web-signed-in:132` | signed in (me), dark: banter room | `textarea.banter-room-composer__input` 3.71 | `98-d-fx22-dark-web-signed-in-signed-in-me-dark-banter-room/dark/me-banter-room-1280.jpg` |
+| `98-d-fx22-dark-web-signed-in:132` | signed in (player), dark: player consent | `input.tp-field__control` 3.71 | `98-d-fx22-dark-web-signed--2fe08--player-dark-player-consent/dark/player-player-consent-1280.jpg` |
+| `98-d-fx22-dark-web-signed-in:132` | signed in (me), dark: delete account | `input.acct-input` 3.71 | `98-d-fx22-dark-web-signed--91bcc-d-in-me-dark-delete-account/dark/me-delete-account-1280.jpg` |
+| `98-d-fx22-dark-web-signed-in:132` | signed in (me), dark: old delete address | `input.acct-input` 3.71 | `98-d-fx22-dark-web-signed--3f23e--me-dark-old-delete-address/dark/me-old-delete-address-1280.jpg` |
+| `98-e-fx22-dark-admin-routes:146` | admin, dark (superadmin): correct date of birth | `textarea.ud-input.ud-textarea` 2.63 | `98-e-fx22-dark-admin-route-5d347-admin-correct-date-of-birth/dark/admin-superadmin-correct-date-of-birth-1280.jpg` |
+| `98-e-fx22-dark-admin-routes:146` | admin, dark (superadmin): report | `textarea.mod-textarea` 2.63 | `98-e-fx22-dark-admin-routes-admin-dark-superadmin-report/dark/admin-superadmin-report-1280.jpg` |
+| `98-e-fx22-dark-admin-routes:146` | admin, dark (superadmin): appeal | `textarea.mod-textarea` 2.63 | `98-e-fx22-dark-admin-routes-admin-dark-superadmin-appeal/dark/admin-superadmin-appeal-1280.jpg` |
+| `98-f-fx22-dark-web-dialogs-states:234` | dark dialog or menu: block a user | `input.other-profile__dialog-input` 3.71 | `98-f-fx22-dark-web-dialogs-af0df-dialog-or-menu-block-a-user/dark/web-dialog-block-a-user-1280.jpg` |
+| `98-f-fx22-dark-web-dialogs-states:234` | dark dialog or menu: edit profile | `input` 4.12; `textarea` 4.12 | `98-f-fx22-dark-web-dialogs-3b769-dialog-or-menu-edit-profile/dark/web-dialog-edit-profile-1280.jpg` |
+| `98-f-fx22-dark-web-dialogs-states:234` | dark dialog or menu: create a room | `input.banter-modal__input` 3.71; `textarea.banter-modal__input.create-topic__description` 3.71 | `98-f-fx22-dark-web-dialogs-2b1f5-ialog-or-menu-create-a-room/dark/web-dialog-create-a-room-1280.jpg` |
+| `98-f-fx22-dark-web-dialogs-states:285` | dark error state: home when the server fails | `textarea.composer__textarea` 4.12 | `98-f-fx22-dark-web-dialogs-dbfe0--home-when-the-server-fails/dark/web-error-home-1280.jpg` |
+| `98-f-fx22-dark-web-dialogs-states:285` | dark error state: community when the server fails | `textarea.composer__textarea` 4.12 | `98-f-fx22-dark-web-dialogs-51706-unity-when-the-server-fails/dark/web-error-community-1280.jpg` |
+| `98-f-fx22-dark-web-dialogs-states:399` | dark selected state: Bants filter chip | `input` 3.71 | `98-f-fx22-dark-web-dialogs-9f41a-ted-state-Bants-filter-chip/dark/web-selected-bants-filter-chip-1280.jpg` |
+| `98-f-fx22-dark-web-dialogs-states:399` | dark selected state: suggested Following button | `textarea.composer__textarea` 4.12 | `98-f-fx22-dark-web-dialogs-dabbc--suggested-Following-button/dark/web-selected-suggested-following-button-1280.jpg` |
+| `98-f-fx22-dark-web-dialogs-states:413` | dark selected state: the search chip on a phone, and the Bants topic chips | `input.banter-modal__input` 3.71 | `98-f-fx22-dark-web-dialogs-f4c61-e-and-the-Bants-topic-chips/dark/web-selected-topic-chip-390.jpg` |
+| `98-g-fx22-dark-admin-dialogs-states:98` | dark admin dialog: legal hold | `textarea.mod-textarea.mod-dialog__input` 2.63 | `98-g-fx22-dark-admin-dialo-8e826-ark-admin-dialog-legal-hold/dark/admin-dialog-legal-hold-1280.jpg` |
+| `98-g-fx22-dark-admin-dialogs-states:98` | dark admin dialog: record an appeal | `textarea.mod-textarea.mod-dialog__input` 2.63 | `98-g-fx22-dark-admin-dialo-feb99-min-dialog-record-an-appeal/dark/admin-dialog-record-an-appeal-1280.jpg` |
+| `98-g-fx22-dark-admin-dialogs-states:98` | dark admin dialog: escalate an enquiry | `textarea.mod-textarea.mod-dialog__input` 2.63 | `98-g-fx22-dark-admin-dialo-8d29c--dialog-escalate-an-enquiry/dark/admin-dialog-escalate-an-enquiry-1280.jpg` |
+| `98-g-fx22-dark-admin-dialogs-states:98` | dark admin dialog: set aside media | `textarea.mod-textarea.mod-dialog__input` 2.63 | `98-g-fx22-dark-admin-dialo-6bf8c-dmin-dialog-set-aside-media/dark/admin-dialog-set-aside-media-1280.jpg` |
+| `98-g-fx22-dark-admin-dialogs-states:98` | dark admin dialog: reinstate a username | `textarea.mod-textarea.mod-dialog__input` 2.63 | `98-g-fx22-dark-admin-dialo-d1434-dialog-reinstate-a-username/dark/admin-dialog-reinstate-a-username-1280.jpg` |
+
+### Class 1, spec out of date (1 test), fixed
+
+`91-m-display-settings.spec.ts:77`, signed out: `expect(getByRole('radio')).toHaveCount(0)` received 3
+(`91-m-display-settings.spec.ts:92` at the measured commit). The Theme choices are deliberately shown to a signed-out
+visitor (Decision Log #1048, #1497; `apps/web/src/pages/settings/AccessibilityPage.tsx`). The test now expects exactly
+Light, Dark and System in the Theme group on Accessibility, and still no radio on the other four pages and no switch on
+any. Rerun alone before the change: 20 passed, 1 failed
+([run 53100000792](https://github.com/Tracymao/soccernity-mvp/actions/runs/53100000792)); after: 21 passed
+([run 53100502281](https://github.com/Tracymao/soccernity-mvp/actions/runs/53100502281)).
+
+No failure was a timing, date or environment fault, and nothing was flaky.
 
 ## Spec faults found and fixed along the way
 
