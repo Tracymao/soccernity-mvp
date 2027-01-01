@@ -10,7 +10,9 @@ import {
   registerViaApi,
   uniqueUsername,
   verifyEmailViaApi,
-  type Account, assignUsername,
+  type Account,
+  assignUsername,
+  ownHeading,
 } from '../support/helpers';
 import { adminPage } from '../support/admin-ui';
 import { URLS } from '../support/stack';
@@ -217,7 +219,7 @@ test.describe.serial('Final week: carousel, entry page, impressions, pinned entr
     await tile.click();
     await expect(page).toHaveURL(new RegExp(`${href}$`));
     const owner = finalists.find((f) => f.postId === href.split('/').pop())!;
-    await expect(page.getByRole('heading', { name: 'Post' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Post' })).toBeVisible();
     await expect(page.getByText(owner.text)).toBeVisible();
     await expect(page.getByText('Contest post')).toBeVisible();
     await expect(page.locator('video')).toHaveCount(1);

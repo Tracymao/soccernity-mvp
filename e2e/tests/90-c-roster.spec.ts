@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test';
-import { api, db } from '../support/helpers';
+import { api, db, ownHeading } from '../support/helpers';
 import { URLS } from '../support/stack';
 import {
   DESKTOP,
@@ -70,7 +70,7 @@ async function session(
 }
 
 const teamPath = (team: Team) => `/grassroots/${team.id}`;
-const playersHeading = (page: Page) => page.getByRole('heading', { name: 'Players' });
+const playersHeading = (page: Page) => ownHeading(page, { name: 'Players' });
 const said = (page: Page | Locator, text: string) => page.getByText(text, { exact: true });
 
 /** Every roster notice this person has, by type. */

@@ -87,9 +87,14 @@ test.describe('signed out and not found', () => {
       await page.goto(path);
       const status = page.locator('.settings-status');
       await expect(status, path).toContainText(words);
-      // None of the controls is on the page.
+      // None of the account's controls is on the page. The one exception is Theme on Accessibility: it is kept on the
+      // device and needs no account (Decision Log #1048), so a signed-out visitor gets its three choices and no others.
       await expect(page.getByRole('switch')).toHaveCount(0);
-      await expect(page.getByRole('radio')).toHaveCount(0);
+      const theme = page.getByRole('radiogroup', { name: 'Theme' });
+      const choices = path === ACCESS ? ['Light', 'Dark', 'System'] : [];
+      await expect(page.getByRole('radio'), path).toHaveCount(choices.length);
+      await expect(theme, path).toHaveCount(choices.length ? 1 : 0);
+      for (const name of choices) await expect(theme.getByRole('radio', { name, exact: true })).toBeEnabled();
       await status.getByRole('link', { name: 'Log in' }).click();
       await expect(page).toHaveURL(/\/login$/);
       await page.context().close();

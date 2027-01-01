@@ -14,7 +14,9 @@ import {
   userByEmail,
   userLogin,
   verifyEmailViaApi,
-  type Account, textMatching,
+  type Account,
+  textMatching,
+  ownHeading,
 } from '../support/helpers';
 import { API_LOG, USER_PASSWORD } from '../support/stack';
 
@@ -58,7 +60,7 @@ async function openInfo(page: Page): Promise<void> {
   await page.goto('/settings/account');
   await page.getByRole('link', { name: /account information/i }).click();
   await expect(page).toHaveURL(new RegExp(`${INFO}$`));
-  await expect(page.getByRole('heading', { name: 'Account Information' })).toBeVisible();
+  await expect(ownHeading(page, { name: 'Account Information' })).toBeVisible();
 }
 
 async function startFlow(page: Page): Promise<void> {
@@ -266,10 +268,10 @@ test.describe.serial('Account Information and email change', () => {
     const page = await context.newPage();
     await signIn(page, acct.email);
     await page.goto(INFO);
-    await expect(page.getByRole('heading', { name: 'Account Information' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Account Information' })).toBeVisible();
     for (const url of [INFO, FLOW]) {
       await page.goto(url);
-      await expect(page.getByRole('heading', { name: /Account Information|Change email/ })).toBeVisible();
+      await expect(ownHeading(page, { name: /Account Information|Change email/ })).toBeVisible();
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow).toBeLessThanOrEqual(0);
     }

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { api, db } from '../support/helpers';
+import { api, db, ownHeading } from '../support/helpers';
 import { URLS } from '../support/stack';
 import {
   DESKTOP,
@@ -47,7 +47,7 @@ test.describe('a post on its own page', () => {
     await expect(note).toBeVisible();
     await expect(note.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login');
     await expect(page.getByText(`Signed-out view ${RUN}`)).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Post', level: 1 })).toHaveCount(0);
+    await expect(ownHeading(page, { name: 'Post', level: 1 })).toHaveCount(0);
   });
 
   test('loading: a slow read shows the loading state, then the post', async ({ page }) => {
@@ -58,7 +58,7 @@ test.describe('a post on its own page', () => {
       await route.continue();
     });
     await page.goto(`/posts/${id}`);
-    await expect(page.getByRole('heading', { name: 'Post', level: 1 })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Post', level: 1 })).toBeVisible();
     await expect(page.getByRole('status').filter({ hasText: 'Loading…' })).toBeAttached();
     await expect(page.getByText(`Slow post ${RUN}`)).toBeVisible();
     await expect(page.getByRole('status').filter({ hasText: 'Loading…' })).toHaveCount(0);
@@ -70,7 +70,7 @@ test.describe('a post on its own page', () => {
     await signIn(page, viewer);
     await page.goto(`/posts/${id}`);
 
-    await expect(page.getByRole('heading', { name: 'Post', level: 1 })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Post', level: 1 })).toBeVisible();
     const card = page.locator('article.post');
     await expect(card.getByText(text)).toBeVisible();
     await expect(card.getByRole('link', { name: author.username })).toHaveAttribute('href', `/users/${author.userId}`);
