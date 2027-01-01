@@ -50,7 +50,7 @@
 }
 
 .cb-select select:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 

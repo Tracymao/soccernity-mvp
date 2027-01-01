@@ -231,9 +231,9 @@
 .tn-segmented button {
   min-height: 36px;
   padding: 6px 12px;
-  border: 1px solid var(--sn-brand-navy);
+  border: 1px solid var(--sn-text-primary);
   background: var(--sn-background-surface);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font: 600 13px inherit;
   cursor: pointer;
 }
@@ -247,8 +247,9 @@
 }
 
 .tn-segmented button[aria-pressed="true"] {
-  background: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  border-color: var(--sn-button-primary-bg);
+  background: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 .tn-paste {
@@ -370,7 +371,7 @@
 }
 
 .tn-tab:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -537,7 +538,7 @@
 
 .tn-chip--waiting {
   background: var(--sn-green-tint-12);
-  border-color: var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
 }
 
 .tn-chip--alert::before {
@@ -607,7 +608,7 @@
 }
 
 .tn-switch:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -663,7 +664,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 20px;
-  border: 1px solid var(--sn-brand-navy);
+  border: 1px solid var(--sn-text-primary);
   border-radius: var(--sn-radius-sm);
   background-color: var(--sn-background-surface);
 }
@@ -672,7 +673,7 @@
   margin: 0;
   font-size: 18px;
   font-weight: 600;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 .tn-notice__text {

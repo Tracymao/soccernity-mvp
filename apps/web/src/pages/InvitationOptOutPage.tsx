@@ -1,8 +1,10 @@
 // sprint-6/user-invitations (Decision Log #865): the page behind "stop these emails" in an invitation email.
 // Opening the link changes nothing; the button does. Reuses the verify-email card styles.
+// The emailed link is /invitations/opt-out#token=<code>; useLinkToken reads it (or ?token=, on links already sent) and
+// takes it out of the address bar.
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
 import { checkOptOutLink, confirmOptOut } from "../api/invitations";
+import { useLinkToken } from "../lib/useLinkToken";
 import { verifyThemeVars } from "./verify-email/verifyEmailThemeVars";
 import "../styles/authForm.css";
 import "./verify-email/VerifyEmail.css";
@@ -10,8 +12,8 @@ import "./verify-email/VerifyEmail.css";
 type View = "checking" | "ask" | "done" | "invalid" | "failed";
 
 export default function InvitationOptOutPage() {
-  const [params] = useSearchParams();
-  const token = params.get("token") ?? "";
+  // TODO(2027-02-15): ?token= is read only for links already sent.
+  const token = useLinkToken();
   const [view, setView] = useState<View>("checking");
   const [busy, setBusy] = useState(false);
 
@@ -44,7 +46,7 @@ export default function InvitationOptOutPage() {
   }
 
   return (
-    <main className="verify-page" style={verifyThemeVars}>
+    <main className="verify-page verify-page--invite" style={verifyThemeVars}>
       <div className="verify-page__column">
         <section className="verify-card">
           <header className="verify-header">

@@ -52,14 +52,14 @@
 
 /* The bar scrolls, so an outline drawn outside a tab would be clipped by it: draw the tab's own ring inside its box. */
 .tm-tabs .tm-tab:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: -2px;
 }
 
 .tm-tab:focus-visible,
 .tm-row:focus-visible,
 .tm-link:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -96,7 +96,7 @@
 }
 
 .tm-select:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -227,7 +227,7 @@
 .tm-chip--postponed,
 .tm-chip--cancelled {
   background: var(--sn-background-surface);
-  border-color: var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
   color: var(--sn-text-primary);
 }
 
@@ -526,7 +526,7 @@
 }
 
 .tm-subtab:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -572,7 +572,7 @@
   width: 24px;
   height: 24px;
   flex: none;
-  accent-color: var(--sn-brand-navy);
+  accent-color: var(--sn-text-primary);
 }
 
 .tm-sheet-row__name {
@@ -603,7 +603,7 @@
 
 .tm-shirt:focus-visible,
 .tm-textarea:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -635,7 +635,7 @@
 .tm-note {
   margin: 0;
   padding: 12px 14px;
-  border-left: 3px solid var(--sn-brand-navy);
+  border-left: 3px solid var(--sn-text-primary);
   border-radius: 4px;
   background: var(--sn-green-tint-12);
   font: 400 14px/1.5 "Inter", sans-serif;
@@ -650,7 +650,7 @@
   display: inline-flex;
   align-items: center;
   padding: 3px 10px;
-  border: 1px solid var(--sn-brand-navy);
+  border: 1px solid var(--sn-text-primary);
   border-radius: 999px;
   font: 700 12px/1.3 "Inter", sans-serif;
   color: var(--sn-text-primary);

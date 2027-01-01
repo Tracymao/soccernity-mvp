@@ -26,6 +26,7 @@ import {
 import { AdminApiError } from "../api/adminClient";
 import { clearAdminSession, replaceAdminAccessToken } from "../lib/adminSession";
 import TwoFactorCard from "./two-factor/TwoFactorCard";
+import AppearanceCard from "../components/theme/AppearanceCard";
 import "./AdminProfilePage.css";
 
 function initialsFor(name: string): string {
@@ -303,6 +304,7 @@ export default function AdminProfilePage() {
         {mode === "password" ? <ChangePasswordPanel onClose={() => setMode("view")} /> : null}
       </div>
       <TwoFactorCard />
+      <AppearanceCard />
     </>
   );
 }

@@ -86,6 +86,8 @@ import {
 } from "../api/notifications";
 import { getStoredAccessToken } from "../lib/session";
 import messagesIcon from "../assets/icons/messages.svg";
+import messagesIconDark from "../assets/icons/dark/messages.svg";
+import ThemedImg from "../components/ThemedImg/ThemedImg";
 import navGrassroots from "../assets/icons/nav-grassroots.svg";
 import notifWhistle from "../assets/icons/notif-whistle.svg";
 import notifTrophy from "../assets/icons/notif-trophy.svg";
@@ -432,42 +434,42 @@ function RowAvatar({ notification }: { notification: Notification }) {
   if (type === "message") {
     return (
       <span className={className}>
-        <img src={messagesIcon} alt="" width={22} height={20} />
+        <ThemedImg src={messagesIcon} darkSrc={messagesIconDark} alt="" width={22} height={20} />
       </span>
     );
   }
   if (type === "fixture_scheduled" || type === "fixture_accepted" || type === "fixture_declined" || type === "fixture_withdrawn" || type === "fixture_cancelled" || type.startsWith("roster_") || isTournamentRow(type)) {
     return (
       <span className={className}>
-        <img src={navGrassroots} alt="" width={20} height={20} />
+        <img className="sn-ink-icon" src={navGrassroots} alt="" width={20} height={20} />
       </span>
     );
   }
   if (type === "result_logged" || type === "moderation_decision") {
     return (
       <span className={className}>
-        <img src={notifWhistle} alt="" width={20} height={20} />
+        <img className="sn-ink-icon" src={notifWhistle} alt="" width={20} height={20} />
       </span>
     );
   }
   if (type === "contest_win" || isContestEventType(type) || isCompetitionEventType(type)) {
     return (
       <span className={className}>
-        <img src={notifTrophy} alt="" width={20} height={20} />
+        <img className="sn-ink-icon" src={notifTrophy} alt="" width={20} height={20} />
       </span>
     );
   }
   if (type === "profile_image_rejected" || type === "post_media_rejected") {
     return (
       <span className={className}>
-        <img src={notifImageAdd} alt="" width={24} height={24} />
+        <img className="sn-ink-icon" src={notifImageAdd} alt="" width={24} height={24} />
       </span>
     );
   }
   if (type === "username_review_decided") {
     return (
       <span className={className}>
-        <img src={notifUsernameReview} alt="" width={22} height={22} />
+        <img className="sn-ink-icon" src={notifUsernameReview} alt="" width={22} height={22} />
       </span>
     );
   }
@@ -682,7 +684,7 @@ export default function NotificationCentrePage() {
       {loadState === "loaded" && items.length === 0 && (
         <div className="notif-empty">
           <span className="notif-empty__icon" aria-hidden="true">
-            <img src={notifBell} alt="" width={40} height={40} />
+            <img className="sn-ink-icon" src={notifBell} alt="" width={40} height={40} />
           </span>
           <p className="notif-empty__title">No notifications yet</p>
           <p className="notif-empty__body">

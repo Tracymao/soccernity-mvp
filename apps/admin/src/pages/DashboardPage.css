@@ -33,7 +33,7 @@
   padding: 0;
   font: inherit;
   font-weight: 500;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   cursor: pointer;
   text-decoration: none;
   /* A32-D: the error line is a flex row, and "Try again" is two words; keep it on one line next to a long message. */

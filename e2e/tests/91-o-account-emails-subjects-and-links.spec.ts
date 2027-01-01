@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { api, createQaAdmin, db, linkPath, uniqueEmail, userByEmail, userLogin, verifiedAccount, registerViaApi } from '../support/helpers';
+import { api, createQaAdmin, db, linkPath, linkToken, uniqueEmail, userByEmail, userLogin, verifiedAccount, registerViaApi } from '../support/helpers';
 import {
   SIGN_IN_LIMITS_ENV,
   aDeleteViaApi,
@@ -79,7 +79,7 @@ test.describe.serial('91-o account emails: recipient, subject and link', () => {
     expect(mail.subject).toBe('Reset your Soccernity password');
     const [link] = mailLinks(mail);
     expect(new URL(link).pathname).toBe('/reset-password');
-    expect(new URL(link).searchParams.get('token')).toBeTruthy();
+    expect(new URL(link).hash).toMatch(/^#token=.+/);
 
     await page.goto(linkPath(link));
     await page.getByLabel('Password', { exact: true }).fill('A-brand-new-pass-91');
@@ -96,7 +96,7 @@ test.describe.serial('91-o account emails: recipient, subject and link', () => {
 
     // The same link again does nothing.
     const again = await api('POST', '/auth/reset-password', {
-      body: { token: new URL(link).searchParams.get('token'), newPassword: 'Another-new-pass-91' },
+      body: { token: linkToken(link), newPassword: 'Another-new-pass-91' },
     });
     expect(again.status).toBe(401); // a used reset link is refused with 401 (password-reset.service.ts: InvalidResetTokenError)
     expect((await userLogin(acct.email, 'Another-new-pass-91')).status).toBe(401);
@@ -108,7 +108,7 @@ test.describe.serial('91-o account emails: recipient, subject and link', () => {
     expect(asked.status).toBe(200);
     const mail = await waitForCaptured(child.email, 'password-reset');
     expect(mail.to).toBe(child.email); // the minor's own address, never the guardian's
-    const token = new URL(mailLinks(mail)[0]).searchParams.get('token')!;
+    const token = linkToken(mailLinks(mail)[0]);
     const reset = await api('POST', '/auth/reset-password', { body: { token, newPassword: 'A-brand-new-pass-91' } });
     expect(reset.status).toBeLessThan(300);
     const notice = await waitForCaptured(child.guardianEmail!, 'guardian-security-notice');
@@ -129,7 +129,7 @@ test.describe.serial('91-o account emails: recipient, subject and link', () => {
     expect(mail.subject).toBe('Your Soccernity account is temporarily locked');
     const [link] = mailLinks(mail);
     expect(new URL(link).pathname).toBe('/reset-password');
-    const token = new URL(link).searchParams.get('token')!;
+    const token = linkToken(link);
     // Locked: the right password is refused from this address.
     const locked = await api('POST', '/auth/login', { body: { email: acct.email, password: USER_PASSWORD }, headers: { 'x-forwarded-for': ip } });
     expect(locked.status).toBe(429);
@@ -233,7 +233,7 @@ test.describe.serial('91-o account emails: recipient, subject and link', () => {
     const mail = await waitForCaptured(invited, 'member-invitation');
     expect(mail.subject).toBe("You're invited to join Soccernity");
     expect(new URL(mail.data.link).pathname).toBe('/signup');
-    expect(new URL(mail.data.link).searchParams.get('invite')).toBeTruthy();
+    expect(new URL(mail.data.link).hash).toMatch(/^#invite=.+/);
     expect(new URL(mail.data.optOutLink).pathname).toBe('/invitations/opt-out');
     await page.goto(linkPath(mail.data.optOutLink));
     await expect(page.getByRole('button').first()).toBeVisible();

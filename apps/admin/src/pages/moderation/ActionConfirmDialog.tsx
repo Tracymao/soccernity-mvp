@@ -4,8 +4,8 @@
 //
 // Every sentence says what the server does (moderation.service.ts actionReport): the person who reported is told the
 // outcome, the reported person gets a notice for everything except a dismissal, and the guardian of a reported person
-// under 18 is emailed about a removal, a warning or a deactivated room unless guardian notices are off. A report made
-// from a Contact Us enquiry has no reporter and no reported account, so nobody is told.
+// under 18 is emailed about a removal, a warning or a deactivated room if they have approved the account and guardian
+// notices are on. A report made from a Contact Us enquiry has no reporter and no reported account, so nobody is told.
 import type { RefObject } from "react";
 import ConfirmStepDialog from "../../components/ConfirmStepDialog";
 import { REPORT_ACTION_LABELS, type ReportAction } from "../../api/moderation";
@@ -39,13 +39,13 @@ export function confirmText(action: ConfirmableAction, targetType: string): stri
   const who = reportedPerson(targetType);
   if (action === "content_removed") {
     const what = targetType === "comment" ? "comment" : targetType === "message" ? "message" : "post";
-    return `The reported ${what} will be hidden from everyone except moderators, and the person who reported is told the outcome. ${capitalise(who)} is told in the app, and their guardian is emailed if they are under 18 and guardian notices are on.`;
+    return `The reported ${what} will be hidden from everyone except moderators, and the person who reported is told the outcome. ${capitalise(who)} is told in the app, and their guardian is emailed if they are under 18, the guardian has approved the account and guardian notices are on.`;
   }
   if (action === "warning_issued") {
-    return `${capitalise(who)} is told in the app that they were warned, and their guardian is emailed if they are under 18 and guardian notices are on. The person who reported is told the outcome.`;
+    return `${capitalise(who)} is told in the app that they were warned, and their guardian is emailed if they are under 18, the guardian has approved the account and guardian notices are on. The person who reported is told the outcome.`;
   }
   if (action === "room_deactivated") {
-    return `Nobody will be able to post in the room, join it or change its topics, but it can still be read. ${capitalise(who)} is told in the app (their guardian is emailed if they are under 18 and guardian notices are on), and the person who reported is told the outcome.`;
+    return `Nobody will be able to post in the room, join it or change its topics, but it can still be read. ${capitalise(who)} is told in the app (their guardian is emailed if they are under 18, the guardian has approved the account and guardian notices are on), and the person who reported is told the outcome.`;
   }
   if (targetType === "enquiry") return "The report is closed with no action. Nobody is told.";
   return "The report is closed with no action, and the person who reported is told the outcome. The reported person is not told.";

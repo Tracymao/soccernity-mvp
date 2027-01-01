@@ -40,7 +40,9 @@ describe('Under-16 restrictions e2e', () => {
     const prisma = getTestPrismaClient();
     n += 1;
     const minor = kind !== 'adult';
-    const dob = kind === 'adult' ? '1993-03-03' : kind === 'under16' ? '2014-01-01' : '2009-01-01';
+    // Born 1 January, so the age holds all year. A fixed date ages out of its band: 2009-01-01 turned 18 in 2027.
+    const born = (age: number) => `${new Date().getUTCFullYear() - age}-01-01`;
+    const dob = kind === 'adult' ? '1993-03-03' : born(kind === 'under16' ? 13 : 17);
     const user = await prisma.user.create({
       data: {
         email: `e2e-u16-${kind}-${n}-${Date.now()}@example.com`,

@@ -44,6 +44,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { NavLink } from "react-router";
 import { topLevelLinkProps } from "../components/loading/usePageArrival";
 import logoMark from "../assets/icons/soccernity-logo-mark.svg";
+import logoMarkDark from "../assets/icons/dark/soccernity-logo-mark.svg";
+import ThemedImg from "../components/ThemedImg/ThemedImg";
 import type { UserProfile } from "../api/users";
 import DefaultAvatar from "../components/DefaultAvatar/DefaultAvatar";
 import { drawerNavItems, loggedOutDrawerNavItems } from "./navigation";
@@ -165,7 +167,7 @@ export default function NavDrawer({
         }}
       >
         <div className="sn-drawer__brand">
-          <img src={logoMark} alt="" width={22} height={22} />
+          <ThemedImg src={logoMark} darkSrc={logoMarkDark} alt="" width={22} height={22} />
           <span className="sn-drawer__wordmark sn-wordmark">Soccernity</span>
         </div>
 

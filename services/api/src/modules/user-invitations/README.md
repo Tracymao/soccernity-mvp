@@ -9,8 +9,8 @@ sign-up. **No account is created by an admin.** The age gate, guardian consent a
 | `GET /admin/user-invitations` | same | Cursor-paged, optional `status`. A pending row past its time reads as expired. |
 | `POST /admin/user-invitations/:id/resend` | same | New token, new 7 days, at most once per 24 hours per invitation. |
 | `POST /admin/user-invitations/:id/cancel` | same | Pending only. Audited. |
-| `GET /auth/invitations/preview?token=` | public, rate-limited | `{ email }` for a valid pending token, else one generic 404. |
-| `GET /auth/invitations/opt-out?token=` | public, rate-limited | Says whether the link is valid. Changes nothing (a mail scanner opening the link must not opt anyone out). |
+| `GET /auth/invitations/preview` | public, rate-limited | Code in the `X-Invitation-Token` header (or `?token=`). `{ email }` for a valid pending token, else one generic 404. Never stored (`no-store`). |
+| `GET /auth/invitations/opt-out` | public, rate-limited | Code sent as for preview. Never stored (`no-store`). Says whether the link is valid. Changes nothing (a mail scanner opening the link must not opt anyone out). |
 | `POST /auth/invitations/opt-out` | public, rate-limited | Adds the address to `InvitationOptOut` and cancels its pending invitations. |
 
 ## The batch limit
@@ -26,6 +26,7 @@ every other email) is the real ceiling, and the account's plan is not visible to
 - Tokens: 32 random bytes, base64url, shown once in the email link; only a SHA-256 hash is stored. 7-day expiry.
 - One pending invitation per email, by a partial unique index in the migration. Re-inviting after expiry or cancellation is never blocked.
 - An address with an account (stored email), a pending invitation or an opt-out is skipped and never emailed. Addresses are trimmed, lower-cased and de-duplicated first.
+- The emailed links are `/signup#invite=<token>` and `/invitations/opt-out#token=<token>`.
 - The opt-out link is not a stored token: it is the address plus an HMAC under `INVITATION_OPT_OUT_SECRET` (else `JWT_SECRET`), so it keeps working after a resend and after retention has deleted the row. The address is therefore visible in that link, in the invited person's own mailbox.
 - Acceptance: when an account's email verification succeeds (`RegistrationService.verifyEmail`), a pending, unexpired invitation for the same address becomes accepted (`UserInvitationAcceptanceService`, fire-and-log). The sign-up request may carry `inviteToken`; no sign-up rule reads it.
 - Retention (`UserInvitationsRetentionService`, daily 03:55): overdue pending rows become expired; pending, expired, cancelled and failed rows are deleted 90 days after expiry; accepted rows and the opt-out list stay.

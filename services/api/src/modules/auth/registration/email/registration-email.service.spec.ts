@@ -43,7 +43,7 @@ describe('RegistrationEmailService', () => {
   });
 
   describe('sendStaffPasswordResetEmail (TRN-4O1)', () => {
-    const LINK = 'https://admin.soccernity.test/reset-password?token=abc.def';
+    const LINK = 'https://admin.soccernity.test/reset-password#token=abc.def';
     const live = () =>
       new RegistrationEmailService(buildConfig({ EMAIL_PROVIDER_API_KEY: 'a-real-key', POSTMARK_FROM_EMAIL: 'no-reply@soccernity.example', WEB_APP_BASE_URL: 'https://app.soccernity.com' }));
 
@@ -57,7 +57,7 @@ describe('RegistrationEmailService', () => {
       expect(sent.TextBody).toContain('expires in 1 hour');
       expect(sent.TextBody).toContain('Nobody has your old password');
       expect(sent.TextBody).not.toMatch(/PENDING LEGAL REVIEW/);
-      expect(sent.HtmlBody).toContain('reset-password?token=abc.def');
+      expect(sent.HtmlBody).toContain('reset-password#token=abc.def');
     });
 
     it('resolves false when the provider is missing, and sends nothing', async () => {
@@ -103,8 +103,8 @@ describe('RegistrationEmailService', () => {
           From: 'no-reply@soccernity.example',
           To: 'minor@example.com',
           Subject: 'Verify your Soccernity email',
-          HtmlBody: expect.stringContaining('https://app.soccernity.com/verify-email?token=tok-1'),
-          TextBody: expect.stringContaining('https://app.soccernity.com/verify-email?token=tok-1'),
+          HtmlBody: expect.stringContaining('https://app.soccernity.com/verify-email#token=tok-1'),
+          TextBody: expect.stringContaining('https://app.soccernity.com/verify-email#token=tok-1'),
         }),
       );
     });
@@ -418,7 +418,7 @@ describe('RegistrationEmailService', () => {
         expect(sent.To).toBe('owner@example.com');
         expect(sent.Subject).toBe('Your Soccernity account is temporarily locked');
         for (const body of [sent.TextBody, sent.HtmlBody]) {
-          expect(body).toContain('https://app.soccernity.com/reset-password?token=lockout-token-abc');
+          expect(body).toContain('https://app.soccernity.com/reset-password#token=lockout-token-abc');
           expect(body).toContain('temporarily locked');
           expect(body).toMatch(/can be used once/);
           // No IP address, no times, no counts.
@@ -581,13 +581,13 @@ describe('RegistrationEmailService', () => {
   describe('links into apps/web (B-016)', () => {
     const live = { EMAIL_PROVIDER_API_KEY: 'a-real-key', POSTMARK_FROM_EMAIL: 'no-reply@soccernity.example' };
 
-    it('verify-email carries a /verify-email?token= link and no bare "code"', async () => {
+    it('verify-email carries a /verify-email#token= link and no bare "code"', async () => {
       mockSendEmail.mockResolvedValueOnce({ MessageID: 'm' });
       const service = new RegistrationEmailService(buildConfig({ ...live, WEB_APP_BASE_URL: 'https://app.soccernity.com' }));
       await service.sendVerificationEmail('u@example.com', 'a b');
       const sent = mockSendEmail.mock.calls[0][0];
-      expect(sent.TextBody).toContain('https://app.soccernity.com/verify-email?token=a+b');
-      expect(sent.HtmlBody).toContain('href="https://app.soccernity.com/verify-email?token=a+b"');
+      expect(sent.TextBody).toContain('https://app.soccernity.com/verify-email#token=a+b');
+      expect(sent.HtmlBody).toContain('href="https://app.soccernity.com/verify-email#token=a+b"');
       expect(sent.TextBody).not.toMatch(/verification code/i);
     });
 

@@ -39,7 +39,7 @@
 
 .ar-field input:focus-visible,
 .ar-field select:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 1px;
 }
 
@@ -63,7 +63,7 @@
   font-weight: 600;
   color: var(--sn-text-primary);
   padding-left: 8px;
-  border-left: 3px solid var(--sn-brand-navy);
+  border-left: 3px solid var(--sn-text-primary);
 }
 
 .ar-field__hint {
@@ -91,8 +91,8 @@
   padding: 0 20px;
   border: none;
   border-radius: var(--sn-radius-md);
-  background-color: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background-color: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;

@@ -24,7 +24,7 @@
   flex-direction: column;
   gap: 16px;
   padding: 24px 20px;
-  background-color: var(--sn-background-page);
+  background-color: var(--sn-background-surface);
   border-radius: var(--sn-radius-lg);
   box-shadow: var(--sn-elevation-3);
 }
@@ -73,7 +73,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  border: 2px solid var(--sn-background-surface);
+  border: 2px solid var(--sn-text-on-navy);
   pointer-events: none;
 }
 
@@ -82,7 +82,7 @@
 }
 
 .cover-crop__window:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -95,7 +95,7 @@
 
 .cover-crop__grid {
   position: absolute;
-  background-color: var(--sn-background-surface);
+  background-color: var(--sn-text-on-navy);
   pointer-events: none;
 }
 
@@ -134,7 +134,7 @@
   width: 12px;
   height: 12px;
   box-sizing: border-box;
-  background-color: var(--sn-background-surface);
+  background-color: var(--sn-text-on-navy);
   border: 1.5px solid var(--sn-brand-navy);
   pointer-events: none;
 }
@@ -166,8 +166,8 @@
   transform: translate(-50%, -50%);
   padding: 6px 12px;
   border-radius: var(--sn-radius-sm);
-  background-color: var(--sn-background-surface);
-  color: var(--sn-text-primary);
+  background-color: var(--sn-text-on-navy);
+  color: var(--sn-brand-navy);
   font: 400 var(--sn-text-caption-size) var(--sn-font-ui);
   white-space: nowrap;
   pointer-events: none;
@@ -197,7 +197,7 @@
 
 .cover-crop__zoom-step:disabled {
   background-color: var(--sn-icon-inactive);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -263,7 +263,7 @@
   height: 36px;
   padding: 0 16px;
   border-radius: var(--sn-radius-sm);
-  border: 1px solid var(--sn-brand-navy);
+  border: 1px solid var(--sn-text-primary);
   background-color: var(--sn-background-surface);
   color: var(--sn-text-primary);
   font: 500 var(--sn-text-body-sm-size) var(--sn-font-ui);
@@ -271,14 +271,14 @@
 }
 
 .cover-crop__button--primary {
-  background-color: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background-color: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 .cover-crop__button:disabled {
   background-color: var(--sn-icon-inactive);
   border-color: var(--sn-icon-inactive);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -316,7 +316,7 @@
 /* Residual sweep, Decision Log #832 (A12-C2). */
 .cover-crop__zoom-step:focus-visible,
 .cover-crop__button:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 

@@ -114,11 +114,11 @@ describe('UserInvitationsService.invite', () => {
     const { service, email, created } = build();
     await service.invite('admin-1', { emails: ['a@b.com'], attested: true }, NOW);
     const link = email.sendInvitationBatch.mock.calls[0][0][0].link as string;
-    const token = new URL(link).searchParams.get('invite')!;
+    const token = new URLSearchParams(new URL(link).hash.slice(1)).get('invite')!;
     expect(token.length).toBeGreaterThanOrEqual(43); // 32 bytes, base64url
     expect(created[0].tokenHash).toBe(hashInvitationToken(token));
     expect(created[0].tokenHash).not.toContain(token);
-    expect(link.startsWith('https://app.soccernity.com/signup?invite=')).toBe(true);
+    expect(link.startsWith('https://app.soccernity.com/signup#invite=')).toBe(true);
   });
 
   it('the invitation expires in 7 days', async () => {
@@ -162,6 +162,21 @@ describe('resend and cancel', () => {
     expect(data.tokenHash).toMatch(/^[0-9a-f]{64}$/);
     expect(data.expiresAt.getTime() - NOW.getTime()).toBe(7 * 24 * 60 * 60 * 1000);
     expect(email.sendInvitationBatch).toHaveBeenCalledTimes(1);
+  });
+
+  it('both links carry their code after #, and the opt-out link sent before a resend still works after it', async () => {
+    const { service, prisma, email } = build();
+    prisma.userInvitation.findUnique.mockResolvedValue(row());
+    await service.resend('inv-1', 'admin-1', NOW);
+    await service.resend('inv-1', 'admin-1', NOW);
+    const links = email.sendInvitationBatch.mock.calls.map((c) => c[0][0] as unknown as { link: string; optOutLink: string });
+    for (const { link, optOutLink } of links) {
+      expect(link).toMatch(/^https:\/\/app\.soccernity\.com\/signup#invite=/);
+      expect(optOutLink).toMatch(/^https:\/\/app\.soccernity\.com\/invitations\/opt-out#token=/);
+    }
+    const optOutCode = (l: string) => new URLSearchParams(new URL(l).hash.slice(1)).get('token')!;
+    expect(optOutCode(links[0].optOutLink)).toBe(optOutCode(links[1].optOutLink));
+    expect(service.checkOptOut(optOutCode(links[0].optOutLink))).toEqual({ valid: true });
   });
 
   it('resend inside 24 hours is refused (429) and sends nothing', async () => {

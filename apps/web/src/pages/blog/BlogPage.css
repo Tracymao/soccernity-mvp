@@ -44,7 +44,7 @@
 
 /* The input has no outline of its own, so the box shows the ring. */
 .blog-search:focus-within {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -81,8 +81,8 @@
 }
 
 .blog-tab--active {
-  background: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
   font-weight: 600;
 }
 
@@ -90,7 +90,7 @@
 .blog-see-more:focus-visible,
 .blog-featured:focus-visible,
 .blog-card:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -209,9 +209,9 @@
   margin-top: 4px;
   padding: 16px 40px;
   border-radius: var(--sn-radius-lg);
-  border: 1px solid var(--sn-brand-navy);
+  border: 1px solid var(--sn-text-primary);
   background: transparent;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font: 600 var(--sn-text-nav-size)/var(--sn-text-nav-line) var(--sn-font-ui);
   cursor: pointer;
 }

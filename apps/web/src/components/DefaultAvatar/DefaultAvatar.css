@@ -8,7 +8,7 @@
   height: 100%;
   border-radius: 50%;
   background: var(--sn-green-tint-12);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 /* A person's picture inside an avatar circle (PersonAvatar): fills the circle exactly as the default avatar does,

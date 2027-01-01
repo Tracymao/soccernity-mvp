@@ -7,10 +7,8 @@
 // future token change (e.g. a contrast fix in packages/shared) applying
 // across the app without a second pass through every screen.
 //
-// Only "light" is wired up as the active theme for this PR -- dark mode
-// *tokens* exist (see packages/shared/src/tokens/index.ts) but there is no
-// UI yet to choose/persist a mode. That's follow-up work, not part of the
-// Sprint 1 app-shell foundation.
+// Which mode is applied (the device's, or the one chosen in Settings) is
+// decided in lib/themePref.ts.
 import { colors } from "@soccernity/shared";
 
 export type ThemeMode = keyof typeof colors;
@@ -36,6 +34,8 @@ const CSS_VAR_MAP: Record<keyof Palette, string> = {
   shadowElevated: "--sn-shadow-elevated",
   shadowKey: "--sn-shadow-key",
   semanticAlert: "--sn-semantic-alert",
+  buttonPrimaryBg: "--sn-button-primary-bg",
+  buttonPrimaryText: "--sn-button-primary-text",
 };
 
 export function applyTheme(mode: ThemeMode = "light"): void {

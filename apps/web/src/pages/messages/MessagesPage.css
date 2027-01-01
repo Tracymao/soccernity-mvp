@@ -42,7 +42,7 @@
 }
 
 .messages-status--error {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 .messages-status a {
@@ -275,7 +275,7 @@
   align-items: center;
   justify-content: center;
   background: var(--sn-green-tint-12);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   border: 1px solid var(--sn-icon-inactive);
 }
 
@@ -391,7 +391,7 @@
 
 /* The input draws no outline of its own; the whole field takes the ring. */
 .messages-search:focus-within {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -450,7 +450,7 @@
   align-items: center;
   justify-content: center;
   background: var(--sn-green-tint-12);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 .messages-recipient__name {
@@ -526,7 +526,7 @@
   align-items: center;
   justify-content: center;
   background: var(--sn-green-tint-12);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 .conversation-page__more {
@@ -542,7 +542,7 @@
   border: 0;
   border-radius: 50%;
   background: none;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   cursor: pointer;
   transition: background-color var(--social-fast) ease;
 }
@@ -757,7 +757,7 @@
 .conversation-page__older:focus-visible,
 .conversation-composer__input:focus-visible,
 .conversation-composer__submit:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 

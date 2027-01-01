@@ -43,7 +43,7 @@
 }
 
 .sn-header__logo-link:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -77,7 +77,7 @@
 
 /* The wrapper shows the ring; the input inside has none of its own, so there is one ring, not two. */
 .sn-header__search:focus-within {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -145,7 +145,7 @@
 
 .sn-header__nav-link:focus-visible {
   opacity: 1;
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -164,7 +164,7 @@
   width: 16px;
   height: 3px;
   border-radius: 2px;
-  background-color: var(--sn-brand-navy);
+  background-color: var(--sn-text-primary);
   transform: translateX(-50%);
 }
 
@@ -219,8 +219,8 @@
   height: var(--social-control-compact);
   padding: 0 24px;
   border-radius: var(--sn-radius-md);
-  background-color: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background-color: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
   font-family: var(--sn-font-display);
   font-weight: 600;
   font-size: 16px;
@@ -255,7 +255,7 @@
 }
 
 .sn-header__login-button:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -292,7 +292,7 @@
 }
 
 .sn-header__messages:focus-visible img {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -326,7 +326,7 @@
 }
 
 .sn-header__avatar:focus-visible .sn-header__avatar-circle {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -394,7 +394,7 @@
 
 .sn-header__search-link:focus-visible,
 .sn-header__menu-button:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -516,4 +516,10 @@
   .sn-header__avatar-dot {
     animation: none;
   }
+}
+
+/* Dark designs (Figma DARK MODE section, Decision Log #1048): signed in, the header takes the page colour;
+ * signed out it stays on the card colour. Both are white in light. */
+:root[data-theme="dark"] .sn-header:not(.sn-header--guest) {
+  background-color: var(--sn-background-page);
 }

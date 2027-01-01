@@ -23,8 +23,8 @@
 // the guardian's own confirmation screen, and activation -- are backend
 // and PR F5's guardian-consent route, not this PR's scope).
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
 import { previewInvitation } from "../../api/invitations";
+import { useLinkToken } from "../../lib/useLinkToken";
 import AgeGateStep from "./AgeGateStep";
 import GuardianDetailsStep from "./GuardianDetailsStep";
 import RegisterStep from "./RegisterStep";
@@ -45,10 +45,10 @@ export default function SignupFlow() {
   // CH-H45: the API's refusal of the typed relationship, shown on Guardian details when Register sends the person back.
   const [guardianRefusal, setGuardianRefusal] = useState<string | null>(null);
 
-  // sprint-6/user-invitations: /signup?invite=<token>. A valid link pre-fills the invited address and says so; a link
+  // sprint-6/user-invitations: /signup#invite=<token>. A valid link pre-fills the invited address and says so; a link
   // that is not valid says that and leaves the form as it was. The age gate still runs for everyone.
-  const [searchParams] = useSearchParams();
-  const inviteToken = searchParams.get("invite");
+  // TODO(2027-02-15): ?invite= is read only for links already sent.
+  const inviteToken = useLinkToken("invite");
   const [invite, setInvite] = useState<{ token: string; email: string | null; notice: string } | null>(null);
   useEffect(() => {
     if (!inviteToken) return;

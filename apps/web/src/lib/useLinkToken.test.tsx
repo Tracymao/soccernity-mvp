@@ -27,6 +27,43 @@ describe("readLinkToken", () => {
   });
 });
 
+describe("another key name", () => {
+  afterEach(() => {
+    cleanup();
+    window.history.replaceState(null, "", "/");
+  });
+
+  function InviteProbe() {
+    const code = useLinkToken("invite");
+    return <p data-testid="token">{code || "none"}</p>;
+  }
+
+  it("reads the fragment first and ? second", () => {
+    expect(readLinkToken({ search: "?invite=q", hash: "#invite=f" }, "invite")).toBe("f");
+    expect(readLinkToken({ search: "?invite=q", hash: "" }, "invite")).toBe("q");
+    expect(readLinkToken({ search: "?token=q", hash: "#token=f" }, "invite")).toBe("");
+  });
+
+  it("takes only that key out of the address, keeping every other part", () => {
+    window.history.replaceState(null, "", "/signup?lang=en&token=stays#invite=code&section=a");
+    scrubLinkTokenFromAddressBar("invite");
+    expect(window.location.pathname).toBe("/signup");
+    expect(window.location.search).toBe("?lang=en&token=stays");
+    expect(window.location.hash).toBe("#section=a");
+  });
+
+  it("gives the page the code and clears the address bar", () => {
+    window.history.replaceState(null, "", "/signup#invite=invite-code");
+    render(
+      <MemoryRouter initialEntries={["/signup#invite=invite-code"]}>
+        <InviteProbe />
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId("token").textContent).toBe("invite-code");
+    expect(window.location.href).not.toContain("invite-code");
+  });
+});
+
 describe("scrubLinkTokenFromAddressBar", () => {
   let replaceState: ReturnType<typeof vi.spyOn>;
   beforeEach(() => {

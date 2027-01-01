@@ -224,7 +224,7 @@
   box-sizing: border-box;
   padding: 5px 12px;
   border-radius: var(--sn-radius-md);
-  border: 1px solid var(--sn-brand-navy);
+  border: 1px solid var(--sn-text-primary);
   background-color: var(--sn-background-surface);
   color: var(--sn-text-primary);
   font: inherit;
@@ -244,7 +244,7 @@
 }
 
 .se-btn:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -262,7 +262,7 @@
 .se-banner__bar {
   flex: 0 0 3px;
   border-radius: 2px;
-  background-color: var(--sn-brand-navy);
+  background-color: var(--sn-text-primary);
 }
 
 .se-banner--error .se-banner__bar {

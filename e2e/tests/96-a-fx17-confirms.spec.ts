@@ -102,7 +102,7 @@ async function confirmsByKeyboardOnPhone(page: Page, opener: Locator, c: Confirm
 // ---- appeals ---------------------------------------------------------------------------------------------------
 
 const TOLD =
-  'The reported user is told in the app and by email (their guardian is emailed too if they are under 18 and guardian notices are on), and the person who reported is not told.';
+  'The reported user is told in the app and by email (their guardian is emailed too if they are under 18, the guardian has approved the account and guardian notices are on), and the person who reported is not told.';
 
 const UPHOLD: Confirmation = {
   title: 'Uphold the original decision?',

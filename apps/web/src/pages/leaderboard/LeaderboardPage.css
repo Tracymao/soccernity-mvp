@@ -95,7 +95,7 @@ html.lb-scrollbar-gutter {
 }
 
 .lb-tab--active {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   border-bottom-color: var(--sn-brand-green);
 }
 
@@ -144,8 +144,8 @@ html.lb-scrollbar-gutter {
 }
 
 .lb-segment--active {
-  background: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 .lb-dropdown {
@@ -239,7 +239,7 @@ html.lb-scrollbar-gutter {
 .lb-combobox__retry {
   min-height: 44px;
   padding: 0 12px;
-  border: 1px solid var(--sn-brand-navy);
+  border: 1px solid var(--sn-text-primary);
   border-radius: var(--sn-radius-md);
   background: transparent;
   color: var(--sn-text-primary);
@@ -446,7 +446,7 @@ html.lb-scrollbar-gutter {
   align-items: center;
   justify-content: center;
   background: var(--sn-green-tint-12);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 .lb-player__text {
@@ -469,7 +469,7 @@ html.lb-scrollbar-gutter {
 
 .lb-you-tag {
   font: 600 var(--sn-text-caption-size) var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   background: var(--sn-green-tint-28);
   border-radius: var(--sn-radius-full);
   padding: 2px 8px;
@@ -524,7 +524,7 @@ html.lb-scrollbar-gutter {
   align-items: center;
   justify-content: center;
   background: var(--sn-green-tint-12);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font: 600 var(--sn-text-title-size) var(--sn-font-ui);
 }
 
@@ -545,10 +545,10 @@ html.lb-scrollbar-gutter {
   margin-top: 8px;
   height: 40px;
   padding: 0 20px;
-  border: 1px solid var(--sn-brand-navy);
+  border: 1px solid var(--sn-button-primary-bg);
   border-radius: var(--sn-radius-md);
-  background: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
   font: 600 var(--sn-text-body-size) var(--sn-font-ui);
   cursor: pointer;
 }
@@ -594,8 +594,8 @@ html.lb-scrollbar-gutter {
 
 .lb-medal--3 {
   background: var(--sn-green-tint-28);
-  color: var(--sn-brand-navy);
-  border: 1px solid var(--sn-brand-navy);
+  color: var(--sn-text-primary);
+  border: 1px solid var(--sn-text-primary);
 }
 
 /* --- contest board (wired to GET /contest/current) -------------------- */
@@ -608,7 +608,7 @@ html.lb-scrollbar-gutter {
 
 .lb-contest__banner {
   background: var(--sn-green-tint-12);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   border-radius: var(--sn-radius-md);
   padding: 12px 16px;
   font: 600 var(--sn-text-body-sm-size) / 1.5 var(--sn-font-ui);
@@ -621,7 +621,7 @@ html.lb-scrollbar-gutter {
 }
 
 .lb-contest__footer a {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   text-decoration: underline;
   text-decoration-color: var(--sn-brand-green);
   text-decoration-thickness: 2px;
@@ -835,12 +835,12 @@ html.lb-scrollbar-gutter {
   }
 
   .lb-tab:hover {
-    color: var(--sn-brand-navy);
+    color: var(--sn-text-primary);
   }
 
   .lb-segment:not(.lb-segment--active):not(:disabled):hover {
     background: var(--sn-green-tint-12);
-    color: var(--sn-brand-navy);
+    color: var(--sn-text-primary);
   }
 
   .lb-row:hover {
@@ -918,7 +918,7 @@ html.lb-scrollbar-gutter {
 .lb-load-more:focus-visible,
 .lb-contest__footer a:focus-visible,
 .lb-player__name--link:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 

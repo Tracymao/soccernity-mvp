@@ -69,7 +69,7 @@ function makeIo(argv: string[], over: Partial<CliIo> = {}) {
   return { io, stdout: () => outChunks.join(''), stderr: () => errChunks.join('') };
 }
 
-const tokenFrom = (link: string) => new URL(link).searchParams.get('token') as string;
+const tokenFrom = (link: string) => new URLSearchParams(new URL(link).hash.slice(1)).get('token') as string;
 const baseArgs = ['--email', 'founder@example.com', '--yes'];
 
 describe('refusalFor', () => {
@@ -148,7 +148,7 @@ describe('send-superadmin-password-reset: emailed link', () => {
     expect(s.sent).toHaveLength(1);
     expect(s.sent[0].to).toBe('founder@example.com');
     const link = s.sent[0].link as string;
-    expect(link.startsWith(`${BASE}/reset-password?token=`)).toBe(true);
+    expect(link.startsWith(`${BASE}/reset-password#token=`)).toBe(true);
     const token = tokenFrom(link);
 
     // Nothing printed carries the link or the token.
@@ -210,7 +210,7 @@ describe('send-superadmin-password-reset: --print-link', () => {
 
     const links = (stdout().match(/https?:\/\/\S+/g) ?? []) as string[];
     expect(links).toHaveLength(1);
-    expect((links[0] as string).startsWith(`${BASE}/reset-password?token=`)).toBe(true);
+    expect((links[0] as string).startsWith(`${BASE}/reset-password#token=`)).toBe(true);
     expect(stderr()).toBe('');
     expect(s.sent).toHaveLength(0);
     for (const spy of consoleSpies) expect(spy).not.toHaveBeenCalled();

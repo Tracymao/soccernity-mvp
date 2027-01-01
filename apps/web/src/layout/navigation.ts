@@ -41,9 +41,13 @@
 // too, so nothing named "news" remains for this pillar.
 import navSportsHub from "../assets/icons/nav-sports-hub.svg";
 import navBlog from "../assets/icons/nav-blog.svg";
+import navBlogDark from "../assets/icons/dark/nav-blog.svg";
 import navCommunity from "../assets/icons/nav-community.svg";
+import navCommunityDark from "../assets/icons/dark/nav-community.svg";
 import navLeaderboard from "../assets/icons/nav-leaderboard.svg";
+import navLeaderboardDark from "../assets/icons/dark/nav-leaderboard.svg";
 import navBants from "../assets/icons/nav-bants.svg";
+import navBantsDark from "../assets/icons/dark/nav-bants.svg";
 import navClubs from "../assets/icons/nav-clubs.svg";
 import navGrassroots from "../assets/icons/nav-grassroots.svg";
 import navScouting from "../assets/icons/nav-scouting.svg";
@@ -54,6 +58,8 @@ export interface NavItem {
   to: string;
   /** Imported SVG asset URL (exported from Figma -- see assets/icons). */
   icon: string;
+  /** The dark-theme file of a two-colour icon. A one-colour icon has none and is turned white by CSS. */
+  darkIcon?: string;
   /**
    * Wrap the glyph in a green-tint rounded square. The Figma frame does
    * this for the two icons whose exported SVG is a bare stroke glyph
@@ -64,10 +70,10 @@ export interface NavItem {
 
 export const primaryNavItems: NavItem[] = [
   { label: "Sports Hub", to: "/sports-hub", icon: navSportsHub, tinted: true },
-  { label: "Blog", to: "/blog", icon: navBlog },
-  { label: "Community", to: "/community", icon: navCommunity },
-  { label: "Leaderboard", to: "/leaderboard", icon: navLeaderboard },
-  { label: "Bants", to: "/banter", icon: navBants },
+  { label: "Blog", to: "/blog", icon: navBlog, darkIcon: navBlogDark },
+  { label: "Community", to: "/community", icon: navCommunity, darkIcon: navCommunityDark },
+  { label: "Leaderboard", to: "/leaderboard", icon: navLeaderboard, darkIcon: navLeaderboardDark },
+  { label: "Bants", to: "/banter", icon: navBants, darkIcon: navBantsDark },
   { label: "Clubs", to: "/clubs", icon: navClubs, tinted: true },
   // Grassroots Record-Keeping (Build Plan Section 4.5). 7th icon, last,
   // after Clubs -- mirrors the Figma header 4 / header 7 order landed by

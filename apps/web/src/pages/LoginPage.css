@@ -83,8 +83,8 @@
 
 .sn-login__submit {
   border: none;
-  background-color: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background-color: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
   cursor: pointer;
 }
 

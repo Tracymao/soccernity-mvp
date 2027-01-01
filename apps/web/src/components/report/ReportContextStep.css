@@ -7,7 +7,7 @@
 .report-context__callout {
   margin: 0;
   padding: 12px 14px;
-  border-left: 3px solid var(--sn-brand-navy);
+  border-left: 3px solid var(--sn-text-primary);
   border-radius: var(--sn-radius-md);
   background-color: var(--sn-green-tint-12);
   font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
@@ -115,7 +115,7 @@
 .report-context__row--reported {
   cursor: default;
   background-color: var(--sn-background-page);
-  border: 2px solid var(--sn-brand-navy);
+  border: 2px solid var(--sn-text-primary);
   padding: 11px;
 }
 
@@ -124,7 +124,7 @@
   width: 20px;
   height: 20px;
   margin: 1px 0 0;
-  accent-color: var(--sn-brand-navy);
+  accent-color: var(--sn-text-primary);
   cursor: pointer;
 }
 
@@ -185,7 +185,7 @@
 
 .report-context__check:focus-visible,
 .report-context__clear:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 

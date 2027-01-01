@@ -1,0 +1,103 @@
+/* Appearance card on Admin Profile: the same card as two-factor, with a segmented Light / Dark / System control. */
+.appearance-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 560px;
+  margin-top: 20px;
+  padding: 20px;
+  border-radius: var(--sn-radius-lg);
+  background-color: var(--sn-background-surface);
+}
+
+.appearance-card__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.appearance-card__note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--sn-text-secondary);
+}
+
+.theme-choice {
+  display: flex;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-md);
+}
+
+.theme-choice__option {
+  position: relative;
+  display: flex;
+}
+
+/* The radio covers its segment and draws nothing itself, so the whole segment is the click and touch target. */
+.theme-choice__option input {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+
+.theme-choice__option span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 80px;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.theme-choice__option:first-child span {
+  border-top-left-radius: var(--sn-radius-sm);
+  border-bottom-left-radius: var(--sn-radius-sm);
+}
+
+.theme-choice__option:last-child span {
+  border-top-right-radius: var(--sn-radius-sm);
+  border-bottom-right-radius: var(--sn-radius-sm);
+}
+
+.theme-choice__option input:checked + span {
+  background-color: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
+}
+
+.theme-choice__option input:focus-visible + span {
+  outline: 2px solid var(--sn-text-primary);
+  outline-offset: -4px;
+}
+
+.theme-choice__option input:checked:focus-visible + span {
+  outline-color: var(--sn-button-primary-text);
+}
+
+@media (hover: hover) {
+  .theme-choice__option input:hover:not(:checked) + span {
+    background-color: var(--sn-green-tint-12);
+  }
+}
+
+@media (forced-colors: active) {
+  .theme-choice {
+    border-color: CanvasText;
+  }
+
+  .theme-choice__option input:checked + span {
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .theme-choice__option input:focus-visible + span {
+    outline-color: Highlight;
+  }
+}

@@ -1,7 +1,18 @@
 /* Page loader (Decision Log #581): code-only.
    The first paint, before any script runs, and the session-restore screen.
    The colour variables are set by JavaScript, so each has the same value as a
-   fallback (brand green, light page background). */
+   fallback (brand green, and the page background of the theme that
+   theme-init.js put on <html>). */
+
+/* color-scheme makes scrollbars and native controls follow the theme (Decision Log #1048). */
+:root {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  background-color: #0d0f21;
+}
 
 body {
   margin: 0;
@@ -21,6 +32,16 @@ body {
 .sn-boot__mark {
   width: 64px;
   height: 64px;
+}
+
+:root[data-theme="dark"] .sn-boot {
+  background-color: var(--sn-background-page, #0d0f21);
+}
+
+/* The mark's navy would vanish on the dark page: move the image out of its box and draw the dark file. */
+:root[data-theme="dark"] .sn-boot__mark {
+  object-position: -999px;
+  background: url("/favicon-dark.svg") center / contain no-repeat;
 }
 
 .sn-boot__spinner {

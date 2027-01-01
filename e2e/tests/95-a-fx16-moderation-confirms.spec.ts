@@ -21,7 +21,7 @@ const REMOVE: Case = {
   action: 'Remove Content',
   title: 'Remove this content?',
   words:
-    'The reported post will be hidden from everyone except moderators, and the person who reported is told the outcome. The author of the reported post is told in the app, and their guardian is emailed if they are under 18 and guardian notices are on.',
+    'The reported post will be hidden from everyone except moderators, and the person who reported is told the outcome. The author of the reported post is told in the app, and their guardian is emailed if they are under 18, the guardian has approved the account and guardian notices are on.',
   value: 'content_removed',
   status: 'actioned',
 };
@@ -29,7 +29,7 @@ const WARN: Case = {
   action: 'Warn User',
   title: 'Warn this user?',
   words:
-    'The reported user is told in the app that they were warned, and their guardian is emailed if they are under 18 and guardian notices are on. The person who reported is told the outcome.',
+    'The reported user is told in the app that they were warned, and their guardian is emailed if they are under 18, the guardian has approved the account and guardian notices are on. The person who reported is told the outcome.',
   value: 'warning_issued',
   status: 'actioned',
 };
@@ -44,7 +44,7 @@ const DEACTIVATE: Case = {
   action: 'Deactivate Room',
   title: 'Deactivate this room?',
   words:
-    'Nobody will be able to post in the room, join it or change its topics, but it can still be read. The person who created the reported room is told in the app (their guardian is emailed if they are under 18 and guardian notices are on), and the person who reported is told the outcome.',
+    'Nobody will be able to post in the room, join it or change its topics, but it can still be read. The person who created the reported room is told in the app (their guardian is emailed if they are under 18, the guardian has approved the account and guardian notices are on), and the person who reported is told the outcome.',
   value: 'room_deactivated',
   status: 'actioned',
 };

@@ -97,16 +97,16 @@
 }
 
 .ur-option--selected {
-  border-color: var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
 }
 
 .ur-option input {
   margin-top: 3px;
-  accent-color: var(--sn-brand-navy);
+  accent-color: var(--sn-text-primary);
 }
 
 .ur-option:focus-within {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 1px;
 }
 
