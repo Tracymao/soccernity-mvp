@@ -1,22 +1,26 @@
 # FX22: dark mode browser cover, the full run and the gate record
 
-> **Draft: the runs are not finished. Items in double braces are not results yet.**
-
 Date: 2027-01-01 (UTC). Branch `qa/fx22-dark-cover-full-run`, from `origin/main` at
 **`c9f806fd54282c6ed93b08952b81bd4262625f58`** (fresh clone). FX21, DM-2 (#1497), DM-3 (#1503) and DM-4 (#1505) were
 merged. The work was to change tests, the test workflow and records only. After the first full runs the founder asked for
 the one product defect they found to be fixed on this branch, so the branch also changes application code: one
 placeholder colour rule in `apps/web` and one in `apps/admin` (with a test for each). No other application code changed.
 
-**Measured commit: `{{SHA}}`.**
+**Measured commit: `9e4178cc5325dde519cb006f3a21c19573862058`.**
 
 ## Result
 
-{{RESULT}}
+**The run is clean, so launch gate step 6.10 stays closed.** Whole suite: 2,415 passed, 0 failed, 0 flaky, 12 skipped by
+design ([run 53165250736](https://github.com/Tracymao/soccernity-mvp/actions/runs/53165250736)). The two runs that need their own settings passed alone. In that run 669 dark mode screen checks found no
+text under 4.5:1, no large light surface and no sideways scroll.
+
+The earlier full runs on this branch found one product defect, placeholder text under 4.5:1 in dark mode. It was fixed here
+at the founder's request, so **the result holds for `main` only once this branch is merged.**
 
 ## CI and open pull requests
 
-{{CI}}
+Newest `ci.yml` result on `main` at the measured commit: [run 53145864043](https://github.com/Tracymao/soccernity-mvp/actions/runs/53145864043) (push, `843d84d2`):
+**success**.
 
 `main` started at `c9f806fd` (CI success,
 [run 53076896647](https://github.com/Tracymao/soccernity-mvp/actions/runs/53076896647)). #1512 (emailed links, Decision
@@ -29,11 +33,48 @@ full run (`843d84d2`) and is included too.
 
 ## Runs
 
-{{RUNS}}
+Counting runs, one at a time. The first is on `9e4178cc`; the other two are on `c8ab4855` and `48ba3f72`, which differ from it
+only in documents.
+
+| Run | Inputs | Result |
+| --- | --- | --- |
+| [run 53165250736](https://github.com/Tracymao/soccernity-mvp/actions/runs/53165250736) | whole suite, all inputs empty or off | 2,415 passed, 0 failed, 0 flaky, 12 skipped, 325.8 test minutes |
+| [run 53180220440](https://github.com/Tracymao/soccernity-mvp/actions/runs/53180220440) | `16-fc8-final-week`, clock `2026-11-26T10:00:00Z` | 9 passed, 0 failed, 0 skipped |
+| [run 53180791136](https://github.com/Tracymao/soccernity-mvp/actions/runs/53180791136) | `24-b271-admin-two-factor`, two-factor enforced | 6 passed, 0 failed, 1 skipped |
+
+Skips in the whole suite (12), each by design:
+
+| Skipped | Why | Date-dependent today | Covered by |
+| --- | --- | --- | --- |
+| `16-fc8-final-week` (8 tests) | runs only from day 25 of a month | **yes** (1 January) | the clock run above |
+| `15-second-run-new-work:636` | needs a fresh API process | no | not run, as in earlier full runs |
+| `17-contest-phases-test-clock:582` and `:589` | need a contest phase set for the API | no | not run, as in earlier full runs |
+| `24-b271-admin-two-factor:380` | needs two-factor enforced | no | the two-factor run above |
+
+The two-factor run skips one test, `24:317` (needs enforcement off); it ran and passed in the whole suite.
+
+Earlier runs on this branch, which do not count:
+
+| Run | What | Result |
+| --- | --- | --- |
+| [53146042420](https://github.com/Tracymao/soccernity-mvp/actions/runs/53146042420) | whole suite on `079b88ce` | 2,380 passed, 34 failed (27 placeholder, 7 heading checks), 13 skipped |
+| [53125736659](https://github.com/Tracymao/soccernity-mvp/actions/runs/53125736659) | whole suite on `914d3128`, before #1514 | 2,378 passed, 27 failed (all placeholder), 12 skipped |
+| [53112898410](https://github.com/Tracymao/soccernity-mvp/actions/runs/53112898410) | whole suite on `1fc2a08c` | 2,377 passed, 28 failed (27 placeholder, 1 date fault in a test), 12 skipped |
+| [53087951343](https://github.com/Tracymao/soccernity-mvp/actions/runs/53087951343) | whole suite on `ace13030` | 2,367 passed, 28 failed (27 placeholder, 1 spec out of date), 14 skipped |
+| [53106791238](https://github.com/Tracymao/soccernity-mvp/actions/runs/53106791238) | whole suite on `d825541e` | cancelled: #1512 merged while it ran |
+| [53105452315](https://github.com/Tracymao/soccernity-mvp/actions/runs/53105452315) | email kinds sent only by parts 1 and 2 | 93 passed |
+| [53110224486](https://github.com/Tracymao/soccernity-mvp/actions/runs/53110224486), [53110928135](https://github.com/Tracymao/soccernity-mvp/actions/runs/53110928135) | `98-h` and `98-j` alone | first: `98-h` passed, `98-j` had a fault of its own; then `98-j` 8 passed |
 
 ## Compared with the last clean run (`d1fd38ae`)
 
-{{COMPARE}}
+| | `d1fd38ae` (FX16) | FX22 |
+| --- | --- | --- |
+| Passed | 1,987 | 2,415 |
+| Failed | 0 | 0 |
+| Flaky | 0 | 0 |
+| Skipped | 4 | 12 (the same 4, and 8 that today's date skips) |
+| Test minutes | 250.8 | 325.8 |
+| Longest part, test minutes (limit 150) | 143.6 | 119.3 |
 
 ## Dark mode: what was added
 
@@ -52,6 +93,10 @@ full run (`843d84d2`) and is included too.
 Each screen is checked for: the dark theme applied, no large light surface, every visible word at least 4.5:1 against
 the pixels behind it (disabled controls and the three cases the dark mode reports list are exempt), no sideways scroll,
 and a screenshot in the run's artifacts. No check was loosened after a failure.
+
+Text over a picture or a busy background is listed by the check rather than failed. The counting run listed none under
+4.5:1. A selection of 46 screenshots at 1280px (pages with pictures or tint washes) was also looked at by eye: no text
+was seen drawn over a picture.
 
 ## Failures
 
@@ -207,7 +252,14 @@ retry was added.
 
 ## Test parts
 
-{{PARTS}}
+`PWTEST_SHARD_WEIGHTS` is `601:447:1346` (was `61:22:117`). Three parts are kept: none is over 135 test minutes. Every
+file is in exactly one part (`npx playwright test --list --shard=N/3`).
+
+| Part | Files | Tests | Passed, failed, skipped | Test minutes |
+| --- | --- | --- | --- | --- |
+| 1 | `00` to `78` | 623 | 611, 0, 12 | 96.6 |
+| 2 | `79` to `90-c` | 465 | 465, 0, 0 | 109.9 |
+| 3 | `90-d` to the end | 1,339 | 1,339, 0, 0 | 119.3 |
 
 ## Product changes since `d1fd38ae` and their browser cover
 
@@ -255,7 +307,7 @@ Dependency lockfile updates (#1492 to #1494) change no code of ours; the whole s
 | `apps/mobile` | A scaffold with no screens under test; it has no browser suite. |
 | Scheduled jobs on their timers | The suite does not wait for timers. API unit and end-to-end tests in CI cover them: account deletion and row purge, guardian consent expiry, stale decline and card refund retry, pending sign-up, age reclassification, competition scheduler, contest lifecycle and notices, leaderboard roll-ups, message, report, enquiry, invitation and age proof retention, data export, push, match kick-off, media and profile picture checks, rejected media, edge purge, two-factor recovery. |
 | Contrast of icons and borders | Not measured; only text is. |
-| Text over pictures or gradients | Listed by the check, looked at by eye on the screenshots. |
+| Text over real photographs | The synthetic pictures are plain test images. The check lists text over pictures, and a selection of screenshots was looked at by eye. |
 
 ## Routes
 
