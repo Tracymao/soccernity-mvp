@@ -91,6 +91,7 @@ import "./SportsHubPage.css";
 import "./MatchCentrePage.css";
 import "./MatchCentreTabs.css";
 import { SPORTS_LOAD_ERROR } from "../../api/sportsLoadError";
+import { usePageTitle } from "../../lib/pageTitle";
 
 type Level1Tab = "match" | "h2h" | "standings" | "video";
 type MatchSubTab = "summary" | "stats" | "lineups" | "momentum" | "commentary";
@@ -799,6 +800,9 @@ export default function MatchCentrePage() {
 
   const [matchState, setMatchState] = useState<Loadable<MatchListItem>>({ status: "idle" });
   const signedIn = useAccessToken() !== null;
+  usePageTitle(
+    matchState.status === "loaded" ? `${matchState.data.homeTeam.name} v ${matchState.data.awayTeam.name}` : null,
+  );
 
   const loadMatch = useCallback(() => {
     if (!matchId) return;

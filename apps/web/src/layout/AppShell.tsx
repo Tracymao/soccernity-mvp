@@ -9,6 +9,7 @@ import { BackToTopScrollProvider } from "../components/BackToTop/scrollTarget";
 import { usePageArrival } from "../components/loading/usePageArrival";
 import DeletionCancelledBanner from "../components/DeletionCancelledBanner/DeletionCancelledBanner";
 import Header from "./Header";
+import PageHeadingFallback from "./PageHeadingFallback";
 import SkipLink from "./SkipLink";
 import "./AppShell.css";
 
@@ -22,6 +23,7 @@ export default function AppShell() {
         <SkipLink />
         <Header />
         <main id="main" tabIndex={-1} className="sn-app-shell__content" {...arrival}>
+          <PageHeadingFallback />
           <DeletionCancelledBanner />
           <Outlet />
         </main>

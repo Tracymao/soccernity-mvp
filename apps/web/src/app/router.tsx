@@ -33,7 +33,7 @@ import { createBrowserRouter, Navigate, type RouteObject } from "react-router";
 import AppShell from "../layout/AppShell";
 import FooterLayout from "../layout/FooterLayout";
 import AuthChrome from "../layout/AuthChrome";
-import RootLayout from "../layout/RootLayout";
+import TitledRootLayout from "../layout/TitledRootLayout";
 import HomePage from "../pages/HomePage";
 import SportsHubPage from "../pages/SportsHubPage";
 import MatchCentrePage from "../pages/sports-hub/MatchCentrePage";
@@ -139,6 +139,11 @@ import ReportPage from "../pages/ReportPage";
 import ContactPage from "../pages/ContactPage";
 import NotFoundPage from "../pages/NotFoundPage";
 import { TermsPage, PrivacyPage } from "../pages/legal/LegalPage";
+import type { PageRouteHandle } from "../lib/pageTitle";
+
+// Every page route names itself for the browser tab (lib/pageTitle.ts). Static words only: never a name,
+// username, email address, token or code.
+const page = (title: string | null): PageRouteHandle => ({ title });
 
 const pageRoutes: RouteObject[] = [
   {
@@ -147,17 +152,17 @@ const pageRoutes: RouteObject[] = [
     // AuthChrome.tsx and Build Plan Decision Log #172.
     element: <AuthChrome />,
     children: [
-      { path: "login", element: <LoginPage /> }, // F2
-      { path: "signup", element: <SignupPage /> }, // F3 (age gate + signup)
-      { path: "forgot-password", element: <ForgotPasswordPage /> }, // F4
-      { path: "reset-password", element: <ResetPasswordPage /> }, // F4
+      { path: "login", element: <LoginPage />, handle: page("Log in") }, // F2
+      { path: "signup", element: <SignupPage />, handle: page("Sign up") }, // F3 (age gate + signup)
+      { path: "forgot-password", element: <ForgotPasswordPage />, handle: page("Forgot password") }, // F4
+      { path: "reset-password", element: <ResetPasswordPage />, handle: page("Reset password") }, // F4
       // Login-time interstitial for a deactivated ("inactive") account:
       // reached only from LoginPage, which passes { email, password } via
       // in-memory router state. Activate -> POST /auth/reactivate-account;
       // Delete -> POST /auth/delete-inactive-account. Figma "Inactive
       // Account" 1662:2782 -> "— Delete (Confirm)" 6217:14677 (Decision
       // Log #220/#221). See InactiveAccountPage.tsx.
-      { path: "account/inactive", element: <InactiveAccountPage /> },
+      { path: "account/inactive", element: <InactiveAccountPage />, handle: page("Inactive account") },
       // B-125 (Decision Log #367, #394 A6): the sign-up flow after Register,
       // driven by the server's `nextStep` (lib/onboarding.ts). Register -> a
       // minor goes to /guardian-consent (Restricted Pending); an adult goes
@@ -165,39 +170,39 @@ const pageRoutes: RouteObject[] = [
       // /community. All under the logo-only Top Bar like the rest of the
       // pre-app flow. `continue` is a resolver for places with no fresh
       // `nextStep` of their own (Verified screen, approved-consent page).
-      { path: "verify-email/prompt", element: <VerifyEmailPromptPage /> },
-      { path: "create-profile", element: <CreateProfilePage /> },
-      { path: "signup/clubs", element: <ClubPickerRoute /> },
-      { path: "continue", element: <ContinuePage /> },
+      { path: "verify-email/prompt", element: <VerifyEmailPromptPage />, handle: page("Verify your email") },
+      { path: "create-profile", element: <CreateProfilePage />, handle: page("Create your profile") },
+      { path: "signup/clubs", element: <ClubPickerRoute />, handle: page("Choose your clubs") },
+      { path: "continue", element: <ContinuePage />, handle: page("Continue") },
       // Guardian withdrawal (B-080 / B-112, Decision Log #414 item 1): a guardian taking back consent.
       // The guardian has no account, so this is under the logo-only Top Bar like the Figma frames
       // (6654:2 and the five that follow). A link token (after `#`, or `?token=` on links already sent) is the
       // withdrawal email's link and pre-fills the code; the consent email links here without a token. See GuardianWithdrawalPage.tsx.
-      { path: "guardian-consent/withdraw", element: <GuardianWithdrawalPage /> },
+      { path: "guardian-consent/withdraw", element: <GuardianWithdrawalPage />, handle: page("Withdraw guardian consent") },
       // CH-H34: a guardian reinstates a closed account within the 30 days (request form and emailed link).
-      { path: "guardian-consent/reinstate", element: <GuardianReinstatementPage /> },
+      { path: "guardian-consent/reinstate", element: <GuardianReinstatementPage />, handle: page("Reinstate an account") },
       // The guardian's own confirm page (F5; W9 B-176): the same reasoning as the withdrawal page above
       // (a guardian has no account and needs no site nav), and the Figma frame 5108:6629 is a bare
       // centred card with the logo. The page's full-bleed CSS cancels AuthChrome's 32px padding.
-      { path: "guardian-consent/confirm", element: <GuardianConsentConfirmPage /> },
+      { path: "guardian-consent/confirm", element: <GuardianConsentConfirmPage />, handle: page("Guardian consent") },
       // Talents (Decision Log #649): a guardian's answer about one clip.
-      { path: "guardian-consent/feature", element: <GuardianFeaturePage /> },
+      { path: "guardian-consent/feature", element: <GuardianFeaturePage />, handle: page("Guardian permission for a clip") },
       // CH-H35: a guardian's answer about one grassroots team membership.
-      { path: "guardian-consent/team", element: <GuardianTeamPage /> },
+      { path: "guardian-consent/team", element: <GuardianTeamPage />, handle: page("Guardian permission for a team") },
       // TRN-3C: a guardian's answer about one tournament registration (approve or decline), and the separate,
       // persistent withdraw link. Public, no sign-in; opening a link changes nothing, only a button press does.
-      { path: "guardian-consent/tournament", element: <GuardianTournamentConsentPage /> },
-      { path: "guardian-consent/tournament/withdraw", element: <GuardianTournamentWithdrawPage /> },
+      { path: "guardian-consent/tournament", element: <GuardianTournamentConsentPage />, handle: page("Guardian permission for a tournament") },
+      { path: "guardian-consent/tournament/withdraw", element: <GuardianTournamentWithdrawPage />, handle: page("Withdraw tournament permission") },
       // User two-factor recovery (B-278; backend B-276, Decision Log #455, #456): the pages the lost-device
       // recovery emails link to. Nobody is signed in here (the person cannot sign in; a guardian has no
       // account), so they sit under the logo-only Top Bar like the guardian pages. The token after `#` (see
       // useRecoveryToken) selects the request; each page reads its link on load (no side effects) and only changes anything on a button press.
-      { path: "two-factor-recovery/confirm", element: <RecoveryConfirmPage /> },
-      { path: "two-factor-recovery/cancel", element: <RecoveryCancelPage /> },
-      { path: "two-factor-recovery/guardian", element: <RecoveryGuardianPage /> },
+      { path: "two-factor-recovery/confirm", element: <RecoveryConfirmPage />, handle: page("Confirm two-factor recovery") },
+      { path: "two-factor-recovery/cancel", element: <RecoveryCancelPage />, handle: page("Cancel two-factor recovery") },
+      { path: "two-factor-recovery/guardian", element: <RecoveryGuardianPage />, handle: page("Approve two-factor recovery") },
       // B-059: the page the email-change link opens. Public (the link's secret is the credential),
       // so it sits under the logo-only Top Bar like the other emailed-link pages.
-      { path: "email-change/confirm", element: <EmailChangeConfirmPage /> },
+      { path: "email-change/confirm", element: <EmailChangeConfirmPage />, handle: page("Confirm email change") },
     ],
   },
   {
@@ -225,16 +230,16 @@ const pageRoutes: RouteObject[] = [
           // HomePage itself (it checks getStoredAccessToken() and renders
           // <Navigate> when a session exists) -- there is no separate
           // authenticated-homepage route or design.
-          { index: true, element: <HomePage /> },
+          { index: true, element: <HomePage />, handle: page(null) },
 
           // Content nav (see Header's primaryNavItems in
           // src/layout/navigation.ts).
-          { path: "sports-hub", element: <SportsHubPage /> },
-          { path: "blog", element: <BlogPage /> },
+          { path: "sports-hub", element: <SportsHubPage />, handle: page("Sports Hub") },
+          { path: "blog", element: <BlogPage />, handle: page("Blog") },
           // Blog -- Article Detail (Figma "Blog -- Article Detail ..."
           // frames, Decision Log #197). Dummy content -- no blog backend
           // exists. See ../pages/blog/ArticleDetailPage.tsx.
-          { path: "blog/:articleId", element: <ArticleDetailPage /> },
+          { path: "blog/:articleId", element: <ArticleDetailPage />, handle: page("Article") },
 
           // Scouting / Academy -- the navbar's last two reserved slots
           // (Decision Log #284), both pointed at the same reusable
@@ -245,14 +250,14 @@ const pageRoutes: RouteObject[] = [
           // Blog/Article Detail. No login gate -- like Blog/Sports Hub,
           // the content is identical regardless of auth state, and the
           // shared Header already renders the correct chrome either way.
-          { path: "scouting", element: <ComingSoonPage featureName="Scouting" /> },
-          { path: "academy", element: <ComingSoonPage featureName="Academy" /> },
+          { path: "scouting", element: <ComingSoonPage featureName="Scouting" />, handle: page("Scouting") },
+          { path: "academy", element: <ComingSoonPage featureName="Academy" />, handle: page("Academy") },
 
           // Contact Us (B-046 / B-047, Decision Log #445). Public: no login gate (a guest, a signed-in
           // user and a restricted-pending account can all write to support). Under FooterLayout because
           // every Contact Us Figma frame (6113:14053, 6113:14199, 6115:14611, 6115:14684) carries the
           // canonical site footer. The footer's own "Contact Us" link points here.
-          { path: "contact", element: <ContactPage /> },
+          { path: "contact", element: <ContactPage />, handle: page("Contact us") },
 
           // 404. A genuinely unmatched path under "/" falls through to
           // this splat (React Router ranks by specificity across the whole
@@ -260,25 +265,25 @@ const pageRoutes: RouteObject[] = [
           // and below still wins its own path). Lives here, under
           // FooterLayout, so the error page gets the site footer for
           // recovery links -- Decision Log #228.
-          { path: "*", element: <NotFoundPage /> },
+          { path: "*", element: <NotFoundPage />, handle: page("Page not found") },
         ],
       },
 
       // The authenticated feed -- Sprint 2's functional core (Feed +
       // Follow, Build Plan Section 4.3 / 4.2). See CommunityPage.tsx. No
       // footer -- not in the Figma frame.
-      { path: "community", element: <CommunityPage /> },
+      { path: "community", element: <CommunityPage />, handle: page("Community") },
       // Competitions (R119a, B-100 / B-052): no navbar entry; reached from the Leaderboard's Competition
       // tab and from competition notifications. No site footer, as the Contest pages.
-      { path: "competitions", element: <CompetitionsPage /> },
-      { path: "competitions/:id", element: <CompetitionDetailPage /> },
+      { path: "competitions", element: <CompetitionsPage />, handle: page("Competitions") },
+      { path: "competitions/:id", element: <CompetitionDetailPage />, handle: page("Competition") },
       // R119b: the play screens. As the Contest routes: inside the shell, no footer, each asks for a login.
-      { path: "competitions/:id/predict", element: <CompetitionPredictPage /> },
-      { path: "competitions/:id/entries/:entryId", element: <CompetitionPredictPage /> },
-      { path: "competitions/:id/enter", element: <CompetitionEnterPage /> },
-      { path: "competitions/:id/vote", element: <CompetitionVotePage /> },
+      { path: "competitions/:id/predict", element: <CompetitionPredictPage />, handle: page("Your predictions") },
+      { path: "competitions/:id/entries/:entryId", element: <CompetitionPredictPage />, handle: page("Your predictions") },
+      { path: "competitions/:id/enter", element: <CompetitionEnterPage />, handle: page("Enter competition") },
+      { path: "competitions/:id/vote", element: <CompetitionVotePage />, handle: page("Competition voting") },
       // One post on its own page: where a Final week carousel tile opens the entry (B-092).
-      { path: "posts/:postId", element: <PostPage /> },
+      { path: "posts/:postId", element: <PostPage />, handle: page("Post") },
       // Search & Trending (Build Plan Section 4.7's GET /search, Decision
       // Log #139). No site footer -- not in the Figma frame (2876:4628 /
       // 5780:8581), same as Community/Clubs/Banter. No Navbar/drawer entry
@@ -289,13 +294,13 @@ const pageRoutes: RouteObject[] = [
       // trending topics sidebar, trending news, suggested people,
       // fixtures, and video carousel are unbuilt placeholder slots, see
       // SearchTrendingPage.tsx's own header comment.
-      { path: "search", element: <SearchTrendingPage /> },
-      { path: "banter", element: <BanterPage /> },
+      { path: "search", element: <SearchTrendingPage />, handle: page("Search") },
+      { path: "banter", element: <BanterPage />, handle: page("Bants") },
       // Banter Room -- a single room's feed + posting (Build Plan Section
       // 4.4, BanterModule -- Decision Log #275/#276). Drawn as the Bants
       // room page frames (mobile 6998:54688, desktop 7002:55068); see
       // BanterRoomPage.tsx's own header comment.
-      { path: "banter/:roomId", element: <BanterRoomPage /> },
+      { path: "banter/:roomId", element: <BanterRoomPage />, handle: page("Bants room") },
 
       // Direct Messaging (Build Plan Section 4.7, MessagingModule --
       // sprint-3/messaging-direct-messaging, Decision Log #277). No site
@@ -308,16 +313,16 @@ const pageRoutes: RouteObject[] = [
       //   /messages                        inbox (GET /conversations)
       //   /messages/new                    recipient picker (Decision Log #139)
       //   /messages/:conversationId        one thread, send + read
-      { path: "messages", element: <MessagesPage /> },
-      { path: "messages/new", element: <NewConversationPage /> },
-      { path: "messages/:conversationId", element: <ConversationPage /> },
+      { path: "messages", element: <MessagesPage />, handle: page("Messages") },
+      { path: "messages/new", element: <NewConversationPage />, handle: page("New message") },
+      { path: "messages/:conversationId", element: <ConversationPage />, handle: page("Conversation") },
       // Persistent Club Pages (Build Plan Section 6 Sprint 2 "Club
       // Pages"). /clubs browses the catalogue (GET /clubs); /clubs/:id
       // is a single club's fan page (GET /clubs/:id). Both convert
       // sprint-2/club-pages-design (PR #142); see ClubsPage.tsx. No
       // Navbar entry point yet — Decision Log #156 is still open.
-      { path: "clubs", element: <ClubsPage /> },
-      { path: "clubs/:id", element: <ClubFanPage /> },
+      { path: "clubs", element: <ClubsPage />, handle: page("Clubs") },
+      { path: "clubs/:id", element: <ClubFanPage />, handle: page("Club") },
 
       // Grassroots Record-Keeping (Build Plan Section 4.5). No site footer
       // — not in the Figma frames. Grassroots GET endpoints are
@@ -339,30 +344,30 @@ const pageRoutes: RouteObject[] = [
       // sprint-5/grassroots-conversion-read (Decision Log #270); the
       // organiser flows here are sprint-5/grassroots-conversion-organiser
       // (Decision Log #271).
-      { path: "grassroots", element: <GrassrootsPage /> },
-      { path: "grassroots/register", element: <GrassrootsRegisterTeamPage /> },
+      { path: "grassroots", element: <GrassrootsPage />, handle: page("Grassroots") },
+      { path: "grassroots/register", element: <GrassrootsRegisterTeamPage />, handle: page("Register a team") },
       // TRN-2C tournaments. `tournaments` is a static segment and outranks `:teamId`, so none of these reach
       // GrassrootsTeamPage. The list, the tournament and the area pages are PUBLIC (no sign-in, no token sent);
       // /enter shows a sign-in prompt to a visitor with no session, and "My entries" sits on /grassroots itself.
-      { path: "grassroots/tournaments", element: <TournamentsListPage /> },
-      { path: "grassroots/tournaments/:id", element: <TournamentPage /> },
-      { path: "grassroots/tournaments/:id/areas/:areaId", element: <TournamentAreaPage /> },
+      { path: "grassroots/tournaments", element: <TournamentsListPage />, handle: page("Tournaments") },
+      { path: "grassroots/tournaments/:id", element: <TournamentPage />, handle: page("Tournament") },
+      { path: "grassroots/tournaments/:id/areas/:areaId", element: <TournamentAreaPage />, handle: page("Tournament area") },
       // TRN-4D: the public Fixtures, Results, Tables and Bracket tabs and one match. All PUBLIC (no sign-in, no token).
-      { path: "grassroots/tournaments/:id/fixtures", element: <TournamentMatchesPage mode="fixtures" /> },
-      { path: "grassroots/tournaments/:id/results", element: <TournamentMatchesPage mode="results" /> },
-      { path: "grassroots/tournaments/:id/tables", element: <TournamentStagePage kind="tables" /> },
-      { path: "grassroots/tournaments/:id/bracket", element: <TournamentStagePage kind="bracket" /> },
-      { path: "grassroots/tournaments/:id/matches/:matchId", element: <TournamentMatchPage /> },
-      { path: "grassroots/tournaments/:id/enter", element: <EnterTeamPage /> },
+      { path: "grassroots/tournaments/:id/fixtures", element: <TournamentMatchesPage mode="fixtures" />, handle: page("Tournament fixtures") },
+      { path: "grassroots/tournaments/:id/results", element: <TournamentMatchesPage mode="results" />, handle: page("Tournament results") },
+      { path: "grassroots/tournaments/:id/tables", element: <TournamentStagePage kind="tables" />, handle: page("Tournament tables") },
+      { path: "grassroots/tournaments/:id/bracket", element: <TournamentStagePage kind="bracket" />, handle: page("Tournament bracket") },
+      { path: "grassroots/tournaments/:id/matches/:matchId", element: <TournamentMatchPage />, handle: page("Tournament match") },
+      { path: "grassroots/tournaments/:id/enter", element: <EnterTeamPage />, handle: page("Enter a tournament") },
       // TRN-3C: the manager's Add players page (signed in) and the player's own pages (signed in): My tournaments,
       // the age-proof upload and an adult's consent. Static segments, so none of them reach `grassroots/:teamId`.
-      { path: "grassroots/tournaments/entries/:entryId/players/add", element: <AddTournamentPlayersPage /> },
-      { path: "grassroots/my-tournaments", element: <MyTournamentsPage /> },
-      { path: "grassroots/my-tournaments/:playerId/age-proof", element: <AgeProofPage /> },
-      { path: "grassroots/my-tournaments/:playerId/consent", element: <AdultConsentPage /> },
-      { path: "grassroots/fixtures/:fixtureId", element: <GrassrootsFixturePage /> },
-      { path: "grassroots/:teamId", element: <GrassrootsTeamPage /> },
-      { path: "grassroots/:teamId/fixtures/new", element: <GrassrootsScheduleFixturePage /> },
+      { path: "grassroots/tournaments/entries/:entryId/players/add", element: <AddTournamentPlayersPage />, handle: page("Add players") },
+      { path: "grassroots/my-tournaments", element: <MyTournamentsPage />, handle: page("My tournaments") },
+      { path: "grassroots/my-tournaments/:playerId/age-proof", element: <AgeProofPage />, handle: page("Age proof") },
+      { path: "grassroots/my-tournaments/:playerId/consent", element: <AdultConsentPage />, handle: page("Tournament consent") },
+      { path: "grassroots/fixtures/:fixtureId", element: <GrassrootsFixturePage />, handle: page("Grassroots fixture") },
+      { path: "grassroots/:teamId", element: <GrassrootsTeamPage />, handle: page("Grassroots team") },
+      { path: "grassroots/:teamId/fixtures/new", element: <GrassrootsScheduleFixturePage />, handle: page("Schedule a fixture") },
 
       // Community Groups (Build Plan Sprint 3, Decision Log #281 --
       // CommunityGroupsModule, sprint-3/community-groups-backend). No site
@@ -381,9 +386,9 @@ const pageRoutes: RouteObject[] = [
       // React Router v8's specificity ranking (the same Grassroots
       // register/fixtures precedent), so /groups/new never resolves to
       // CommunityGroupPage.
-      { path: "groups", element: <CommunityGroupsPage /> },
-      { path: "groups/new", element: <CreateCommunityGroupPage /> },
-      { path: "groups/:groupId", element: <CommunityGroupPage /> },
+      { path: "groups", element: <CommunityGroupsPage />, handle: page("Groups") },
+      { path: "groups/new", element: <CreateCommunityGroupPage />, handle: page("Create a group") },
+      { path: "groups/:groupId", element: <CommunityGroupPage />, handle: page("Group") },
 
       // Match Centre -- the Sports Hub match drill-down (Build Plan
       // Section 4.6, SportsService -- sprint-4/sports-hub-frontend-wiring,
@@ -392,7 +397,7 @@ const pageRoutes: RouteObject[] = [
       // (not in FooterLayout's own route list). No login gate -- every
       // SportsService route is genuinely public, same as SportsHubPage
       // itself. See sports-hub/MatchCentrePage.tsx.
-      { path: "sports-hub/matches/:matchId", element: <MatchCentrePage /> },
+      { path: "sports-hub/matches/:matchId", element: <MatchCentrePage />, handle: page("Match centre") },
 
       // Leaderboard + Contest -- direct AppShell children, NO site footer.
       // Both were moved out of FooterLayout: the founder decided the
@@ -405,13 +410,13 @@ const pageRoutes: RouteObject[] = [
       // ContestPage: "this month's Contest", reached via the Leaderboard
       // Contest tab connector and the composer's contest-mode success
       // message. See LeaderboardPage.tsx / ContestPage.tsx.
-      { path: "leaderboard", element: <LeaderboardPage /> },
-      { path: "contest", element: <ContestPage /> },
+      { path: "leaderboard", element: <LeaderboardPage />, handle: page("Leaderboard") },
+      { path: "contest", element: <ContestPage />, handle: page("Contest") },
       // Phase 2 voting (B-098): the entries and the one-vote toggle. No site footer, like /contest.
-      { path: "contest/voting", element: <ContestVotingPage /> },
+      { path: "contest/voting", element: <ContestVotingPage />, handle: page("Contest voting") },
       // Past contests (CH-H53, Decision Log #862): the ended months, then one month. Login required, no site footer.
-      { path: "contest/past", element: <PastContestsPage /> },
-      { path: "contest/past/:cycleId", element: <PastContestPage /> },
+      { path: "contest/past", element: <PastContestsPage />, handle: page("Past contests") },
+      { path: "contest/past/:cycleId", element: <PastContestPage />, handle: page("Past contest") },
 
       // Report a concern -- an unauthenticated public reporting page
       // (POST /reports/public, ModerationModule's PublicReportsController).
@@ -421,7 +426,7 @@ const pageRoutes: RouteObject[] = [
       // same category as ClubFanPage/GrassrootsTeamPage/ContestPage. Nav
       // entry point: linked from Footer.tsx (there's no separate help/
       // support hub anywhere in this app to link from instead).
-      { path: "report", element: <ReportPage /> },
+      { path: "report", element: <ReportPage />, handle: page("Report a concern") },
 
       // Auth-flow routes that stay under AppShell (built full-bleed within
       // its content area -- see each page's CSS header comment). The core
@@ -435,22 +440,22 @@ const pageRoutes: RouteObject[] = [
       // unauthenticated confirmation action (POST /auth/guardian-consent)
       // -- see GuardianConsentConfirmPage.tsx's header comment for the
       // full routing-split argument.
-      { path: "guardian-consent", element: <GuardianConsentPage /> }, // F5
+      { path: "guardian-consent", element: <GuardianConsentPage />, handle: page("Guardian consent") }, // F5
       // Decision Log #365 -- the minor's own "Change guardian email" screen
       // (Figma 5498:7164); authenticated, pending-consent only.
-      { path: "guardian-consent/change-email", element: <ChangeGuardianEmailPage /> },
-      { path: "profile", element: <ProfilePage /> }, // F6
+      { path: "guardian-consent/change-email", element: <ChangeGuardianEmailPage />, handle: page("Change guardian email") },
+      { path: "profile", element: <ProfilePage />, handle: page("Your profile") }, // F6
       // Another person's profile (B-082, B-108): public-profile, Follow, Message, Block.
-      { path: "users/:userId", element: <OtherProfilePage /> },
+      { path: "users/:userId", element: <OtherProfilePage />, handle: page("Profile") },
 
       // Notification Centre (Build Plan Section 4.7, NotificationsModule —
       // sprint-3/notifications-read-api, Decision Log #290) converting the
       // finalized Figma design (Decision Log #279). No site footer — not
       // in the Figma frame, matching Community/Clubs/Grassroots/Banter.
-      { path: "notifications", element: <NotificationCentrePage /> },
+      { path: "notifications", element: <NotificationCentrePage />, handle: page("Notifications") },
       // Follow requests: the account under 18 approves or declines the adults who asked to follow it.
-      { path: "follow-requests", element: <FollowRequestsPage /> },
-      { path: "feature-on-home/:postId", element: <FeatureOnHomePage /> },
+      { path: "follow-requests", element: <FollowRequestsPage />, handle: page("Follow requests") },
+      { path: "feature-on-home/:postId", element: <FeatureOnHomePage />, handle: page("Feature on Home") },
 
       // Settings (Decision Log #230 consolidated structure). SettingsLayout
       // is the shared shell (Figma "Settings Shell" 6339:16094: desktop
@@ -476,53 +481,53 @@ const pageRoutes: RouteObject[] = [
         path: "settings",
         element: <SettingsLayout />,
         children: [
-          { index: true, element: <SettingsLandingPage /> },
-          { path: "menu", element: <SettingsMenuPage /> },
-          { path: "account", element: <AccountOverviewPage /> },
-          { path: "account/change-password", element: <ChangePasswordPage /> },
+          { index: true, element: <SettingsLandingPage />, handle: page("Settings") },
+          { path: "menu", element: <SettingsMenuPage />, handle: page("Settings menu") },
+          { path: "account", element: <AccountOverviewPage />, handle: page("Account settings") },
+          { path: "account/change-password", element: <ChangePasswordPage />, handle: page("Change password") },
           // B-059: Account Information and the email-change steps (Figma 6989:49962 ..).
-          { path: "account/information", element: <AccountInformationPage /> },
-          { path: "account/information/change-email", element: <ChangeEmailPage /> },
-          { path: "account/deactivate", element: <DeactivateAccountPage /> },
-          { path: "account/delete", element: <DeleteAccountPage /> },
-          { path: "privacy", element: <PrivacySettingsPage /> },
+          { path: "account/information", element: <AccountInformationPage />, handle: page("Account information") },
+          { path: "account/information/change-email", element: <ChangeEmailPage />, handle: page("Change email") },
+          { path: "account/deactivate", element: <DeactivateAccountPage />, handle: page("Deactivate account") },
+          { path: "account/delete", element: <DeleteAccountPage />, handle: page("Delete account") },
+          { path: "privacy", element: <PrivacySettingsPage />, handle: page("Privacy settings") },
           // B-108: the blocker's own list, with Unblock (Figma 6705:26172).
-          { path: "privacy/blocked", element: <BlockedUsersPage /> },
+          { path: "privacy/blocked", element: <BlockedUsersPage />, handle: page("Blocked users") },
           // B-061: Direct Messages and Your Posts (Figma 6981:48879 .., 6983:48741 ..).
-          { path: "privacy/direct-messages", element: <DirectMessagesSettingsPage /> },
-          { path: "privacy/your-posts", element: <YourPostsSettingsPage /> },
+          { path: "privacy/direct-messages", element: <DirectMessagesSettingsPage />, handle: page("Direct message settings") },
+          { path: "privacy/your-posts", element: <YourPostsSettingsPage />, handle: page("Your posts settings") },
           // B-060: Download my data (Figma 6991:53920 ..).
-          { path: "privacy/download-data", element: <DataExportPage /> },
-          { path: "security", element: <SecurityOverviewPage /> },
-          { path: "security/two-factor", element: <TwoFactorAuthPage /> },
-          { path: "notifications", element: <NotificationPreferencesPage /> },
-          { path: "notifications/filters", element: <NotificationFiltersPage /> },
-          { path: "notifications/push", element: <PushNotificationsPage /> },
-          { path: "notifications/email", element: <EmailNotificationsPage /> },
-          { path: "notifications/muted-accounts", element: <MutedAccountsPage /> },
-          { path: "display", element: <DisplaySettingsPage /> },
-          { path: "display/accessibility", element: <AccessibilityPage /> },
-          { path: "display/density", element: <DisplayDensityPage /> },
-          { path: "display/language", element: <LanguagePage /> },
-          { path: "display/data-usage", element: <DataUsagePage /> },
+          { path: "privacy/download-data", element: <DataExportPage />, handle: page("Download my data") },
+          { path: "security", element: <SecurityOverviewPage />, handle: page("Security") },
+          { path: "security/two-factor", element: <TwoFactorAuthPage />, handle: page("Two-factor authentication") },
+          { path: "notifications", element: <NotificationPreferencesPage />, handle: page("Notification preferences") },
+          { path: "notifications/filters", element: <NotificationFiltersPage />, handle: page("Notification filters") },
+          { path: "notifications/push", element: <PushNotificationsPage />, handle: page("Push notifications") },
+          { path: "notifications/email", element: <EmailNotificationsPage />, handle: page("Email notifications") },
+          { path: "notifications/muted-accounts", element: <MutedAccountsPage />, handle: page("Muted accounts") },
+          { path: "display", element: <DisplaySettingsPage />, handle: page("Display settings") },
+          { path: "display/accessibility", element: <AccessibilityPage />, handle: page("Accessibility") },
+          { path: "display/density", element: <DisplayDensityPage />, handle: page("Display density") },
+          { path: "display/language", element: <LanguagePage />, handle: page("Language") },
+          { path: "display/data-usage", element: <DataUsagePage />, handle: page("Data usage") },
         ],
       },
       // Decision Log #74 — the represented-club selector. A standalone flow
       // screen in Figma (own top bar, no Settings rail), so it sits directly
       // under AppShell rather than inside SettingsLayout.
-      { path: "settings/account/club-representation", element: <ClubRepresentationPage /> },
+      { path: "settings/account/club-representation", element: <ClubRepresentationPage />, handle: page("Club representation") },
       // Old flat paths (linked from earlier builds) redirect, not 404.
-      { path: "settings/deactivate", element: <Navigate to="/settings/account/deactivate" replace /> },
-      { path: "settings/delete-account", element: <Navigate to="/settings/account/delete" replace /> },
+      { path: "settings/deactivate", element: <Navigate to="/settings/account/deactivate" replace />, handle: page("Deactivate account") },
+      { path: "settings/delete-account", element: <Navigate to="/settings/account/delete" replace />, handle: page("Delete account") },
       // Added during a Sprint 1 cleanup review -- was missing entirely,
       // not a pre-existing placeholder. See VerifyEmailPage.tsx.
-      { path: "verify-email", element: <VerifyEmailPage /> }, // F7
+      { path: "verify-email", element: <VerifyEmailPage />, handle: page("Verify email") }, // F7
       // sprint-6/user-invitations (#865): the opt-out link in an invitation email. Public.
-      { path: "invitations/opt-out", element: <InvitationOptOutPage /> },
+      { path: "invitations/opt-out", element: <InvitationOptOutPage />, handle: page("Invitation preferences") },
       // Public legal pages: render the draft legal copy document (with its
       // own "NOT APPROVED" banner while that status holds). No login gate.
-      { path: "terms", element: <TermsPage /> },
-      { path: "privacy", element: <PrivacyPage /> },
+      { path: "terms", element: <TermsPage />, handle: page("Terms of Service") },
+      { path: "privacy", element: <PrivacyPage />, handle: page("Privacy Policy") },
       // NOTE: the "*" 404 route lives under FooterLayout above (so the
       // error page gets the site footer -- Decision Log #228), not here.
     ],
@@ -532,6 +537,6 @@ const pageRoutes: RouteObject[] = [
 // Exported separately from `router` so tests can mount the real route tree
 // via createMemoryRouter(routes, ...) without a browser history. RootLayout
 // holds what every route shares (the page progress bar).
-export const routes: RouteObject[] = [{ element: <RootLayout />, children: pageRoutes }];
+export const routes: RouteObject[] = [{ element: <TitledRootLayout />, children: pageRoutes }];
 
 export const router = createBrowserRouter(routes);

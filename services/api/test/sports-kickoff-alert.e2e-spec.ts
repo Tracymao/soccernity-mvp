@@ -86,7 +86,9 @@ describe('Sports kickoff-alert flag and match_already_started (B-070)', () => {
       // fixtures read uses its own date below). m-live: live now.
       await seedMatch('m-sched', { kickoffTime: new Date(`${TODAY}T23:59:00.000Z`) });
       await seedMatch('m-other', { kickoffTime: new Date(`${TODAY}T23:58:00.000Z`) });
-      await seedMatch('m-live', { status: 'live', statusDetail: 'Second half', kickoffTime: new Date(`${TODAY}T00:01:00.000Z`) });
+      // Kicked off half an hour ago (never before today began): inside the live window and in today's fixtures.
+      const liveKickoff = new Date(Math.max(Date.now() - 30 * 60 * 1000, Date.parse(`${TODAY}T00:00:00.000Z`)));
+      await seedMatch('m-live', { status: 'live', statusDetail: 'Second half', kickoffTime: liveKickoff });
       const a = await createUser('a');
       const b = await createUser('b');
       const prisma = getTestPrismaClient();

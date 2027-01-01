@@ -1,11 +1,14 @@
 // Date-of-birth parsing/validation for the Age Gate step.
 import type { AgeGateValues } from "./types";
 
+// The oldest age a date of birth may give; the API applies the same limit (services/api age.util.ts).
+const MAX_PLAUSIBLE_AGE = 120;
+
 export interface ParsedDateOfBirth {
   age: number;
 }
 
-// Returns null for anything that isn't a real, past calendar date --
+// Returns null for anything that isn't a real, past calendar date giving an age of 120 or under --
 // including day/month/year values that overflow (e.g. day 31 in April),
 // which `new Date(...)` would otherwise silently roll into the next month
 // instead of rejecting.
@@ -36,6 +39,9 @@ export function parseDateOfBirth(day: string, month: string, year: string): Pars
   const hadBirthdayThisYear = now.getUTCMonth() > m - 1 || (now.getUTCMonth() === m - 1 && now.getUTCDate() >= d);
   if (!hadBirthdayThisYear) {
     age -= 1;
+  }
+  if (age > MAX_PLAUSIBLE_AGE) {
+    return null;
   }
 
   return { age };

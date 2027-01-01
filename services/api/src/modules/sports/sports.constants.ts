@@ -33,6 +33,12 @@ export type MatchPhase = 'scheduled' | 'live' | 'finished' | 'postponed' | 'canc
 export const DEFAULT_LEAGUE_META_MAX_PAGES = 10;
 export const LEAGUE_META_PAGE_SIZE = 100;
 export const LEAGUE_META_LOCK_TTL_SECONDS = 24 * 60 * 60;
+// GET /sports/live-scores lists a 'live' row only when the match kicked off this recently.
+export const LIVE_MATCH_WINDOW_MS = 4 * 60 * 60 * 1000;
+// Older rows still marked 'live' are re-read from the provider: at most one match date per
+// SPORTS_SCHEDULED_CACHE_TTL_SECONDS, so four times a day at the default 6h. This is how long the turn
+// taken (which date went last, which dates had a whole-day read) is remembered.
+export const STALE_LIVE_MEMORY_TTL_SECONDS = 7 * 24 * 60 * 60;
 // GET /sports/results/recent looks back at most this many days for the latest day with finished matches.
 export const SPORTS_RESULTS_LOOKBACK_DAYS = 7;
 // Matches read into memory for one ranked page (a day or all live matches; far below this in practice).

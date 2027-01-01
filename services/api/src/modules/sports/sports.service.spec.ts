@@ -138,9 +138,152 @@ describe('SportsService', () => {
       const page = await service.listLiveScores({} as never);
 
       expect(client.getMatches).toHaveBeenCalled();
-      const whereArg = (prisma.matchData.findMany as jest.Mock).mock.calls[0][0];
+      const whereArg = (prisma.matchData.findMany as jest.Mock).mock.calls.at(-1)[0];
       expect(JSON.stringify(whereArg)).toContain('"status":"live"');
       expect(page.items).toHaveLength(1);
+    });
+
+    describe('the 4-hour window and older rows still marked live', () => {
+      const NOW = new Date('2026-09-16T20:00:00.000Z');
+      beforeEach(() => jest.useFakeTimers().setSystemTime(NOW));
+      afterEach(() => {
+        jest.useRealTimers();
+        jest.restoreAllMocks();
+      });
+
+      // The lock keeps every key it has handed out, and the cached values it is given.
+      function memoryLock() {
+        const held = new Set<string>();
+        const store = new Map<string, string>();
+        const lock = {
+          tryAcquire: jest.fn(async (key: string) => (held.has(key) ? false : (held.add(key), true))),
+          readCached: jest.fn(async (key: string) => store.get(key) ?? null),
+          writeCached: jest.fn(async (key: string, value: string) => void store.set(key, value)),
+        } as unknown as SportsRefreshLock;
+        return { lock, held };
+      }
+
+      // First findMany of a request is the older rows, the second the live page.
+      function prismaWithStale(stale: Array<{ externalRef: string; kickoffTime: Date }>) {
+        const prisma = buildPrismaMock();
+        (prisma.matchData.findMany as jest.Mock).mockImplementation(async (args: { select?: unknown }) =>
+          args.select ? stale : [],
+        );
+        (prisma.matchData.upsert as jest.Mock).mockResolvedValue(matchRow());
+        return prisma;
+      }
+
+      const old = (externalRef: string, iso: string) => ({ externalRef, kickoffTime: new Date(iso) });
+      const rawFinished = {
+        id: '11',
+        date: '2026-09-14T15:00:00.000Z',
+        homeTeam: { id: 1, name: 'A' },
+        awayTeam: { id: 2, name: 'B' },
+        state: { description: 'Finished', score: { current: '2 - 0' } },
+      };
+      const datesAsked = (client: SportsDataClient) =>
+        (client.getMatches as jest.Mock).mock.calls.map((c) => c[0].date).filter((d) => d !== '2026-09-16');
+
+      it('lists only live rows that kicked off within the last 4 hours', async () => {
+        const prisma = prismaWithStale([]);
+        const service = new SportsService(prisma, buildClientMock(), memoryLock().lock, buildConfig());
+
+        await service.listLiveScores({} as never);
+
+        const where = (prisma.matchData.findMany as jest.Mock).mock.calls.at(-1)[0].where;
+        expect(where.AND).toEqual(
+          expect.arrayContaining([
+            { kickoffTime: { gte: new Date('2026-09-16T16:00:00.000Z') } },
+            { kickoffTime: { lt: new Date(NOW.getTime() + 1) } },
+            { status: 'live' },
+          ]),
+        );
+      });
+
+      it('does not take the correction lock or call the provider for one when there is no older row', async () => {
+        const client = buildClientMock();
+        const { lock, held } = memoryLock();
+        const service = new SportsService(prismaWithStale([]), client, lock, buildConfig());
+
+        await service.listLiveScores({} as never);
+
+        expect(held.has('sports:refresh:stale-live')).toBe(false);
+        expect(client.getMatchById).not.toHaveBeenCalled();
+        expect(datesAsked(client)).toEqual([]);
+      });
+
+      it('reads a single older row by id, and only once per scheduled TTL', async () => {
+        const client = buildClientMock();
+        (client.getMatchById as jest.Mock).mockResolvedValue(rawFinished);
+        const prisma = prismaWithStale([old('11', '2026-09-14T15:00:00.000Z')]);
+        const { lock } = memoryLock();
+        const service = new SportsService(prisma, client, lock, buildConfig());
+
+        await service.listLiveScores({} as never);
+        await service.listLiveScores({} as never);
+
+        expect(client.getMatchById).toHaveBeenCalledTimes(1);
+        expect(client.getMatchById).toHaveBeenCalledWith('11');
+        expect(datesAsked(client)).toEqual([]);
+        expect(lock.tryAcquire).toHaveBeenCalledWith('sports:refresh:stale-live', 6 * 60 * 60);
+        const upsert = (prisma.matchData.upsert as jest.Mock).mock.calls[0][0];
+        expect(upsert.update).toMatchObject({ status: 'finished', score: '2 - 0' });
+      });
+
+      it('reads one date per turn: a whole past date once, then by id, and the other dates get their turn', async () => {
+        const client = buildClientMock();
+        (client.getMatchById as jest.Mock).mockResolvedValue(rawFinished);
+        const prisma = prismaWithStale([
+          old('21', '2026-09-15T15:00:00.000Z'),
+          old('22', '2026-09-15T12:00:00.000Z'),
+          old('11', '2026-09-14T15:00:00.000Z'),
+        ]);
+        const { lock, held } = memoryLock();
+        const service = new SportsService(prisma, client, lock, buildConfig());
+        const nextTurn = async () => {
+          held.clear(); // the scheduled TTL has passed
+          await service.listLiveScores({} as never);
+        };
+
+        await nextTurn();
+        expect(datesAsked(client)).toEqual(['2026-09-15']);
+        expect(client.getMatchById).not.toHaveBeenCalled();
+
+        await nextTurn();
+        expect(datesAsked(client)).toEqual(['2026-09-15']);
+        expect(client.getMatchById).toHaveBeenLastCalledWith('11');
+
+        await nextTurn(); // 2026-09-15 again: its whole-day read is done, so one match by id
+        expect(datesAsked(client)).toEqual(['2026-09-15']);
+        expect(client.getMatchById).toHaveBeenCalledTimes(2);
+        expect(['21', '22']).toContain((client.getMatchById as jest.Mock).mock.calls[1][0]);
+      });
+
+      it("reads today's older rows by id, as the today refresh already reads the day", async () => {
+        const client = buildClientMock();
+        (client.getMatchById as jest.Mock).mockResolvedValue(rawFinished);
+        const prisma = prismaWithStale([old('31', '2026-09-16T10:00:00.000Z'), old('32', '2026-09-16T11:00:00.000Z')]);
+        const service = new SportsService(prisma, client, memoryLock().lock, buildConfig());
+
+        await service.listLiveScores({} as never);
+
+        expect(client.getMatchById).toHaveBeenCalledTimes(1);
+        expect(client.getMatches).toHaveBeenCalledTimes(1);
+      });
+
+      it.each([
+        ['a spent budget', () => new SportsDataBudgetExhaustedError()],
+        ['a provider failure', () => new SportsDataUpstreamError('rate limited')],
+        ['a match the provider no longer has', () => new SportsDataNotFoundError()],
+      ])('still answers the live list on %s, and writes nothing for the row', async (_label, error) => {
+        const client = buildClientMock();
+        (client.getMatchById as jest.Mock).mockRejectedValue(error());
+        const prisma = prismaWithStale([old('11', '2026-09-14T15:00:00.000Z')]);
+        const service = new SportsService(prisma, client, memoryLock().lock, buildConfig());
+
+        await expect(service.listLiveScores({} as never)).resolves.toEqual({ items: [], nextCursor: null });
+        expect(prisma.matchData.upsert).not.toHaveBeenCalled();
+      });
     });
   });
 

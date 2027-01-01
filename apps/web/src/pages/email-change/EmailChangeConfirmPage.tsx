@@ -93,7 +93,7 @@ export default function EmailChangeConfirmPage() {
             <img className="sn-ink-icon" src={checkIcon} alt="" width={28} height={28} />
           </div>
           <div className="ec__header" role="status">
-            <h2 className="ec__title">Your email is changed</h2>
+            <h1 className="ec__title">Your email is changed</h1>
             <p className="ec__lead">Your email address has been changed.</p>
           </div>
           <p className="ec__note ec__note--md">
@@ -114,7 +114,7 @@ export default function EmailChangeConfirmPage() {
       <div className="ec-confirm">
         <div className="ec">
           <div className="ec__header" role="alert">
-            <h2 className="ec__title">We couldn’t confirm your email</h2>
+            <h1 className="ec__title">We couldn’t confirm your email</h1>
             <p className="ec__lead">Something went wrong on our side. Your email hasn’t changed yet. Try again.</p>
           </div>
           <div className="ec__actions">
@@ -134,7 +134,7 @@ export default function EmailChangeConfirmPage() {
           <img className="sn-ink-icon" src={alertIcon} alt="" width={28} height={28} />
         </div>
         <div className="ec__header" role="alert">
-          <h2 className="ec__title">This link has expired</h2>
+          <h1 className="ec__title">This link has expired</h1>
           <p className="ec__lead">Email change links only work for a limited time. Your email hasn’t changed.</p>
         </div>
         <div className="ec__actions">

@@ -43,7 +43,7 @@ export default function AdultConsentPage() {
     return (
       <div className="grassroots-form">
         {back}
-        <SignInPrompt title="Sign in to say yes" body="Only you can say yes to playing. Sign in to carry on." />
+        <SignInPrompt pageHeading title="Sign in to say yes" body="Only you can say yes to playing. Sign in to carry on." />
       </div>
     );
   }

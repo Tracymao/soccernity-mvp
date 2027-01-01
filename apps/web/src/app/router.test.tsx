@@ -208,3 +208,36 @@ describe("router - user two-factor recovery link pages (B-278)", () => {
     }
   });
 });
+
+describe("router — page titles", () => {
+  it("gives every page route a title in its handle", () => {
+    const missing: string[] = [];
+    const walk = (nodes: RouteObject[]) => {
+      for (const n of nodes) {
+        if (!n.children && (n.handle as { title?: unknown } | undefined)?.title === undefined) {
+          missing.push(n.path ?? "(index)");
+        }
+        if (n.children) walk(n.children);
+      }
+    };
+    walk(routes);
+    expect(missing).toEqual([]);
+  });
+
+  it.each([
+    ["/", "Soccernity"],
+    ["/leaderboard", "Leaderboard | Soccernity"],
+    ["/no-such-page-xyz", "Page not found | Soccernity"],
+  ])("%s is titled %s", async (path, title) => {
+    await renderAt(path);
+    await waitFor(() => expect(document.title).toBe(title));
+  });
+});
+
+describe("router — one h1 and one main", () => {
+  it.each(["/leaderboard", "/contest", "/terms", "/clubs"])("%s", async (path) => {
+    await renderAt(path);
+    await waitFor(() => expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1));
+    expect(screen.getAllByRole("main")).toHaveLength(1);
+  });
+});
