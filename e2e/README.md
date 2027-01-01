@@ -95,6 +95,17 @@ template data. The harness preloads `support/email-capture.js` into the API proc
 (git-ignored, throwaway accounts only). `support/helpers.ts` reads it (`waitForEmail`). Guardian and recovery links
 carry their token after `#`, so take tokens with `linkToken(link)`, never `searchParams` alone.
 
+The capture also keeps the HTML of the latest email of each kind in `.run/artifacts/email-kinds/<template>.html`.
+
+## Dark mode checks (specs 98-*)
+
+`support/dark.ts` checks a screen or dialog on a device set to dark: the dark theme is applied, nothing scrolls
+sideways, no large light surface is left, every visible word is at least 4.5:1 against the pixels behind it (text over
+a picture or gradient is only listed, for an eye check), and a picture is attached to the run. The only exceptions are
+disabled controls and the three listed in `LISTED_EXCEPTIONS`. One line per checked screen goes to
+`.run/artifacts/dark-results/`. `support/dark-world.ts` and `dark-admin-world.ts` build the synthetic data once per run.
+Spec `98-h` opens every kind of email the run has produced so far.
+
 ## Things the harness changes (and why)
 
 | Change | Why |
