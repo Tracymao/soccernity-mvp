@@ -48,22 +48,23 @@ function build(opts: { sendResult?: boolean | Error; accountStatus?: string | nu
     actionLog as never,
     config as never,
   );
-  const tokenFromLink = (link: string | null) => new URL(link as string).searchParams.get('token') as string;
+  const tokenFromLink = (link: string | null) => new URLSearchParams(new URL(link as string).hash.slice(1)).get('token') as string;
   return { service, store, redis, sent, emails, prisma, passwords, tokens, limits, actionLog, tokenFromLink };
 }
 
 const UNUSABLE = { response: { statusCode: 401, message: STAFF_RESET_LINK_UNUSABLE_MESSAGE, code: 'reset_link_unusable' } };
 
 describe('AdminPasswordResetService.sendLink', () => {
-  it('emails a link to the staff member\'s own address, with their first name, at /reset-password?token=...', async () => {
-    const { service, sent } = build();
+  it('emails a link to the staff member\'s own address, with their first name, at /reset-password#token=...', async () => {
+    const { service, sent, tokenFromLink } = build();
     await service.sendLink('super-1', TARGET);
     expect(sent).toHaveLength(1);
     expect(sent[0].to).toBe('ada@club.test');
     expect(sent[0].firstName).toBe('Ada');
     const url = new URL(sent[0].link as string);
     expect(url.origin + url.pathname).toBe(`${BASE}/reset-password`);
-    expect(url.searchParams.get('token')).toMatch(/^[0-9a-f-]{36}\./);
+    expect(url.search).toBe('');
+    expect(tokenFromLink(sent[0].link)).toMatch(/^[0-9a-f-]{36}\./);
   });
 
   it('returns nothing (no token, no link) and writes no audit row itself (the caller writes it inside its transaction)', async () => {

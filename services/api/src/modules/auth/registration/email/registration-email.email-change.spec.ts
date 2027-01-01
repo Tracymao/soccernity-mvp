@@ -62,6 +62,20 @@ describe('RegistrationEmailService: email change, address already in use (Decisi
   });
 });
 
+describe('RegistrationEmailService: email-change confirmation link', () => {
+  beforeEach(() => mockSendEmail.mockResolvedValue({ MessageID: 'm-1' }));
+  afterEach(() => jest.clearAllMocks());
+
+  it('carries the token after # in both bodies', async () => {
+    await new RegistrationEmailService(config(LIVE)).sendEmailChangeVerifyEmail('new@example.com', 'change-tok');
+    const m = mockSendEmail.mock.calls[0][0];
+    for (const body of [m.TextBody, m.HtmlBody]) {
+      expect(body).toContain('https://app.soccernity.com/email-change/confirm#token=change-tok');
+      expect(body).not.toContain('?token=');
+    }
+  });
+});
+
 describe('RegistrationEmailService.isWebAppBaseUrlUsable', () => {
   it.each([
     ['https://app.soccernity.com', true],

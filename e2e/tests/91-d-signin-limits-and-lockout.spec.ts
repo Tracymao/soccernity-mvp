@@ -98,7 +98,7 @@ test.describe.serial('91-d sign-in limits and the lockout recovery link', () => 
     expect(Object.keys(mail.data)).toEqual(['link']);
     const url = new URL(mail.data.link);
     expect(url.pathname).toBe('/reset-password');
-    expect(url.searchParams.get('token')).toBeTruthy();
+    expect(url.hash).toMatch(/^#token=.+/);
 
     // sixth: refused, even right; the body is the plain too-many-requests answer and says when to come back
     const sixth = await rawPost('/auth/login', { email: acct.email, password: USER_PASSWORD }, ip);
@@ -218,7 +218,8 @@ test.describe.serial('91-d sign-in limits and the lockout recovery link', () => 
     expect(await lockoutLinkId(acct.userId, 'pair')).toBeNull();
     await waitForEmail(acct.email, 'password-reset-completed');
 
-    // the link works once
+    // the link works once. Leave the page first: going to the same path with a # would not load it again.
+    await page.goto('about:blank');
     await page.goto(linkPath(mail.data.link));
     await page.getByLabel('Password', { exact: true }).fill('Another-pass-123');
     await page.getByLabel('Confirm Password').fill('Another-pass-123');
@@ -422,6 +423,6 @@ test.describe.serial('91-d sign-in limits and the lockout recovery link', () => 
     expect(await resetTokenKeyExists(linkToken(mail.data.link))).toBe(true);
     expect((await signInFrom(acct.email, USER_PASSWORD, clientIp(12, 1))).status).toBe(429);
     // the same link written the way the reset page reads it
-    expect(linkPath(mail.data.link)).toBe(resetLinkPath(linkToken(mail.data.link)));
+    expect(linkPath(mail.data.link)).toBe(`/reset-password#token=${linkToken(mail.data.link)}`);
   });
 });

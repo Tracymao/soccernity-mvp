@@ -56,7 +56,8 @@ export class AdminPasswordResetService {
     const issued = await this.store.issue(target.id, this.ttlMinutes);
     let sent = false;
     try {
-      const fullLink = buildWebAppLink(this.config.get<string>('ADMIN_APP_BASE_URL'), STAFF_RESET_PATH, { token: issued.token });
+      // The link carries the code after the #, as the guardian links do.
+      const fullLink = buildWebAppLink(this.config.get<string>('ADMIN_APP_BASE_URL'), STAFF_RESET_PATH, {}, { token: issued.token });
       sent = await this.emails.sendStaffPasswordResetEmail(target.email, firstNameOf(target.fullName), fullLink, this.ttlMinutes);
     } catch {
       // Never log the error object: it could carry the recipient or the link. The cause is logged by the email service.

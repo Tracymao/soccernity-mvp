@@ -76,7 +76,7 @@ test.describe('email verification edge cases', () => {
     await page.getByRole('button', { name: /resend verification email/i }).click();
     await expect(page.getByText(/a new verification link has been sent/i)).toBeVisible({ timeout: 5000 });
     const fresh = await waitForEmail(a.email, 'verify-email', 2);
-    expect(fresh.data.link).toContain('/verify-email?token=');
+    expect(fresh.data.link).toContain('/verify-email#token=');
     await page.screenshot({ path: '.run/shots/verify-prompt-resent.png', fullPage: true });
   });
 });

@@ -1,7 +1,9 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Query, UsePipes, ValidationPipe } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Post, Query, UsePipes, ValidationPipe } from '@nestjs/common';
 import { SkipGlobalWriteLimit } from '../../rate-limit/global-rate-limit.decorators';
+import { NoStore } from '../../http-cache/no-store.interceptor';
 import { AuthRateLimit } from '../auth/rate-limit/auth-rate-limit.decorator';
 import { TokenBodyDto, TokenQueryDto } from './dto/token-query.dto';
+import { INVITATION_LINK_TOKEN_HEADER, invitationLinkToken } from './link-token.util';
 import { UserInvitationsService } from './user-invitations.service';
 
 // sprint-6/user-invitations (Decision Log #865). Public, per-IP rate limited. A token that is wrong, expired, used or cancelled
@@ -14,15 +16,17 @@ export class UserInvitationsPublicController {
   @Get('preview')
   @SkipGlobalWriteLimit()
   @AuthRateLimit()
-  preview(@Query() q: TokenQueryDto) {
-    return this.invitations.preview(q.token);
+  @NoStore()
+  preview(@Query() q: TokenQueryDto, @Headers(INVITATION_LINK_TOKEN_HEADER) header?: string) {
+    return this.invitations.preview(invitationLinkToken(header, q.token));
   }
 
   @Get('opt-out')
   @SkipGlobalWriteLimit()
   @AuthRateLimit()
-  checkOptOut(@Query() q: TokenQueryDto) {
-    return this.invitations.checkOptOut(q.token);
+  @NoStore()
+  checkOptOut(@Query() q: TokenQueryDto, @Headers(INVITATION_LINK_TOKEN_HEADER) header?: string) {
+    return this.invitations.checkOptOut(invitationLinkToken(header, q.token));
   }
 
   @Post('opt-out')

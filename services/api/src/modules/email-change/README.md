@@ -67,7 +67,7 @@ All on the existing `AuthLimitsStore` (no new environment variable); keys are SH
 - (Superseded by #476) A not-accepted address used to spend the wrong-password budget; it now spends only the request cap.
 - The account becomes `verified` when the link is used.
 - An account whose email is not yet verified may still change it (no verified-email guard).
-- The link path `/email-change/confirm?token=` is a proposal; no page exists yet.
+- The emailed link is `/email-change/confirm#token=`. The page in `apps/web` reads it, and `?token=` on links already sent.
 
 ## What a signed-in person can still do (replaces the old "Known residual")
 

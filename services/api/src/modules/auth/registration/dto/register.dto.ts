@@ -60,7 +60,7 @@ export class RegisterDto {
   @Matches(/^[A-Za-z]{2}$/, { message: 'countryCode must be a 2-letter ISO country code' })
   countryCode!: string;
 
-  // sprint-6/user-invitations (Decision Log #865): the token from a `/signup?invite=` link. Optional and never read by any
+  // sprint-6/user-invitations (Decision Log #865): the token from a `/signup#invite=` link. Optional and never read by any
   // sign-up rule (age gate, guardian consent, verification). It is accepted so the form can send what the link carried;
   // acceptance is matched on the VERIFIED email, so a person who changed the address on the form is simply not matched.
   @IsOptional()

@@ -91,7 +91,7 @@ It cannot be used for that change because it already belongs to a Soccernity acc
 exports[`plain-text email bodies email-change-verify is unchanged 1`] = `
 "Someone asked to use this address for a Soccernity account. To confirm the change, open this link:
 
-https://app.soccernity.com/email-change/confirm?token=sample
+https://app.soccernity.com/email-change/confirm#token=sample
 
 The link works once and expires in 24 hours. If you did not ask for this, ignore this email and nothing changes."
 `;
@@ -342,7 +342,7 @@ Your Soccernity account is temporarily locked because the wrong password was ent
 
 To set a new password and unlock it, use this link. It can be used once:
 
-https://app.soccernity.com/reset-password?token=sample
+https://app.soccernity.com/reset-password#token=sample
 
 If you remember your password, you can ignore this email and sign in again after a while."
 `;
@@ -352,13 +352,13 @@ exports[`plain-text email bodies member-invitation is unchanged 1`] = `
 
 A Soccernity team member has invited you to join Soccernity.
 
-Join Soccernity: https://app.soccernity.com/signup?invite=sample-token
+Join Soccernity: https://app.soccernity.com/signup#invite=sample-token
 
 This link works for 7 days.
 
 We'll ask a few questions when you sign up, including your date of birth.
 
-Not expecting this? Ignore this email. If you don't want invitations from us, opt out here: https://app.soccernity.com/invitations/opt-out?token=sample-token
+Not expecting this? Ignore this email. If you don't want invitations from us, opt out here: https://app.soccernity.com/invitations/opt-out#token=sample-token
 
 The Soccernity Team"
 `;
@@ -377,7 +377,7 @@ The Soccernity Team"
 exports[`plain-text email bodies password-reset is unchanged 1`] = `
 "We received a request to reset your Soccernity password.
 
-https://app.soccernity.com/reset-password?token=sample
+https://app.soccernity.com/reset-password#token=sample
 
 The link works once and expires in 1 hour.
 
@@ -460,7 +460,7 @@ exports[`plain-text email bodies staff-password-reset is unchanged 1`] = `
 
 A super admin has sent you a link to set a new password for your Soccernity admin account.
 
-Set a new password: https://app.soccernity.com/reset-password?token=sample-token
+Set a new password: https://app.soccernity.com/reset-password#token=sample-token
 
 The link works once and expires in 1 hour. Nobody has your old password. After you set a new password you will need to sign in again.
 
@@ -557,7 +557,7 @@ If you think this was a mistake, contact support@soccernity.com."
 exports[`plain-text email bodies verify-email is unchanged 1`] = `
 "Verify your Soccernity email address by opening this link:
 
-https://app.soccernity.com/verify-email?token=sample
+https://app.soccernity.com/verify-email#token=sample
 
 If you did not request this, you can safely ignore this email."
 `;

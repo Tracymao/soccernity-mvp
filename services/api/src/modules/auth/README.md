@@ -1880,7 +1880,7 @@ The web page `InactiveAccountPage` shows the code prompt for it.
 
 **3. Lockout recovery link.** When a lock starts (the 5th failure for an account and address, or the 20th for the account) the
 owner gets one plain email, `login-lockout-notice`: "Your Soccernity account is temporarily locked ... Set a new password"
-with a `/reset-password?token=` link. No legal tag, nothing about who guessed.
+with a `/reset-password#token=` link. No legal tag, nothing about who guessed.
 
 - It is a normal reset link with four differences: it does not count against the 3 per hour forgot-password cap, it is valid
   for the whole lock window (the longer of the lock's remaining time and `RESET_TOKEN_TTL_MINUTES`, default 60), it is issued

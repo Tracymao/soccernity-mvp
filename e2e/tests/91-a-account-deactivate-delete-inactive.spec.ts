@@ -733,7 +733,7 @@ test.describe('91-a Inactive Account under the sign-in limits', () => {
 
     // One lockout email, to the owner, with a set-a-new-password link.
     const mail = await waitForEmail(who.email, 'login-lockout-notice');
-    expect(mail.data.link).toContain('/reset-password?token=');
+    expect(mail.data.link).toContain('/reset-password#token=');
     await aQuietWindow();
     expect(emailsFor(who.email, 'login-lockout-notice')).toHaveLength(1);
   });
