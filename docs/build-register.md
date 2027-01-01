@@ -1396,6 +1396,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1057 | none (no B-ID added) | Yes (2026-12-31); founder decision: the public Terms and Privacy pages show no text meant for the team: Decision Log, Build Plan, Log Book and Part C references, notes to or about the founder and counsel, drafting notes and build status. The source document keeps it all between <!--internal--> markers that the page build strips; that step changed no wording. The draft warning and the [PROPOSAL] and [OPEN] markers stay. Three broken bullets in Privacy section 7 are fixed. Extends #1054. See Section 585. Later the same day (founder): the words "not yet built" are removed from labels on passages checked against the code as built, keeping [PROPOSAL]; they stay on the age-of-majority review only. The investigation hold wording (Terms 8.4, Privacy 9) is rewritten to follow the built rules behind #376 (under-18s, reporters, bad-faith timing); counsel has not seen it. Terms 9.1 says usernames show in Discover once it launches. The age-of-majority label it kept was removed with that wording by #1059 (Section 587). |
 | #1058 | none (no B-ID added) | Yes (2026-12-31); founder decision: make a small fix on the Add players page so the phone number label cannot overlap at any width, although an overlap could not be reproduced. The form takes the full width under the player up to 700px (was 560px), and on those screens the row has no fixed height and the label stays in the flow and may wrap. Wider screens and all wording are unchanged. See Section 586 |
 | #1059 | none (no B-ID added) | Yes (2027-01-01); founder decision: the Privacy Policy no longer lists "a defined review at the age of majority" among what changes how long active account data is kept (Section 9, "Active account data"). It now reads "Account deletion request (see below) or guardian refusal of consent [PROPOSAL]". No such review is built. Counsel has not seen the change. Extends #1057. See Section 587. |
+| #1060 | none (no B-ID added) | Yes (2027-01-01); founder decision: Emailed one-time links carry their code after the #. Security finding NEW-M1, details held privately. See Section 588. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -10213,3 +10214,7 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - No server or behaviour change: at 18 an account becomes an adult account and the guardian is emailed, as before.
 - Counsel has not seen the change.
 - Also, to get CI green: two e2e specs seeded a "16 to 17" person born 2009-01-01, who turned 18 on 2027-01-01 (`main` failed on it too). Their birth years are now worked out from today. Test-only.
+
+## 588. Updates 2027-01-01 (founder decision; no B-ID; Decision Log #1060; counter: register size unchanged)
+
+- Emailed one-time links carry their code after the #. Security finding NEW-M1, details held privately.

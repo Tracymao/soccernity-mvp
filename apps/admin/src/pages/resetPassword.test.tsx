@@ -62,7 +62,7 @@ afterEach(() => {
 
 describe("/reset-password — signed out, token in the address", () => {
   it("opens for a signed-out visitor with no redirect to /login, and shows the default form", async () => {
-    renderAt("/reset-password?token=tok-123");
+    renderAt("/reset-password#token=tok-123");
     expect(await screen.findByRole("heading", { name: "Set a new password" })).not.toBeNull();
     // Let the start-up refresh (401) settle: the guard's redirect must not apply to this route.
     await new Promise((r) => setTimeout(r, 50));
@@ -73,7 +73,7 @@ describe("/reset-password — signed out, token in the address", () => {
 
   it("removes the token from the address by replacing the history entry, and still sends it", async () => {
     reset.mockResolvedValue({ message: "ok" });
-    renderAt("/reset-password?token=tok-123#frag");
+    renderAt("/reset-password#token=tok-123&other=1");
     await screen.findByRole("heading", { name: "Set a new password" });
     await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/reset-password"));
     fill("a-good-password");
@@ -83,8 +83,23 @@ describe("/reset-password — signed out, token in the address", () => {
     expect(screen.getByTestId("where").textContent).toBe("/reset-password");
   });
 
+  it.each([
+    ["a link already sent (?token=)", "/reset-password?token=tok-old", "tok-old"],
+    ["both forms present: the fragment wins", "/reset-password?token=tok-old#token=tok-new", "tok-new"],
+  ])("%s: the token is sent and the address is cleaned", async (_name, path, expected) => {
+    reset.mockResolvedValue({ message: "ok" });
+    renderAt(path);
+    await screen.findByRole("heading", { name: "Set a new password" });
+    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/reset-password"));
+    fill("a-good-password");
+    submit();
+    await screen.findByText("Your password has been changed. Sign in with your new password.");
+    expect(reset).toHaveBeenCalledWith(expected, "a-good-password");
+    expect(screen.getByTestId("where").textContent).toBe("/reset-password");
+  });
+
   it("replaces rather than pushes: going back does not return to a URL with the token", async () => {
-    renderAt("/reset-password?token=tok-123");
+    renderAt("/reset-password#token=tok-123");
     await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/reset-password"));
     // MemoryRouter holds one entry (replaced). No entry with the token remains.
     expect(window.history.length).toBeLessThan(3);
@@ -93,7 +108,7 @@ describe("/reset-password — signed out, token in the address", () => {
 
   it("success shows the sentence and a Sign in button that goes to /login", async () => {
     reset.mockResolvedValue({ message: "ok" });
-    renderAt("/reset-password?token=tok-123");
+    renderAt("/reset-password#token=tok-123");
     await screen.findByRole("heading", { name: "Set a new password" });
     fill("a-good-password");
     submit();
@@ -108,7 +123,7 @@ describe("/reset-password — signed out, token in the address", () => {
 
 describe("/reset-password — password rules (same as Change Password)", () => {
   it("under 12 characters: the error is under the field and nothing is sent", async () => {
-    renderAt("/reset-password?token=tok-123");
+    renderAt("/reset-password#token=tok-123");
     await screen.findByRole("heading", { name: "Set a new password" });
     fill("short");
     submit();
@@ -119,7 +134,7 @@ describe("/reset-password — password rules (same as Change Password)", () => {
   });
 
   it("different confirmation: the error is under the confirm field and nothing is sent", async () => {
-    renderAt("/reset-password?token=tok-123");
+    renderAt("/reset-password#token=tok-123");
     await screen.findByRole("heading", { name: "Set a new password" });
     fill("a-good-password", "another-password");
     submit();
@@ -130,7 +145,7 @@ describe("/reset-password — password rules (same as Change Password)", () => {
 
   it("a 400 from the server keeps the form (the token is not used up)", async () => {
     reset.mockRejectedValue(err(400));
-    renderAt("/reset-password?token=tok-123");
+    renderAt("/reset-password#token=tok-123");
     await screen.findByRole("heading", { name: "Set a new password" });
     fill("a-good-password");
     submit();
@@ -140,7 +155,7 @@ describe("/reset-password — password rules (same as Change Password)", () => {
 
   it("no answer or a server fault keeps the form with a try-again line", async () => {
     reset.mockRejectedValueOnce(new TypeError("Failed to fetch"));
-    renderAt("/reset-password?token=tok-123");
+    renderAt("/reset-password#token=tok-123");
     await screen.findByRole("heading", { name: "Set a new password" });
     fill("a-good-password");
     submit();
@@ -153,7 +168,7 @@ describe("/reset-password — submitting", () => {
   it("shows Updating…, disables the button and fields, and a double submit sends once", async () => {
     let done!: (v: { message: string }) => void;
     reset.mockReturnValue(new Promise((r) => (done = r)));
-    renderAt("/reset-password?token=tok-123");
+    renderAt("/reset-password#token=tok-123");
     await screen.findByRole("heading", { name: "Set a new password" });
     fill("a-good-password");
     submit();
@@ -186,7 +201,7 @@ describe("/reset-password — Link not valid (one identical state)", () => {
 
   it.each([401, 403, 404, 410])("a %i from the reset route", async (status) => {
     reset.mockRejectedValue(err(status));
-    renderAt("/reset-password?token=tok-123");
+    renderAt("/reset-password#token=tok-123");
     await screen.findByRole("heading", { name: "Set a new password" });
     fill("a-good-password");
     submit();
@@ -199,7 +214,7 @@ describe("/reset-password — Link not valid (one identical state)", () => {
     const missing = document.body.innerHTML;
     cleanup();
     reset.mockRejectedValue(err(401));
-    renderAt("/reset-password?token=tok-123");
+    renderAt("/reset-password#token=tok-123");
     await screen.findByRole("heading", { name: "Set a new password" });
     fill("a-good-password");
     submit();
@@ -212,7 +227,7 @@ describe("/reset-password — nothing stored, nothing logged", () => {
   it("writes nothing to local or session storage and never logs the token or password", async () => {
     const spies = (["log", "info", "warn", "error", "debug"] as const).map((m) => vi.spyOn(console, m).mockImplementation(() => {}));
     reset.mockResolvedValue({ message: "ok" });
-    renderAt("/reset-password?token=tok-SECRET");
+    renderAt("/reset-password#token=tok-SECRET");
     await screen.findByRole("heading", { name: "Set a new password" });
     fill("pw-SECRET-123");
     submit();

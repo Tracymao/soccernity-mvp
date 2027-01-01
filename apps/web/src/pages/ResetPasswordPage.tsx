@@ -5,21 +5,22 @@
 // src/components/auth/Auth.css for the two documented deviations from the
 // literal frame (header/layout, and off-brand hex substitutions).
 //
-// Wiring: POST /auth/reset-password (MVP Build Plan Section 4.1), reading
-// the reset token from the ?token= query param the emailed link is
-// expected to carry. As of this PR, B4 (services/api forgot/reset-password
+// Wiring: POST /auth/reset-password (MVP Build Plan Section 4.1). The
+// emailed link is /reset-password#token=<code>; useLinkToken reads it (or
+// ?token=, on links already sent) and takes it out of the address bar. As of this PR, B4 (services/api forgot/reset-password
 // endpoints) had not yet merged to main -- see src/lib/authApi.ts for the
 // contract this is built against. The call below is real and will run
 // against a live API once B4 merges and VITE_API_BASE_URL points at it;
 // until then it will fail with a network/404 error, surfaced as the same
 // generic error state a real failure (e.g. expired token) would use.
 import { useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 import AuthLayout from "../components/auth/AuthLayout";
 import AuthField from "../components/auth/AuthField";
 import AuthButton from "../components/auth/AuthButton";
 import { resetPassword } from "../lib/authApi";
 import { ApiError } from "../lib/apiClient";
+import { useLinkToken } from "../lib/useLinkToken";
 import "../components/auth/Auth.css";
 
 const MIN_PASSWORD_LENGTH = 8;
@@ -31,8 +32,8 @@ const RATE_LIMITED_MESSAGE = "Too many requests. Please wait a little while and 
 type Status = "idle" | "submitting" | "submitted" | "error" | "rate-limited";
 
 export default function ResetPasswordPage() {
-  const [searchParams] = useSearchParams();
-  const token = searchParams.get("token");
+  // TODO(2027-02-15): ?token= is read only for links already sent.
+  const token = useLinkToken();
 
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");

@@ -1411,7 +1411,7 @@ if (target) {
   pr.sendPasswordResetEmail = function (email, token) {
     const base = process.env.WEB_APP_BASE_URL || '';
     const url = new URL('/reset-password', base);
-    url.searchParams.set('token', token);
+    url.hash = new URLSearchParams({ token }).toString();
     log({ template: 'password-reset', to: email, subject: 'Reset your Soccernity password', data: { link: url.toString() } });
     return send.call(this, email, token);
   };

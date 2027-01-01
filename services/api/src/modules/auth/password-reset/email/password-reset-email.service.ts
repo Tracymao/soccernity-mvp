@@ -63,7 +63,8 @@ export class PasswordResetEmailService {
     // returns the same generic answer either way, so the response never shows
     // that a mail was or was not sent. The error names the variable only: no
     // address and no token.
-    const resetLink = buildWebAppLink(this.config.get<string>('WEB_APP_BASE_URL'), '/reset-password', {
+    // The link carries the code after the #, as the guardian links do.
+    const resetLink = buildWebAppLink(this.config.get<string>('WEB_APP_BASE_URL'), '/reset-password', {}, {
       token: resetToken,
     });
     if (!resetLink) {

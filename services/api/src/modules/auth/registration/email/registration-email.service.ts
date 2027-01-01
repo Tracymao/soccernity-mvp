@@ -83,7 +83,7 @@ export const INVITATION_SUBJECT = "You're invited to join Soccernity";
 
 export interface InvitationEmailItem {
   to: string;
-  /** The sign-up link carrying the token (`/signup?invite=<token>`). */
+  /** The sign-up link carrying the token (`/signup#invite=<token>`). */
   link: string;
   /** The public opt-out page link. */
   optOutLink: string;
@@ -220,10 +220,10 @@ export class RegistrationEmailService {
     });
   }
 
-  // B-016: carries a LINK to apps/web's /verify-email page (which reads
-  // ?token=), not a bare code -- no screen accepts a typed code.
+  // B-016: carries a LINK to apps/web's /verify-email page (which reads the
+  // token after `#`), not a bare code -- no screen accepts a typed code.
   async sendVerificationEmail(to: string, token: string): Promise<void> {
-    const link = this.linkFor('verify-email', '/verify-email', token);
+    const link = this.linkFor('verify-email', '/verify-email', token, true);
     if (!link) return;
     await this.dispatch({
       to,
@@ -798,7 +798,7 @@ export class RegistrationEmailService {
   // provider did not accept the message, so the caller can withdraw the link and give its claim back.
   // Nothing identifying is logged (RECOVERY_TEMPLATES).
   async sendLoginLockoutNoticeEmail(to: string, resetToken: string): Promise<boolean> {
-    const link = buildWebAppLink(this.config.get<string>('WEB_APP_BASE_URL'), '/reset-password', { token: resetToken });
+    const link = buildWebAppLink(this.config.get<string>('WEB_APP_BASE_URL'), '/reset-password', {}, { token: resetToken });
     if (!link) {
       this.logger.error(
         `[email] WEB_APP_BASE_URL is missing, a placeholder, or not https -- NOT sending ` +
@@ -817,11 +817,11 @@ export class RegistrationEmailService {
 
   // backend/email-change (B-059; Decision Log #472 default (f)). To the NEW address: a single-use link that
   // completes the change. Returns false (sending nothing) when WEB_APP_BASE_URL is unusable, because the link is the
-  // whole point of the email; the caller then discards the request. The link path is a PROPOSAL for the web page
-  // (/email-change/confirm?token=), which is not built yet. Plain functional wording, no promise about safety, data
+  // whole point of the email; the caller then discards the request. The link opens apps/web's
+  // /email-change/confirm page with the token after `#`. Plain functional wording, no promise about safety, data
   // or who is told, so it is untagged.
   async sendEmailChangeVerifyEmail(to: string, token: string): Promise<boolean> {
-    const link = this.linkFor('email-change-verify', '/email-change/confirm', token);
+    const link = this.linkFor('email-change-verify', '/email-change/confirm', token, true);
     if (!link) return false;
     await this.dispatch({
       to,
@@ -1165,7 +1165,8 @@ export class RegistrationEmailService {
   // sent to a server, so the token cannot reach a request log (the web host's or the API's) or a Referer header. The
   // two-factor recovery links use it, and (W1-C) so do the three account-level guardian links (consent, withdrawal,
   // reinstatement), and so do the four team, tournament and featured-clip guardian links (feature request, roster request,
-  // tournament consent and the tournament withdraw link). The web pages read the token from the fragment or ?token=, so links already sent keep working.
+  // tournament consent and the tournament withdraw link), and so do the sign-up confirmation, verification and
+  // email-change links. The web pages read the token from the fragment or ?token=, so links already sent keep working.
   private linkFor(template: RegistrationEmailTemplate, path: string, token: string, inFragment = false): string | null {
     const link = inFragment
       ? buildWebAppLink(this.config.get<string>('WEB_APP_BASE_URL'), path, {}, { token })

@@ -1,4 +1,4 @@
-// EmailChangeConfirmPage (/email-change/confirm?token=...): public, one POST per link.
+// EmailChangeConfirmPage (/email-change/confirm#token=...; ?token= on links already sent): public, one POST per link.
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { StrictMode } from "react";
 import { cleanup, render, screen, fireEvent, waitFor } from "@testing-library/react";
@@ -15,7 +15,7 @@ import { clearSession, heldAccessToken, seedSession } from "../../test/session";
 
 let n = 0;
 function renderAt(token: string | null, strict = false) {
-  const url = token === null ? "/email-change/confirm" : `/email-change/confirm?token=${token}`;
+  const url = token === null ? "/email-change/confirm" : `/email-change/confirm#token=${token}`;
   const tree = (
     <MemoryRouter initialEntries={[url]}>
       <EmailChangeConfirmPage />
@@ -42,6 +42,28 @@ describe("EmailChangeConfirmPage", () => {
     expect(confirmEmailChange).toHaveBeenCalledWith(token);
     expect(heldAccessToken()).toBeNull();
     expect(screen.getByRole("link", { name: "Log in" }).getAttribute("href")).toBe("/login");
+  });
+
+  it.each([
+    ["the link as it is sent now", (t: string) => `/email-change/confirm#token=${t}`],
+    ["a link already sent", (t: string) => `/email-change/confirm?token=${t}`],
+  ])("%s works, and the token leaves the address bar", async (_name, link) => {
+    vi.mocked(confirmEmailChange).mockResolvedValue(undefined);
+    const token = freshToken();
+    window.history.replaceState(null, "", link(token));
+    render(
+      <StrictMode>
+        <MemoryRouter initialEntries={[link(token)]}>
+          <EmailChangeConfirmPage />
+        </MemoryRouter>
+      </StrictMode>,
+    );
+    expect(window.location.pathname).toBe("/email-change/confirm");
+    expect(window.location.href).not.toContain(token);
+    expect(await screen.findByRole("heading", { name: "Your email is changed" })).not.toBeNull();
+    expect(confirmEmailChange).toHaveBeenCalledTimes(1);
+    expect(confirmEmailChange).toHaveBeenCalledWith(token);
+    window.history.replaceState(null, "", "/");
   });
 
   it("works with no session at all (the link is the credential)", async () => {

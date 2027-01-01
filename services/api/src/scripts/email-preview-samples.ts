@@ -14,7 +14,7 @@ export function emailSamples(base: string): Record<RegistrationEmailTemplate, Em
   const notice = { summary: 'Two-factor was turned off on this account.', when: '1 November 2026, 14:32 UTC' };
   const twoFactorRemoved = 'Two-factor was removed from your Soccernity account';
   return {
-    'verify-email': { subject: 'Verify your Soccernity email', data: { link: link('/verify-email?token=sample') } },
+    'verify-email': { subject: 'Verify your Soccernity email', data: { link: link('/verify-email#token=sample') } },
     'guardian-consent': {
       subject: 'Consent requested for a Soccernity account',
       data: {
@@ -152,7 +152,7 @@ export function emailSamples(base: string): Record<RegistrationEmailTemplate, Em
     },
     'login-lockout-notice': {
       subject: 'Your Soccernity account is temporarily locked',
-      data: { link: link('/reset-password?token=sample') },
+      data: { link: link('/reset-password#token=sample') },
     },
     'contact-enquiry-notification': {
       subject: 'New Contact Us enquiry: General',
@@ -160,7 +160,7 @@ export function emailSamples(base: string): Record<RegistrationEmailTemplate, Em
     },
     'email-change-verify': {
       subject: 'Confirm your new Soccernity email address',
-      data: { link: link('/email-change/confirm?token=sample'), hours: '24' },
+      data: { link: link('/email-change/confirm#token=sample'), hours: '24' },
     },
     'email-change-notice': { subject: 'A request to change the email on your Soccernity account', data: {} },
     'email-change-unavailable': { subject: 'A request to use your email address on Soccernity', data: {} },
@@ -180,7 +180,7 @@ export function emailSamples(base: string): Record<RegistrationEmailTemplate, Em
     welcome: { subject: 'Welcome to Soccernity', data: { firstName: 'Ada', link: link('/login') } },
     'member-invitation': {
       subject: "You're invited to join Soccernity",
-      data: { link: link('/signup?invite=sample-token'), optOutLink: link('/invitations/opt-out?token=sample-token') },
+      data: { link: link('/signup#invite=sample-token'), optOutLink: link('/invitations/opt-out#token=sample-token') },
     },
     'staff-account-created': {
       subject: 'Your Soccernity moderator account',
@@ -195,7 +195,7 @@ export function emailSamples(base: string): Record<RegistrationEmailTemplate, Em
     },
     'staff-password-reset': {
       subject: 'Set a new password for your Soccernity account',
-      data: { firstName: 'Ada', link: link('/reset-password?token=sample-token'), expiryText: '1 hour' },
+      data: { firstName: 'Ada', link: link('/reset-password#token=sample-token'), expiryText: '1 hour' },
     },
     'account-deletion-requested': {
       subject: 'Your Soccernity account deletion request',

@@ -206,8 +206,9 @@ export class UserInvitationsService {
     const slots: number[] = [];
     const out: { ok: boolean; errorCode: string | null }[] = rows.map(() => ({ ok: false, errorCode: 'no_web_link' }));
     rows.forEach((r, i) => {
-      const link = buildWebAppLink(base, '/signup', { invite: r.token });
-      const optOutLink = buildWebAppLink(base, '/invitations/opt-out', { token: this.optOutToken(r.email) });
+      // Both links carry their code after the #, as the guardian links do.
+      const link = buildWebAppLink(base, '/signup', {}, { invite: r.token });
+      const optOutLink = buildWebAppLink(base, '/invitations/opt-out', {}, { token: this.optOutToken(r.email) });
       if (!link || !optOutLink) return;
       items.push({ to: r.email, link, optOutLink });
       slots.push(i);
