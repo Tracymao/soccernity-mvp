@@ -19,8 +19,8 @@ merged. No product code was changed: tests, the test workflow and records only.
 `main` started at `c9f806fd` (CI success,
 [run 53076896647](https://github.com/Tracymao/soccernity-mvp/actions/runs/53076896647)). #1512 (emailed links, Decision
 Log #1060) was opened and merged during the work (`bfffa6a9`, 07:55 UTC); it was then merged into this branch and added
-to the checks below. No pull request was open at the start. #1511 (the founder's promotion of `main` to `staging`) was
-opened during the work; it adds nothing to `main`.
+to the checks below. No pull request was open at the start. #1511 (a promotion of `main` to `staging`) was opened and closed
+without being merged during the work.
 
 ## Runs
 
