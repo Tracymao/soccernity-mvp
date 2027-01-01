@@ -263,6 +263,8 @@ test('after an under-18 date, an adult date is held for 24 hours, and only an ex
   await childThenAdult(page);
   await expect(held(page)).toBeVisible();
   await expect(register(page)).toHaveCount(0);
+  // The wording is cleared (#1515): no drafting tag shows.
+  await expect(page.getByText(/COPY PENDING/)).toHaveCount(0);
 
   // Nothing but the expiry time is stored.
   const stored = await page.evaluate(() => ({ local: { ...window.localStorage }, session: { ...window.sessionStorage } }));
