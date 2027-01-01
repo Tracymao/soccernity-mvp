@@ -222,7 +222,7 @@ test('Privacy Policy: each table area is reached with Tab, has a name and a focu
 test('the footer shows the current year', async ({ page }) => {
   await page.goto('/');
   const year = await page.evaluate(() => new Date().getFullYear());
-  await expect(page.getByRole('contentinfo')).toContainText(`Copyright © ${year} Soccernity.`);
+  await expect(page.locator('.sn-footer__legal')).toContainText(`Copyright © ${year} Soccernity.`);
 });
 
 // ---- Sign-up age step ---------------------------------------------------------------------------------------------
