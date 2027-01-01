@@ -513,14 +513,33 @@
   min-height: 44px;
 }
 
-/* On a phone the person is on one line and the form takes the full width under them, whatever the length of the
-   name. The label may wrap; the field and Add stay on one line under it. */
-@media (max-width: 560px) {
+/* On a narrow screen the person is on one line and the form takes the full width under them, whatever the length of
+   the name. Nothing is held to a fixed height and the label stays in the flow, so it cannot run into the name above or
+   the field below. The label may wrap; the field and Add stay on one line under it. */
+@media (max-width: 700px) {
+  .tp-add-row {
+    min-height: 0;
+    align-items: stretch;
+  }
+
+  /* The "Added" chip keeps its own height beside the name. */
+  .tp-add-row > .tp-chip {
+    align-self: flex-start;
+  }
+
   .tp-add-row > .tp-add-form {
     flex: 1 1 100%;
   }
 
+  .tp-add-form .roster-field {
+    min-width: 0;
+  }
+
   .tp-add-form .roster-field__label {
+    display: block;
+    position: static;
+    min-width: 0;
+    margin: 0;
     line-height: normal;
     overflow-wrap: anywhere;
   }
