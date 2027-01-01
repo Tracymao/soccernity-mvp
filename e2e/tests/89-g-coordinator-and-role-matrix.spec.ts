@@ -59,7 +59,8 @@ async function withAdminPage<T>(browser: Browser, who: { token: string }, fn: (p
   }
 }
 
-const h1 = (page: Page, name: string | RegExp) => page.getByRole('heading', { name, level: 1 });
+/** The page's own heading: its h1, or the h2 of the work area under it (layout/SectionTitle.tsx, Decision Log #1064). */
+const h1 = (page: Page, name: string | RegExp) => page.getByRole('heading', { name }).and(page.locator('h1, h2.ct-title'));
 /** The one page a role gets for a screen it cannot open: no retry, nothing of that screen. */
 async function expectNoAccess(page: Page, what = ''): Promise<void> {
   await expect(page.getByTestId('no-access').getByRole('heading', { name: 'You don’t have access to this page.', exact: true }), what).toBeVisible();

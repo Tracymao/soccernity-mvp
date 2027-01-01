@@ -187,7 +187,6 @@ export const SIGNED_IN_ROUTES: Array<Route & { as: Who }> = [
   { as: 'me', name: 'muted accounts', path: () => '/settings/notifications/muted-accounts' },
   { as: 'me', name: 'display', path: () => '/settings/display' },
   { as: 'me', name: 'accessibility', path: () => '/settings/display/accessibility' },
-  { as: 'me', name: 'density', path: () => '/settings/display/density' },
   { as: 'me', name: 'language', path: () => '/settings/display/language' },
   { as: 'me', name: 'data usage', path: () => '/settings/display/data-usage' },
   { as: 'me', name: 'verify email, bad link', path: () => '/verify-email?token=not-a-link', errors: true },

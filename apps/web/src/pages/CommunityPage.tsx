@@ -43,6 +43,8 @@ import { decodeAccessToken, getStoredAccessToken } from "../lib/session";
 import PostCard from "./community/PostCard";
 import FinalWeekCarousel from "./community/FinalWeekCarousel";
 import PostComposer from "./community/PostComposer";
+import { WriteRefusalNotice } from "./community/writeRefusal";
+import { useOwnAccountLimits } from "../lib/ownAccountLimits";
 import CommunityMessages from "./community/messages/CommunityMessages";
 import "../styles/socialControls.css";
 import "./community/CommunityPage.css";
@@ -77,6 +79,7 @@ function claimFeedIntro(): boolean {
 export default function CommunityPage() {
   const token = getStoredAccessToken();
   const decoded = token ? decodeAccessToken(token) : null;
+  const { awaitingGuardian } = useOwnAccountLimits();
   const [searchParams] = useSearchParams();
   // /community?compose=contest deep-links the composer into contest mode (used by the
   // Contest page's "Enter this week" CTA). Ignored if no contest is accepting entries.
@@ -203,7 +206,12 @@ export default function CommunityPage() {
           </div>
         )}
 
-        {token && (
+        {/* Told before they write, not after they press Post: the server refuses every post until a guardian approves. */}
+        {token && awaitingGuardian && (
+          <WriteRefusalNotice refusal="guardian-consent" verb="post" className="community-status" />
+        )}
+
+        {token && !awaitingGuardian && (
           <PostComposer
             accessToken={token}
             contest={competitionReturn ? null : contest}

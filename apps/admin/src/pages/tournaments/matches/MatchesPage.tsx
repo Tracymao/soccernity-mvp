@@ -9,6 +9,7 @@ import { ErrorCallout } from "../tournamentShared";
 import { formatZoned } from "../zonedTime";
 import FinishTournament from "./FinishTournament";
 import { FinishedNotice, MATCH_STATUS_LABELS, MatchStatusPill, SideCell, TournamentFrame, WriteLink, isForbidden, isTournamentFinished, refusalText, roundText, scoreText, useWorksMatches } from "./matchShared";
+import SectionTitle from "../../../layout/SectionTitle";
 
 const PAGE = 25;
 
@@ -61,7 +62,7 @@ function MatchesBody({ t, reload }: { t: TournamentDetail; reload: () => void })
   return (
     <>
       <div className="ct-top-row">
-        <h1 className="ct-title">Matches</h1>
+        <SectionTitle>Matches</SectionTitle>
         {works ? (
           <div className="tm-actions">
             <FinishTournament tournament={t} onFinished={reload} />

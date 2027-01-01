@@ -56,6 +56,7 @@ import ReportAction from "./community/ReportAction";
 import TrendingNewsPanel from "./search/TrendingNewsPanel";
 import FixturesPanel from "./search/FixturesPanel";
 import SuggestedPeoplePanel from "./search/SuggestedPeoplePanel";
+import { useOwnAccountLimits } from "../lib/ownAccountLimits";
 import "./search/SearchTrendingPage.css";
 import "../styles/socialControls.css";
 import "./banter/BanterPage.css";
@@ -143,6 +144,8 @@ export default function BanterPage() {
       window.removeEventListener("resize", onResize);
     };
   }, [category, isMobile, mobileView]);
+
+  const { under16 } = useOwnAccountLimits();
 
   // The profile card's own load: a failure shows the card's "Try again", it is not swallowed.
   const profileRequest = useRef(0);
@@ -377,13 +380,15 @@ export default function BanterPage() {
           desktop layout is unchanged. */}
       <div className="banter__center">
         <div className="banter-hero">
-          <h1 className="banter-hero__title">Banter Rooms</h1>
+          <h1 className="banter-hero__title">Bants</h1>
           <p className="banter-hero__lede">
             Have fun, create and engage in conversations around your favourite teams, events and players.
           </p>
-          <button type="button" className="banter-hero__cta" onClick={() => setCreateOpen(true)}>
-            Create a room
-          </button>
+          {!under16 && (
+            <button type="button" className="banter-hero__cta" onClick={() => setCreateOpen(true)}>
+              Create a room
+            </button>
+          )}
         </div>
 
         <div className="banter-search">

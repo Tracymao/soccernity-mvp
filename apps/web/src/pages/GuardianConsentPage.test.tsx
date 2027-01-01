@@ -77,6 +77,22 @@ describe("GuardianConsentPage", () => {
     expect(getGuardianConsentStatus).not.toHaveBeenCalled();
   });
 
+  it("tells a 16 or 17 year old that Banter Rooms are read-only while they wait", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(getUser).mockResolvedValue({
+      displayName: "Ade Bello",
+      dateOfBirth: `${new Date().getFullYear() - 17}-01-01`,
+    } as Awaited<ReturnType<typeof getUser>>);
+    vi.mocked(getGuardianConsentStatus).mockResolvedValueOnce({
+      consentStatus: "pending",
+      guardianEmail: "guardian@example.com",
+      canResend: true,
+      consentTimestamp: null,
+    });
+    renderPage();
+    expect(await screen.findByText("Banter Rooms & Community Groups are read-only")).not.toBeNull();
+  });
+
   it("renders the restricted-pending state (screen 5) with only Section 8.3 step 5's three restrictions, and calls resend when eligible", async () => {
     seedSession(fakeAccessToken());
     vi.mocked(getGuardianConsentStatus).mockResolvedValueOnce({
@@ -96,7 +112,9 @@ describe("GuardianConsentPage", () => {
     // DMs off, Banter Rooms read-only -- nothing invented beyond them.
     expect(screen.getByText("Your profile is hidden")).not.toBeNull();
     expect(screen.getByText("Direct messages are off")).not.toBeNull();
-    expect(screen.getByText(/Banter Rooms & Community Groups are read-only/)).not.toBeNull();
+    // An under-16 (or an age we could not read) is not told about Banter Rooms, which they do not have (#1063, #1064).
+    expect(screen.getByText("Community Groups are read-only")).not.toBeNull();
+    expect(screen.queryByText(/Banter Rooms/)).toBeNull();
 
     const resendButton = screen.getByRole("button", { name: /resend approval request/i }) as HTMLButtonElement;
     expect(resendButton.disabled).toBe(false);

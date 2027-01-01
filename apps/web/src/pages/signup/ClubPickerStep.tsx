@@ -96,6 +96,8 @@ export default function ClubPickerStep({ accessToken, onDone, confirmationMessag
     loadMore: handleLoadMore,
   } = useClubCatalogue(accessToken);
   const [joinState, setJoinState] = useState<JoinedState>({});
+  // The count the join itself answered: the list was read before it, so its own number leaves this person out.
+  const [counts, setCounts] = useState<Record<string, number>>({});
   // B-118: joining a club needs a verified email. The first 403
   // `email_verification_required` flips this, and the person is prompted to
   // verify before anything else (Decision Log #403 item 15).
@@ -104,7 +106,8 @@ export default function ClubPickerStep({ accessToken, onDone, confirmationMessag
   async function handleJoin(clubId: string) {
     setJoinState((prev) => ({ ...prev, [clubId]: "joining" }));
     try {
-      await joinClub(accessToken, clubId);
+      const { memberCount } = await joinClub(accessToken, clubId);
+      setCounts((prev) => ({ ...prev, [clubId]: memberCount }));
       setJoinState((prev) => ({ ...prev, [clubId]: "joined" }));
     } catch (err) {
       // A failed join attempt must not block proceeding to the app --
@@ -182,6 +185,7 @@ export default function ClubPickerStep({ accessToken, onDone, confirmationMessag
                 // reused. `joinState` (in-session click-through) still
                 // takes precedence once the user acts.
                 const state = joinState[club.id] ?? (club.joined ? "joined" : "idle");
+                const members = counts[club.id] ?? club.memberCount;
                 const joinButtonClass =
                   state === "joined"
                     ? "club-picker__join-button club-picker__join-button--joined"
@@ -206,7 +210,7 @@ export default function ClubPickerStep({ accessToken, onDone, confirmationMessag
                           {[club.league, club.country].filter(Boolean).join(" • ") || "Independent"}
                         </span>
                         <span className="club-picker__members">
-                          {club.memberCount.toLocaleString("en-GB")} {club.memberCount === 1 ? "member" : "members"}
+                          {members.toLocaleString("en-GB")} {members === 1 ? "member" : "members"}
                         </span>
                       </div>
                       <button

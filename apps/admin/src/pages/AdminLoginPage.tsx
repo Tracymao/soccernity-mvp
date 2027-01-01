@@ -8,6 +8,7 @@
 // Decision Log #54) via AdminAuthContext.login — never apps/web's
 // user-facing token/session code.
 import { useEffect, useState, type FormEvent } from "react";
+import { useAdminTitle } from "../layout/adminTitle";
 import { useLocation, useNavigate } from "react-router";
 import { useAdminAuth } from "../auth/AdminAuthContext";
 import { AdminAuthError } from "../api/adminAuth";
@@ -23,6 +24,7 @@ interface LocationState {
 }
 
 export default function AdminLoginPage() {
+  useAdminTitle("Sign in");
   const { status, login, adoptSession, signedOutReason } = useAdminAuth();
   const navigate = useNavigate();
   const location = useLocation();

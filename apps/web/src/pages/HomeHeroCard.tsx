@@ -222,28 +222,31 @@ export function HeroCard({ leagues }: { leagues: HeroLeague[] }) {
       {single ? (
         <p className="home-hero-card__league">{tabs[0].name}</p>
       ) : (
-        <div className="home-hero-tabs" role="tablist" aria-label="Leagues">
-          {tabs.map((t, i) => (
-            <button
-              key={t.key}
-              ref={(el) => {
-                tabRefs.current[t.key] = el;
-              }}
-              type="button"
-              role="tab"
-              id={`${uid}-tab-${i}`}
-              aria-selected={t.key === activeKey}
-              aria-controls={`${uid}-panel`}
-              aria-label={t.name}
-              title={t.name}
-              tabIndex={t.key === activeKey ? 0 : -1}
-              className={`home-hero-tab${t.key === activeKey ? " home-hero-tab--active" : ""}`}
-              onClick={() => setPicked(t.key)}
-              onKeyDown={(e) => onKey(e, i)}
-            >
-              {truncate(t.name)}
-            </button>
-          ))}
+        <div className="home-hero-tabs">
+          {/* Only tabs may sit inside a tablist, so the "More" link stands beside it. */}
+          <div className="home-hero-tabs__list" role="tablist" aria-label="Leagues">
+            {tabs.map((t, i) => (
+              <button
+                key={t.key}
+                ref={(el) => {
+                  tabRefs.current[t.key] = el;
+                }}
+                type="button"
+                role="tab"
+                id={`${uid}-tab-${i}`}
+                aria-selected={t.key === activeKey}
+                aria-controls={`${uid}-panel`}
+                aria-label={t.name}
+                title={t.name}
+                tabIndex={t.key === activeKey ? 0 : -1}
+                className={`home-hero-tab${t.key === activeKey ? " home-hero-tab--active" : ""}`}
+                onClick={() => setPicked(t.key)}
+                onKeyDown={(e) => onKey(e, i)}
+              >
+                {truncate(t.name)}
+              </button>
+            ))}
+          </div>
           {hasMore ? (
             <Link to="/sports-hub" className="home-hero-tab home-hero-tab--more">
               More

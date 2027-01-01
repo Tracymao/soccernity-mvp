@@ -57,6 +57,8 @@ import {
 } from "../api/auth";
 import { getUser } from "../api/users";
 import { decodeAccessToken, getStoredAccessToken } from "../lib/session";
+import { isAtLeast16 } from "../lib/age";
+import { publishGuardianApproved } from "../lib/ownAccountLimits";
 import { consentThemeVars } from "./guardian-consent/consentThemeVars";
 import "../styles/authForm.css";
 import "./guardian-consent/GuardianConsent.css";
@@ -74,9 +76,18 @@ const RESTRICTIONS = [
     title: "Direct messages are off",
     body: "Accounts you have not verified cannot message you.",
   },
+];
+// As below (Decision Log #1063, #1064): under-16s have no Banter Rooms at all, so their version leaves them out.
+const RESTRICTIONS_OLDER = [
   {
     title: "Banter Rooms & Community Groups are read-only",
     body: "You can read posts and conversations, but you cannot post in either.",
+  },
+];
+const RESTRICTIONS_YOUNGER = [
+  {
+    title: "Community Groups are read-only",
+    body: "You can read posts and conversations, but you cannot post.",
   },
 ];
 
@@ -130,11 +141,15 @@ const DECLINED_OFF = [
     title: "Direct messages are off",
     body: "No one can message you until a guardian approves your account.",
   },
-  {
-    title: "Posting is limited",
-    body: "You can read Banter Rooms and Community Groups, but not post in them.",
-  },
 ];
+const DECLINED_POSTING_OLDER = {
+  title: "Posting is limited",
+  body: "You can read Banter Rooms and Community Groups, but not post in them.",
+};
+const DECLINED_POSTING_YOUNGER = {
+  title: "Posting is limited",
+  body: "You can read Community Groups, but not post in them.",
+};
 
 const DECLINED_CAN_DO = [
   {
@@ -195,13 +210,6 @@ function declinedSentence(status: GuardianConsentStatus): string {
   return `${first} You can send a new request, or use a different guardian email.`;
 }
 
-function isAtLeast16(dateOfBirth: string | undefined): boolean {
-  const [y, m, d] = (dateOfBirth ?? "").slice(0, 10).split("-").map(Number);
-  if (!y || !m || !d) return false;
-  const now = new Date();
-  return now >= new Date(y + 16, m - 1, d);
-}
-
 export default function GuardianConsentPage() {
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [status, setStatus] = useState<GuardianConsentStatus | null>(null);
@@ -225,6 +233,7 @@ export default function GuardianConsentPage() {
     try {
       const result = await getGuardianConsentStatus(token);
       setStatus(result);
+      if (result.consentStatus === "confirmed") publishGuardianApproved();
       setLoadState("loaded");
     } catch (error) {
       if (error instanceof AuthApiError && error.status === 404) {
@@ -444,7 +453,7 @@ export default function GuardianConsentPage() {
           <div className="consent-card">
             <p className="consent-card__title">Still switched off</p>
             <div className="consent-list">
-              {DECLINED_OFF.map((row) => (
+              {[...DECLINED_OFF, is16OrOver ? DECLINED_POSTING_OLDER : DECLINED_POSTING_YOUNGER].map((row) => (
                 <div className="consent-row" key={row.title}>
                   <span className="consent-row__icon consent-row__icon--off" aria-hidden="true">
                     ✓
@@ -588,7 +597,7 @@ export default function GuardianConsentPage() {
         <div className="consent-card">
           <p className="consent-card__title">Switched off until your guardian approves</p>
           <div className="consent-list">
-            {RESTRICTIONS.map((row) => (
+            {[...RESTRICTIONS, ...(is16OrOver ? RESTRICTIONS_OLDER : RESTRICTIONS_YOUNGER)].map((row) => (
               <div className="consent-row" key={row.title}>
                 <span className="consent-row__icon consent-row__icon--off" aria-hidden="true">
                   –
@@ -616,7 +625,7 @@ export default function GuardianConsentPage() {
                     promised following, which the server refuses until a
                     guardian approves (#370). */}
                 <span className="consent-row__body">
-                  Look around the Sports Hub, the Blog and Banter Rooms. Following and posting switch on once your
+                  Look around {is16OrOver ? "the Sports Hub, the Blog and Banter Rooms" : "the Sports Hub and the Blog"}. Following and posting switch on once your
                   guardian approves.
                 </span>
               </div>

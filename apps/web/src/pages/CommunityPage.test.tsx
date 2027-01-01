@@ -75,6 +75,7 @@ import {
 } from "../api/contest";
 import { noContest, openContest as baseOpenContest } from "./contest/contestFixtures";
 import { seedSession, clearSession } from "../test/session";
+import { publishOwnAccountLimits } from "../lib/ownAccountLimits";
 
 const openContest = (overrides: Partial<CurrentContestResponse> = {}) => baseOpenContest(overrides);
 
@@ -130,6 +131,19 @@ function renderPage(path = "/community") {
 }
 
 describe("CommunityPage", () => {
+  it("tells a person waiting for a guardian before they write: no post box, a link to their consent status", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(getFeed).mockResolvedValue({ items: [], nextCursor: null });
+    publishOwnAccountLimits({ isMinor: true, dateOfBirth: "2012-01-01", nextStep: "restricted_pending" });
+    try {
+      const { container } = renderPage();
+      expect((await screen.findByRole("link", { name: "Check your consent status" })).getAttribute("href")).toBe("/guardian-consent");
+      expect(container.querySelector(".composer")).toBeNull();
+    } finally {
+      publishOwnAccountLimits(null);
+    }
+  });
+
   it("shows a log-in prompt and never calls GET /posts/feed when there is no session", () => {
     renderPage();
     expect(screen.getByText(/log in to see your community feed/i)).not.toBeNull();

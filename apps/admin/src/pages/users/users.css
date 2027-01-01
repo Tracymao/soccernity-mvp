@@ -815,3 +815,57 @@ p.ud-callout {
     min-height: 44px;
   }
 }
+
+/* Below the 1024px shell break each user is a card (as the activity log's rows are), so the status and the buttons are on screen without
+ * scrolling sideways. */
+@media (max-width: 1023px) {
+  .us-table__row.usr-row {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    gap: 4px;
+    padding: 12px 16px;
+  }
+
+  .us-table__row--head.usr-row {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .usr-row > span[data-label] {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr);
+    column-gap: 8px;
+    align-items: baseline;
+  }
+
+  .usr-row > span[data-label]::before {
+    content: attr(data-label);
+    color: var(--sn-text-secondary);
+    font-size: 12px;
+    font-weight: 400;
+  }
+
+  .usr-row > .us-cell--truncate {
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .usr-row .us-pill {
+    justify-self: start;
+  }
+
+  .usr-row .us-actions {
+    margin-top: 8px;
+  }
+
+  .usr-row .us-btn {
+    min-height: 44px;
+  }
+}

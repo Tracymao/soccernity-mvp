@@ -76,6 +76,7 @@ export type RegistrationEmailTemplate =
   | 'member-invitation'
   | 'account-deletion-requested'
   | 'account-deletion-cancelled'
+  | 'account-deactivated'
   | 'account-suspended'
   | 'account-reinstated';
 
@@ -131,6 +132,8 @@ const RECOVERY_TEMPLATES: ReadonlySet<RegistrationEmailTemplate> = new Set<Regis
   // A33-A: tells a person their deletion wait was cancelled by a sign-in and carries a reset link; goes to a named
   // person's mailbox, so neither the recipient nor the link reaches a log.
   'account-deletion-cancelled',
+  // Decision Log #1064: the same kind of email, when the person's account was switched off.
+  'account-deactivated',
   // backend/b291-suspension-on-report (B-291): a safety action on a named person's account; the recipient and the
   // reason line are not written to a log, live or not.
   'account-suspended',
@@ -1016,6 +1019,25 @@ export class RegistrationEmailService {
     });
   }
 
+  // Decision Log #1064. To the account's own address when it was deactivated from Settings (AuthService.deactivateAccount).
+  // Like the email above it carries only the first name and the public forgot-password link, for someone who did not do it.
+  async sendAccountDeactivatedEmail(to: string, firstName: string): Promise<void> {
+    const resetLink = buildWebAppLink(this.config.get<string>('WEB_APP_BASE_URL'), '/forgot-password', {});
+    if (!resetLink) {
+      this.logger.error(
+        `[email] WEB_APP_BASE_URL is missing, a placeholder, or not https -- NOT sending "account-deactivated" ` +
+          `because it would contain no usable link. Set WEB_APP_BASE_URL (docs/deployment.md).`,
+      );
+      return;
+    }
+    await this.dispatch({
+      to,
+      subject: 'Your Soccernity account was deactivated',
+      template: 'account-deactivated',
+      data: { firstName, resetLink },
+    });
+  }
+
   // backend/w7-contact-us-enquiry (B-046). To the SUPPORT mailbox (not the sender), once per new Contact Us
   // enquiry. It says only that an enquiry arrived, its category, and where to read it: NEVER the sender's
   // name, email, subject or message (the message is read in the admin inbox, behind admin sign-in), so the
@@ -1313,6 +1335,13 @@ function renderTextBody(template: RegistrationEmailTemplate, data: Record<string
       return (
         `Hi ${data.firstName},\n\n` +
         `You signed in to your Soccernity account while it was waiting to be deleted, so the deletion is cancelled. Your account and everything in it are as you left them.\n\n` +
+        `If this wasn't you, reset your password now: ${data.resetLink}\n\n` +
+        `Then contact us at support@soccernity.com.`
+      );
+    case 'account-deactivated':
+      return (
+        `Hi ${data.firstName},\n\n` +
+        `Your Soccernity account has been deactivated and you have been signed out everywhere. To use it again, sign in with your email and password and choose Activate account.\n\n` +
         `If this wasn't you, reset your password now: ${data.resetLink}\n\n` +
         `Then contact us at support@soccernity.com.`
       );
@@ -1831,6 +1860,14 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
       return (
         `<p>Hi ${escapeHtml(data.firstName)},</p>` +
         `<p>You signed in to your Soccernity account while it was waiting to be deleted, so the deletion is cancelled. Your account and everything in it are as you left them.</p>` +
+        `<p>If this wasn't you, reset your password now and contact us at support@soccernity.com.</p>` +
+        renderEmailButton('Reset my password', data.resetLink) +
+        renderEmailFallback('If the button does not work, copy this link into your browser:', data.resetLink)
+      );
+    case 'account-deactivated':
+      return (
+        `<p>Hi ${escapeHtml(data.firstName)},</p>` +
+        `<p>Your Soccernity account has been deactivated and you have been signed out everywhere. To use it again, sign in with your email and password and choose Activate account.</p>` +
         `<p>If this wasn't you, reset your password now and contact us at support@soccernity.com.</p>` +
         renderEmailButton('Reset my password', data.resetLink) +
         renderEmailFallback('If the button does not work, copy this link into your browser:', data.resetLink)

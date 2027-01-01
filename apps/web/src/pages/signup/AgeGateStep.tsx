@@ -80,7 +80,8 @@ export default function AgeGateStep({ initialValues, initialCountry = "", onCont
   const [month, setMonth] = useState(initialValues.month);
   const [year, setYear] = useState(initialValues.year);
   const [country, setCountry] = useState(initialCountry);
-  const [error, setError] = useState<string | null>(null);
+  // Shown under the question it is about.
+  const [error, setError] = useState<{ field: "date" | "country"; text: string } | null>(null);
   const [denied, setDenied] = useState(false);
   const [dateHeld, setDateHeld] = useState(false);
 
@@ -99,7 +100,7 @@ export default function AgeGateStep({ initialValues, initialCountry = "", onCont
     event.preventDefault();
     const parsed = parseDateOfBirth(day, month, year);
     if (!parsed) {
-      setError("Enter a valid date of birth.");
+      setError({ field: "date", text: "Enter a valid date of birth." });
       return;
     }
     const isMinor = parsed.age < MINOR_AGE_THRESHOLD;
@@ -112,7 +113,7 @@ export default function AgeGateStep({ initialValues, initialCountry = "", onCont
       return;
     }
     if (!country) {
-      setError("Select the country you live in.");
+      setError({ field: "country", text: "Select the country you live in." });
       return;
     }
     setError(null);
@@ -219,7 +220,12 @@ export default function AgeGateStep({ initialValues, initialCountry = "", onCont
           <span className="signup-form__label" id="age-gate-dob-label">
             Date of birth
           </span>
-          <div className="signup-form__row" role="group" aria-labelledby="age-gate-dob-label">
+          <div
+            className="signup-form__row"
+            role="group"
+            aria-labelledby="age-gate-dob-label"
+            aria-describedby={error?.field === "date" ? "age-gate-dob-error" : undefined}
+          >
             <input
               className="signup-form__input"
               inputMode="numeric"
@@ -249,6 +255,11 @@ export default function AgeGateStep({ initialValues, initialCountry = "", onCont
             />
           </div>
           <p className="signup-form__hint">For example: 04 / 09 / 2011</p>
+          {error?.field === "date" && (
+            <p className="signup-form-error" role="alert" id="age-gate-dob-error">
+              {error.text}
+            </p>
+          )}
         </div>
 
         <div className="signup-form__group">
@@ -260,6 +271,7 @@ export default function AgeGateStep({ initialValues, initialCountry = "", onCont
               id="age-gate-country"
               className="signup-form__select"
               value={country}
+              aria-describedby={error?.field === "country" ? "age-gate-country-error" : undefined}
               onChange={(event) => setCountry(event.target.value)}
             >
               <option value="" disabled>
@@ -275,9 +287,9 @@ export default function AgeGateStep({ initialValues, initialCountry = "", onCont
           <p className="signup-form__hint">
             Some countries ask for an extra check when a guardian approves an account for a younger child.
           </p>
-          {error && (
-            <p className="signup-form-error" role="alert">
-              {error}
+          {error?.field === "country" && (
+            <p className="signup-form-error" role="alert" id="age-gate-country-error">
+              {error.text}
             </p>
           )}
         </div>

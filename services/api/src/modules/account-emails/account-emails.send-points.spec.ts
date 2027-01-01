@@ -21,6 +21,7 @@ describe('AccountEmailService', () => {
       sendWelcomeEmail: jest.fn().mockResolvedValue(true),
       sendAccountDeletionRequestedEmail: jest.fn().mockResolvedValue(undefined),
       sendAccountDeletionCancelledEmail: jest.fn().mockResolvedValue(undefined),
+      sendAccountDeactivatedEmail: jest.fn().mockResolvedValue(undefined),
     };
     return { prisma, email, svc: new AccountEmailService(prisma as never, email as never) };
   }
@@ -119,6 +120,16 @@ describe('AccountEmailService', () => {
       expect(email.sendPasswordChangedEmail).not.toHaveBeenCalled();
       expect(email.sendPasswordResetCompletedEmail).not.toHaveBeenCalled();
       expect(email.sendAccountDeletionRequestedEmail).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('#1064: account deactivated', () => {
+    it('writes to the account address with the first name, and a failed send is only logged', async () => {
+      const { svc, email } = build({ email: 'ada@x.com', displayName: 'Ada Lovelace', accountStatus: 'deactivated' });
+      await svc.accountDeactivated('u1');
+      expect(email.sendAccountDeactivatedEmail).toHaveBeenCalledWith('ada@x.com', 'Ada');
+      email.sendAccountDeactivatedEmail.mockRejectedValueOnce(new Error('postmark down'));
+      await expect(svc.accountDeactivated('u1')).resolves.toBeUndefined();
     });
   });
 

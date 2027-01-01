@@ -368,6 +368,8 @@ describe("two-factor wrong-credential 401s are not replayed", () => {
     ["/auth/two-factor/enrol/confirm", "two_factor_invalid_code"],
     ["/auth/two-factor/disable", "two_factor_incorrect_password"],
     ["/auth/two-factor/backup-codes/regenerate", "two_factor_incorrect_password"],
+    ["/auth/deactivate-account", "wrong_password"],
+    ["/auth/delete-account", "wrong_password"],
   ];
 
   it.each(CASES)("%s: the wrong-credential 401 is returned as it is, with no refresh and no replay", async (path, code) => {

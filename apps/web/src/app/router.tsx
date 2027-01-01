@@ -131,7 +131,6 @@ import EmailNotificationsPage from "../pages/settings/EmailNotificationsPage";
 import MutedAccountsPage from "../pages/settings/MutedAccountsPage";
 import DisplaySettingsPage from "../pages/settings/DisplaySettingsPage";
 import AccessibilityPage from "../pages/settings/AccessibilityPage";
-import DisplayDensityPage from "../pages/settings/DisplayDensityPage";
 import LanguagePage from "../pages/settings/LanguagePage";
 import DataUsagePage from "../pages/settings/DataUsagePage";
 import InactiveAccountPage from "../pages/InactiveAccountPage";
@@ -507,7 +506,8 @@ const pageRoutes: RouteObject[] = [
           { path: "notifications/muted-accounts", element: <MutedAccountsPage />, handle: page("Muted accounts") },
           { path: "display", element: <DisplaySettingsPage />, handle: page("Display settings") },
           { path: "display/accessibility", element: <AccessibilityPage />, handle: page("Accessibility") },
-          { path: "display/density", element: <DisplayDensityPage />, handle: page("Display density") },
+          // Hidden until the setting works (Decision Log #1064); old links land on the section.
+          { path: "display/density", element: <Navigate to="/settings/display" replace />, handle: page("Display settings") },
           { path: "display/language", element: <LanguagePage />, handle: page("Language") },
           { path: "display/data-usage", element: <DataUsagePage />, handle: page("Data usage") },
         ],

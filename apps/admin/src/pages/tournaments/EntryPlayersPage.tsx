@@ -14,6 +14,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
+import SectionTitle from "../../layout/SectionTitle";
 import { AdminApiError } from "../../api/adminClient";
 import { CLEARANCE_LABELS, CLEARANCE_ORDER, getTournament, listEntryPlayers, type Clearance, type EntryPlayers, type TournamentDetail } from "../../api/tournaments";
 import "../contest/contest.css";
@@ -76,7 +77,7 @@ export default function EntryPlayersPage() {
           <Link to={`/tournaments/${encodeURIComponent(id)}/entries`}>‹ Back to entries</Link>
         </div>
         <div>
-          <h1 className="ct-title">Players on this entry</h1>
+          <SectionTitle>Players on this entry</SectionTitle>
           {subtitle ? <p className="ct-note">{subtitle}</p> : null}
         </div>
 

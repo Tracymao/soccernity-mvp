@@ -9,6 +9,7 @@
 // never logged, never put in the page, and nothing about the reset is written to browser storage. Any refusal of the token (bad,
 // used, expired, missing) is the same Link not valid state, so nothing is learned about which it was.
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useAdminTitle } from "../layout/adminTitle";
 import { Link, useLocation, useNavigate } from "react-router";
 import { AdminApiError } from "../api/adminClient";
 import { resetAdminPassword } from "../api/adminAuth";
@@ -35,6 +36,7 @@ function Brand() {
 }
 
 export default function ResetPasswordPage() {
+  useAdminTitle("Set a new password");
   const location = useLocation();
   const navigate = useNavigate();
   // Read once, held in memory only. A missing token is the same state as a refused one.

@@ -1705,7 +1705,7 @@ test.describe('entries list (admin)', () => {
 
     const page = await adminAs(browser, null);
     await page.goto(entriesUrl(t.id));
-    await expect(page.getByRole('heading', { name: 'Entries', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Entries', level: 2 })).toBeVisible();
     await expect(page.locator('.tn-head__title .ct-note')).toHaveText(t.name);
     await expect(page.locator('.tn-head__title .ct-pill')).toHaveText('Open');
     const tabs = page.getByRole('navigation', { name: 'Tournament sections' });

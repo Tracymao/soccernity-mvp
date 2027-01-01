@@ -205,6 +205,10 @@ export function emailSamples(base: string): Record<RegistrationEmailTemplate, Em
       subject: 'Your Soccernity account deletion was cancelled',
       data: { firstName: 'Ada', resetLink: link('/forgot-password') },
     },
+    'account-deactivated': {
+      subject: 'Your Soccernity account was deactivated',
+      data: { firstName: 'Ada', resetLink: link('/forgot-password') },
+    },
     'account-suspended': {
       subject: 'Your Soccernity account has been suspended',
       data: { reasonLine: 'breaching our community rules', contactLink: link('/contact') },

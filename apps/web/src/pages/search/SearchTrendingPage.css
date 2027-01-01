@@ -345,6 +345,21 @@
   margin: 0;
 }
 
+.search-page__post-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.search-page__post-link:focus-visible {
+  text-decoration: underline;
+}
+
+@media (hover: hover) {
+  .search-page__post-link:hover {
+    text-decoration: underline;
+  }
+}
+
 .search-page__post-stats {
   display: flex;
   gap: 16px;

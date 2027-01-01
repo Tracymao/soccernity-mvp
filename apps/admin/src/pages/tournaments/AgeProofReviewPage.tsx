@@ -45,6 +45,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
+import SectionTitle from "../../layout/SectionTitle";
 import { AdminApiError, adminFetchBlob } from "../../api/adminClient";
 import { errorCodeOf, isChildSafetyVettingRequiredError } from "../../api/moderation";
 import { SUSPECTED_ILLEGAL_ALREADY_RECORDED_CODE } from "../../api/suspectedIllegal";
@@ -237,7 +238,7 @@ export default function AgeProofReviewPage() {
         <AdminPageHeader title="Tournaments" />
         <div className="ct-page">
           {back}
-          <h1 className="ct-title">Review age proof</h1>
+          <SectionTitle>Review age proof</SectionTitle>
           <NotVettedNotice />
         </div>
       </>
@@ -322,7 +323,7 @@ export default function AgeProofReviewPage() {
       <div className="ct-page">
         {back}
         <div>
-          <h1 className="ct-title">Review age proof</h1>
+          <SectionTitle>Review age proof</SectionTitle>
           <p className="ct-note">
             Submitted {formatWhen(detail.submittedAt)} by {who}
           </p>

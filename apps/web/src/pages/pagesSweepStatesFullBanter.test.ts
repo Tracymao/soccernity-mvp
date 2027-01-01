@@ -83,7 +83,7 @@ const clubScope = async (pg: Page) => {
 
 const list: StateDef[] = [
   { state: "banter-signed-out", route: B, ready: "Log in to join the conversation on Bants.", mocks: [SIGNED_OUT] },
-  { state: "banter-loading", route: B, ready: "Banter Rooms", mocks: [PROFILE, get("/banter-rooms", hold), myRooms()], after: "Loading rooms…" },
+  { state: "banter-loading", route: B, ready: "Create a room", mocks: [PROFILE, get("/banter-rooms", hold), myRooms()], after: "Loading rooms…" },
   { state: "banter-error", route: B, ready: /load rooms/, mocks: [PROFILE, get("/banter-rooms", fail()), myRooms()] },
   { state: "banter-under-16", route: B, ready: /available for your account yet/, mocks: [PROFILE, get("/banter-rooms", UNDER16), get("/banter-rooms/mine", UNDER16)] },
   { state: "banter-my-bants", route: B, ready: "Lagos Lions Fans", mocks: bantsShell(), act: tab(/My Bants/) },
