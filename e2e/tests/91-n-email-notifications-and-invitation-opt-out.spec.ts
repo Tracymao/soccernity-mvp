@@ -270,8 +270,8 @@ test.describe('invitation opt-out page', () => {
       if (r.url().startsWith(URLS.api) && r.method() !== 'OPTIONS') seen.push(`${r.method()} ${new URL(r.url()).pathname}`);
     });
     // Slow the check so the "checking" moment can be seen: the question is up, the button is not.
-    await page.route('**/auth/invitations/opt-out?**', async (route) => {
-      await new Promise((r) => setTimeout(r, 1200));
+    await page.route('**/auth/invitations/opt-out', async (route) => {
+      if (route.request().method() === 'GET') await new Promise((r) => setTimeout(r, 1200));
       await route.continue();
     });
     await page.goto(optOutPath(email));
@@ -280,8 +280,8 @@ test.describe('invitation opt-out page', () => {
     await expect(page.getByRole('button', { name: BUTTON })).toHaveCount(0);
     await expect(page.getByRole('button', { name: BUTTON })).toBeVisible();
     await expect(page.getByRole('button', { name: BUTTON })).toBeEnabled();
-    await page.unroute('**/auth/invitations/opt-out?**');
-    await page.reload();
+    await page.unroute('**/auth/invitations/opt-out');
+    await page.goto(optOutPath(email));
     await expect(page.getByRole('button', { name: BUTTON })).toBeVisible();
     for (let i = 0; i < 2; i += 1) {
       const tab = await page.context().newPage();
@@ -388,12 +388,12 @@ test.describe('invitation opt-out page', () => {
   }) => {
     const email = uniqueEmail('n-getfail');
     const page = await freshPage(browser);
-    await page.route('**/auth/invitations/opt-out?**', (route) => route.abort('failed'));
+    await page.route('**/auth/invitations/opt-out', (route) => (route.request().method() === 'GET' ? route.abort('failed') : route.continue()));
     await page.goto(optOutPath(email));
     await expect(page.getByRole('alert')).toHaveText("We couldn't do that just now. Try again in a moment.");
     await expect(page.getByRole('heading', { name: H_ASK, level: 1 })).toBeVisible();
     expect(await optOutRow(email)).toBeNull();
-    await page.unroute('**/auth/invitations/opt-out?**');
+    await page.unroute('**/auth/invitations/opt-out');
     await page.getByRole('button', { name: BUTTON }).click();
     await expect(page.getByRole('heading', { name: H_DONE, level: 1 })).toBeVisible();
     expect((await optOutRow(email))?.email).toBe(email);

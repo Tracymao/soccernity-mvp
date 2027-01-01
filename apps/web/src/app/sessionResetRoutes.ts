@@ -3,6 +3,9 @@
 // the session ends elsewhere: rebuilding would lose the token and show a working link as broken. A new page that
 // reads a link token belongs here; a page that shows anything about the signed-in person does not.
 export const KEEP_ON_SESSION_RESET: ReadonlySet<string> = new Set([
+  "/reset-password",
+  "/signup",
+  "/invitations/opt-out",
   "/guardian-consent/withdraw",
   "/guardian-consent/reinstate",
   "/guardian-consent/confirm",

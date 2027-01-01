@@ -185,7 +185,12 @@ describe("Send password reset link — one send per press", () => {
 describe("Send password reset link — nothing is shown or stored", () => {
   it("writes nothing to local or session storage and shows no link or password", async () => {
     // Even if a server wrongly returned one, the page reads only the status code.
-    send.mockResolvedValue({ sent: true, resetLink: "https://admin/reset-password?token=SECRET", temporaryPassword: "pw-123456" } as never);
+    send.mockResolvedValue({
+      sent: true,
+      resetLink: "https://admin/reset-password#token=SECRET",
+      oldResetLink: "https://admin/reset-password?token=SECRET",
+      temporaryPassword: "pw-123456",
+    } as never);
     renderPage();
     fireEvent.click(await sendBtn("Amara Okafor"));
     fireEvent.click(screen.getByRole("button", { name: "Send link" }));
@@ -194,6 +199,7 @@ describe("Send password reset link — nothing is shown or stored", () => {
     expect(window.sessionStorage.length).toBe(0);
     expect(document.body.textContent).not.toContain("SECRET");
     expect(document.body.textContent).not.toContain("pw-123456");
-    expect(document.body.textContent).not.toContain("reset-password?token");
+    expect(document.body.textContent).not.toContain("reset-password?token=");
+    expect(document.body.textContent).not.toContain("reset-password#token=");
   });
 });

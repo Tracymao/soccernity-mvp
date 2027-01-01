@@ -61,7 +61,7 @@ describe('PasswordResetEmailService', () => {
     it('live, failed: a provider error that quotes the address and the link is redacted before it is logged', async () => {
       const ss = spies();
       mockSendEmail.mockRejectedValueOnce(
-        new Error(`Invalid 'To' address: 'player@example.com' for ${URL_BASE}/reset-password?token=reset-tok-secret`),
+        new Error(`Invalid 'To' address: 'player@example.com' for ${URL_BASE}/reset-password#token=reset-tok-secret`),
       );
       const service = new PasswordResetEmailService(buildConfig({ EMAIL_PROVIDER_API_KEY: 'a-real-key', WEB_APP_BASE_URL: URL_BASE }));
       await service.sendPasswordResetEmail('player@example.com', 'reset-tok-secret', 60);
@@ -90,10 +90,10 @@ describe('PasswordResetEmailService', () => {
           To: 'player@example.com',
           Subject: 'Reset your Soccernity password',
           HtmlBody: expect.stringContaining(
-            'https://app.soccernity.com/reset-password?token=reset-tok',
+            'https://app.soccernity.com/reset-password#token=reset-tok',
           ),
           TextBody: expect.stringContaining(
-            'https://app.soccernity.com/reset-password?token=reset-tok',
+            'https://app.soccernity.com/reset-password#token=reset-tok',
           ),
         }),
       );
@@ -199,7 +199,7 @@ describe('PasswordResetEmailService', () => {
 
       expect(mockSendEmail).toHaveBeenCalledWith(
         expect.objectContaining({
-          TextBody: expect.stringContaining('http://localhost:5173/reset-password?token=reset-tok'),
+          TextBody: expect.stringContaining('http://localhost:5173/reset-password#token=reset-tok'),
         }),
       );
     });

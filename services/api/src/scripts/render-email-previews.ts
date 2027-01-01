@@ -31,6 +31,6 @@ write(
 );
 write(
   'password-reset',
-  renderPasswordResetHtml('Reset your Soccernity password', `${base}/reset-password?token=sample`, base, DEFAULT_RESET_TOKEN_TTL_MINUTES),
+  renderPasswordResetHtml('Reset your Soccernity password', `${base}/reset-password#token=sample`, base, DEFAULT_RESET_TOKEN_TTL_MINUTES),
 );
 console.log(`Wrote ${written} email previews to ${outDir}, and their dark versions to ${join(outDir, 'dark')}`);

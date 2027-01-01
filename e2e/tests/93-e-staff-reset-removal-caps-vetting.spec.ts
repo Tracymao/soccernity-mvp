@@ -152,7 +152,7 @@ test.describe('Staff password reset', () => {
 
     const mail = await waitForEmail(target.email, 'staff-password-reset');
     expect(mail.data.firstName).toBe(target.fullName.split(' ')[0]);
-    expect(String(mail.data.link)).toContain(`${URLS.admin}/reset-password?token=`);
+    expect(String(mail.data.link)).toContain(`${URLS.admin}/reset-password#token=`);
     expect(mail.data.expiryText).toBe('1 hour');
     // The email never shows a password.
     expect(JSON.stringify(mail.data)).not.toContain(STAFF_PASSWORD);
