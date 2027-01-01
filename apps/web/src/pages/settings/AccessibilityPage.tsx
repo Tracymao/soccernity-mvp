@@ -128,8 +128,7 @@ export default function AccessibilityPage() {
             <p className="display-row__title">Text size</p>
             <p className="display-row__desc">Make text larger or smaller.</p>
             <p className="display-row__note">
-              Not adjustable yet. Text size isn&rsquo;t available yet. This needs a client-side
-              preference system first.
+              Not adjustable yet. Text size isn&rsquo;t available yet.
             </p>
           </div>
           <span className="display-row__value">

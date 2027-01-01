@@ -88,6 +88,20 @@ describe("NewConversationPage", () => {
     expect(await screen.findByText("Ada Obi")).not.toBeNull();
   });
 
+  it("leaves the signed-in person out of their own results", async () => {
+    seedSession(fakeAccessToken("user-1"));
+    vi.mocked(searchUsers).mockResolvedValueOnce({
+      items: [person({ id: "user-1", publicName: "Me Myself" }), person()],
+      nextCursor: null,
+    });
+
+    renderPage();
+    fireEvent.change(screen.getByLabelText(/search people/i), { target: { value: "ad" } });
+
+    expect(await screen.findByText("Ada Obi")).not.toBeNull();
+    expect(screen.queryByText("Me Myself")).toBeNull();
+  });
+
   it("shows a 'no one matches' message when the search returns nothing", async () => {
     seedSession(fakeAccessToken());
     vi.mocked(searchUsers).mockResolvedValueOnce({ items: [], nextCursor: null });

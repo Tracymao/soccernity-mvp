@@ -153,7 +153,7 @@ export interface RegisterResponse {
 //
 // `code` is a machine-readable discriminator for the rare case where a
 // caller DOES need to branch on the *kind* of failure rather than just
-// show `.message`. The only value in use today is "account_deactivated"
+// show `.message`. "account_closed" is shown as its message; the other value is "account_deactivated"
 // (login() -> LoginPage.tsx routes to the Inactive Account interstitial),
 // added by sprint-2/account-deactivation-to-code.
 export class AuthApiError extends Error {
@@ -220,6 +220,15 @@ export async function login(payload: LoginRequest): Promise<LoginResponse | TwoF
       throw new AuthApiError("This account has been deactivated.", {
         status: 401,
         code: "account_deactivated",
+      });
+    }
+
+    // The password was right, but the account is waiting to be deleted and signing in can't bring it back (for a young
+    // person, usually because a guardian said no or changed their mind). The email we sent says why; this only points to it.
+    if (response.status === 401 && body?.code === "account_closed") {
+      throw new AuthApiError("This account is closed. Check your inbox for our email about it.", {
+        status: 401,
+        code: "account_closed",
       });
     }
 

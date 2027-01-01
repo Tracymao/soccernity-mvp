@@ -17,10 +17,11 @@ vi.mock("../../api/messaging", async () => {
     getMessages: vi.fn(),
     sendMessage: vi.fn(),
     markConversationRead: vi.fn(),
+    listConversations: vi.fn(),
   };
 });
 
-import { getMessages, sendMessage, markConversationRead } from "../../api/messaging";
+import { getMessages, sendMessage, markConversationRead, listConversations } from "../../api/messaging";
 import { seedSession, clearSession } from "../../test/session";
 
 function base64UrlEncode(value: object): string {
@@ -47,6 +48,7 @@ beforeEach(() => {
   clearSession();
   vi.mocked(getMessages).mockReset();
   vi.mocked(sendMessage).mockReset();
+  vi.mocked(listConversations).mockReset().mockResolvedValue({ items: [], nextCursor: null });
   vi.mocked(markConversationRead).mockReset().mockResolvedValue({ conversationId: "convo-1", markedRead: 0 });
 });
 
@@ -93,6 +95,20 @@ describe("ConversationPage", () => {
     renderPage();
 
     expect(await screen.findByRole("heading", { name: "Conversation" })).not.toBeNull();
+  });
+
+  it("looks the other person up in the conversation list on a direct visit, past the first page", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(getMessages).mockResolvedValueOnce({ items: [], nextCursor: null });
+    const row = (id: string, publicName: string) => ({ id, otherParticipant: { id: `u-${id}`, publicName } }) as never;
+    vi.mocked(listConversations)
+      .mockResolvedValueOnce({ items: [row("other", "Someone Else")], nextCursor: "c2" })
+      .mockResolvedValueOnce({ items: [row("convo-1", "Ada Obi")], nextCursor: null });
+
+    renderPage();
+
+    expect(await screen.findByRole("heading", { name: "Ada Obi" })).not.toBeNull();
+    expect(listConversations).toHaveBeenLastCalledWith(expect.any(String), "c2");
   });
 
   it("renders an honest 'Conversation not found' state on a 404", async () => {

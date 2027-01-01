@@ -29,6 +29,7 @@ import msgUnreadDot from "../../../assets/icons/msg-unread-dot.svg";
 import { relativeShort } from "./time";
 import LoadingState from "../../../components/loading/LoadingState";
 import DefaultAvatar from "../../../components/DefaultAvatar/DefaultAvatar";
+import { useOwnAccountLimits } from "../../../lib/ownAccountLimits";
 
 export type ListState = "loading" | "loaded" | "error";
 
@@ -75,6 +76,7 @@ export default function MessagesSidebar({
   onOpen,
   onCollapse,
 }: MessagesSidebarProps) {
+  const { under16 } = useOwnAccountLimits();
   const term = search.trim().toLowerCase();
   const visible = term ? conversations.filter((c) => nameFor(c).toLowerCase().includes(term)) : conversations;
 
@@ -94,9 +96,11 @@ export default function MessagesSidebar({
       <header className="msg-panel__header">
         <h2 className="msg-panel__title">Messages</h2>
         <div className="msg-panel__actions">
-          <Link to="/messages/new" className="msg-panel__compose" aria-label="New message">
-            <img className="sn-ink-icon" src={msgCompose} alt="" width={16.1959} height={16.1962} />
-          </Link>
+          {!under16 && (
+            <Link to="/messages/new" className="msg-panel__compose" aria-label="New message">
+              <img className="sn-ink-icon" src={msgCompose} alt="" width={16.1959} height={16.1962} />
+            </Link>
+          )}
           {onCollapse && (
             <button type="button" className="msg-panel__compose msg-panel__collapse" aria-label="Collapse messages" onClick={onCollapse}>
               <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">

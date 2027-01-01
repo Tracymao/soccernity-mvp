@@ -562,7 +562,7 @@ describe("BanterPage: tabs and page order", () => {
     vi.mocked(getUser).mockResolvedValue(profile());
     vi.mocked(listRooms).mockResolvedValue(page([room()]));
     renderPage();
-    const heading = await screen.findByRole("heading", { name: "Banter Rooms" });
+    const heading = await screen.findByRole("heading", { name: "Bants" });
     const profileLink = screen.getByRole("link", { name: "View profile" });
     expect(heading.compareDocumentPosition(profileLink) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const trending = screen.getByText("Trending News");
@@ -576,7 +576,7 @@ describe("BanterPage: the Filters dialog's keyboard handling", () => {
     vi.mocked(getUser).mockResolvedValue(profile());
     vi.mocked(listRooms).mockResolvedValue(page([room()]));
     renderPage();
-    await screen.findByRole("heading", { name: "Banter Rooms" });
+    await screen.findByRole("heading", { name: "Bants" });
     const opener = screen.getByRole("button", { name: /^Filters/ });
     opener.focus();
     fireEvent.click(opener);

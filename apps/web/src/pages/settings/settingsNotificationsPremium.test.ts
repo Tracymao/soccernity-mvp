@@ -44,7 +44,6 @@ const AREAS: Area[] = [
     sheet: "SettingsDisplayPage.css",
     components: [
       "AccessibilityPage.tsx",
-      "DisplayDensityPage.tsx",
       "LanguagePage.tsx",
       "DataUsagePage.tsx",
     ],

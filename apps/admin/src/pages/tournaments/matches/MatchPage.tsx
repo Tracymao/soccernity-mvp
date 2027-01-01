@@ -37,6 +37,7 @@ import { formatZoned, zoneName, zonedInputToIso } from "../zonedTime";
 import EmergencyContactReveal from "./EmergencyContactReveal";
 import ResultForm from "./ResultForm";
 import { FinishedNotice, FormProblem, MatchStatusPill, TournamentFrame, WriteLink, isTournamentFinished, matchTitle, refusalText, roundText, scoreText, sideText, useWorksMatches } from "./matchShared";
+import SectionTitle from "../../../layout/SectionTitle";
 
 type Dialog = null | "postpone" | "cancel" | "reschedule" | "confirm" | "reopen";
 type Mode = "view" | "enter" | "correct" | "resolve-keep" | "resolve-correct";
@@ -149,7 +150,7 @@ function MatchBody({ t }: { t: TournamentDetail }) {
   return (
     <>
       <div className="ct-top-row">
-        <h1 className="ct-title">{matchTitle(m)}</h1>
+        <SectionTitle>{matchTitle(m)}</SectionTitle>
         <MatchStatusPill status={status} />
       </div>
       <dl className="tn-facts">
@@ -332,7 +333,7 @@ function MatchBody({ t }: { t: TournamentDetail }) {
           <p className="ct-note">
             {status === "cancelled"
               ? "The match goes back to scheduled."
-              : "The result goes back to “Result in” and stops counting until it is confirmed again. If a later match already depends on it, the API says so and nothing changes."}
+              : "The result goes back to “Result in” and stops counting until it is confirmed again. If a later match already depends on it, you will see a message here and nothing changes."}
           </p>
           {impact ? (
             <div className="ct-callout" role="note" id="m-reopen-impact" data-testid="reopen-impact">

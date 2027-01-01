@@ -24,7 +24,8 @@ import {
 //   - Reduce motion and Increase contrast are live. They are kept on THIS DEVICE only (localStorage, one key), applied as
 //     data-motion="reduced" and data-contrast="more" on <html> before the first paint, and the device's own setting
 //     (prefers-reduced-motion, prefers-contrast) always wins: the switch shows On, is locked, and says so.
-//   - Text size, Display density, Image quality, Data saver, Autoplay and every language but English are shown and
+//   - Display density does nothing yet, so it is hidden: its old address opens the hub (Decision Log #1064).
+//   - Text size, Image quality, Data saver, Autoplay and every language but English are shown and
 //     permanently disabled (no backend, Decision Log #230 resolution 9 and the "visible, disabled, with a note" rule).
 //   - There is no API call behind any of these pages, so there is no loading, no error and no "Saving" state to find.
 //     m6 proves that no write reaches the API.
@@ -74,12 +75,11 @@ async function freshContext(browser: Browser, viewport: { width: number; height:
 // Signed out, and the paths that are not routes
 // ---------------------------------------------------------------------------------------------------------------------
 test.describe('signed out and not found', () => {
-  test('m1: signed out, each of the five pages asks the person to log in and the link goes to /login', async ({ browser }) => {
+  test('m1: signed out, each of the four pages asks the person to log in and the link goes to /login', async ({ browser }) => {
     const cases: Array<[string, string]> = [
       [HUB, 'Log in to manage your display, language, and region settings.'],
       [ACCESS, 'Log in to manage accessibility settings.'],
       [DATA, 'Log in to manage data usage settings.'],
-      [DENSITY, 'Log in to manage display settings.'],
       [LANGUAGE, 'Log in to manage your language settings.'],
     ];
     for (const [path, words] of cases) {
@@ -132,10 +132,9 @@ test.describe('hub', () => {
     await expect(page.getByText('Manage how Soccernity content is displayed to you.')).toBeVisible();
 
     const rows = page.locator('.settings-links .settings-link');
-    await expect(rows).toHaveCount(4);
+    await expect(rows).toHaveCount(3);
     const expected = [
       ['Accessibility', 'Adjust contrast, motion and text size', ACCESS, 'Accessibility'],
-      ['Display', 'Choose how content is laid out on your screen', DENSITY, 'Display'],
       ['Language', 'Set the language Soccernity is shown in', LANGUAGE, 'Language'],
       ['Data Usage', 'Control media autoplay and download quality', DATA, 'Data usage'],
     ] as const;
@@ -213,7 +212,7 @@ test.describe('accessibility', () => {
     await expect(textSize).toContainText('Make text larger or smaller.');
     await expect(textSize).toContainText('Default');
     await expect(textSize).toContainText(
-      'Not adjustable yet. Text size isn\u2019t available yet. This needs a client-side preference system first.',
+      'Not adjustable yet. Text size isn\u2019t available yet.',
     );
     expect(await textSize.evaluate((el) => getComputedStyle(el).cursor)).toBe('not-allowed');
     // Pressing the row does nothing: still on the same page, nothing stored.
@@ -525,7 +524,7 @@ test.describe('leaves with nothing behind them', () => {
     await expect(autoplay).toBeDisabled();
     await expect(autoplay).toHaveAttribute('aria-checked', 'true');
     await expect(autoplay).toHaveAccessibleDescription(
-      'Not adjustable yet. Autoplay preferences aren\u2019t available yet. This needs a client-side preference system first.',
+      'Not adjustable yet. Autoplay preferences aren\u2019t available yet.',
     );
     await expect(page.getByText('Play videos automatically in your feed.')).toBeVisible();
     const quality = page.locator('.display-row--value');
@@ -551,35 +550,11 @@ test.describe('leaves with nothing behind them', () => {
     await page.context().close();
   });
 
-  test('m17: Display (density): one disabled row "Comfortable", the callout link goes to Accessibility with a 44px target', async ({
-    browser,
-  }) => {
+  test('m17: the old Display (density) address opens the hub, which does not list it', async ({ browser }) => {
     const page = await signedInPage(browser, adult, { path: DENSITY });
-    await expect(page.getByRole('heading', { name: 'Display', level: 2, exact: true })).toBeVisible();
-    await expect(page.getByText('Choose how Soccernity content is sized and spaced on your screen.')).toBeVisible();
-    const row = page.locator('.display-row--value');
-    await expect(row).toHaveCount(1);
-    await expect(row).toHaveAttribute('aria-disabled', 'true');
-    await expect(row).toContainText('Display density');
-    await expect(row).toContainText('Fit more or less content on each screen.');
-    await expect(row).toContainText('Comfortable');
-    await expect(row).toContainText(
-      'Not adjustable yet. Display density isn\u2019t available yet. This needs a client-side preference system first.',
-    );
-    await row.click({ force: true });
-    await expect(page).toHaveURL(new RegExp(`${DENSITY}$`));
-    // No light or dark switch is offered here (the app is light only).
-    await expect(page.getByRole('switch')).toHaveCount(0);
-    await expect(page.getByRole('radio')).toHaveCount(0);
-
-    const callout = page.locator('.display-callout');
-    await expect(callout).toHaveText('Text size lives under Accessibility.');
-    const link = callout.getByRole('link', { name: 'Accessibility' });
-    await expect(link).toHaveAttribute('href', ACCESS);
-    const box = (await link.boundingBox())!;
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2 - 16); // inside the 44px target, above the text
-    await expect(page).toHaveURL(new RegExp(`${ACCESS}$`));
-    await expect(page.getByRole('heading', { name: 'Accessibility', level: 2 })).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`${HUB}$`));
+    await expect(page.getByRole('heading', { name: 'Display, Language & Region', level: 2 })).toBeVisible();
+    await expect(page.getByText('Display density')).toHaveCount(0);
     await page.context().close();
   });
 
@@ -621,13 +596,12 @@ test.describe('leaves with nothing behind them', () => {
     await page.context().close();
   });
 
-  test('m19: mobile (390px): Data usage, Display and Language fit the screen, rows 56px or more, nothing cut off, back bar works', async ({
+  test('m19: mobile (390px): Data usage and Language fit the screen, rows 56px or more, nothing cut off, back bar works', async ({
     browser,
   }) => {
     const page = await signedInPage(browser, adult, { viewport: MOBILE });
     for (const [path, rows] of [
       [DATA, '.display-row'],
-      [DENSITY, '.display-row'],
       [LANGUAGE, '.display-radio'],
     ] as const) {
       await page.goto(path);
@@ -647,9 +621,9 @@ test.describe('leaves with nothing behind them', () => {
 // Who can reach them
 // ---------------------------------------------------------------------------------------------------------------------
 test.describe('roles', () => {
-  test('m20: an under-18 with confirmed consent sees the same five pages and the same live switches', async ({ browser }) => {
+  test('m20: an under-18 with confirmed consent sees the same four pages and the same live switches', async ({ browser }) => {
     const page = await signedInPage(browser, teen);
-    for (const p of [HUB, DATA, DENSITY, LANGUAGE]) {
+    for (const p of [HUB, DATA, LANGUAGE]) {
       await page.goto(p);
       await expect(page.locator('.settings-page')).toBeVisible();
       await expect(page.locator('.settings-status')).toHaveCount(0);
@@ -670,7 +644,7 @@ test.describe('roles', () => {
     await loginViaUi(page, pendingTeen.email);
     await expect(page).toHaveURL(/\/guardian-consent/);
     expect((await userByEmail(pendingTeen.email)).guardian.consentStatus).toBe('pending');
-    for (const p of [HUB, DATA, DENSITY, LANGUAGE]) {
+    for (const p of [HUB, DATA, LANGUAGE]) {
       await page.goto(p);
       await expect(page.locator('.settings-page')).toBeVisible();
     }

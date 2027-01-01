@@ -21,6 +21,7 @@ import { useAsyncData } from "../../contest/contestShared";
 import { ErrorCallout } from "../tournamentShared";
 import { toZonedInput, zoneName, zonedInputToIso } from "../zonedTime";
 import { TournamentFrame, WritesClosed, isTournamentFinished, refusalText, useWorksMatches } from "./matchShared";
+import SectionTitle from "../../../layout/SectionTitle";
 
 interface SideDraft { mode: "team" | "slot"; entryId: string; slot: string }
 const emptySide: SideDraft = { mode: "team", entryId: "", slot: "" };
@@ -124,7 +125,7 @@ function FormBody({ t, existing }: { t: TournamentDetail; existing: MatchDetail 
   return (
     <>
       <div className="ct-top-row">
-        <h1 className="ct-title">{editing ? "Edit match" : "Add a match"}</h1>
+        <SectionTitle>{editing ? "Edit match" : "Add a match"}</SectionTitle>
       </div>
       <WritesClosed closed={closed}>
       <form className="ct-card ct-form-card" onSubmit={submit} noValidate>

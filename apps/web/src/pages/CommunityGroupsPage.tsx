@@ -63,6 +63,7 @@ import {
   type CommunityGroup,
 } from "../api/community-groups";
 import { getStoredAccessToken } from "../lib/session";
+import { useOwnAccountLimits } from "../lib/ownAccountLimits";
 import "../styles/socialControls.css";
 import "./community-groups/CommunityGroupsPage.css";
 import LoadingState from "../components/loading/LoadingState";
@@ -86,6 +87,7 @@ function memberLine(count: number): string {
 
 export default function CommunityGroupsPage() {
   const token = getStoredAccessToken();
+  const { under16 } = useOwnAccountLimits();
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [groups, setGroups] = useState<CommunityGroup[]>([]);
@@ -236,9 +238,11 @@ export default function CommunityGroupsPage() {
             building in the game.
           </p>
         </div>
-        <Link to="/groups/new" className="groups-btn--create">
-          + Create a group
-        </Link>
+        {!under16 && (
+          <Link to="/groups/new" className="groups-btn--create">
+            + Create a group
+          </Link>
+        )}
       </header>
 
       <div className="groups-filterbar">

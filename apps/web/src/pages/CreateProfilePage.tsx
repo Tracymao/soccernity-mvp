@@ -328,6 +328,7 @@ export default function CreateProfilePage() {
               id="create-profile-country"
               className="signup-form__select"
               value={country}
+              aria-describedby="create-profile-country-hint"
               onChange={(event) => {
                 touch("country");
                 setCountry(event.target.value);
@@ -342,6 +343,9 @@ export default function CreateProfilePage() {
               ))}
             </select>
           </div>
+          <p className="signup-form__hint" id="create-profile-country-hint">
+            Shown on your profile. This is separate from the country you gave when you signed up.
+          </p>
         </div>
 
         <div className="signup-form__group">

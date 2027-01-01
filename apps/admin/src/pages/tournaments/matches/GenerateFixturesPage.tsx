@@ -10,6 +10,7 @@ import TwoFactorDialog from "../../two-factor/TwoFactorDialog";
 import "../../two-factor/twoFactor.css";
 import { ErrorCallout } from "../tournamentShared";
 import { TournamentFrame, WritesClosed, isTournamentFinished, refusalText, useWorksMatches } from "./matchShared";
+import SectionTitle from "../../../layout/SectionTitle";
 
 type Outcome =
   | { kind: "one"; result: GenerateResult }
@@ -118,7 +119,7 @@ function GenerateBody({ t }: { t: TournamentDetail }) {
   return (
     <>
       <div className="ct-top-row">
-        <h1 className="ct-title">Generate fixtures</h1>
+        <SectionTitle>Generate fixtures</SectionTitle>
       </div>
       <WritesClosed closed={closed}>
       <section className="ct-card" aria-labelledby="gen-title">

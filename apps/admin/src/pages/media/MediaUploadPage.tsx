@@ -92,10 +92,11 @@ export default function MediaUploadPage() {
         ) : null}
 
         <div className="med-dropzone">
-          Select up to {MAX_FILES} media files (each no larger than 50 MB).
+          <label htmlFor="media-upload-files">Select up to {MAX_FILES} media files (each no larger than 50 MB).</label>
           <div>
             <input
               ref={inputRef}
+              id="media-upload-files"
               type="file"
               multiple
               accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/quicktime,video/webm"

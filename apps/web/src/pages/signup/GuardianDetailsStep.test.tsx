@@ -40,7 +40,7 @@ describe("GuardianDetailsStep", () => {
     fireEvent.change(screen.getByLabelText(/full name/i), { target: { value: "  Ada Okafor " } });
     fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: "ada@example.com" } });
     fireEvent.change(screen.getByLabelText(/relationship to you/i), { target: { value: "Parent" } });
-    fireEvent.click(screen.getByRole("button", { name: "Send approval request" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
     expect(onContinue).toHaveBeenCalledWith({
       name: "Ada Okafor",
@@ -55,7 +55,7 @@ describe("GuardianDetailsStep", () => {
     const select = () => screen.getByRole("combobox", { name: /relationship to you/i });
     const box = () => screen.queryByRole("textbox", { name: /in your words/i }) as HTMLInputElement | null;
     const pick = (value: string) => fireEvent.change(select(), { target: { value } });
-    const submit = () => fireEvent.click(screen.getByRole("button", { name: "Send approval request" }));
+    const submit = () => fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     function fillRest() {
       fireEvent.change(screen.getByLabelText(/full name/i), { target: { value: "Ada Okafor" } });
       fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: "ada@example.com" } });
@@ -135,7 +135,7 @@ describe("GuardianDetailsStep", () => {
     const { onContinue } = renderStep();
     fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: "ada@example.com" } });
     fireEvent.change(screen.getByLabelText(/relationship to you/i), { target: { value: "Parent" } });
-    fireEvent.click(screen.getByRole("button", { name: "Send approval request" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
     expect(screen.getByRole("alert").textContent).toMatch(/full name/i);
     expect(onContinue).not.toHaveBeenCalled();

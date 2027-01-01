@@ -26,6 +26,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
+import SectionTitle from "../../layout/SectionTitle";
 import TryAgainButton from "../../components/TryAgainButton";
 import { AdminApiError } from "../../api/adminClient";
 import {
@@ -341,7 +342,7 @@ export default function ContestFormPage({ mode }: { mode: "create" | "edit" }) {
           <Link to="/contest">← Back to console</Link>
         </div>
         <div className="ct-top-row">
-          <h1 className="ct-title">{title}</h1>
+          <SectionTitle>{title}</SectionTitle>
         </div>
 
         {loading ? <p className="ct-loading">Loading the contest…</p> : null}

@@ -31,12 +31,11 @@
 // id), never a display name -- so there is genuinely no way to recover
 // the other participant's name from this route alone. MessagesPage.tsx
 // and NewConversationPage.tsx both pass `otherParticipant` via router
-// `state` when navigating here. On a direct visit / hard refresh (no
-// state survives that), the header falls back to the generic
-// "Conversation" rather than inventing or guessing a name. Flagged, not
-// a silent bug -- a genuine consequence of Section 4.7 not defining a
-// single-conversation read; a real fix is adding `GET /conversations/:id`
-// server-side, not something this frontend-only PR can build around.
+// `state` when navigating here. On a direct visit (a typed address, a link
+// from a notification) there is no state, so the page looks the conversation
+// up in the caller's own list (GET /conversations, newest first, at most
+// MAX_LIST_PAGES pages). Until it is found, or if it is not in those pages,
+// the header says the generic "Conversation". It never guesses a name.
 //
 // B-067 (Decision Log #472 (b)): edit your own message for 15 minutes (the
 // server clock decides), delete for me, delete for everyone, delete chat, and
@@ -60,6 +59,7 @@ import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent } fr
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import {
   getMessages,
+  listConversations,
   sendMessage,
   markConversationRead,
   isDeletedMessage,
@@ -94,6 +94,8 @@ import DefaultAvatar from "../../components/DefaultAvatar/DefaultAvatar";
 type LoadState = "loading" | "loaded" | "error" | "not-found" | "no-session";
 
 const MAX_LENGTH = 3000;
+// How far back the name lookup for a directly opened chat goes in the caller's own conversation list.
+const MAX_LIST_PAGES = 5;
 
 function timeFor(iso: string): string {
   return new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -103,10 +105,14 @@ export default function ConversationPage() {
   const { conversationId } = useParams<{ conversationId: string }>();
   const location = useLocation();
   const navigate = useNavigate();
-  const passedOther = (location.state as { otherParticipant?: OtherParticipant } | null)?.otherParticipant ?? null;
+  const stateOther = (location.state as { otherParticipant?: OtherParticipant } | null)?.otherParticipant ?? null;
 
   const token = getStoredAccessToken();
   const decoded = token ? decodeAccessToken(token) : null;
+
+  // The other person, looked up in the list when the page was opened without router state.
+  const [listed, setListed] = useState<{ conversationId: string; other: OtherParticipant } | null>(null);
+  const passedOther = stateOther ?? (listed?.conversationId === conversationId ? listed?.other ?? null : null);
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [restricted, setRestricted] = useState(false);
@@ -183,6 +189,31 @@ export default function ConversationPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  const needsName = loadState === "loaded" && !stateOther;
+  useEffect(() => {
+    if (!needsName || !token || !conversationId) return;
+    let cancelled = false;
+    void (async () => {
+      let cursor: string | undefined;
+      for (let i = 0; i < MAX_LIST_PAGES; i += 1) {
+        const page = await listConversations(token, cursor);
+        if (cancelled) return;
+        const match = page.items.find((c) => c.id === conversationId);
+        if (match) {
+          if (match.otherParticipant) setListed({ conversationId, other: match.otherParticipant });
+          return;
+        }
+        if (!page.nextCursor) return;
+        cursor = page.nextCursor;
+      }
+    })().catch(() => {
+      /* non-fatal: the thread is on screen and the header keeps its generic name */
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [needsName, token, conversationId]);
 
   const [retrying, setRetrying] = useState(false);
   async function retryLoad() {
@@ -277,9 +308,7 @@ export default function ConversationPage() {
     );
   }
 
-  // No router state (a direct visit / hard refresh) -> generic header;
-  // see this file's own header comment on why nothing better is
-  // recoverable from this route alone.
+  // Not known (yet): the generic header. See this file's own header comment.
   const headerName = passedOther ? passedOther.publicName ?? "Deleted user" : "Conversation";
 
   // B-061: "Seen 08:09 AM" under my latest message, only when the server sent a read time for it.

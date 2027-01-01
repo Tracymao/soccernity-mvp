@@ -55,6 +55,8 @@ test.describe.configure({ timeout: 180_000 });
 
 const WRONG_PASSWORD = 'Not-the-right-pass-1';
 const MISMATCH = "That email and password don't match.";
+// Decision Log #1064: the right password, for an account that signing in cannot bring back.
+const CLOSED = 'This account is closed. Check your inbox for our email about it.';
 const WELCOME_BACK = 'Welcome back. Your account deletion is cancelled and everything is as you left it.';
 const REINSTATE = '/guardian-consent/reinstate';
 
@@ -220,9 +222,9 @@ test.describe('91-b sign-in cancels an adult’s deletion wait (A33)', () => {
     const movedTo = await aMoveDeletionClock(past.who.userId, 30.05);
     const refused = await userLogin(past.who.email);
     expect(refused.status).toBe(401);
-    expect(refused.body.message).toBe('Invalid credentials');
+    expect(refused.body.message).toBe('This account is closed.');
     await loginViaUi(page, past.who.email);
-    await expect(page.getByText(MISMATCH)).toBeVisible();
+    await expect(page.getByText(CLOSED)).toBeVisible();
     await expect(page).toHaveURL(/\/login$/);
     await expect(page.getByTestId('deletion-cancelled-banner')).toHaveCount(0);
     await expectWaitUntouched(past.who.email, movedTo);
@@ -365,11 +367,11 @@ test.describe('91-b sign-in cancels an adult’s deletion wait (A33)', () => {
     expect((await aRow(kid.email)).accountStatus).toBe('pending_deletion');
 
     await loginViaUi(page, kid.email);
-    await expect(page.getByText(MISMATCH)).toBeVisible();
+    await expect(page.getByText(CLOSED)).toBeVisible();
     await expect(page.getByTestId('deletion-cancelled-banner')).toHaveCount(0);
     const refused = await userLogin(kid.email);
     expect(refused.status).toBe(401);
-    expect(refused.body.message).toBe('Invalid credentials');
+    expect(refused.body.message).toBe('This account is closed.');
     await expectWaitUntouched(kid.email, startedAt);
     await aQuietWindow();
     expect(emailsFor(kid.email, 'account-deletion-cancelled')).toHaveLength(0);
@@ -449,14 +451,14 @@ test.describe('91-b three guardian declines', () => {
 
     for (let round = 0; round < 2; round += 1) {
       await loginViaUi(page, child.email);
-      await expect(page.getByText(MISMATCH)).toBeVisible();
+      await expect(page.getByText(CLOSED)).toBeVisible();
       await expect(page).toHaveURL(/\/login$/);
       await expect(page.getByTestId('deletion-cancelled-banner')).toHaveCount(0);
       expect(await heldAccessToken(page)).toBeNull();
     }
     const api401 = await userLogin(child.email);
     expect(api401.status).toBe(401);
-    expect(api401.body.message).toBe('Invalid credentials');
+    expect(api401.body.message).toBe('This account is closed.');
     expect(api401.body.deletionCancelled).toBeUndefined();
     const react = await api('POST', '/auth/reactivate-account', { body: { email: child.email, password: USER_PASSWORD } });
     expect(react.status).toBe(401);

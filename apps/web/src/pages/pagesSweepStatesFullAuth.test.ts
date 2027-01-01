@@ -508,10 +508,10 @@ const defs: StateDef[] = [
   signup("signup-age-gate", undefined, undefined),
   signup("signup-age-gate-error", "Enter a valid date of birth.", click("Continue")),
   signup("signup-age-gate-under-minimum", "Soccernity isn’t for you just yet", ageGate("2023")),
-  signup("signup-guardian-details", "Send approval request", toGuardian),
-  signup("signup-guardian-details-error", "Enter your guardian's full name.", seq(toGuardian, click("Send approval request"))),
+  signup("signup-guardian-details", "Ask a parent or guardian to approve your account", toGuardian),
+  signup("signup-guardian-details-error", "Enter your guardian's full name.", seq(toGuardian, click("Continue"))),
   signup("signup-guardian-details-other", "For example: aunt, older sister, family friend.", seq(toGuardian, guardianFill, relationship("Other"))),
-  signup("signup-guardian-details-other-error", "Use letters, spaces, hyphens and apostrophes only.", seq(toGuardian, guardianFill, relationship("Other"), fill("#guardian-relationship-other", "Aunt 2"), click("Send approval request"))),
+  signup("signup-guardian-details-other-error", "Use letters, spaces, hyphens and apostrophes only.", seq(toGuardian, guardianFill, relationship("Other"), fill("#guardian-relationship-other", "Aunt 2"), click("Continue"))),
   signup("signup-register", "Create your Soccernity account.", toRegister),
   signup("signup-register-invite", "You've been invited to join Soccernity.", toRegister, {
     route: "/signup?invite=example-invite",

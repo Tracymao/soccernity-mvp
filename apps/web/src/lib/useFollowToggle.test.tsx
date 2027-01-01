@@ -25,6 +25,18 @@ describe("followStateFrom / followButtonLabel", () => {
 });
 
 describe("useFollowToggle", () => {
+  it("every button for the same person follows a change made by one of them, and nobody else's does", async () => {
+    vi.mocked(followUser).mockResolvedValue({ following: false, requested: true });
+    const { result } = renderHook(() => ({
+      one: useFollowToggle("tok", "u2"),
+      two: useFollowToggle("tok", "u2"),
+      other: useFollowToggle("tok", "u3"),
+    }));
+    await act(async () => void (await result.current.one.toggle()));
+    expect(result.current.two.state).toBe("requested");
+    expect(result.current.other.state).toBe("none");
+  });
+
   it("follow, then Following; press again to unfollow", async () => {
     vi.mocked(followUser).mockResolvedValue({ following: true });
     vi.mocked(unfollowUser).mockResolvedValue({ following: false });

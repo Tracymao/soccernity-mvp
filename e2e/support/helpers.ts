@@ -223,7 +223,7 @@ export async function signUpViaUi(page: Page, input: SignUpInput): Promise<Dob> 
     await page.getByLabel(/Guardian.s full name/).fill(input.guardian.name);
     await page.getByLabel(/Guardian.s email address/).fill(input.guardian.email);
     await page.getByLabel(/Their relationship to you/).selectOption(input.guardian.relationship);
-    await page.getByRole('button', { name: 'Send approval request' }).click();
+    await page.getByRole('button', { name: 'Continue' }).click();
   }
   await expect(ownHeading(page, { name: 'Register' })).toBeVisible();
   await page.getByLabel('First name').fill(input.first ?? 'Casey');

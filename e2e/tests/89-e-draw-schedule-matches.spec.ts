@@ -128,7 +128,7 @@ test.describe('E: generate fixtures', () => {
     const { t } = await world({ counts: [4, 3], stages: [RR] });
     const page = await adminPage(browser);
     await page.goto(`/tournaments/${t.id}/generate`);
-    await expect(page.getByRole('heading', { level: 1, name: 'Generate fixtures' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Generate fixtures' })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: t.name })).toBeVisible();
     await expect(page.getByRole('link', { name: '← Tournaments' })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Tournament sections' }).getByRole('link')).toHaveText(['Details', 'Entries', 'Matches', 'Standings']);
@@ -501,7 +501,7 @@ test.describe('E: schedule', () => {
     expect((await generate(t, 0, 0, { seed: 'sched' })).status).toBe(200);
     const page = await adminPage(browser);
     await page.goto(`/tournaments/${t.id}/schedule`);
-    await expect(page.getByRole('heading', { level: 1, name: 'Schedule matches' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Schedule matches' })).toBeVisible();
     const first = fieldOf(page, /^First kick-off/);
     await expect(first.locator('.ct-field__label')).toHaveText('First kick-off (Africa/Lagos)');
     await expect(page.getByText('Typed in the tournament’s time zone.')).toBeVisible();
@@ -666,7 +666,7 @@ test.describe('E: matches list', () => {
     const { t } = await world({ counts: [3, 2], stages: [RR, { name: 'Extra', scope: 'per_area', format: 'round_robin' }] });
     const page = await adminPage(browser);
     await page.goto(`/tournaments/${t.id}/matches`);
-    await expect(page.getByRole('heading', { level: 1, name: 'Matches' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Matches' })).toBeVisible();
     const empty = page.getByTestId('matches-empty');
     await expect(empty.getByRole('heading', { name: 'No matches yet' })).toBeVisible();
     await expect(empty).toContainText('Generate fixtures from the entries, or add a match by hand.');
@@ -889,7 +889,7 @@ test.describe('E: match form', () => {
     const [a, b, other] = teams;
     const page = await adminPage(browser);
     await page.goto(`/tournaments/${t.id}/matches/new`);
-    await expect(page.getByRole('heading', { level: 1, name: 'Add a match' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Add a match' })).toBeVisible();
     await expect(fieldOf(page, 'Date and time (Africa/Lagos)')).toBeVisible();
     await button(page, 'Add match').click();
     await expect(page.getByRole('alert').filter({ hasText: 'Choose the area this match belongs to.' })).toBeVisible();
@@ -925,7 +925,7 @@ test.describe('E: match form', () => {
     await fieldOf(page, 'Group (optional)').locator('input').fill('Group Z');
     await page.getByRole('checkbox', { name: 'This match must have a winner (a level score needs penalties)' }).check();
     await button(page, 'Add match').click();
-    await expect(page.getByRole('heading', { level: 1, name: `${a.team.name} v ${b.team.name}` })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: `${a.team.name} v ${b.team.name}` })).toBeVisible();
     await expect(page.locator('dd', { hasText: `League · ${t.areaNames[0]}` })).toBeVisible();
     await expect(page.locator('dd', { hasText: 'Group Z · Opening round' })).toBeVisible();
     await expect(page.locator('dd', { hasText: '10:00 (Africa/Lagos)' })).toBeVisible();
@@ -948,7 +948,7 @@ test.describe('E: match form', () => {
     await page.getByLabel('Away team or waiting slot').selectOption({ label: `${b.team.name} (${t.areaNames[0]})` });
     await fieldOf(page, 'Match number').locator('input').fill('78');
     await button(page, 'Add match').click();
-    await expect(page.getByRole('heading', { level: 1, name: `winner of match 9 v ${b.team.name}` })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: `winner of match 9 v ${b.team.name}` })).toBeVisible();
     await expect(page.getByLabel('Match actions').getByRole('button', { name: 'Enter result' }), 'a side that is not a team yet has no Enter result').toHaveCount(0);
     await page.context().close();
 
@@ -971,7 +971,7 @@ test.describe('E: match form', () => {
     const m = await scheduledMatch(t, a.entryId, b.entryId, { publish: false });
     const page = await adminPage(browser);
     await page.goto(`/tournaments/${t.id}/matches/${m.id}/edit`);
-    await expect(page.getByRole('heading', { level: 1, name: 'Edit match' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Edit match' })).toBeVisible();
     await expect(page.getByText(`League · ${t.areaNames[0]}`)).toBeVisible();
     await expect(fieldOf(page, 'Ground').locator('input')).toHaveValue('Q2 Ground');
     await expect(page.getByLabel('Home team or waiting slot')).toHaveValue(a.entryId);
@@ -985,7 +985,7 @@ test.describe('E: match form', () => {
     await fieldOf(page, 'Date and time (Africa/Lagos)').locator('input').fill(AT(41, '16:45'));
     await page.getByLabel('Away team or waiting slot').selectOption({ label: `${c.team.name} (${t.areaNames[0]})` });
     await button(page, 'Save match').click();
-    await expect(page.getByRole('heading', { level: 1, name: `${a.team.name} v ${c.team.name}` })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: `${a.team.name} v ${c.team.name}` })).toBeVisible();
     await expect(page.locator('dd', { hasText: '16:45 (Africa/Lagos)' })).toBeVisible();
     await expect(page.locator('dd', { hasText: 'Second Ground' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'History' })).toContainText('Edited');
@@ -1027,7 +1027,7 @@ test.describe('E: match page', () => {
     const page = await adminPage(browser);
     await page.goto(`/tournaments/${t.id}/matches/${m.id}`);
     const actions = page.getByLabel('Match actions');
-    await expect(page.getByRole('heading', { level: 1, name: `${a.team.name} v ${b.team.name}` })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: `${a.team.name} v ${b.team.name}` })).toBeVisible();
     await expect(pill(page, 'scheduled')).toHaveText('Scheduled');
     await expect(actions.getByRole('button')).toHaveText(['Enter result', 'Postpone', 'Cancel match', 'Publish']);
     await expect(actions.getByRole('link', { name: 'Edit' })).toBeVisible();

@@ -123,7 +123,7 @@ const TITLES: Array<[RegExp, string]> = [
   [/^\/settings\/notifications\/muted-accounts$/, 'Muted accounts'],
   [/^\/settings\/display$/, 'Display settings'],
   [/^\/settings\/display\/accessibility$/, 'Accessibility'],
-  [/^\/settings\/display\/density$/, 'Display density'],
+  [/^\/settings\/display\/density$/, 'Display settings'],
   [/^\/settings\/display\/language$/, 'Language'],
   [/^\/settings\/display\/data-usage$/, 'Data usage'],
 ];

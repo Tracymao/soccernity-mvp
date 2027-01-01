@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
+import SectionTitle from "../../layout/SectionTitle";
 import {
   approveEntry,
   DECISION_NOTE_MAX,
@@ -118,7 +119,7 @@ export default function TournamentEntriesPage() {
           <Link to={`/tournaments/${id}`}>← {tournament?.name ?? "Tournament"}</Link>
         </div>
         <div className="tn-head__title">
-          <h1 className="ct-title">Entries</h1>
+          <SectionTitle>Entries</SectionTitle>
           {tournament ? (
             <>
               <span className="ct-note">{tournament.name}</span>

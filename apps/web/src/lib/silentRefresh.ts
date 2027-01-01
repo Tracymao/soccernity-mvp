@@ -65,9 +65,13 @@ const NO_REFRESH_PATHS = [
 // PR #582) is returned as it is. The decision reads the stable `code`, never the message
 // text. Any other 401 (a genuinely expired access token has no such code) still refreshes
 // and replays as usual.
+// A wrong password on deactivate or delete account, change email, and download my data.
+const WRONG_PASSWORD = "wrong_password";
+
 const WRONG_CREDENTIAL_CODES: ReadonlySet<string> = new Set([
   TWO_FACTOR_INVALID_CODE,
   TWO_FACTOR_INCORRECT_PASSWORD,
+  WRONG_PASSWORD,
 ]);
 
 async function isWrongCredentialRejection(response: Response): Promise<boolean> {

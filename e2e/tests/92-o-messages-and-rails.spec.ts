@@ -112,7 +112,7 @@ test.describe('a conversation: reading, sending, receiving', () => {
     await shot(page, 'o-conversation-empty');
   });
 
-  test('opened by address, the header says "Conversation" and the thread still works', async ({ page }) => {
+  test('opened by address, the header finds the other person and the thread still works', async ({ page }) => {
     const a = await adult('mo-ad-a');
     const b = await adult('mo-ad-b');
     const id = await startConv(a, b);
@@ -120,7 +120,7 @@ test.describe('a conversation: reading, sending, receiving', () => {
     await page.setViewportSize(DESKTOP);
     await signIn(page, a);
     await page.goto(`/messages/${id}`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Conversation');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(b.username);
     await expect(bubbleWith(page, `By address ${RUN}`)).toBeVisible();
   });
 

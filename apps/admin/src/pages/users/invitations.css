@@ -28,6 +28,12 @@
   border-bottom: 1px solid var(--sn-icon-inactive);
 }
 
+.inv-tabs__list {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .inv-tabs__end {
   margin-left: auto;
 }

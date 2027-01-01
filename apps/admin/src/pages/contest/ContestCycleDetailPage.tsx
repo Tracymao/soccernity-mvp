@@ -2,6 +2,7 @@
 // (GET /admin/contest/cycles/:id). A 404 renders an honest not-found state, never a crash.
 import { Link, useParams } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
+import SectionTitle from "../../layout/SectionTitle";
 import { getContestCycle } from "../../api/contest";
 import CycleOverview from "./CycleOverview";
 import { useAsyncData } from "./contestShared";
@@ -20,7 +21,7 @@ export default function ContestCycleDetailPage() {
           <Link to="/contest">← Contest</Link>
         </div>
         <div className="ct-top-row">
-          <h1 className="ct-title">{data ? data.cycle.title : "Contest"}</h1>
+          <SectionTitle>{data ? data.cycle.title : "Contest"}</SectionTitle>
           <div className="ct-top-actions">
             {data ? (
               <Link className="ct-btn ct-btn--outline ct-btn--sm" to={`/contest/cycles/${data.cycle.id}/edit`}>

@@ -633,9 +633,11 @@ describe('AuthService', () => {
       const passwordHash = await passwordService.hash('the-real-password');
       prisma.seed('a@example.com', { id: 'user-1', role: 'fan', passwordHash });
 
-      await expect(authService.deactivateAccount('user-1', 'wrong-password')).rejects.toThrow(
-        UnauthorizedException,
-      );
+      // The code stops the web app from sending the same wrong password a second time (#1064).
+      await expect(authService.deactivateAccount('user-1', 'wrong-password')).rejects.toMatchObject({
+        status: 401,
+        response: { code: 'wrong_password', message: 'Incorrect password' },
+      });
 
       // Still active -- login still works normally.
       const result = await authService.login('a@example.com', 'the-real-password');

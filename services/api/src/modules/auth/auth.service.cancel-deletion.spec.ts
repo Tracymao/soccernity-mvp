@@ -1,6 +1,9 @@
 import { Logger, UnauthorizedException } from '@nestjs/common';
 import { buildTestDobEncryption } from '../../crypto/test-dob-encryption';
-import { AuthService } from './auth.service';
+import { ACCOUNT_CLOSED_CODE, AuthService } from './auth.service';
+
+// Decision Log #1064: what a proven password is told about an account that signing in cannot bring back.
+const CLOSED = 'This account is closed.';
 
 // Signing in with the correct password while the account is waiting to be deleted cancels the wait (login() and the
 // two-factor code step). PasswordService, TokenService, TwoFactorService and Prisma are small stateful fakes: what is
@@ -211,13 +214,13 @@ describe('AuthService.login: signing in cancels the deletion wait', () => {
 
   it('A33-A: every case that is refused sends no "deletion cancelled" email and carries no flag', async () => {
     const cases = [
-      build(userRow({ pendingDeletionAt: daysAgo(40) })),
-      build(userRow({ accountStatus: 'suspended' })),
-      build(userRow({ isMinor: true }), { consentStatus: 'declined', refusalDeletionAt: null }),
+      { h: build(userRow({ pendingDeletionAt: daysAgo(40) })), answer: CLOSED },
+      { h: build(userRow({ accountStatus: 'suspended' })), answer: 'Invalid credentials' },
+      { h: build(userRow({ isMinor: true }), { consentStatus: 'declined', refusalDeletionAt: null }), answer: CLOSED },
     ];
-    for (const h of cases) {
+    for (const { h, answer } of cases) {
       await h.service.onModuleInit();
-      await expect(login(h.service)).rejects.toThrow('Invalid credentials');
+      await expect(login(h.service)).rejects.toThrow(answer);
       expect(h.accountEmails.deletionCancelledInBackground).not.toHaveBeenCalled();
     }
     // A wrong password too.
@@ -255,11 +258,11 @@ describe('AuthService.login: signing in cancels the deletion wait', () => {
     expect(h.tokens.issueTokenPair).toHaveBeenCalledWith('user-1', 'fan', true);
   });
 
-  describe('every other case keeps the generic 401 and the same work', () => {
+  describe('every other case is refused with the same work, and only a proven password learns that the account is closed', () => {
     const generic = async (service: AuthService, email: string, password: string) =>
       service.login(email, password).catch((e: UnauthorizedException) => e);
 
-    it('a wrong password and an unknown email give the identical 401 as a refused case, with one password check each and nothing written', async () => {
+    it('a wrong password and an unknown email give the identical generic 401, a refused case its coded one (#1064), with one password check each and nothing written', async () => {
       const wrong = build(userRow());
       await wrong.service.onModuleInit();
       const unknown = build(null);
@@ -271,12 +274,19 @@ describe('AuthService.login: signing in cancels the deletion wait', () => {
       const b = await generic(unknown.service, 'ghost@example.com', 'nope');
       const c = await generic(refused.service, 'ada@example.com', 'correct-password');
 
-      for (const err of [a, b, c]) {
+      for (const err of [a, b]) {
         expect(err).toBeInstanceOf(UnauthorizedException);
         expect((err as UnauthorizedException).getStatus()).toBe(401);
         expect((err as UnauthorizedException).getResponse()).toEqual((a as UnauthorizedException).getResponse());
         expect((err as UnauthorizedException).message).toBe('Invalid credentials');
       }
+      // It says closed, and nothing about why.
+      expect((c as UnauthorizedException).getResponse()).toEqual({
+        statusCode: 401,
+        error: 'Unauthorized',
+        code: ACCOUNT_CLOSED_CODE,
+        message: CLOSED,
+      });
       for (const h of [wrong, unknown, refused]) {
         // The fixed-cost comparison: exactly one password check per attempt, against the real hash or the dummy one.
         expect(h.passwords.verify).toHaveBeenCalledTimes(1);
@@ -301,7 +311,7 @@ describe('AuthService.login: signing in cancels the deletion wait', () => {
     ])('a deletion that began %s is refused and nothing is written', async (_label, pendingDeletionAt) => {
       const h = build(userRow({ pendingDeletionAt }));
       await h.service.onModuleInit();
-      await expect(login(h.service)).rejects.toThrow('Invalid credentials');
+      await expect(login(h.service)).rejects.toThrow(CLOSED);
       expect(h.prisma.user.updateMany).not.toHaveBeenCalled();
       expect(h.prisma.$transaction).not.toHaveBeenCalled();
       expect(h.tokens.issueTokenPair).not.toHaveBeenCalled();
@@ -326,7 +336,7 @@ describe('AuthService.login: signing in cancels the deletion wait', () => {
       const waitingSince = daysAgo(29);
       const h = build(userRow({ isMinor: true, pendingDeletionAt: waitingSince }), { consentStatus: 'declined', refusalDeletionAt: waitingSince });
       await h.service.onModuleInit();
-      for (let i = 0; i < 3; i += 1) await expect(login(h.service)).rejects.toThrow('Invalid credentials');
+      for (let i = 0; i < 3; i += 1) await expect(login(h.service)).rejects.toThrow(CLOSED);
       expect(h.world.row!.pendingDeletionAt).toBe(waitingSince);
       expect(h.prisma.user.updateMany).not.toHaveBeenCalled();
       expect(h.prisma.user.update).not.toHaveBeenCalled();
@@ -345,7 +355,7 @@ describe('AuthService.login: signing in cancels the deletion wait', () => {
       const waitingSince = daysAgo(5);
       const h = build(userRow({ isMinor: true, pendingDeletionAt: waitingSince }), { consentStatus: 'declined', refusalDeletionAt: waitingSince });
       await h.service.onModuleInit();
-      await expect(login(h.service)).rejects.toThrow('Invalid credentials');
+      await expect(login(h.service)).rejects.toThrow(CLOSED);
       expect(h.world.row).toMatchObject({ accountStatus: 'pending_deletion', pendingDeletionAt: waitingSince });
       expect(h.prisma.user.updateMany).not.toHaveBeenCalled();
       expect(h.tokens.issueTokenPair).not.toHaveBeenCalled();
@@ -355,7 +365,7 @@ describe('AuthService.login: signing in cancels the deletion wait', () => {
       const waitingSince = daysAgo(5);
       const h = build(userRow({ isMinor: true, pendingDeletionAt: waitingSince }), { consentStatus: 'confirmed', refusalDeletionAt: new Date(waitingSince.getTime()) });
       await h.service.onModuleInit();
-      await expect(login(h.service)).rejects.toThrow('Invalid credentials');
+      await expect(login(h.service)).rejects.toThrow(CLOSED);
       expect(h.world.row!.accountStatus).toBe('pending_deletion');
     });
 
@@ -372,7 +382,7 @@ describe('AuthService.login: signing in cancels the deletion wait', () => {
     ])('is refused when %s', async (_label, guardian) => {
       const h = build(userRow({ isMinor: true }), guardian as GuardianRow);
       await h.service.onModuleInit();
-      await expect(login(h.service)).rejects.toThrow('Invalid credentials');
+      await expect(login(h.service)).rejects.toThrow(CLOSED);
       expect(h.world.row!.accountStatus).toBe('pending_deletion');
       expect(h.prisma.user.updateMany).not.toHaveBeenCalled();
     });
@@ -441,7 +451,7 @@ describe('AuthService with two-factor: cancelling the wait', () => {
     expect(h.world.row).toMatchObject({ accountStatus: 'pending_deletion' });
   });
 
-  it('no challenge is issued for a case that is not allowed (the generic 401 comes first)', async () => {
+  it('no challenge is issued for a case that is not allowed (the 401 comes first)', async () => {
     const waitingSince = daysAgo(5);
     const cases = [
       build({ ...persistentRow(), pendingDeletionAt: daysAgo(45) }),
@@ -450,7 +460,9 @@ describe('AuthService with two-factor: cancelling the wait', () => {
     ];
     for (const h of cases) {
       await h.service.onModuleInit();
-      await expect(h.service.login('ada@example.com', 'correct-password')).rejects.toThrow('Invalid credentials');
+      await expect(h.service.login('ada@example.com', 'correct-password')).rejects.toThrow(
+        h.world.row!.accountStatus === 'suspended' ? 'Invalid credentials' : CLOSED,
+      );
       expect(h.twoFactor.issueChallenge).not.toHaveBeenCalled();
     }
   });
@@ -584,7 +596,7 @@ describe('AuthService: a requested deletion says whether signing in would cancel
       expect(answer).toMatchObject({ cancelBySignIn: cancels });
       expect(h.accountEmails.deletionRequestedInBackground).toHaveBeenCalledWith('user-1', cancels);
       if (cancels) await expect(login(h.service)).resolves.toMatchObject({ deletionCancelled: true });
-      else await expect(login(h.service)).rejects.toThrow('Invalid credentials');
+      else await expect(login(h.service)).rejects.toThrow(CLOSED);
     });
   });
 

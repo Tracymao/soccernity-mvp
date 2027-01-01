@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { followUser, unfollowUser, UsersApiError } from "../api/users";
+import { announceFollowState, onFollowState } from "./followSignal";
 
 // The one place a Follow button's state lives. Following someone under 18 as an adult is a request they approve, so a
 // person is in one of three states with respect to another: not following, requested (waiting for the answer), or
@@ -31,6 +32,15 @@ export function useFollowToggle(accessToken: string, userId: string, initial: Fo
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Another button for the same person changed it (the profile header, another of their posts).
+  useEffect(
+    () =>
+      onFollowState((changedId, next) => {
+        if (changedId === userId) setState(next);
+      }),
+    [userId],
+  );
+
   async function toggle(): Promise<FollowState | null> {
     if (pending) return null;
     setPending(true);
@@ -40,6 +50,7 @@ export function useFollowToggle(accessToken: string, userId: string, initial: Fo
         state === "none" ? await followUser(accessToken, userId) : await unfollowUser(accessToken, userId);
       const next = followStateFrom(result);
       setState(next);
+      announceFollowState(userId, next);
       return next;
     } catch (err) {
       setError(err instanceof UsersApiError ? err.message : FOLLOW_FALLBACK_ERROR);

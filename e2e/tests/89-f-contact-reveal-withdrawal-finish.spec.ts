@@ -2084,7 +2084,7 @@ test.describe('F: finishing a tournament, Admin Console', () => {
     const adminU = await staff('admin');
     const page = await asStaff(browser, adminU);
     await page.goto(`/tournaments/${t.id}/matches`);
-    await expect(page.getByRole('heading', { level: 1, name: 'Matches' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Matches' })).toBeVisible();
     const opener = finishButton(page);
     await expect(opener).toBeVisible();
     await expect(opener).toHaveText('Finish tournament');
@@ -2223,7 +2223,7 @@ test.describe('F: finishing a tournament, Admin Console', () => {
     for (const [label, who] of [['admin', await staff('admin')], ['superadmin', 'super' as const]] as const) {
       const page = await asStaff(browser, who);
       await page.goto(`/tournaments/${running.id}/matches`);
-      await expect(page.getByRole('heading', { level: 1, name: 'Matches' })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 2, name: 'Matches' })).toBeVisible();
       await expect(finishButton(page), `${label} on a running tournament`).toBeVisible();
       await page.goto(`/tournaments/${open.id}/matches`);
       await page.waitForLoadState('networkidle');
@@ -2253,7 +2253,7 @@ test.describe('F: finishing a tournament, Admin Console', () => {
     await scheduledMatch(t, teams[0].entryId, teams[1].entryId);
     const page = await asStaff(browser, 'super', MOBILE);
     await page.goto(`/tournaments/${t.id}/matches`);
-    await expect(page.getByRole('heading', { level: 1, name: 'Matches' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Matches' })).toBeVisible();
     await expectNoSidewaysScroll(page);
     expect(await smallestTapHeight(page, '.tm-actions .ct-btn'), 'the page buttons (Finish, Add, Schedule, Generate)').toBeGreaterThanOrEqual(44);
     await finishButton(page).click();
