@@ -20,7 +20,9 @@ merged. No product code was changed: tests, the test workflow and records only.
 [run 53076896647](https://github.com/Tracymao/soccernity-mvp/actions/runs/53076896647)). #1512 (emailed links, Decision
 Log #1060) was opened and merged during the work (`bfffa6a9`, 07:55 UTC); it was then merged into this branch and added
 to the checks below. No pull request was open at the start. #1511 (a promotion of `main` to `staging`) was opened and closed
-without being merged during the work.
+without being merged during the work. #1514 (live matches, page titles, headings, the sign-up age step) was opened at
+10:02 UTC and merged at 11:54 UTC, during a full run (`61638ffd`, CI success on `main`); it was merged into this branch
+and added to the checks below as well.
 
 ## Runs
 
@@ -42,6 +44,7 @@ without being merged during the work.
 | `98-h` | Every kind of email the run sent, opened on a dark device |
 | `98-i` | Two changes that had no journey: the removal reason, and the account confirm button labels |
 | `98-j` | Not dark mode: the emailed-link journeys of #1512 that had none |
+| `98-k` | Mostly not dark mode: the web changes of #1514 (titles, headings, the sign-up age step, live matches) |
 
 Each screen is checked for: the dark theme applied, no large light surface, every visible word at least 4.5:1 against
 the pixels behind it (disabled controls and the three cases the dark mode reports list are exempt), no sideways scroll,
@@ -178,6 +181,7 @@ retry was added.
 | #1509 | Add players: phone number label on narrow screens | `96-c`, **widened** to 640 and 700px |
 | #1510 | Privacy Policy sentence removed; two specs' birth years | `98-c` opens Privacy |
 | #1512 | Emailed one-time links carry their code after the `#` | reset password: `91-d`, `91-o`; staff reset: `93-e`; opt-out page: `91-n`; older `?token=` links: `91-c`, `38`, `91-n`, `93-e`. **new**, `98-j`: sign-up from a real invitation (and the older `?invite=` form), opt-out and email change from the emailed link, re-sent verification, staff reset with the new form, and the link pages after a sign-out in another tab |
+| #1514 | Live matches listed for 4 hours after kick-off; homepage live count over every page; a title for every route; one `h1` and one `main` per page; Privacy table areas reachable by keyboard; the sign-up age step (over 120, and an adult date after an under-18 one); footer year | **new**, `98-k`: every route's title, `h1` and `main`, signed out and signed in; the tables; the age step, with blocked storage and the held screen in dark; the footer year; a 5-hour-old match not listed and a count past one page. Pages also by `03`, `89-a-3`, `91-a`, `91-i`, `92-i` and the route sweeps |
 
 The invitation email leaves through its own send method, which the email capture did not see, so the first runs did not
 dark-check it. The capture now keeps it and `98-h` always sends one.
@@ -202,7 +206,8 @@ Dependency lockfile updates (#1492 to #1494) change no code of ours; the whole s
 
 ## Routes
 
-Light is one existing spec that reaches the route. Dark is the FX22 sweep.
+Light is one existing spec that reaches the route. Dark is the FX22 sweep. `98-k` also opens every web route listed here, signed out
+and signed in as for the dark sweep, and checks its tab title, its one `h1` and its one `main`.
 
 ### Web (`apps/web/src/app/router.tsx`)
 
