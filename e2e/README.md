@@ -196,7 +196,7 @@ their own runs:
 |---|---|---|---|
 | 1 | `00` to `78` | 623 | about 90 |
 | 2 | `79` to `90-c` | 465 | about 98 |
-| 3 | `90-d` to the end | 1,321 | about 96 |
+| 3 | `90-d` to the end | 1,329 | about 115 |
 
 Each part has 150 minutes for its test step. Playwright cannot split a file, and `77` alone is 33 minutes. If new specs
 leave one part much longer than the others, adjust those three numbers. To see which files a part would run, without

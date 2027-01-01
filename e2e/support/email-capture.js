@@ -32,6 +32,22 @@ if (target) {
     return dispatch.call(this, email);
   };
 
+  // Invitations leave as one batch through their own method. Only their HTML is kept; emails.log is as before.
+  const batch = proto.sendInvitationBatch;
+  if (typeof batch !== 'function') throw new Error('email-capture: RegistrationEmailService.sendInvitationBatch is gone');
+  proto.sendInvitationBatch = function capture(items) {
+    if (items.length) {
+      const data = { link: items[0].link, optOutLink: items[0].optOutLink };
+      keep('member-invitation', () =>
+        service.renderEmailHtml(
+          { subject: service.INVITATION_SUBJECT, template: 'member-invitation', data },
+          process.env.WEB_APP_BASE_URL,
+        ),
+      );
+    }
+    return batch.call(this, items);
+  };
+
   // The password reset email has its own sender. Only its HTML is kept; emails.log is as before.
   const reset = require(email_('password-reset/email/password-reset-email.service.js'));
   const resetProto = reset.PasswordResetEmailService.prototype;
@@ -40,7 +56,7 @@ if (target) {
   resetProto.sendPasswordResetEmail = function capture(to, token, minutes) {
     const base = process.env.WEB_APP_BASE_URL;
     keep('password-reset', () =>
-      reset.renderPasswordResetHtml('Reset your Soccernity password', `${base}/reset-password?token=${token}`, base, minutes),
+      reset.renderPasswordResetHtml('Reset your Soccernity password', `${base}/reset-password#token=${token}`, base, minutes),
     );
     return send.call(this, to, token, minutes);
   };
