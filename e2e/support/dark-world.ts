@@ -185,6 +185,9 @@ async function build(): Promise<WebWorld> {
   await ok(api('POST', `/banter-rooms/${room.id}/join`, { token: friend.token }));
   await ok(api('POST', `/banter-rooms/${room.id}/posts`, { token: friend.token, body: { contentText: 'Who is playing on Saturday?' } }));
   await ok(api('POST', `/banter-rooms/${room.id}/posts`, { token: me.token, body: { contentText: 'We are, kick off is at ten.' } }));
+  // Topics on another room, so that "Add topic" in the first room has some to pick from.
+  const tagged = await ok(api('POST', '/banter-rooms', { token: friend.token, body: { name: qn('Derby talk'), scopeType: 'topic' } }));
+  await ok(api('POST', `/banter-rooms/${tagged.id}/topics`, { token: friend.token, body: { names: [qn('derby day'), qn('five a side')] } }));
   const conversation = await ok(api('POST', '/conversations', { token: me.token, body: { recipientId: friend.userId } }));
   await ok(api('POST', `/conversations/${conversation.id}/messages`, { token: me.token, body: { contentText: 'Are you coming to training?' } }));
   await ok(api('POST', `/conversations/${conversation.id}/messages`, { token: friend.token, body: { contentText: 'Yes, see you there.' } }));

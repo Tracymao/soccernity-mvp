@@ -309,7 +309,7 @@ test('dark error state: a wrong password, an empty contact form and an empty sig
   await checkBothWidths(page, testInfo, 'web error contact form', {
     open: async () => {
       await open(page, '/contact');
-      await page.getByRole('button', { name: /^Send/ }).click();
+      await page.getByRole('button', { name: 'Submit' }).click();
     },
   });
   await checkBothWidths(page, testInfo, 'web error sign up', {

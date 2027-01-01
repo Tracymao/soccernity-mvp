@@ -22,16 +22,16 @@ test.beforeAll(async () => {
   // A report with an action and no appeal yet, for "Record an appeal".
   const author = await verifiedAccount('dkactauth', 30);
   const reporter = await verifiedAccount('dkactrep', 30);
-  const post = await api('POST', '/posts', { token: author.token, body: { contentText: 'A post that gets removed.' } });
+  // Staff can record an appeal only against a suspension.
   const report = await api('POST', '/reports', {
     token: reporter.token,
-    body: { targetType: 'post', targetId: post.body.id, reasonCategory: 'harassment_or_bullying', reason: 'Please look.' },
+    body: { targetType: 'user', targetId: author.userId, reasonCategory: 'harassment_or_bullying', reason: 'Please look.' },
   });
   actionedReportId = report.body.id;
   const acted = await api('PATCH', `/admin/moderation/reports/${actionedReportId}`, {
     // A fresh sign-in: the token stored with the seed data may have run out by now.
     token: await adminToken(world.staff.moderator.email, world.staff.moderator.password),
-    body: { action: 'content_removed' },
+    body: { action: 'user_suspended' },
   });
   expect(acted.status, JSON.stringify(acted.body)).toBeLessThan(300);
 });
@@ -73,7 +73,7 @@ const OVERLAYS: Overlay[] = [
   { name: 'suspend user', path: () => `/moderation/reports/${world.reportId}`, trigger: button('Suspend User') },
   { name: 'legal hold', path: () => `/moderation/reports/${world.reportId}`, trigger: button('Legal hold') },
   { name: 'record an appeal', path: () => `/moderation/reports/${actionedReportId}`, trigger: button('Record an appeal') },
-  { name: 'uphold an appeal', path: () => `/moderation/appeals/${world.appealReportId}`, trigger: button('Uphold Decision') },
+  { name: 'uphold an appeal', path: () => `/moderation/appeals/${world.appealReportId}`, trigger: button('Uphold Original Decision') },
   { name: 'escalate an enquiry', path: () => `/moderation/contact-enquiries/${world.enquiryId}`, trigger: button('Escalate to a report') },
   { name: 'approve a date of birth', path: () => '/users/dob-correction-requests', trigger: button('Approve') },
   { name: 'approve media', path: () => `/moderation/media/${world.mediaReviewId}`, trigger: button('Approve') },
@@ -125,7 +125,8 @@ for (const [name, path] of EMPTY) {
 
 const FORMS: Array<[string, string, string | RegExp]> = [
   ['new article', '/articles/new', /^Publish/],
-  ['new category', '/categories/new', /^(Add|Save|Create)/],
+  // The category button stays off until a name is typed, so this one shows the form as it is.
+  ['new category', '/categories/new', /^Submit/],
   ['new tournament', '/tournaments/new', /^(Create|Save)/],
   ['invite', '/users/invite', /^Send/],
 ];
@@ -150,7 +151,7 @@ test('dark admin error state: a wrong password', async ({ browser }, testInfo) =
       await open(page, '/login');
       await page.getByLabel('Email').fill('nobody@soccernity.test');
       await page.getByLabel('Password', { exact: true }).fill('Not-the-right-pass-1');
-      await page.getByRole('button', { name: /^Log ?in$/i }).click();
+      await page.getByRole('button', { name: 'Sign in' }).click();
       await expect(page.getByRole('alert')).toBeVisible();
     },
   });
@@ -211,6 +212,7 @@ test('dark admin selected states: Light, Dark, System and the tournament control
     await checkDark(page, testInfo, 'admin selected theme control');
 
     await open(page, '/tournaments/new');
+    await page.getByRole('button', { name: 'Add stage' }).click();
     await green(page.locator('.tn-segmented button[aria-pressed="true"]').first(), `stage scope control at ${w}px`);
     await checkDark(page, testInfo, 'admin selected tournament control');
   }
