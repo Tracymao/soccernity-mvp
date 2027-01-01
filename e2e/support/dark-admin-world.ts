@@ -209,7 +209,17 @@ export async function adminWorld(): Promise<AdminWorld> {
     const cached = JSON.parse(fs.readFileSync(CACHE, 'utf8')) as AdminWorld;
     if (await db().adminUser.findUnique({ where: { id: cached.staff.superadmin.id } })) return cached;
   }
-  const world = await build();
+  // A build that failed is not tried again by each restarted worker of the same run: the first error is repeated.
+  const failed = `${CACHE}.failed`;
+  if (fs.existsSync(failed)) {
+    const before = JSON.parse(fs.readFileSync(failed, 'utf8')) as { run: number; error: string };
+    if (before.run === process.ppid) throw new Error(`The seed data could not be built earlier in this run: ${before.error}`);
+  }
+  const world = await build().catch((error: Error) => {
+    fs.mkdirSync(RUN_DIR, { recursive: true });
+    fs.writeFileSync(failed, JSON.stringify({ run: process.ppid, error: String(error.message).slice(0, 2000) }));
+    throw error;
+  });
   fs.mkdirSync(RUN_DIR, { recursive: true });
   fs.writeFileSync(CACHE, JSON.stringify(world));
   return world;
