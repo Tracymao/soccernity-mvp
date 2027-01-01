@@ -135,7 +135,7 @@ Decision Log #254):
 | `GET /teams?city=` | `JwtAuthGuard` | Browse teams, keyset-paginated alphabetically by name; optional exact-match `city` filter. |
 | `GET /teams/:id` | `JwtAuthGuard` | One team. 404 if missing. **No organiser PII** (no nested `User`, no email — only `createdById`). |
 | `GET /teams/:id/fixtures` | `JwtAuthGuard` | The team's fixtures (as teamA or teamB), keyset-paginated newest-scheduled-first, each with `status` + `result`. 404 if team missing. |
-| `POST /fixtures` | `JwtAuthGuard` + `GuardianConsentGuard` | Schedule a fixture. **Authz: caller must be `createdById` of `teamA`.** Away side = `teamBId` XOR `opponentName` (or neither — "Opponent TBC"). Decision Log #256. |
+| `POST /fixtures` | `JwtAuthGuard` + `GuardianConsentGuard` | Schedule a fixture. **Authz: caller must be `createdById` of `teamA`.** Away side = `teamBId` XOR `opponentName` (or neither — "Opponent TBC"). `scheduledAt` more than 2 hours in the past is a 400 (Decision Log #1063). Decision Log #256. |
 | `GET /fixtures/:id` | `JwtAuthGuard` | One fixture with `status`, both teams (minimal shape), `result` if present. 404 if missing. |
 | `POST /fixtures/:id/result` | `JwtAuthGuard` + `GuardianConsentGuard` | Log the final score. **Authz: caller must be `createdById` of `teamA` OR (`teamBId` set) `teamB`.** "First write is final" — see below. Moves the fixture to `full_time`. `HttpCode(200)`. |
 | `PATCH /fixtures/:id/status` | `JwtAuthGuard` + `GuardianConsentGuard` | Change the fixture status (`scheduled -> live`, `live -> full_time`). **Authz: same as result.** Decision Log #254. |

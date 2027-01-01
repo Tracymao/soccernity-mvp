@@ -30,6 +30,7 @@ against the live dev database and against `soccernity_test` (via a real
 | Method & path | Guards | Purpose |
 |---|---|---|
 | `GET /admin/articles` | `AdminJwtAuthGuard` + `AdminRolesGuard('editor', 'superadmin')` | List articles, keyset-paginated, optional `?status=`/`?categoryId=` filters. **Genuine spec-gap addition** — see below. |
+| `GET /admin/articles/:id` | same | One article, drafts included, in the shape POST and PATCH answer with. 404 for an unknown id. Used by the Edit article screen (Decision Log #1063). |
 | `POST /admin/articles` | same | Create an article. Section 4.8's literal line. |
 | `PATCH /admin/articles/:id` | same | Edit an article / change its status (publish, unpublish). Section 4.8's literal line. |
 | `GET /admin/categories` | same | List categories, keyset-paginated, optional `?status=` filter, with a computed `articleCount`. **Genuine spec-gap addition** — see below. |

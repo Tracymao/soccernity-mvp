@@ -266,19 +266,20 @@ describe('UsersService', () => {
       coverStatus: null,
       ...over,
     });
-    const run = async (r: unknown) => {
+    const run = async (r: unknown, follows = false) => {
       const prisma = buildPrismaMock();
       (prisma.user.findUnique as jest.Mock).mockResolvedValue(r);
+      if (follows) (prisma.follow.findUnique as jest.Mock).mockResolvedValue({ id: 'f1' });
       // The two brakes on a guardian contact have their own spec (guardian-contact-gate.service.spec.ts); here they allow.
       return new UsersService(prisma, dobEnc, policyStub(), undefined, undefined, { mayShow: jest.fn().mockResolvedValue(true) } as never).getPublicProfile('minor-1', 'viewer-1');
     };
 
-    it('shows a minor guardianContact to any viewer, and nothing else about them', async () => {
+    it('shows a stranger no guardianContact (Decision Log #1063), and nothing else private about a minor', async () => {
       const result = await run(row());
       expect(result).toEqual({
         id: 'minor-1',
         publicName: 'Soccernity member',
-        guardianContact: { label: 'Guardian contact', email: 'parent@example.com' },
+        guardianContact: null,
         bio: null,
         country: null,
         avatarUrl: null,
@@ -313,19 +314,19 @@ describe('UsersService', () => {
       expect(result[kind === 'avatar' ? 'avatarUrl' : 'coverUrl']).toBeNull();
     });
 
-    it('also shows it for a 16-17 minor', async () => {
-      const result = await run(row({ dateOfBirth: dobEnc.encrypt(yearsAgo(17)) }));
+    it.each([14, 17])('shows guardianContact to a follower of a %i-year-old', async (age) => {
+      const result = await run(row({ dateOfBirth: dobEnc.encrypt(yearsAgo(age)) }), true);
       expect(result.guardianContact?.email).toBe('parent@example.com');
     });
 
     it('returns null guardianContact for an adult, even with a surviving Guardian row', async () => {
-      const result = await run(row({ isMinor: false, dateOfBirth: dobEnc.encrypt(yearsAgo(30)) }));
+      const result = await run(row({ isMinor: false, dateOfBirth: dobEnc.encrypt(yearsAgo(30)) }), true);
       expect(result.guardianContact).toBeNull();
       expect(JSON.stringify(result)).not.toContain('parent@example.com');
     });
 
     it('stops showing it once the minor turns 18, even if isMinor has not been flipped yet', async () => {
-      const result = await run(row({ dateOfBirth: dobEnc.encrypt(yearsAgo(18)) }));
+      const result = await run(row({ dateOfBirth: dobEnc.encrypt(yearsAgo(18)) }), true);
       expect(result.guardianContact).toBeNull();
     });
 

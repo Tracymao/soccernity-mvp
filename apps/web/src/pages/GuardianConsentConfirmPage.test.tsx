@@ -160,7 +160,33 @@ describe("GuardianConsentConfirmPage", () => {
       expect(screen.getByRole("heading", { name: "What Ade will be able to do" })).not.toBeNull();
       expect(screen.getByText("Anything Ade chooses to post")).not.toBeNull();
       expect(screen.getByText("Ade’s profile will not be indexed by Google or shown to logged-out visitors.")).not.toBeNull();
-      expect(screen.getByText("Only accounts Ade follows can start a direct message.")).not.toBeNull();
+      expect(screen.getByText("An adult can never start a direct message with an account under 18. [COPY PENDING LEGAL REVIEW]")).not.toBeNull();
+    });
+
+    // Decision Log #1063: Banter Rooms and direct messages are off under 16, so the guardian must not be promised them.
+    const bornYearsAgo = (years: number) => `${new Date().getFullYear() - years - 1}-01-01`;
+
+    it("does not promise Banter Rooms to the guardian of an under-16, and says when they switch on", async () => {
+      vi.mocked(getGuardianRequestSummary).mockResolvedValue({ ...SUMMARY, dateOfBirth: bornYearsAgo(13) });
+      renderConfirmPage();
+      await screen.findByTestId("request-summary");
+      expect(screen.queryByText("Join Banter Rooms & Community Groups")).toBeNull();
+      expect(screen.getByText("Join Community Groups")).not.toBeNull();
+      expect(screen.getByText(/Both are off for anyone under 16\. They switch on when Ade turns 16\./)).not.toBeNull();
+    });
+
+    it("offers Banter Rooms to the guardian of a 16 or 17 year old, with no off-until-16 row", async () => {
+      vi.mocked(getGuardianRequestSummary).mockResolvedValue({ ...SUMMARY, dateOfBirth: bornYearsAgo(16) });
+      renderConfirmPage();
+      await screen.findByTestId("request-summary");
+      expect(screen.getByText("Join Banter Rooms & Community Groups")).not.toBeNull();
+      expect(screen.queryByText(/off for anyone under 16/)).toBeNull();
+    });
+
+    it("says only followers and people who have asked to follow see the guardian's email", () => {
+      renderConfirmPage();
+      expect(screen.getByText(/Only people who follow them, or have asked to follow them, can see it/)).not.toBeNull();
+      expect(document.body.textContent).not.toMatch(/any logged-in Soccernity user can see it/);
     });
 
     it("falls back to 'this account' / 'the account holder' when there is no summary (nothing is guessed)", () => {
@@ -169,7 +195,7 @@ describe("GuardianConsentConfirmPage", () => {
       expect(heading.textContent).toBe("Do you give permission for this account to use Soccernity?");
       expect(document.body.textContent).toMatch(/You were named as the parent or guardian for a new Soccernity account\./);
       expect(screen.getByRole("heading", { name: "What the account holder will be able to do" })).not.toBeNull();
-      expect(screen.getByText("Only accounts the account holder follows can start a direct message.")).not.toBeNull();
+      expect(screen.getByText("An adult can never start a direct message with an account under 18. [COPY PENDING LEGAL REVIEW]")).not.toBeNull();
     });
 
     it("has the sections in the frame's order, including the new 'What we collect' list with four tagged rows", () => {

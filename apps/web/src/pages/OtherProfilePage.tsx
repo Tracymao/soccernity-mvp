@@ -173,8 +173,9 @@ export default function OtherProfilePage() {
       setFollowing(result.following);
       setRequested(result.requested === true);
       // The view can change with the follow: following a private profile reveals it, and unfollowing a
-      // private person's profile hides it again. Read it again (silently). On a public profile a follow
-      // changes nothing, so nothing is requested.
+      // private person's profile hides it again. Asking to follow someone under 18 (or taking that back) shows or
+      // hides their guardian contact; both answer with `following: false`. Read it again (silently). On a public
+      // profile a plain follow changes nothing, so nothing is requested.
       if (person.isPrivate || !result.following) {
         const refreshed = await load(true);
         if (!refreshed && person.isPrivate) {

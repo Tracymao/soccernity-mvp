@@ -30,6 +30,14 @@ Add the tag to the string in source and add a row here (file, the string exactly
 
 | File | String | Frame |
 |---|---|---|
+| `apps/web/src/pages/GuardianConsentConfirmPage.tsx` | Community spaces about matches, with under-18 safety settings applied. [COPY PENDING LEGAL REVIEW] | no frame |
+| `apps/web/src/pages/GuardianConsentConfirmPage.tsx` | Both are off for anyone under 16. They switch on when {name} turns 16. [COPY PENDING LEGAL REVIEW] | no frame |
+| `apps/web/src/pages/GuardianConsentConfirmPage.tsx` | An adult can never start a direct message with an account under 18. [COPY PENDING LEGAL REVIEW] | no frame |
+| `apps/web/src/pages/GuardianConsentConfirmPage.tsx` | automatically when they turn 18. [COPY PENDING LEGAL REVIEW] | no frame |
+| `apps/web/src/pages/GuardianConsentConfirmPage.tsx` | Your email address appears on {…}’s profile as their line of contact, for people who follow them or have asked to. [COPY PENDING LEGAL REVIEW] | no frame |
+| `apps/web/src/pages/GuardianConsentPage.tsx` | You can start a chat with other members. [COPY PENDING LEGAL REVIEW] | no frame |
+| `apps/web/src/pages/GuardianConsentPage.tsx` | Find groups and take part. Banter Rooms and direct messages aren’t available for your account yet. [COPY PENDING LEGAL REVIEW] | no frame |
+| `apps/web/src/pages/GuardianConsentPage.tsx` | An adult can only reply in a chat that you started. [COPY PENDING LEGAL REVIEW] | no frame |
 
 ## services/api
 

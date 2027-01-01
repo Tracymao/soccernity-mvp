@@ -364,7 +364,7 @@ describe('message reports (b067-message-report)', () => {
 
     it('other target types are unchanged: no reportedMessage key, no message read', async () => {
       const prisma = buildPrisma();
-      prisma.report.findUnique.mockResolvedValue({ ...REPORT, targetType: 'comment' });
+      prisma.report.findUnique.mockResolvedValue({ ...REPORT, targetType: 'user' });
       const detail = await buildService(prisma).getReportById('report-1', 'admin-1');
       expect('reportedMessage' in detail).toBe(false);
       expect(prisma.message.findUnique).not.toHaveBeenCalled();

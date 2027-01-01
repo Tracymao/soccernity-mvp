@@ -35,28 +35,44 @@ import { useRef, useState } from "react";
 import { useNavigate, Link } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
 import { AdminApiError } from "../../api/adminClient";
-import { createArticle, listCategories, type ArticleStatus, type Category } from "../../api/adminContent";
+import { createArticle, listCategories, updateArticle, type Article, type ArticleStatus, type Category } from "../../api/adminContent";
 import type { MediaAsset } from "../../api/adminMedia";
 import { useAsyncData } from "../content/adminContentShared";
 import CoverImagePicker from "./CoverImagePicker";
 import ArticleImagesEditor, { imageProblems, type EditorImage } from "./ArticleImagesEditor";
 import "../content/content.css";
 
+// The Media library row an article already points at. Only the id and url are known here, and only they are used.
+function savedMedia(id: string, url: string): MediaAsset {
+  return { id, url, type: "image", size: 0, uploaderId: "", createdAt: "" };
+}
+
 export default function CreateArticlePage() {
+  return <ArticleForm />;
+}
+
+/** With `article`, the same form edits it: a draft can be saved or published; a published article is saved in place. */
+export function ArticleForm({ article }: { article?: Article }) {
   const navigate = useNavigate();
   const { data: categoryPage, loading: loadingCategories, error: categoryError } = useAsyncData(
     () => listCategories({ status: "active", limit: 50 }),
     [],
   );
-  const categories: Category[] = categoryPage?.items ?? [];
+  const active: Pick<Category, "id" | "name">[] = categoryPage?.items ?? [];
+  // The article's own category may have been switched off since; keep it selectable so saving does not move the article.
+  const categories = article && !active.some((c) => c.id === article.category.id) ? [article.category, ...active] : active;
 
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
-  const [categoryId, setCategoryId] = useState("");
-  const [excerpt, setExcerpt] = useState("");
-  const [coverImage, setCoverImage] = useState<MediaAsset | null>(null);
+  const [title, setTitle] = useState(article?.title ?? "");
+  const [body, setBody] = useState(article?.body ?? "");
+  const [categoryId, setCategoryId] = useState(article?.category.id ?? "");
+  const [excerpt, setExcerpt] = useState(article?.excerpt ?? "");
+  const [coverImage, setCoverImage] = useState<MediaAsset | null>(
+    article?.coverImage ? savedMedia(article.coverImage.id, article.coverImage.url) : null,
+  );
   // sprint-6/article-inline-images (#866): images placed in the body by [[image:N]] lines.
-  const [images, setImages] = useState<EditorImage[]>([]);
+  const [images, setImages] = useState<EditorImage[]>(() =>
+    (article?.images ?? []).map((i) => ({ key: `saved-${i.id}`, media: savedMedia(i.mediaAssetId, i.url), alt: i.alt, caption: i.caption ?? "" })),
+  );
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const problems = imageProblems(images, body);
   const [error, setError] = useState<string | null>(null);
@@ -74,7 +90,27 @@ export default function CreateArticlePage() {
       return;
     }
     setSaving(status);
+    const imageInputs = images.map((i) => ({
+      mediaAssetId: i.media.id,
+      alt: i.alt.trim(),
+      caption: i.caption.trim() || undefined,
+      // No width or height: the API reads them from the stored file (the browser's measurement is for the preview only).
+    }));
     try {
+      if (article) {
+        // Everything is sent, so an emptied field is really cleared. The status is sent only when it changes.
+        await updateArticle(article.id, {
+          title: title.trim(),
+          body: body.trim(),
+          categoryId,
+          excerpt: excerpt.trim(),
+          coverImageId: coverImage?.id ?? null,
+          images: imageInputs,
+          ...(status !== article.status ? { status } : {}),
+        });
+        navigate("/articles");
+        return;
+      }
       const created = await createArticle({
         title: title.trim(),
         body: body.trim(),
@@ -83,26 +119,19 @@ export default function CreateArticlePage() {
         excerpt: excerpt.trim() || undefined,
         coverImageId: coverImage?.id,
         ...(images.length > 0
-          ? {
-              images: images.map((i) => ({
-                mediaAssetId: i.media.id,
-                alt: i.alt.trim(),
-                caption: i.caption.trim() || undefined,
-                // No width or height: the API reads them from the stored file (the browser's measurement is for the preview only).
-              })),
-            }
+          ? { images: imageInputs }
           : {}),
       });
       navigate("/articles", { state: { createdArticleId: created.id } });
     } catch (err) {
-      setError(err instanceof AdminApiError ? err.message : "Couldn't create the article. Please try again.");
+      setError(err instanceof AdminApiError ? err.message : `Couldn't ${article ? "save" : "create"} the article. Please try again.`);
       setSaving(null);
     }
   };
 
   return (
     <>
-      <AdminPageHeader title="Create New Post" />
+      <AdminPageHeader title={article ? "Edit article" : "Create New Post"} />
       <div className="ac-page ac-create">
         <div className="ac-back">
           <Link to="/articles">← Articles</Link>
@@ -186,21 +215,29 @@ export default function CreateArticlePage() {
         ) : null}
 
         <div className="ac-action-row">
-          <button
-            type="button"
-            className="ac-btn ac-btn--outline"
-            onClick={() => handleSubmit("draft")}
-            disabled={saving !== null || !canSubmit}
-          >
-            {saving === "draft" ? "Saving…" : "Save as Draft"}
-          </button>
+          {article?.status === "published" ? null : (
+            <button
+              type="button"
+              className="ac-btn ac-btn--outline"
+              onClick={() => handleSubmit("draft")}
+              disabled={saving !== null || !canSubmit}
+            >
+              {saving === "draft" ? "Saving…" : "Save as Draft"}
+            </button>
+          )}
           <button
             type="button"
             className="ac-btn ac-btn--primary"
             onClick={() => handleSubmit("published")}
             disabled={saving !== null || !canSubmit}
           >
-            {saving === "published" ? "Publishing…" : "Publish"}
+            {article?.status === "published"
+              ? saving === "published"
+                ? "Saving…"
+                : "Save changes"
+              : saving === "published"
+                ? "Publishing…"
+                : "Publish"}
           </button>
         </div>
       </div>

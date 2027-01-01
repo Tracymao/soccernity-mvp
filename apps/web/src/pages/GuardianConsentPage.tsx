@@ -85,13 +85,23 @@ const NOW_UNLOCKED = [
     title: "Your profile will be visible",
     body: "Other Soccernity members can find and view your profile.",
   },
+];
+// Decision Log #1063: what is really switched on depends on the age (Banter Rooms and direct messages are off for under-16s). The
+// screen does not name the age, like every other under-16 message shown to a young person (lib/under16.ts).
+const NOW_UNLOCKED_OLDER = [
   {
     title: "Direct messages will be on",
-    body: "People you follow can message you.",
+    body: "You can start a chat with other members. [COPY PENDING LEGAL REVIEW]",
   },
   {
     title: "You will be able to post in Banter Rooms & Community Groups",
     body: "Join the conversation in both and post your own messages.",
+  },
+];
+const NOW_UNLOCKED_YOUNGER = [
+  {
+    title: "You will be able to join Community Groups",
+    body: "Find groups and take part. Banter Rooms and direct messages aren’t available for your account yet. [COPY PENDING LEGAL REVIEW]",
   },
 ];
 
@@ -101,8 +111,8 @@ const STAYS_ON = [
     body: "Your profile won’t appear on Google or to logged-out visitors.",
   },
   {
-    title: "Only people you follow can message you",
-    body: "Strangers still can’t start a chat.",
+    title: "Adults can’t start a chat with you",
+    body: "An adult can only reply in a chat that you started. [COPY PENDING LEGAL REVIEW]",
   },
   {
     title: "No ad targeting",
@@ -185,6 +195,13 @@ function declinedSentence(status: GuardianConsentStatus): string {
   return `${first} You can send a new request, or use a different guardian email.`;
 }
 
+function isAtLeast16(dateOfBirth: string | undefined): boolean {
+  const [y, m, d] = (dateOfBirth ?? "").slice(0, 10).split("-").map(Number);
+  if (!y || !m || !d) return false;
+  const now = new Date();
+  return now >= new Date(y + 16, m - 1, d);
+}
+
 export default function GuardianConsentPage() {
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [status, setStatus] = useState<GuardianConsentStatus | null>(null);
@@ -194,6 +211,8 @@ export default function GuardianConsentPage() {
   // The signed-in minor's own profile: its name personalises the approved
   // heading. Non-fatal when it fails to load.
   const [minorName, setMinorName] = useState<string | null>(null);
+  // False until the profile is read, so nothing is promised that the account may not have.
+  const [is16OrOver, setIs16OrOver] = useState(false);
 
   const token = getStoredAccessToken();
 
@@ -228,6 +247,7 @@ export default function GuardianConsentPage() {
       .then((user) => {
         if (cancelled) return;
         setMinorName(user.displayName);
+        setIs16OrOver(isAtLeast16(user.dateOfBirth));
       })
       .catch(() => {
         // Not fatal: the page still works without the name.
@@ -348,7 +368,7 @@ export default function GuardianConsentPage() {
           <div className="consent-card">
             <p className="consent-card__title">Switched on when you finish registration</p>
             <div className="consent-list">
-              {NOW_UNLOCKED.map((row) => (
+              {[...NOW_UNLOCKED, ...(is16OrOver ? NOW_UNLOCKED_OLDER : NOW_UNLOCKED_YOUNGER)].map((row) => (
                 <div className="consent-row" key={row.title}>
                   <span className="consent-row__icon consent-row__icon--on" aria-hidden="true">
                     ✓

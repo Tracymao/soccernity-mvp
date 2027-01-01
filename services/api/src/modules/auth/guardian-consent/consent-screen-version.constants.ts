@@ -21,7 +21,10 @@
 // rows), "What stays switched off" is personalised, and the approved screen is Figma 5488:7164 ("Thank you --
 // {name} can continue", a "What happens next" card with a withdrawal-page link). What the guardian is told changed,
 // so the version moves once for the whole change.
-export const CONSENT_SCREEN_VERSION = 'v8';
+// v9 (Decision Log #1063): an under-16 is no longer promised Banter Rooms and direct messages, a new row says both stay off until
+// 16, the direct-message row states the real rule (an adult can never start a chat), and the guardian's email is shown only to
+// people who follow the account holder or have asked to. The new wording is pending legal review.
+export const CONSENT_SCREEN_VERSION = 'v9';
 
 
 // TRIPWIRE (consent-screen-version.spec.ts): sha256 of the normalised
@@ -31,4 +34,4 @@ export const CONSENT_SCREEN_VERSION = 'v8';
 // guardian is told/agrees to, and update this hash in the same PR. For a
 // meaning-neutral fix (e.g. a typo) update only this hash. The spec prints
 // the current hash. Deliberately not auto-bumped -- a human decides.
-export const CONSENT_SCREEN_TEXT_HASH = 'e1823708c566654d9a5a6c5f25391fc0da68f9e23750b3ee0c8a5c91c43570b6';
+export const CONSENT_SCREEN_TEXT_HASH = 'b28598b320af55bc441315ade74a2bbcc91559ba9c87698776040ece18ec8e17';

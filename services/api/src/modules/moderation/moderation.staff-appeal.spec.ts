@@ -220,7 +220,7 @@ describe('ModerationService.decideAppeal: the recorder may not decide (B-292)', 
 
 describe('getReportById / listReports surface appealRecordedByStaff (B-292)', () => {
   it('the detail carries the boolean and the recording admin id and name', async () => {
-    const { service, prisma } = build({ report: { appealStatus: 'pending', appealRecordedByAdminId: 'admin-recorder' } });
+    const { service, prisma } = build({ report: { targetType: 'user', appealStatus: 'pending', appealRecordedByAdminId: 'admin-recorder' } });
     const detail = await service.getReportById('report-1', 'admin-x');
     expect(detail.appealRecordedByStaff).toBe(true);
     expect(detail.appealRecordedBy).toMatchObject({ id: 'admin-recorder', fullName: 'Rae Recorder' });
@@ -231,7 +231,7 @@ describe('getReportById / listReports surface appealRecordedByStaff (B-292)', ()
   });
 
   it('a self-filed appeal is false with a null recorder and no admin lookup for it', async () => {
-    const { service, prisma } = build({ report: { appealStatus: 'pending' } });
+    const { service, prisma } = build({ report: { targetType: 'user', appealStatus: 'pending' } });
     const detail = await service.getReportById('report-1', 'admin-x');
     expect(detail.appealRecordedByStaff).toBe(false);
     expect(detail.appealRecordedBy).toBeNull();

@@ -952,7 +952,11 @@ guardian contact (`guardianContactFor`). No route returns it without sign-in. Th
 and contest routes were checked: none returns a guardian email or contact (tournament and talents code reads the address
 only to send consent emails or to compare a hash, and never puts it in a response).
 
-Two brakes decide whether a viewer is shown it (`guardian-contact-gate.service.ts`; the numbers are in
+**The viewer must follow the minor or have asked to (Decision Log #1063, founder, 2027-01-01).** `viewerFollows` or
+`followRequested` must be true. `followRequested` also stays true for a while after a decline, so the contact disappearing
+can never reveal a decline. Anyone else gets `guardianContact: null`, and that visit uses up no daily allowance.
+
+After that, two brakes decide whether a viewer is shown it (`guardian-contact-gate.service.ts`; the numbers are in
 `guardian-contact-ceiling.constants.ts`). They only withhold: the body is otherwise identical, `guardianContact` is `null`,
 and no field is added.
 

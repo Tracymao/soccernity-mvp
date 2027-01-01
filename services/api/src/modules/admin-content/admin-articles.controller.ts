@@ -45,6 +45,12 @@ export class AdminArticlesController {
     return this.adminContentService.createArticle(admin.sub, dto);
   }
 
+  // One article with its text and pictures, for the edit page (Decision Log #1063). The list leaves `body` out.
+  @Get(':id')
+  async getOne(@Param('id') id: string) {
+    return this.adminContentService.getArticle(id);
+  }
+
   @Patch(':id')
   async update(@Param('id') id: string, @Body() dto: UpdateArticleDto) {
     return this.adminContentService.updateArticle(id, dto);

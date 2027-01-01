@@ -89,10 +89,18 @@ describe("AdminAuthContext", () => {
     expect(refreshCalls()).toHaveLength(1);
   });
 
-  it.each([403, 503])("a %i from the start-up refresh also ends in unauthenticated (the login screen)", async (status) => {
-    backend.mockResolvedValue(json(status));
+  it("a 403 from the start-up refresh also ends in unauthenticated (the login screen)", async () => {
+    backend.mockResolvedValue(json(403));
     renderProbe();
     await waitFor(() => expect(screen.getByTestId("status").textContent).toBe("unauthenticated"));
+    expect(getAdminProfile).not.toHaveBeenCalled();
+  });
+
+  // Decision Log #1063: a server we cannot reach says nothing about the session, so the admin is not sent to log in again.
+  it("a 503 from the start-up refresh is 'unreachable', not signed out", async () => {
+    backend.mockResolvedValue(json(503));
+    renderProbe();
+    await waitFor(() => expect(screen.getByTestId("status").textContent).toBe("unreachable"));
     expect(getAdminProfile).not.toHaveBeenCalled();
   });
 

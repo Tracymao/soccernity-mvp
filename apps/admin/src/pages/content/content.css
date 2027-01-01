@@ -130,6 +130,16 @@
   line-height: 22px;
 }
 
+.ac-table__row--articles {
+  grid-template-columns: 110px 1.6fr 1fr 110px 190px;
+}
+
+.ac-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .ac-table__row--categories {
   grid-template-columns: 1.6fr 130px 110px 140px;
 }
@@ -494,4 +504,22 @@
   .ac-table__row--categories {
     min-width: 600px;
   }
+}
+
+/* RequireAdminAuth: the server could not be reached at start-up (Decision Log #1063). */
+.ac-unreachable {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  text-align: center;
+  color: var(--sn-text-secondary);
+}
+.ac-unreachable__title {
+  margin: 0;
+  font-size: 24px;
+  color: var(--sn-text-primary);
 }

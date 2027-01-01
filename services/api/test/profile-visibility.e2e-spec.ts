@@ -228,8 +228,12 @@ describe('Public profile toggle (B-060) e2e', () => {
       expect(res.body).toMatchObject({
         isPrivate: false,
         bio: `bio of ${minorOwner.name}`,
-        guardianContact: { label: 'Guardian contact', email: `guardian-${minorOwner.name}@example.com` },
+        guardianContact: null,
       });
+      // Decision Log #1063: the guardian contact is for people who follow the minor or have asked to.
+      await prisma().follow.create({ data: { followerId: stranger.userId, followeeId: minorOwner.userId } });
+      const asFollower = await getProfile(stranger.accessToken, minorOwner.userId).expect(200);
+      expect(asFollower.body.guardianContact).toEqual({ label: 'Guardian contact', email: `guardian-${minorOwner.name}@example.com` });
     });
 
     it('takes effect on the very next read after the owner changes the setting, in both directions', async () => {

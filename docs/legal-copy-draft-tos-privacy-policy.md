@@ -128,7 +128,8 @@ v0.7 decision was reversed; where v0.8 adds something the product does not yet d
 5. **Adult-to-minor DM block**: worded as applying to **16 to 17s with guardian consent confirmed**
    (ToS §3.5, PP §8), with a short who-can-message-whom summary added so it cannot be read against
    the general messaging rules.
-6. **Guardian contact**: shown on the minor's own profile card, **visible to any viewer**,
+6. **Guardian contact**: shown on the minor's own profile card, **visible to people who follow
+   them or have asked to** (Decision Log #1063; any viewer before 2027-01-01),
    labelled "Guardian contact" (ToS §3.5, PP §1.2, §7, §8). *v0.7 limited this to the youngest
    tier; v0.8 widens it to every minor under 18; see the v0.8 changelog, item 1.*
 7. **Display names**: username first, display name as fallback, for every user including minors
@@ -339,8 +340,8 @@ Section 8 for the limits of this protection, stated honestly.
 
 (c) *Guardian contact on every minor's profile.* The profile of **any minor (under 18)** whose
 guardian has confirmed consent shows the guardian's email address, labelled **"Guardian contact"**,
-to **any viewer of that profile**, so that anyone who needs to reach the child has a route that goes
-through the guardian. It stops showing automatically when the account turns 18. No other guardian
+to **people who follow the child, or have asked to follow them**, so that they have a route to the child
+that goes through the guardian. It stops showing automatically when the account turns 18. No other guardian
 detail is shown. For an under-16 account, which can neither send nor receive direct messages, it is
 the only route by which anyone can reach the child. The guardian is told this on the consent screen
 before they confirm. <!--internal-->*Founder states counsel agrees to this for all minors; counsel review of this
@@ -684,7 +685,7 @@ relationship to you, in order to run the guardian-consent process described in S
 Guardians are themselves data subjects with respect to this information, it is processed only
 in connection with the consent flow, and is subject to the retention rules in Section 9. If the
 minor's account is **under 18**, the guardian's email address is also shown on that minor's profile
-card, labelled "Guardian contact", to any viewer of the profile, until the account turns 18 (see
+card, labelled "Guardian contact", to people who follow the minor or have asked to follow them, until the account turns 18 (see
 Sections 7 and 8). <!--internal-->*Founder states counsel agrees; counsel review of the wording is pending.*<!--/internal-->
 
 #### 1.3 Content you create
@@ -980,8 +981,8 @@ from followers/following).
   contact details, your email address, your phone number, or the content of a report made about
   or by you. (One deliberate, limited exception to the guardian-contact point: for any minor's account
 (under 18), the guardian's email address is shown on that minor's profile card, labelled "Guardian
-contact", to **any viewer of that profile**, until the account turns 18. We do this so that anyone
-who needs to reach the child has a route that goes through the guardian; for an under-16, who cannot
+contact", to **people who follow the child, or have asked to follow them**, until the account turns 18. We do
+this so that they have a route to the child that goes through the guardian; for an under-16, who cannot
 send or receive messages, it is the only route. It does not appear in lists, rosters or feeds, and no
 other guardian detail (name, relationship) is shown. <!--internal-->*Founder states counsel agrees; counsel
 review of the wording is pending.*<!--/internal-->)
