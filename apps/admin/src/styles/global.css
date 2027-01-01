@@ -32,6 +32,13 @@ button {
   font-family: inherit;
 }
 
+/* Placeholder text takes the secondary text colour. The browser's own grey is under 4.5:1 on the dark
+   surfaces. Firefox also dims ::placeholder, so opacity is set. :where keeps it the weakest rule: a page's own wins. */
+:where(input, textarea)::placeholder {
+  color: var(--sn-text-secondary);
+  opacity: 1;
+}
+
 /* Titles keep Montserrat; everything else is Inter (founder decision
  * 2026-11-26). */
 .admin-page-header__title,
