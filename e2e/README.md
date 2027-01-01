@@ -187,16 +187,16 @@ A filtered run is one job, `playwright (part 1 of 1)`, with one artifact `e2e-pl
 
 **Keeping the parts even.** Playwright splits by test FILE, in file name order, and balances by number of tests, not by
 time. The contest specs 75 to 81 are few tests but most of the time, so equal shares would overload part 1. The workflow
-therefore sets Playwright's `PWTEST_SHARD_WEIGHTS` to `601:447:1346` (close to the number of tests in each part). The times are
-per file, from the last full run before the dark mode specs
-([run 52506105289](https://github.com/Tracymao/soccernity-mvp/actions/runs/52506105289)) and, for specs added since, from
-their own runs:
+therefore sets Playwright's `PWTEST_SHARD_WEIGHTS` to `601:447:1346` (close to the number of tests in each part). The minutes
+are from the FX22 full run on 1 January 2027
+([run 53165250736](https://github.com/Tracymao/soccernity-mvp/actions/runs/53165250736)), when spec 16 was skipped by date, so
+part 1 is a little longer from day 25 of a month:
 
-| Part | Files | Tests | Expected minutes of tests |
+| Part | Files | Tests | Minutes of tests |
 |---|---|---|---|
-| 1 | `00` to `78` | 623 | about 90 |
-| 2 | `79` to `90-c` | 465 | about 98 |
-| 3 | `90-d` to the end | 1,329 | about 115 |
+| 1 | `00` to `78` | 623 | 97 |
+| 2 | `79` to `90-c` | 465 | 110 |
+| 3 | `90-d` to the end | 1,339 | 119 |
 
 Each part has 150 minutes for its test step. Playwright cannot split a file, and `77` alone is 33 minutes. If new specs
 leave one part much longer than the others, adjust those three numbers. To see which files a part would run, without
