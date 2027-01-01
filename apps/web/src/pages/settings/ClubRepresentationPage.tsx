@@ -132,7 +132,7 @@ export default function ClubRepresentationPage() {
       </Link>
 
       <div className="club-rep__header">
-        <h2 className="club-rep__title">Which club do you represent?</h2>
+        <h1 className="club-rep__title">Which club do you represent?</h1>
         {clubs.length === 0 ? (
           <p className="club-rep__lead">
             You haven't joined any club pages yet. Join one to choose it as the club you represent.

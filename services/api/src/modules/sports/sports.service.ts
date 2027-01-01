@@ -32,6 +32,7 @@ import {
   DEFAULT_LEAGUE_META_MAX_PAGES,
   LEAGUE_META_LOCK_TTL_SECONDS,
   LEAGUE_META_PAGE_SIZE,
+  LIVE_MATCH_WINDOW_MS,
   DEFAULT_LIVE_CACHE_TTL_SECONDS,
   DEFAULT_SCHEDULED_CACHE_TTL_SECONDS,
   DEFAULT_STANDINGS_CACHE_TTL_SECONDS,
@@ -40,6 +41,7 @@ import {
   SPORTS_MAX_PAGE_SIZE,
   SPORTS_RANKED_READ_CAP,
   SPORTS_RESULTS_LOOKBACK_DAYS,
+  STALE_LIVE_MEMORY_TTL_SECONDS,
   SportsStatusFilter,
   TEAM_RECENT_CACHE_TTL_SECONDS,
   TEAM_RECENT_DEFAULT_LIMIT,
@@ -701,18 +703,70 @@ export class SportsService {
 
   // GET /sports/live-scores?league=&cursor=&limit= — deliberately triggers the SAME today-refresh as
   // listFixtures (same lock key, so if a caller already refreshed today's fixtures moments ago this
-  // is a no-op), then reads status='live' rows only. There is no separate "live-scores" upstream
-  // call — see this file's own header comment.
+  // is a no-op), then reads status='live' rows that kicked off within LIVE_MATCH_WINDOW_MS. There is
+  // no separate "live-scores" upstream call — see this file's own header comment.
   async listLiveScores(query: ListLiveScoresQueryDto, viewerId?: string): Promise<PublicMatchesPage> {
     const today = new Date().toISOString().slice(0, 10);
     await this.refreshMatchesForDate(today, query.league, true);
+    const now = Date.now();
+    const windowStart = new Date(now - LIVE_MATCH_WINDOW_MS);
+    await this.correctStaleLiveRows(windowStart);
     return this.readMatchesPage({
+      kickoffTimeGte: windowStart,
+      kickoffTimeLt: new Date(now + 1),
       status: 'live',
       leagueId: query.league,
       cursor: query.cursor,
       limit: query.limit,
       viewerId,
     });
+  }
+
+  // Rows that kicked off before the live window and are still marked 'live' are re-read from the
+  // provider, so their stored status and score come from it (never guessed here). At most one match
+  // date per scheduled TTL. Never throws: the live list does not depend on it.
+  private async correctStaleLiveRows(windowStart: Date): Promise<void> {
+    try {
+      const rows = await this.prisma.matchData.findMany({
+        where: { status: 'live', kickoffTime: { lt: windowStart } },
+        select: { externalRef: true, kickoffTime: true },
+        orderBy: [{ kickoffTime: 'desc' }, { id: 'desc' }],
+        take: SPORTS_RANKED_READ_CAP,
+      });
+      await this.refreshIfStale('sports:refresh:stale-live', this.scheduledTtl, rows.length === 0, () =>
+        this.refreshOneStaleDate(rows),
+      );
+    } catch (err) {
+      this.logger.warn(`Stale live-match correction failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+
+  // Dates take turns (newest first, then the next older one, then round again), so one the provider
+  // cannot settle does not hold up the others. A past date with several such rows is read once as a
+  // whole day (up to `maxRefreshPages` calls, one by default). Otherwise one match is read by id (one
+  // call): a single row, today's rows (the today refresh already reads the day), and rows that the
+  // whole-day read did not reach.
+  private async refreshOneStaleDate(rows: Array<{ externalRef: string; kickoffTime: Date }>): Promise<void> {
+    const byDate = new Map<string, string[]>();
+    for (const row of rows) {
+      const date = row.kickoffTime.toISOString().slice(0, 10);
+      byDate.set(date, [...(byDate.get(date) ?? []), row.externalRef]);
+    }
+    const dates = [...byDate.keys()].sort().reverse();
+    const lastKey = 'sports:stale-live:last-date';
+    const last = await this.refreshLock.readCached(lastKey);
+    const date = dates.find((d) => last !== null && d < last) ?? dates[0];
+    await this.refreshLock.writeCached(lastKey, date, STALE_LIVE_MEMORY_TTL_SECONDS);
+
+    const refs = byDate.get(date) ?? [];
+    const dayReadKey = `sports:stale-live:day-read:${date}`;
+    const isToday = date === new Date().toISOString().slice(0, 10);
+    if (refs.length > 1 && !isToday && (await this.refreshLock.readCached(dayReadKey)) === null) {
+      await this.fetchMatchesForDate(date, undefined);
+      await this.refreshLock.writeCached(dayReadKey, '1', STALE_LIVE_MEMORY_TTL_SECONDS);
+      return;
+    }
+    await this.refreshMatch(refs[Math.floor(Math.random() * refs.length)]);
   }
 
   // GET /sports/results/recent?limit= — DB only, never calls Highlightly (the finished rows are

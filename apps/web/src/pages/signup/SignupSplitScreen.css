@@ -97,6 +97,12 @@
   font: 600 var(--sn-text-body-lg-size) var(--sn-font-ui);
 }
 
+/* "Contact us" under the button: the footer's link styling, centred and without its top gap. */
+.signup-split__footer.signup-split__contact {
+  margin: 0;
+  text-align: center;
+}
+
 .signup-split__back {
   display: inline-block;
   margin-top: 32px;

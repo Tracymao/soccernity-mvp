@@ -22,6 +22,8 @@ The admin two-factor strings were cleared by the founder, not counsel (Decision 
 
 Cleared by founder review (2026-12-03): the CH-H34 reinstatement and CH-H35 roster strings. Wording unchanged; the tag came off. Only the Terms and Privacy pages stay with counsel.
 
+Cleared by the founder (2027-01-01, Decision Log #1062): the two strings on the sign-up age step's "We can't change that date here" screen. Wording unchanged; the tag came off.
+
 ## Adding a tagged string
 
 Add the tag to the string in source and add a row here (file, the string exactly as rendered, the Figma frame it comes from or "no frame"). In the string column, `{…}` stands for a value inserted by the code, and line breaks collapse to single spaces. The inventory test tells you if the row does not match.

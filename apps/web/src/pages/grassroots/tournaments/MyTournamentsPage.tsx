@@ -88,7 +88,7 @@ export default function MyTournamentsPage() {
     return (
       <div className="grassroots-page">
         {back}
-        <SignInPrompt title="Sign in to see your tournaments" body="Your tournaments show here once you sign in." />
+        <SignInPrompt pageHeading title="Sign in to see your tournaments" body="Your tournaments show here once you sign in." />
       </div>
     );
   }

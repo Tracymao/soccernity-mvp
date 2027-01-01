@@ -224,7 +224,7 @@ export default function AgeProofPage() {
     return (
       <div className="grassroots-form">
         {back}
-        <SignInPrompt title="Sign in to upload your age proof" body="Your age proof is private to you. Sign in to carry on." />
+        <SignInPrompt pageHeading title="Sign in to upload your age proof" body="Your age proof is private to you. Sign in to carry on." />
       </div>
     );
   }

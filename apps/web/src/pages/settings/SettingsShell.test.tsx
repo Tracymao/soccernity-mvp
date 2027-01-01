@@ -7,6 +7,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, MemoryRouter, RouterProvider, useLocation, useRoutes } from "react-router";
 import { routes } from "../../app/router";
+import RootLayout from "../../layout/RootLayout";
 import { seedSession, clearSession } from "../../test/session";
 
 vi.mock("../../api/users", async () => {
@@ -63,9 +64,11 @@ async function renderAt(path: string) {
 
 // <Navigate> inside a DATA router (createMemoryRouter) trips a jsdom/undici
 // AbortSignal realm mismatch, so redirects are exercised through a plain
-// <MemoryRouter> + useRoutes(routes) instead — same real route tree.
+// <MemoryRouter> + useRoutes(routes) instead — same real route tree. The root
+// element there reads the route's title, which needs a data router, so the
+// plain RootLayout stands in for it here.
 function Probe() {
-  const el = useRoutes(routes);
+  const el = useRoutes([{ ...routes[0], element: <RootLayout /> }]);
   const loc = useLocation();
   return (
     <>
