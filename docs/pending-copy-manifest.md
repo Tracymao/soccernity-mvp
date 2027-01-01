@@ -24,20 +24,14 @@ Cleared by founder review (2026-12-03): the CH-H34 reinstatement and CH-H35 rost
 
 Cleared by the founder (2027-01-01, Decision Log #1062): the two strings on the sign-up age step's "We can't change that date here" screen. Wording unchanged; the tag came off.
 
+Cleared by the founder (2027-01-01, Decision Log #1063): the eight strings on the guardian's consent page (`GuardianConsentConfirmPage.tsx`, five) and the young person's approval page (`GuardianConsentPage.tsx`, three). Wording unchanged; the tag came off.
+
 ## Adding a tagged string
 
 Add the tag to the string in source and add a row here (file, the string exactly as rendered, the Figma frame it comes from or "no frame"). In the string column, `{…}` stands for a value inserted by the code, and line breaks collapse to single spaces. The inventory test tells you if the row does not match.
 
 | File | String | Frame |
 |---|---|---|
-| `apps/web/src/pages/GuardianConsentConfirmPage.tsx` | Community spaces about matches, with under-18 safety settings applied. [COPY PENDING LEGAL REVIEW] | no frame |
-| `apps/web/src/pages/GuardianConsentConfirmPage.tsx` | Both are off for anyone under 16. They switch on when {name} turns 16. [COPY PENDING LEGAL REVIEW] | no frame |
-| `apps/web/src/pages/GuardianConsentConfirmPage.tsx` | An adult can never start a direct message with an account under 18. [COPY PENDING LEGAL REVIEW] | no frame |
-| `apps/web/src/pages/GuardianConsentConfirmPage.tsx` | automatically when they turn 18. [COPY PENDING LEGAL REVIEW] | no frame |
-| `apps/web/src/pages/GuardianConsentConfirmPage.tsx` | Your email address appears on {…}’s profile as their line of contact, for people who follow them or have asked to. [COPY PENDING LEGAL REVIEW] | no frame |
-| `apps/web/src/pages/GuardianConsentPage.tsx` | You can start a chat with other members. [COPY PENDING LEGAL REVIEW] | no frame |
-| `apps/web/src/pages/GuardianConsentPage.tsx` | Find groups and take part. Banter Rooms and direct messages aren’t available for your account yet. [COPY PENDING LEGAL REVIEW] | no frame |
-| `apps/web/src/pages/GuardianConsentPage.tsx` | An adult can only reply in a chat that you started. [COPY PENDING LEGAL REVIEW] | no frame |
 
 ## services/api
 

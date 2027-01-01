@@ -91,7 +91,7 @@ const NOW_UNLOCKED = [
 const NOW_UNLOCKED_OLDER = [
   {
     title: "Direct messages will be on",
-    body: "You can start a chat with other members. [COPY PENDING LEGAL REVIEW]",
+    body: "You can start a chat with other members.",
   },
   {
     title: "You will be able to post in Banter Rooms & Community Groups",
@@ -101,7 +101,7 @@ const NOW_UNLOCKED_OLDER = [
 const NOW_UNLOCKED_YOUNGER = [
   {
     title: "You will be able to join Community Groups",
-    body: "Find groups and take part. Banter Rooms and direct messages aren’t available for your account yet. [COPY PENDING LEGAL REVIEW]",
+    body: "Find groups and take part. Banter Rooms and direct messages aren’t available for your account yet.",
   },
 ];
 
@@ -112,7 +112,7 @@ const STAYS_ON = [
   },
   {
     title: "Adults can’t start a chat with you",
-    body: "An adult can only reply in a chat that you started. [COPY PENDING LEGAL REVIEW]",
+    body: "An adult can only reply in a chat that you started.",
   },
   {
     title: "No ad targeting",

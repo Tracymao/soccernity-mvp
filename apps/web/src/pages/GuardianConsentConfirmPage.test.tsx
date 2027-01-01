@@ -160,7 +160,7 @@ describe("GuardianConsentConfirmPage", () => {
       expect(screen.getByRole("heading", { name: "What Ade will be able to do" })).not.toBeNull();
       expect(screen.getByText("Anything Ade chooses to post")).not.toBeNull();
       expect(screen.getByText("Ade’s profile will not be indexed by Google or shown to logged-out visitors.")).not.toBeNull();
-      expect(screen.getByText("An adult can never start a direct message with an account under 18. [COPY PENDING LEGAL REVIEW]")).not.toBeNull();
+      expect(screen.getByText("An adult can never start a direct message with an account under 18.")).not.toBeNull();
     });
 
     // Decision Log #1063: Banter Rooms and direct messages are off under 16, so the guardian must not be promised them.
@@ -195,7 +195,7 @@ describe("GuardianConsentConfirmPage", () => {
       expect(heading.textContent).toBe("Do you give permission for this account to use Soccernity?");
       expect(document.body.textContent).toMatch(/You were named as the parent or guardian for a new Soccernity account\./);
       expect(screen.getByRole("heading", { name: "What the account holder will be able to do" })).not.toBeNull();
-      expect(screen.getByText("An adult can never start a direct message with an account under 18. [COPY PENDING LEGAL REVIEW]")).not.toBeNull();
+      expect(screen.getByText("An adult can never start a direct message with an account under 18.")).not.toBeNull();
     });
 
     it("has the sections in the frame's order, including the new 'What we collect' list with four tagged rows", () => {

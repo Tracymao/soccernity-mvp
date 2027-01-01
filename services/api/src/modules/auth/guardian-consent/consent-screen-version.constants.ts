@@ -23,7 +23,7 @@
 // so the version moves once for the whole change.
 // v9 (Decision Log #1063): an under-16 is no longer promised Banter Rooms and direct messages, a new row says both stay off until
 // 16, the direct-message row states the real rule (an adult can never start a chat), and the guardian's email is shown only to
-// people who follow the account holder or have asked to. The new wording is pending legal review.
+// people who follow the account holder or have asked to. The founder cleared the new wording on 2027-01-01.
 export const CONSENT_SCREEN_VERSION = 'v9';
 
 
@@ -34,4 +34,4 @@ export const CONSENT_SCREEN_VERSION = 'v9';
 // guardian is told/agrees to, and update this hash in the same PR. For a
 // meaning-neutral fix (e.g. a typo) update only this hash. The spec prints
 // the current hash. Deliberately not auto-bumped -- a human decides.
-export const CONSENT_SCREEN_TEXT_HASH = 'b28598b320af55bc441315ade74a2bbcc91559ba9c87698776040ece18ec8e17';
+export const CONSENT_SCREEN_TEXT_HASH = '872add122109adbfd36329841515390a287baab6e1d09464abc7f51bb9b0f2fd';

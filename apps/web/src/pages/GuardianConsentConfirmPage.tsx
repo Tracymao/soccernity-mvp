@@ -145,7 +145,7 @@ const CAN_JOIN_ROOMS_AND_GROUPS = {
 };
 const CAN_JOIN_GROUPS = {
   title: "Join Community Groups",
-  body: "Community spaces about matches, with under-18 safety settings applied. [COPY PENDING LEGAL REVIEW]",
+  body: "Community spaces about matches, with under-18 safety settings applied.",
 };
 
 // B-078 / B-176 (Figma 5108:6629, "What we collect"). New guardian-facing
@@ -175,7 +175,7 @@ const WHAT_WE_COLLECT = [
 
 const OFF_UNTIL_16 = {
   title: "Banter Rooms and direct messages",
-  body: "Both are off for anyone under 16. They switch on when {name} turns 16. [COPY PENDING LEGAL REVIEW]",
+  body: "Both are off for anyone under 16. They switch on when {name} turns 16.",
 };
 
 const WHAT_STAYS_OFF = [
@@ -185,7 +185,7 @@ const WHAT_STAYS_OFF = [
   },
   {
     title: "Chats started by adults",
-    body: "An adult can never start a direct message with an account under 18. [COPY PENDING LEGAL REVIEW]",
+    body: "An adult can never start a direct message with an account under 18.",
   },
   {
     title: "Targeted advertising",
@@ -212,7 +212,7 @@ const GUARDIAN_CONTACT_NOTICE = {
     "While the account holder is under 18, your email address appears on their profile, labelled " +
     "“Guardian contact”. Only people who follow them, or have asked to follow them, can see it. Adults cannot " +
     "start a chat with an under-18 account, so this is how others can reach you about them. It is removed " +
-    "automatically when they turn 18. [COPY PENDING LEGAL REVIEW]",
+    "automatically when they turn 18.",
 };
 
 function firstName(fullName: string): string {
@@ -451,7 +451,7 @@ export default function GuardianConsentConfirmPage({
                 </dl>
                 <p className="consent-footnote">
                   Your email address appears on {firstName(summary.minorName)}&rsquo;s profile as their line of
-                  contact, for people who follow them or have asked to. [COPY PENDING LEGAL REVIEW]
+                  contact, for people who follow them or have asked to.
                 </p>
                 <p className="consent-footnote">
                   {firstName(summary.minorName)}&rsquo;s photo and username are visible to other Soccernity
