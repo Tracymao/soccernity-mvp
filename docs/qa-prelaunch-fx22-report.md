@@ -4,7 +4,9 @@
 
 Date: 2027-01-01 (UTC). Branch `qa/fx22-dark-cover-full-run`, from `origin/main` at
 **`c9f806fd54282c6ed93b08952b81bd4262625f58`** (fresh clone). FX21, DM-2 (#1497), DM-3 (#1503) and DM-4 (#1505) were
-merged. No product code was changed: tests, the test workflow and records only.
+merged. The work was to change tests, the test workflow and records only. After the first full runs the founder asked for
+the one product defect they found to be fixed on this branch, so the branch also changes application code: one
+placeholder colour rule in `apps/web` and one in `apps/admin` (with a test for each). No other application code changed.
 
 **Measured commit: `{{SHA}}`.**
 
@@ -53,21 +55,30 @@ and a screenshot in the run's artifacts. No check was loosened after a failure.
 
 ## Failures
 
-Every failure was rerun as its own file, alone, and reproduced exactly (the same tests, file for file).
+Every failure was rerun as its own file, alone, and reproduced. One rerun showed one test more than the full run
+(`92-f:703`, explained below).
 Reruns for the placeholder failures: `98-a` [53100943134](https://github.com/Tracymao/soccernity-mvp/actions/runs/53100943134), `98-c` [53101491334](https://github.com/Tracymao/soccernity-mvp/actions/runs/53101491334), `98-d` [53102333512](https://github.com/Tracymao/soccernity-mvp/actions/runs/53102333512),
 `98-e` [53103291190](https://github.com/Tracymao/soccernity-mvp/actions/runs/53103291190), `98-f` [53104122706](https://github.com/Tracymao/soccernity-mvp/actions/runs/53104122706), `98-g` [53104757183](https://github.com/Tracymao/soccernity-mvp/actions/runs/53104757183).
 
-The class 3 tests fail in the counting run. The class 1 and class 2 tests failed in earlier runs and pass in it.
+None of the failures below is in the counting run.
 
-### Class 3, product defect: placeholder text is too faint in dark (27 tests)
+### Class 3, product defect: placeholder text was too faint in dark (27 tests), fixed
 
 A field whose style sets no `::placeholder` colour keeps the browser's default grey (`#757575`) in dark. It measures
 3.71:1 on cards, 4.12:1 on the page colour and 2.63:1 on the Admin Console's tinted text areas (those are 4.17:1 in
 light, also under 4.5, and not among the cases the two dark mode reports accept). The DM-2 report records that
 placeholder text was not measured. Typed text, labels and every other part of these screens passed, and the check found
-no large light surface and no sideways scroll on any screen. **Not fixed here; the check was not loosened.**
+no large light surface and no sideways scroll on any screen.
 
-A likely fix, for the founder to decide: one shared `::placeholder` rule in each app using the secondary text colour.
+**Fixed on this branch, at the founder's request (2027-01-01).** The check was not loosened. `apps/web/src/styles/global.css`
+and `apps/admin/src/styles/global.css` now give every input and text area the existing secondary text colour for its
+placeholder (`--sn-text-secondary`, full opacity). The rule has the lowest specificity, so a page's own placeholder rule
+still wins. No new colour. It applies in both themes: in light, fields that had the browser's grey now show the
+secondary text colour too, which also lifts the Admin Console's tinted text areas from 4.17:1 to over 4.5:1. Unit tests:
+`src/styles/placeholder.test.ts` in each app.
+
+The table and list below are as found, on `079b88ce`
+([run 53146042420](https://github.com/Tracymao/soccernity-mvp/actions/runs/53146042420): 2,380 passed, 34 failed, 0 flaky, 13 skipped).
 
 | Fields | Style rule with no placeholder colour | Ratio |
 | --- | --- | --- |
@@ -141,6 +152,29 @@ The two `92-i` tests failed in a run of the affected specs ([run 53138987400](ht
 ([run 53143268306](https://github.com/Tracymao/soccernity-mvp/actions/runs/53143268306): 48 passed, 2 failed). The other four were changed from reading the diff, before any run. Afterwards
 `92-i` and `98-k` together: 60 passed ([run 53144280756](https://github.com/Tracymao/soccernity-mvp/actions/runs/53144280756)).
 
+### Class 1, heading checks after #1514 (7 tests in the run of `079b88ce`), fixed
+
+#1514 gives a page an off-screen `h1` with its name in any state that draws no `h1` of its own: while loading, on a
+log-in prompt or an error, and on a settings page at phone width. A heading check with the same name then matched two
+elements, found one where it expected none, or passed on the stand-in.
+
+| Spec and line | Test | What happened | Rerun alone, unchanged |
+| --- | --- | --- | --- |
+| `37-b059-change-password-page:122` | 390px | two headings with the name | [53161064871](https://github.com/Tracymao/soccernity-mvp/actions/runs/53161064871): 4 passed, 1 failed |
+| `38-b059-email-change:264` | 390px | two headings with the name | [53161458465](https://github.com/Tracymao/soccernity-mvp/actions/runs/53161458465): 8 passed, 1 failed |
+| `89-a-3-public-pages-names-and-age-band:913` | A81 | two for a moment, as the page loaded (`A82`, after it, did not run) | [53161969016](https://github.com/Tracymao/soccernity-mvp/actions/runs/53161969016): 29 passed, 1 failed, 1 did not run |
+| `90-e-fixtures:98` | signed out | the stand-in where no heading was expected | [53162459598](https://github.com/Tracymao/soccernity-mvp/actions/runs/53162459598): 51 passed, 1 failed |
+| `91-f-data-export:446` | 390px | two headings with the name | [53163373336](https://github.com/Tracymao/soccernity-mvp/actions/runs/53163373336): 13 passed, 1 failed |
+| `92-f-contest-past:245` | list fails to load | the stand-in where no heading was expected | [53163905240](https://github.com/Tracymao/soccernity-mvp/actions/runs/53163905240): 13 passed, 2 failed |
+| `92-j-post-page:43` | signed out | the stand-in where no heading was expected | [53164572785](https://github.com/Tracymao/soccernity-mvp/actions/runs/53164572785): 14 passed, 1 failed |
+
+The second failure in the `92-f` rerun (`92-f:703`, passed in the full run) is the same cause: the page draws its `h1`
+only once the list is loaded, so the check passed on the stand-in and the test looked for older months too early.
+
+A new helper, `ownHeading` (`e2e/support/helpers.ts`), leaves the stand-in out. It now serves every heading check whose
+name is a page name (39 spec and support files), so each means what it did before #1514. No assertion was weakened and no
+wait or retry was added.
+
 ### Class 2, a date fault in a test (1 test), fixed
 
 `15-second-run-new-work.spec.ts:574` (D-19, the Admin Console's Create Contest form): `Test timeout of 90000ms exceeded`
@@ -200,6 +234,7 @@ retry was added.
 | #1512 | Emailed one-time links carry their code after the `#` | reset password: `91-d`, `91-o`; staff reset: `93-e`; opt-out page: `91-n`; older `?token=` links: `91-c`, `38`, `91-n`, `93-e`. **new**, `98-j`: sign-up from a real invitation (and the older `?invite=` form), opt-out and email change from the emailed link, re-sent verification, staff reset with the new form, and the link pages after a sign-out in another tab |
 | #1514 | Live matches listed for 4 hours after kick-off; homepage live count over every page; a title for every route; one `h1` and one `main` per page; Privacy table areas reachable by keyboard; the sign-up age step (over 120, and an adult date after an under-18 one); footer year | **new**, `98-k`: every route's title, `h1` and `main`, signed out and signed in; the tables; the age step, with blocked storage and the held screen in dark; the footer year; a 5-hour-old match not listed and a count past one page. Pages also by `03`, `89-a-3`, `91-a`, `91-i`, `92-i` and the route sweeps |
 | #1515 | The drafting tags are removed from the held sign-up screen | `98-k`: the held screen shows no tag |
+| FX22 (this branch) | Placeholder text takes the secondary text colour, web and Admin | `98-a`, `98-c` to `98-g` (dark); unit test in each app |
 
 The invitation email leaves through its own send method, which the email capture did not see, so the first runs did not
 dark-check it. The capture now keeps it and `98-h` always sends one.
