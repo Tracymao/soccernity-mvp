@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { api, db } from '../support/helpers';
+import { api, db, ownHeading } from '../support/helpers';
 import { pngOfWidth } from '../support/media-fixtures';
 import { URLS } from '../support/stack';
 import {
@@ -348,7 +348,7 @@ test.describe('an under-18 profile', () => {
 
     await signIn(page, minor);
     await page.goto('/follow-requests');
-    await expect(page.getByRole('heading', { name: 'Follow requests', level: 1 })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Follow requests', level: 1 })).toBeVisible();
     await expect(page.getByRole('link', { name: new RegExp(asker.username) })).toHaveAttribute('href', `/users/${asker.userId}`);
     await page.getByRole('button', { name: `Approve follow request from ${asker.username}` }).click();
     await expect(page.getByText(`${asker.username} now follows you.`)).toBeVisible();

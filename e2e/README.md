@@ -95,6 +95,17 @@ template data. The harness preloads `support/email-capture.js` into the API proc
 (git-ignored, throwaway accounts only). `support/helpers.ts` reads it (`waitForEmail`). Guardian and recovery links
 carry their token after `#`, so take tokens with `linkToken(link)`, never `searchParams` alone.
 
+The capture also keeps the HTML of the latest email of each kind in `.run/artifacts/email-kinds/<template>.html`.
+
+## Dark mode checks (specs 98-*)
+
+`support/dark.ts` checks a screen or dialog on a device set to dark: the dark theme is applied, nothing scrolls
+sideways, no large light surface is left, every visible word is at least 4.5:1 against the pixels behind it (text over
+a picture or gradient is only listed, for an eye check), and a picture is attached to the run. The only exceptions are
+disabled controls and the three listed in `LISTED_EXCEPTIONS`. One line per checked screen goes to
+`.run/artifacts/dark-results/`. `support/dark-world.ts` and `dark-admin-world.ts` build the synthetic data once per run.
+Spec `98-h` opens every kind of email the run has produced so far.
+
 ## Things the harness changes (and why)
 
 | Change | Why |
@@ -176,20 +187,23 @@ A filtered run is one job, `playwright (part 1 of 1)`, with one artifact `e2e-pl
 
 **Keeping the parts even.** Playwright splits by test FILE, in file name order, and balances by number of tests, not by
 time. The contest specs 75 to 81 are few tests but most of the time, so equal shares would overload part 1. The workflow
-therefore sets Playwright's `PWTEST_SHARD_WEIGHTS` to `61:22:117`. With the per file times of the last full run that was
-measured ([run 52506105289](https://github.com/Tracymao/soccernity-mvp/actions/runs/52506105289), 251 minutes of tests):
+therefore sets Playwright's `PWTEST_SHARD_WEIGHTS` to `601:447:1346` (close to the number of tests in each part). The minutes
+are from the FX22 full run on 1 January 2027
+([run 53165250736](https://github.com/Tracymao/soccernity-mvp/actions/runs/53165250736)), when spec 16 was skipped by date, so
+part 1 is a little longer from day 25 of a month:
 
-| Part | Files | Tests | Expected minutes of tests |
+| Part | Files | Tests | Minutes of tests |
 |---|---|---|---|
-| 1 | `00` to `77` | 613 | about 91 |
-| 2 | `78` to `89-c` | 222 | about 83 |
-| 3 | `89-d-1` to the end | 1,163 | about 78 |
+| 1 | `00` to `78` | 623 | 97 |
+| 2 | `79` to `90-c` | 465 | 110 |
+| 3 | `90-d` to the end | 1,339 | 119 |
 
-Each part has 150 minutes for its test step. Playwright cannot split a file, and `77` alone is 33 minutes, so the parts
-cannot be made closer than this. If new specs leave one part much longer than the others, adjust those three numbers. To see which files a part would run, without running anything:
+Each part has 150 minutes for its test step. Playwright cannot split a file, and `77` alone is 33 minutes. If new specs
+leave one part much longer than the others, adjust those three numbers. To see which files a part would run, without
+running anything:
 
 ```
-PWTEST_SHARD_WEIGHTS=61:22:117 npx playwright test --list --shard=2/3
+PWTEST_SHARD_WEIGHTS=601:447:1346 npx playwright test --list --shard=2/3
 ```
 
 **A spec that needs data another file made** would fail only when the two land in different parts. Specs should make their

@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { test, expect, type Page } from '@playwright/test';
-import { api, db, loginViaUi, me, registerViaApi, uniqueUsername, verifyEmailViaApi, type Account, assignUsername, openMessagesWindow } from '../support/helpers';
+import { api, db, loginViaUi, me, registerViaApi, uniqueUsername, verifyEmailViaApi, type Account, assignUsername, openMessagesWindow, ownHeading } from '../support/helpers';
 
 // B-066 (Decision Log #378): the message sidebar and chat pop-ups on the Community page, in real Chrome against
 // the real API, Postgres and Redis. Scoped to this work; no other Playwright spec is run by it.
@@ -62,7 +62,7 @@ test.describe.serial('Community message sidebar and chat pop-ups', () => {
 
   test('the sidebar lists both conversations with their last message and an unread dot', async ({ page }) => {
     const panel = await openPanel(page);
-    await expect(panel.getByRole('heading', { name: 'Messages' })).toBeVisible();
+    await expect(ownHeading(panel, { name: 'Messages' })).toBeVisible();
     await expect(panel.getByText(b.username)).toBeVisible();
     await expect(panel.getByText(c.username)).toBeVisible();
     await expect(panel.getByText('Morning from B')).toBeVisible();
@@ -144,7 +144,7 @@ test.describe.serial('Community message sidebar and chat pop-ups', () => {
     expect(conversationRequests).toBe(0);
 
     await page.goto('/messages');
-    await expect(page.getByRole('heading', { name: 'Messages' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Messages' })).toBeVisible();
     await expect(page.getByText(b.username)).toBeVisible();
     await shot(page, '05-mobile-messages-page');
   });

@@ -10236,3 +10236,10 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - **Figma, sign-up.** On frames `8771:460811`, `460846`, `460869` and `460904` the tag layer is hidden and renamed `ARCHIVED tag — wording cleared 2027-01-01`, and the buttons and log-in line moved up.
 - **Figma, Privacy Policy.** The section 6 sentence about the 24-hour note is in the four light frames (`6114:14601`, `6114:14471`, `6116:14792`, `6116:14734`) and the two dark ones (`8748:20266`, `8748:20928`). Each footer moved down and each frame grew to fit. Nothing deleted; no new variables.
 - **Figma, dark Privacy content.** The two dark Privacy frames carried older policy text throughout. Their content is now a copy of the current light content (`8773:460811` desktop, `8773:461129` phone), with the dark border and banner colours; text, type styles and colour variables checked against the light frames. The older content (`8748:20374`, `8748:21036`) is hidden and renamed `ARCHIVED dark-sync 2027-01-01 — older Privacy content`. Nothing deleted.
+
+## 591. Updates 2027-01-01 (FX22: dark mode browser cover, full run and gate record; no B-ID; no Decision Log row; counter: register size unchanged)
+
+- Browser specs added for dark mode in both apps and in emails, for the emailed-link journeys of #1512 that had none, and for the web changes of #1514 and #1515. Test parts rebalanced.
+- Placeholder text takes the secondary text colour in web and Admin (found under 4.5:1 in dark by the new specs; fixed at the founder's request, no new colour).
+- Whole suite on `9e4178cc` ([run 53165250736](https://github.com/Tracymao/soccernity-mvp/actions/runs/53165250736)): 2,415 passed, 0 failed, 0 flaky, 12 skipped by design. Spec 16 and spec 24 passed alone. Clean; launch gate step 6.10 stays closed (holds for `main` once merged).
+- Report: `docs/qa-prelaunch-fx22-report.md`.

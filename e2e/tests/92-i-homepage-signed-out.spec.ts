@@ -378,7 +378,8 @@ test.describe('Hero live-scores card', () => {
     await expect(card(page).getByRole('link', { name: 'View all scores →' })).toHaveAttribute('href', '/sports-hub');
 
     // The page asks for what the founder spec says: live scores, and today's finished matches (50 at most).
-    expect(calls).toContain('/sports/live-scores');
+    // Since #1514 every page of live matches is read, 50 at a time.
+    expect(calls).toContain('/sports/live-scores?limit=50');
     const finishedRead = calls.find((c) => c.startsWith('/sports/fixtures') && c.includes('status=finished'));
     expect(finishedRead, 'finished read').toBeDefined();
     expect(finishedRead).toContain(`date=${todayUtc()}`);
@@ -1359,14 +1360,16 @@ test.describe('Document title, meta tags and robots (as the staging build sets t
     expect(await res.text()).toBe('User-agent: *\nDisallow: /\n');
   });
 
-  test('the same title and robots tag are on other routes, and the title does not change as a visitor moves around', async ({ page }) => {
+  test('the same robots tag is on other routes, and each route names itself in the title as a visitor moves around', async ({ page }) => {
     await stubHome(page);
     await page.goto('/');
     await page.locator('.home-hero__copy').getByRole('link', { name: 'Explore fixtures' }).click();
     await expect(page).toHaveURL(/\/sports-hub/);
-    await expect(page).toHaveTitle('Soccernity');
+    // Since #1514 every route but the homepage has its own title.
+    await expect(page).toHaveTitle('Sports Hub | Soccernity');
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
     await page.goto('/login');
+    await expect(page).toHaveTitle('Log in | Soccernity');
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
   });
 });

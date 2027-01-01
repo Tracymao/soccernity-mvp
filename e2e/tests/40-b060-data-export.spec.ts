@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { test, expect, type Page } from '@playwright/test';
-import { loginViaUi, registerViaApi, verifyEmailViaApi, type Account, textMatching } from '../support/helpers';
+import { loginViaUi, registerViaApi, verifyEmailViaApi, type Account, textMatching, ownHeading } from '../support/helpers';
 import { USER_PASSWORD } from '../support/stack';
 
 // B-060 (Decision Log #472 (g)): the Privacy page variants and the Download my data flow, in real Chrome against
@@ -59,7 +59,7 @@ test.describe.serial('Privacy page and Download my data', () => {
   test('confirm password, then a wrong password is refused by the real server', async ({ page }) => {
     await signIn(page, adult.email);
     await openFromPrivacy(page);
-    await expect(page.getByRole('heading', { name: 'Download my data' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Download my data' })).toBeVisible();
     await expect(page.getByText('Enter your password to continue.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Prepare my file' })).toBeDisabled();
     await shot(page, '02-confirm-password-desktop');
@@ -151,7 +151,7 @@ test.describe.serial('Privacy page and Download my data', () => {
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'none' }) }),
     );
     await page.getByRole('button', { name: 'Try again' }).click();
-    await expect(page.getByRole('heading', { name: 'Download my data' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Download my data' })).toBeVisible();
   });
 
   test('an expired file (410 stubbed on the download): says so and offers a new request', async ({ page }) => {

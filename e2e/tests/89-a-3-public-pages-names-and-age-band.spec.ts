@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
-import { api, db, verifiedAccount, type Verified } from '../support/helpers';
+import { api, db, verifiedAccount, type Verified, ownHeading } from '../support/helpers';
 import { URLS } from '../support/stack';
 import {
   addPlayer,
@@ -129,7 +129,7 @@ test('A52: public list as a signed-out visitor: open, registration closed, runni
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/grassroots/tournaments');
-  await expect(page.getByRole('heading', { name: 'Tournaments', level: 1 })).toBeVisible();
+  await expect(ownHeading(page, { name: 'Tournaments', level: 1 })).toBeVisible();
   await expect(page.getByText('See each tournament, its areas and the teams taking part.')).toBeVisible();
   await expect(page.getByRole('link', { name: '← Grassroots' })).toHaveAttribute('href', '/grassroots');
   await expect(cardFor(page, `${tag} Open`)).toBeVisible();
@@ -173,7 +173,7 @@ test('A53: public list as a signed-in account shows the "My tournaments" link, w
   await expect(mine).toHaveAttribute('href', '/grassroots/my-tournaments');
   await mine.click();
   await expect(page).toHaveURL(/\/grassroots\/my-tournaments$/);
-  await expect(page.getByRole('heading', { name: 'My tournaments', level: 1 })).toBeVisible();
+  await expect(ownHeading(page, { name: 'My tournaments', level: 1 })).toBeVisible();
   await expect(page.getByText('The tournaments your team’s manager has put you forward for.')).toBeVisible();
   await expect(page.getByText('No tournaments yet')).toBeVisible();
   await expect(page.getByText('When your team’s manager puts you forward for a tournament, it shows here.')).toBeVisible();
@@ -341,7 +341,8 @@ test('A58: a draft, a cancelled and an unknown tournament all answer "Tournament
     await expect(page.getByText(NOT_FOUND_TITLE, { exact: true })).toBeVisible();
     await expect(page.getByText(NOT_FOUND_BODY)).toBeVisible();
     await expect(page.getByRole('link', { name: '← Tournaments' })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(0);
+    // The only h1 is the stand-in that names the page for screen readers (#1514), never a tournament's name.
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(['Tournament']);
     await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
   }
   // The area page says the same for a draft's area.
@@ -912,7 +913,7 @@ test.describe('age band', () => {
   test('A81: My tournaments shows that date as a day, per card, for a player with two tournaments; a minor sees the same sentence', async ({ page }) => {
     await webSignIn(page, adult);
     await page.goto('/grassroots/my-tournaments');
-    await expect(page.getByRole('heading', { name: 'My tournaments', level: 1 })).toBeVisible();
+    await expect(ownHeading(page, { name: 'My tournaments', level: 1 })).toBeVisible();
     for (const key of ['limit25', 'limit30far']) {
       const w = worlds[key];
       const card = page.locator('li.tp-card').filter({ hasText: w.name });

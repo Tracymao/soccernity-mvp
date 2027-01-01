@@ -1,6 +1,6 @@
 import { randomUUID } from 'crypto';
 import { test, expect, type Page } from '@playwright/test';
-import { api, db } from '../support/helpers';
+import { api, db, ownHeading } from '../support/helpers';
 import { URLS } from '../support/stack';
 import {
   MOBILE,
@@ -101,7 +101,7 @@ test.describe('E1 Schedule Fixture page: load states', () => {
     await page.goto(newFixturePath(team.id));
     await expect(page.getByText('Log in to schedule a fixture.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Log in' }).first()).toHaveAttribute('href', '/login');
-    await expect(page.getByRole('heading', { name: 'Schedule a fixture' })).toHaveCount(0);
+    await expect(ownHeading(page, { name: 'Schedule a fixture' })).toHaveCount(0);
   });
 
   test('another adult who does not organise the team: told they can only schedule for a team they registered', async ({ page }) => {
@@ -148,7 +148,7 @@ test.describe('E1 Schedule Fixture page: load states', () => {
     await slowGet(page, (u) => u.pathname === `/teams/${team.id}`, 2500);
     await page.goto(newFixturePath(team.id));
     await expect(page.getByText('Loading…').first()).toBeAttached();
-    await expect(page.getByRole('heading', { name: 'Schedule a fixture' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Schedule a fixture' })).toBeVisible();
   });
 });
 
@@ -165,7 +165,7 @@ test.describe('E2 Schedule Fixture page: the form', () => {
     await open(page, a, newFixturePath(teamA.id));
 
     await expect(page.getByText('GRASSROOTS', { exact: true })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Schedule a fixture' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Schedule a fixture' })).toBeVisible();
     const chip = page.locator('.grassroots-teamchip').first();
     await expect(chip).toContainText(teamA.name);
     await expect(chip).toContainText(`${city} • Informal`);
@@ -1223,7 +1223,7 @@ test.describe('E14 phone layout', () => {
     const b = await adult('fxb');
     const teamB = await newTeam(b, { city: teamA.city });
     await open(page, a, newFixturePath(teamA.id));
-    await expect(page.getByRole('heading', { name: 'Schedule a fixture' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Schedule a fixture' })).toBeVisible();
     await expectNoSideScroll(page);
     await expectTapTargets(page, '.grassroots-segmented__option');
 

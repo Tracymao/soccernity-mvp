@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { test, expect, type Page } from '@playwright/test';
-import { api, loginViaUi, registerViaApi, userLogin, verifyEmailViaApi, type Account } from '../support/helpers';
+import { api, loginViaUi, registerViaApi, userLogin, verifyEmailViaApi, type Account, ownHeading } from '../support/helpers';
 import { USER_PASSWORD } from '../support/stack';
 
 // B-059 (Decision Log #472): the standalone Change password page, in real Chrome against the real API, Postgres and
@@ -26,7 +26,7 @@ async function openFromAccount(page: Page): Promise<void> {
   await page.goto('/settings/account');
   await page.getByRole('link', { name: /change password/i }).click();
   await expect(page).toHaveURL(/\/settings\/account\/change-password$/);
-  await expect(page.getByRole('heading', { name: 'Change Password' })).toBeVisible();
+  await expect(ownHeading(page, { name: 'Change Password' })).toBeVisible();
 }
 
 const field = (page: Page, label: string) => page.getByLabel(label, { exact: true });
@@ -126,7 +126,7 @@ test.describe.serial('Change password page', () => {
     await loginViaUi(page, acct.email, NEW_PASSWORD);
     await expect(page).not.toHaveURL(/\/login/);
     await page.goto('/settings/account/change-password');
-    await expect(page.getByRole('heading', { name: 'Change Password' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Change Password' })).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
     const save = await page.getByRole('button', { name: 'Save' }).boundingBox();

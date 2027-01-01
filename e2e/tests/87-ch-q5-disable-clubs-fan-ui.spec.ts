@@ -1,5 +1,5 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
-import { api, loginViaUi, verifiedAccount, type Verified } from '../support/helpers';
+import { api, loginViaUi, verifiedAccount, type Verified, ownHeading } from '../support/helpers';
 import { RUN, addClub, disable, enable, member, shot, type Club } from '../support/clubs-q5';
 
 // CH-Q5 task 5: the fan screens in real Chrome, at 1280px and 390px, before a club is disabled, while it is (as a
@@ -89,7 +89,7 @@ async function lists(page: Page, tag: string, shown: boolean, own: boolean) {
 
   // 3. The Clubs page.
   await page.goto('/clubs');
-  await expect(page.getByRole('heading', { name: 'Clubs', level: 1 })).toBeVisible();
+  await expect(ownHeading(page, { name: 'Clubs', level: 1 })).toBeVisible();
   await expect(page.getByText('Loading clubs…')).toHaveCount(0);
   await expect(page.locator('.clubs-card__name').filter({ hasText: club.name })).toHaveCount(count);
   answer = searched(page, '/clubs');

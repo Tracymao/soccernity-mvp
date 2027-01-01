@@ -1,6 +1,6 @@
 import { randomInt } from 'crypto';
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { SAFE_LETTERS, api, db, dobForAge, fillAgeGate, me, registerViaApi, verifyEmailViaApi } from '../support/helpers';
+import { SAFE_LETTERS, api, db, dobForAge, fillAgeGate, me, registerViaApi, verifyEmailViaApi, ownHeading } from '../support/helpers';
 import { CORS_HEADERS, DESKTOP, MOBILE, RUN, adult, answer, createPost, expectNoSidewaysScroll, follow, signIn, type Verified } from '../support/q5-community';
 
 // Small fixes in the web app, in real Chrome against the real API.
@@ -189,7 +189,7 @@ test('sign-up: nothing moves when the side picture arrives', async ({ page }) =>
       await page.goto('/signup');
       await fillAgeGate(page, dobForAge(30));
     },
-    page.getByRole('heading', { name: 'Register' }),
+    ownHeading(page, { name: 'Register' }),
     picture,
   );
   await expect(picture).toHaveAttribute('width', '720');
