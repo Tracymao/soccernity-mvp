@@ -52,6 +52,10 @@ test.describe.serial('emailed links with the code after the #', () => {
     const sent = await inviteAs(staff.token, [email]);
     expect(sent.status, JSON.stringify(sent.body)).toBeLessThan(300);
     const mail = await waitForCaptured(email, 'member-invitation');
+    // DATABASE WORKAROUND: the QA stack has no email provider, so the API records the send as failed and its link would
+    // not be accepted. Only the status is put back; the code in the emailed link is the one the API made.
+    const restored = await db().userInvitation.updateMany({ where: { email, status: 'failed' }, data: { status: 'pending', sendError: null } });
+    expect(restored.count).toBe(1);
     return { email, link: mail.data.link, optOutLink: mail.data.optOutLink };
   };
 
