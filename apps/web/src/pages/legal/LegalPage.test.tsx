@@ -46,12 +46,10 @@ describe("legal pages", () => {
 });
 
 describe("legal pages carry no internal text (Decision Log #1057)", () => {
-  // The last column is how many passages are still labelled "not yet built": the review at the age of
-  // majority (Privacy 9) is the only one.
   it.each([
-    ["/terms", <TermsPage />, 0],
-    ["/privacy", <PrivacyPage />, 1],
-  ] as const)("%s shows nothing meant for the team", (_path, page, unbuilt) => {
+    ["/terms", <TermsPage />],
+    ["/privacy", <PrivacyPage />],
+  ] as const)("%s shows nothing meant for the team", (_path, page) => {
     wrap(page);
     const text = document.body.textContent ?? "";
     for (const banned of ["Decision Log", "Build Plan", "Log Book", "DPIA", "Part C", "Founder", "founder", "<!--", "-->"]) {
@@ -62,8 +60,8 @@ describe("legal pages carry no internal text (Decision Log #1057)", () => {
     // Counsel is named only by the draft warning.
     screen.getByRole("note").remove();
     expect(document.body.textContent).not.toMatch(/counsel/i);
-    // The markers for what is undecided or unbuilt stay.
-    expect(document.body.textContent?.match(/not yet built\]/g) ?? []).toHaveLength(unbuilt);
+    // Nothing is labelled unbuilt now; the markers for what is undecided stay.
+    expect(document.body.textContent).not.toContain("not yet built]");
     expect(document.body.textContent).toContain("[PROPOSAL]");
     expect(document.body.textContent).toContain("[OPEN");
   });
