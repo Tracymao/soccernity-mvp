@@ -34,6 +34,7 @@ import AdminProfilePage from "../pages/AdminProfilePage";
 import DashboardPage from "../pages/DashboardPage";
 import ArticlesPage from "../pages/articles/ArticlesPage";
 import CreateArticlePage from "../pages/articles/CreateArticlePage";
+import EditArticlePage from "../pages/articles/EditArticlePage";
 import CategoriesPage from "../pages/categories/CategoriesPage";
 import TalentWeeksPage from "../pages/talents/TalentWeeksPage";
 import TalentWeekPage from "../pages/talents/TalentWeekPage";
@@ -119,6 +120,7 @@ export const adminRoutes: RouteObject[] = [
           // Media backend exists yet.
           { path: "articles", element: <ArticlesPage /> },
           { path: "articles/new", element: <CreateArticlePage /> },
+          { path: "articles/:id/edit", element: <EditArticlePage /> },
           // Stub (sprint-2/admin-users-stub) — no GET/PATCH /admin/users.
           { path: "users", element: <UsersPage /> },
           // Decision Log #865: invite people by email, and the list of invitations sent.

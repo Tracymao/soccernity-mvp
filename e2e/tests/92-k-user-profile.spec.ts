@@ -312,7 +312,7 @@ test.describe('a private profile card and its picture (Decision Log #935)', () =
 });
 
 test.describe('an under-18 profile', () => {
-  test('an adult sees the guardian contact, and Follow becomes a request the minor must approve', async ({ page }) => {
+  test('Follow becomes a request the minor must approve, and an adult sees the guardian contact once they have asked', async ({ page }) => {
     const minor = await confirmedMinor('up-min', 17);
     const viewer = await adult('up-min-v');
     await setBio(minor, `Academy winger ${RUN}`);
@@ -320,13 +320,15 @@ test.describe('an under-18 profile', () => {
     await page.goto(`/users/${minor.userId}`);
     await expect(profileHeading(page, minor.username)).toBeVisible();
     await expect(page.getByText(`Academy winger ${RUN}`)).toBeVisible();
-    // The way to reach a minor is the guardian, not a message: shown to a verified adult with a username.
-    await expect(page.getByText('Guardian contact:')).toBeVisible();
-    await expect(page.getByRole('link', { name: minor.guardianEmail! })).toHaveAttribute('href', `mailto:${minor.guardianEmail}`);
+    // Nobody sees the guardian's address before asking to follow (Decision Log #1063).
+    await expect(page.getByText('Guardian contact:')).toHaveCount(0);
 
     const button = page.getByRole('button', { name: /^(Follow|Requested|Following)$/ });
     await button.click();
     await expect(button).toHaveText('Requested');
+    // The way to reach a minor is the guardian, not a message: shown to a verified adult with a username, without a reload.
+    await expect(page.getByText('Guardian contact:')).toBeVisible();
+    await expect(page.getByRole('link', { name: minor.guardianEmail! })).toHaveAttribute('href', `mailto:${minor.guardianEmail}`);
     await expect(page.getByText(`${minor.username} needs to approve your request first.`)).toBeVisible();
     expect(await db().follow.count({ where: { followerId: viewer.userId, followeeId: minor.userId } })).toBe(0);
     expect(await db().followRequest.count({ where: { requesterId: viewer.userId, targetId: minor.userId, status: 'pending' } })).toBe(1);
@@ -618,6 +620,7 @@ test.describe('at 390 px', () => {
     await expect(page.getByText(`You blocked ${blocked.username}`)).toBeVisible();
     await expectNoSidewaysScroll(page);
 
+    expect((await api('POST', `/users/${minor.userId}/follow`, { token: viewer.token })).status).toBe(200);
     await page.goto(`/users/${minor.userId}`);
     await expect(page.getByText('Guardian contact:')).toBeVisible();
     await expectNoSidewaysScroll(page);

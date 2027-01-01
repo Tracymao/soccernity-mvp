@@ -127,6 +127,8 @@ const GUARDIAN_CAP_SENTENCE =
 // Decision Log #377 removed "Build a player profile" (no player profile in the
 // MVP), and #407 item 4 (QA D-13) stops promising following (a restricted-
 // pending minor cannot follow, #370).
+// Decision Log #1063: Banter Rooms and direct messages are off for under-16s (Decision Log #346), so the age decides which rows a
+// guardian reads. When the age is not known the under-16 rows are used: nothing in them is untrue for an older account.
 const WHAT_THEY_CAN_DO = [
   {
     title: "Check scores and fixtures",
@@ -136,11 +138,15 @@ const WHAT_THEY_CAN_DO = [
     title: "Post and comment in Community",
     body: "Share updates and reply to other players. Everything is moderated.",
   },
-  {
-    title: "Join Banter Rooms & Community Groups",
-    body: "Group chats and community spaces about matches, with under-18 safety settings applied.",
-  },
 ];
+const CAN_JOIN_ROOMS_AND_GROUPS = {
+  title: "Join Banter Rooms & Community Groups",
+  body: "Group chats and community spaces about matches, with under-18 safety settings applied.",
+};
+const CAN_JOIN_GROUPS = {
+  title: "Join Community Groups",
+  body: "Community spaces about matches, with under-18 safety settings applied.",
+};
 
 // B-078 / B-176 (Figma 5108:6629, "What we collect"). New guardian-facing
 // wording, each body tagged. These are TOP-LEVEL consts on purpose: the consent
@@ -167,14 +173,19 @@ const WHAT_WE_COLLECT = [
   },
 ];
 
+const OFF_UNTIL_16 = {
+  title: "Banter Rooms and direct messages",
+  body: "Both are off for anyone under 16. They switch on when {name} turns 16.",
+};
+
 const WHAT_STAYS_OFF = [
   {
     title: "Public search engine listing",
     body: "{possessive} profile will not be indexed by Google or shown to logged-out visitors.",
   },
   {
-    title: "Messages from unverified accounts",
-    body: "Only accounts {name} follows can start a direct message.",
+    title: "Chats started by adults",
+    body: "An adult can never start a direct message with an account under 18.",
   },
   {
     title: "Targeted advertising",
@@ -199,8 +210,8 @@ const GUARDIAN_CONTACT_NOTICE = {
   title: "Your email on their profile",
   body:
     "While the account holder is under 18, your email address appears on their profile, labelled " +
-    "“Guardian contact”, and any logged-in Soccernity user can see it. Under-18 accounts cannot " +
-    "receive ordinary direct messages, so this is how others can reach you about them. It is removed " +
+    "“Guardian contact”. Only people who follow them, or have asked to follow them, can see it. Adults cannot " +
+    "start a chat with an under-18 account, so this is how others can reach you about them. It is removed " +
     "automatically when they turn 18.",
 };
 
@@ -262,6 +273,10 @@ export default function GuardianConsentConfirmPage({
   const name = first ?? NAME_FALLBACK;
   const nameCap = first ?? NAME_FALLBACK_CAPITAL;
   const possessive = `${nameCap}’s`;
+  const age = summary ? ageOn(summary.dateOfBirth, new Date()) : null;
+  const is16OrOver = age !== null && age >= 16;
+  const canDo = [...WHAT_THEY_CAN_DO, is16OrOver ? CAN_JOIN_ROOMS_AND_GROUPS : CAN_JOIN_GROUPS];
+  const staysOff = is16OrOver ? WHAT_STAYS_OFF : [OFF_UNTIL_16, ...WHAT_STAYS_OFF];
 
   // True while support has not resolved a report (this session's or an earlier one).
   const onHold = (summary?.incorrectDetailsReported ?? false) || reportState === "sent";
@@ -436,7 +451,7 @@ export default function GuardianConsentConfirmPage({
                 </dl>
                 <p className="consent-footnote">
                   Your email address appears on {firstName(summary.minorName)}&rsquo;s profile as their line of
-                  contact.
+                  contact, for people who follow them or have asked to.
                 </p>
                 <p className="consent-footnote">
                   {firstName(summary.minorName)}&rsquo;s photo and username are visible to other Soccernity
@@ -475,7 +490,7 @@ export default function GuardianConsentConfirmPage({
                 What {name} will be able to do
               </h2>
               <div className="consent-list consent-list--plain">
-                {WHAT_THEY_CAN_DO.map((row) => (
+                {canDo.map((row) => (
                   <div className="consent-row" key={row.title}>
                     <span className="consent-row__icon consent-row__icon--on" aria-hidden="true">
                       ✓
@@ -513,7 +528,7 @@ export default function GuardianConsentConfirmPage({
                 What stays switched off for under-18 accounts
               </h2>
               <div className="consent-list consent-list--plain">
-                {WHAT_STAYS_OFF.map((row) => (
+                {staysOff.map((row) => (
                   <div className="consent-row" key={fillName(row.title, name, possessive)}>
                     <span className="consent-row__icon consent-row__icon--off" aria-hidden="true">
                       –

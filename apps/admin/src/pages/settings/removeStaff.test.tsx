@@ -64,6 +64,22 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+describe("Deactivate account on your own Edit role page", () => {
+  it("is not offered; a one-line reason is shown instead", () => {
+    signIn("superadmin", "ed-1");
+    renderEdit(person({ role: "superadmin" }));
+    expect(screen.queryByRole("button", { name: "Deactivate account" })).toBeNull();
+    expect(screen.getByTestId("deactivate-blocked-note").textContent).toBe(
+      "You can’t deactivate your own account. Ask another super admin to deactivate it.",
+    );
+  });
+  it("is offered for another person", () => {
+    renderEdit(person());
+    expect(screen.getByRole("button", { name: "Deactivate account" })).not.toBeNull();
+    expect(screen.queryByTestId("deactivate-blocked-note")).toBeNull();
+  });
+});
+
 describe("Remove account button on Edit role", () => {
   it("is shown to a super admin for another person", () => {
     renderEdit(person());

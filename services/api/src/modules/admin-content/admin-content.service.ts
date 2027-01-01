@@ -290,6 +290,12 @@ export class AdminContentService {
     return images.map((i) => ({ ...i, width: sizes.get(i.mediaAssetId)!.width, height: sizes.get(i.mediaAssetId)!.height }));
   }
 
+  // GET /admin/articles/:id: the same shape POST and PATCH answer with. 404 for an unknown id, like PATCH.
+  async getArticle(id: string): Promise<ArticleDetail> {
+    await this.assertArticleExists(id);
+    return toArticleDetail(await this.prisma.article.findUniqueOrThrow({ where: { id }, select: ARTICLE_DETAIL_SELECT }));
+  }
+
   // GET /admin/articles (AdminRolesGuard('editor', 'superadmin') — see
   // README.md's "who may view" reasoning for why this diverges from
   // moderation's own view-vs-mutate role split). Keyset-paginated,

@@ -48,7 +48,7 @@ function ArticleRow({
     <div className="ac-table__row ac-table__row--articles" key={article.id}>
       <span className="ac-cell--secondary">{formatDate(article.createdAt)}</span>
       <span className="ac-cell--primary ac-cell--truncate" title={article.title}>
-        {article.title}
+        <Link to={`/articles/${article.id}/edit`}>{article.title}</Link>
       </span>
       <span className="ac-cell--secondary">{article.category.name}</span>
       <span>
@@ -56,7 +56,14 @@ function ArticleRow({
           {article.status}
         </span>
       </span>
-      <span>
+      <span className="ac-row-actions">
+        <Link
+          to={`/articles/${article.id}/edit`}
+          className="ac-btn ac-btn--outline ac-btn--sm"
+          aria-label={`Edit ${article.title}`}
+        >
+          Edit
+        </Link>
         <button type="button" className="ac-btn ac-btn--outline ac-btn--sm" onClick={handleToggle} disabled={toggling}>
           {toggling ? "Updating…" : nextStatus === "published" ? "Publish" : "Unpublish"}
         </button>

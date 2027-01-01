@@ -1114,3 +1114,29 @@ a.mod-tab {
     min-width: 960px;
   }
 }
+
+/* Pictures and video on a reported post (Decision Log #1063). */
+.mod-post-media {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mod-post-media li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 100%;
+}
+.mod-post-media__file {
+  display: block;
+  max-width: min(100%, 320px);
+  max-height: 320px;
+  border-radius: 8px;
+}
+.mod-post-media__note {
+  font-size: 12px;
+  color: var(--sn-text-secondary);
+}

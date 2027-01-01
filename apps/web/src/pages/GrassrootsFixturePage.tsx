@@ -62,16 +62,17 @@ const WHEN_FMT = new Intl.DateTimeFormat("en-GB", {
   weekday: "long",
   day: "numeric",
   month: "long",
+  year: "numeric",
   hour: "2-digit",
   minute: "2-digit",
   hour12: false,
 });
 
 function formatWhen(iso: string): string {
-  // "Saturday, 12 September, 15:00" -> "Saturday 12 September  ·  15:00"
+  // "Saturday, 12 September 2026 at 15:00" -> "Saturday 12 September 2026  ·  15:00"
   const parts = WHEN_FMT.formatToParts(new Date(iso));
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
-  return `${get("weekday")} ${get("day")} ${get("month")}  ·  ${get("hour")}:${get("minute")}`;
+  return `${get("weekday")} ${get("day")} ${get("month")} ${get("year")}  ·  ${get("hour")}:${get("minute")}`;
 }
 
 function awayLabel(fixture: Fixture): string {

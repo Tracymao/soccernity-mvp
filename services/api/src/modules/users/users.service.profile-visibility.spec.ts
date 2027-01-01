@@ -92,8 +92,12 @@ describe('UsersService.getPublicProfile - Public profile toggle (B-060)', () => 
     expect(res).toMatchObject({
       isPrivate: false,
       bio: 'Winger',
-      guardianContact: { label: 'Guardian contact', email: 'g@example.com' },
+      guardianContact: null,
     });
+
+    // Decision Log #1063: the guardian contact is for people who follow the minor or have asked to.
+    p(prisma).follow.findUnique.mockResolvedValue({ id: 'f1' });
+    expect((await service(prisma).getPublicProfile('t1', 'stranger')).guardianContact).toEqual({ label: 'Guardian contact', email: 'g@example.com' });
   });
 
   it('a restricted-pending minor is still the plain 404, regardless of the toggle', async () => {
