@@ -109,7 +109,7 @@ test.describe('89-d-2 the reviewer: the queue and the review page', () => {
     });
     await page.goto(`/tournaments/age-proofs?tournament=${fx.t.id}`);
     await expect(page.getByText('Loading age proofs…')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Age proofs', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Age proofs', level: 2 })).toBeVisible();
     release();
 
     await expect(page.getByText('Oldest first')).toBeVisible();
@@ -139,7 +139,7 @@ test.describe('89-d-2 the reviewer: the queue and the review page', () => {
     await expect(link).toHaveAttribute('href', `/tournaments/age-proofs/${fx.p.id}`);
     await link.click();
     await expect(page).toHaveURL(new RegExp(`/tournaments/age-proofs/${fx.p.id}$`));
-    await expect(page.getByRole('heading', { name: 'Review age proof', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Review age proof', level: 2 })).toBeVisible();
     await page.context().close();
 
     // The same queue through the API: the allowed fields only.
@@ -291,7 +291,7 @@ test.describe('89-d-2 the reviewer: the queue and the review page', () => {
     await page.goto('/tournaments/age-proofs');
     await page.goto(`/tournaments/age-proofs/${p.id}`);
 
-    await expect(page.getByRole('heading', { name: 'Review age proof', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Review age proof', level: 2 })).toBeVisible();
     await expect(page.getByText(new RegExp(`^Submitted .+ by ${p.account.username}$`))).toBeVisible();
     await expect(page.getByRole('link', { name: '‹ Back to age proofs' })).toHaveAttribute('href', '/tournaments/age-proofs');
     await expect(page.getByText('Only moderators and superadmins can open this file.')).toBeVisible();
@@ -332,7 +332,7 @@ test.describe('89-d-2 the reviewer: the queue and the review page', () => {
     // Leave the page: every object URL it made has been revoked, nothing was put in browser storage, and no request
     // went to the object store.
     await page.getByRole('link', { name: '‹ Back to age proofs' }).click();
-    await expect(page.getByRole('heading', { name: 'Age proofs', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Age proofs', level: 2 })).toBeVisible();
     const urls = await page.evaluate(() => {
       const w = window as unknown as { __made: string[]; __revoked: string[] };
       return { __made: w.__made, __revoked: w.__revoked };
@@ -372,7 +372,7 @@ test.describe('89-d-2 the reviewer: the queue and the review page', () => {
 
     // While the file is on its way: the details are there, Approve is off, Reject and the set-aside button are on.
     await expect(page.getByText('Loading the document…')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Review age proof', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Review age proof', level: 2 })).toBeVisible();
     await expect(pageApprove(page)).toBeDisabled();
     await expect(pageReject(page)).toBeEnabled();
     await expect(aside(page)).toBeEnabled();

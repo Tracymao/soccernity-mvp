@@ -262,6 +262,10 @@ export interface Report {
   // (and nothing else of the conversation). null if the row is gone; absent on the queue rows and on every
   // other kind of report.
   reportedMessage?: ReportedMessage | null;
+  // Decision Log #1063: on the single-report read of a "post" / "comment" report, the reported content itself. null if
+  // the row is gone (its author deleted it); absent on the queue rows and on every other kind of report.
+  reportedPost?: ReportedPost | null;
+  reportedComment?: ReportedComment | null;
   // B-286: on the same read, the messages the reporter added as context, oldest first (empty when none).
   // Absent on the queue rows and on every other kind of report.
   contextMessages?: ReportContextMessage[];
@@ -298,6 +302,29 @@ export interface ReportedMessage {
   deletedForEveryone: boolean;
   // B-289: when a moderator removed the message (null = not removed). The text above is still returned in full.
   removedByModerationAt?: string | null;
+}
+
+// The post behind a "post" report (services/api ReportedPostView). viewUrl is a 5-minute signed link, null when the
+// file cannot be opened now. mediaHidden: the author is under 18 and this admin is not child-safety vetted, so no
+// file is listed.
+export interface ReportedPost {
+  id: string;
+  createdAt: string;
+  author: { id: string; publicName: string };
+  contentText: string;
+  removedByModerationAt: string | null;
+  media: { id: string; kind: string; status: string; viewUrl: string | null }[];
+  mediaHidden: boolean;
+}
+
+// The comment behind a "comment" report (services/api ReportedCommentView), with the post it was written under.
+export interface ReportedComment {
+  id: string;
+  createdAt: string;
+  author: { id: string; publicName: string };
+  contentText: string;
+  removedByModerationAt: string | null;
+  post: { id: string; author: { publicName: string }; contentText: string };
 }
 
 // One message the reporter added as context to a message report (services/api ReportContextMessageView).

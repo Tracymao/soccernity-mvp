@@ -75,7 +75,7 @@ const SUBMIT = (page: Page) => page.getByRole('button', { name: /^(Create tourna
 async function openCreate(page: Page) {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/tournaments/new');
-  await expect(page.getByRole('heading', { name: 'Create tournament', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Create tournament', level: 2 })).toBeVisible();
 }
 async function fillBasics(page: Page, v: { name: string; country?: string; region?: string; tz?: string; start?: string; age?: string; word?: string }) {
   await page.getByPlaceholder(L_NAME).fill(v.name);
@@ -101,7 +101,7 @@ test('A1: list as a superadmin at 1280: heading, Create button, tabs, columns, o
   const page = await adminPage(browser);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/tournaments');
-  await expect(page.getByRole('heading', { name: 'All tournaments', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'All tournaments', level: 2 })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Create tournament' })).toHaveAttribute('href', '/tournaments/new');
   // A superadmin may review age proofs, so the section tabs are drawn, with this one marked.
   const tabs = page.getByRole('navigation', { name: 'Tournaments sections' });
@@ -666,7 +666,7 @@ for (const role of ['moderator', 'editor', 'admin'] as const) {
       await expect(page.getByPlaceholder(L_NAME)).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Create tournament' })).toHaveCount(0);
     } else {
-      await expect(page.getByRole('heading', { name: 'Create tournament', level: 1 })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Create tournament', level: 2 })).toBeVisible();
       const name = qn(`Q2 ${role} Cup`);
       await fillBasics(page, { name, country: 'GH', region: 'Greater Accra', tz: 'Africa/Accra', start: dayFromNow(40) });
       await page.getByRole('button', { name: 'Add area' }).click();
@@ -730,7 +730,7 @@ test('A24: create form at 390: no sideways scroll, fields stack, the Paste many 
   const page = await adminPage(browser);
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto('/tournaments/new');
-  await expect(page.getByRole('heading', { name: 'Create tournament', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Create tournament', level: 2 })).toBeVisible();
   await expectNoSidewaysScroll(page);
   await page.getByRole('button', { name: 'Add area' }).click();
   await input(page, 'Name of area 1').fill('A very long area name that has to wrap or be cut inside its box and never push the page wider than the phone');

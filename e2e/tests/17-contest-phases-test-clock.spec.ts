@@ -592,7 +592,7 @@ test.describe.serial('Contest phase on the API test clock', () => {
     await page.waitForURL((url) => !/\/login$/.test(url.pathname));
     await page.goto('/contest');
     await expect(page.getByRole('heading', { name: headingFor(seeded.phase) })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1, name: new RegExp(`QA Challenge ${seeded.monthKey}`) })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: new RegExp(`QA Challenge ${seeded.monthKey}`) })).toBeVisible();
     await page.screenshot({ path: `.run/artifacts/contest-phase-${seeded.phase}.png`, fullPage: true });
   });
 });

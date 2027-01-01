@@ -1,6 +1,6 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import { adminPage } from '../support/admin-ui';
-import { api, createQaAdmin, db, emailsFor, type QaAdmin } from '../support/helpers';
+import { api, createQaAdmin, db, emailsFor, type QaAdmin, ownHeading } from '../support/helpers';
 import { MOBILE, RUN, adult, createPost, expectNoSidewaysScroll, expectTapTargets, signIn, type Verified } from '../support/q5-community';
 import { URLS } from '../support/stack';
 
@@ -65,7 +65,7 @@ async function notificationsOf(browser: Browser, who: Verified, viewport?: { wid
   const page = await context.newPage();
   await signIn(page, who);
   await page.goto('/notifications');
-  await expect(page.getByRole('heading', { name: 'Notifications', exact: true })).toBeVisible();
+  await expect(ownHeading(page, { name: 'Notifications', exact: true })).toBeVisible();
   return page;
 }
 
@@ -131,7 +131,7 @@ test.describe.serial('report outcomes: one of each, seen by both sides', () => {
     await expect(row).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/contact$/);
-    await expect(page.getByRole('heading', { name: 'Contact Us', level: 1 })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Contact Us', level: 1 })).toBeVisible();
     await expect.poll(() => unread(author)).toBe(0);
     await page.context().close();
   });

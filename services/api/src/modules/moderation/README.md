@@ -852,9 +852,17 @@ The text comes back even if the sender later edited it (`originalContentText` is
 edited) or deleted it for everyone (the row and text are kept). It carries no other message, no conversation id, no
 participant list, no media, no recipient, and the sender is the public name only (the real name is never selected).
 The shape follows the one existing precedent for attaching the target to a report detail: an `enquiry` report gets
-`contactEnquiry`. **Post and comment reports attach nothing today** (their detail is the Report row alone), so
-`reportedMessage` is the only place a reported target's content is read. The child-safety-vetting gate applies first
+`contactEnquiry`. Post and comment reports attach
+their own content, see the next paragraph. The child-safety-vetting gate applies first
 when the report concerns a minor, as for every report.
+
+**Reported post or comment (Decision Log #1063).** The same read adds `reportedPost` on a `post` report and
+`reportedComment` on a `comment` report; each is null when the row is gone, and neither is on the queue rows. A post
+carries `{ id, createdAt, author: { id, publicName }, contentText, removedByModerationAt, media, mediaHidden }`; a comment
+carries the same text fields plus the post it was written under (author name and text). `media` holds
+`{ id, kind, status, viewUrl }`, where `viewUrl` is a signed link that lasts 5 minutes (null when the file store is down).
+Files a user or moderator deleted are left out, and so are files set aside as suspected illegal. When the author is under 18
+and the admin is not child-safety vetted, `media` is empty and `mediaHidden` is true, with no count.
 
 **The reported person.** `resolveReportedUserId('message', id)` returns the message's `senderId` (like a comment's
 author), so appeal eligibility, the outcome notification to the sender, the guardian notice for a minor sender, the

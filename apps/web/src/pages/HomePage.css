@@ -725,6 +725,12 @@ a.home-story:focus-visible .home-story__title {
   padding-bottom: 2px;
 }
 
+.home-hero-tabs__list {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
 .home-hero-tabs::-webkit-scrollbar {
   display: none;
 }

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { allEmails, api, db, dobForAge, emailsFor, loginViaUi, verifiedAccount, type Verified } from '../support/helpers';
+import { allEmails, api, db, dobForAge, emailsFor, loginViaUi, verifiedAccount, type Verified, ownHeading } from '../support/helpers';
 import { USER_PASSWORD, URLS } from '../support/stack';
 import { MOBILE, expectInsideViewport, expectNoSidewaysScroll } from '../support/q4-account';
 import {
@@ -53,7 +53,7 @@ test.describe('Download my data (Q4)', () => {
     await page.goto(PAGE);
     await expect(page.getByText('Log in to manage your privacy settings.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Log in', exact: true }).last()).toHaveAttribute('href', '/login');
-    await expect(page.getByRole('heading', { name: 'Download my data' })).toHaveCount(0);
+    await expect(ownHeading(page, { name: 'Download my data' })).toHaveCount(0);
     expect((await api('POST', '/users/me/data-export', { body: { password: USER_PASSWORD } })).status).toBe(401);
     expect((await api('GET', '/users/me/data-export/latest')).status).toBe(401);
     expect((await api('GET', '/users/me/data-export/00000000-0000-4000-8000-000000000000/download')).status).toBe(401);
@@ -62,7 +62,7 @@ test.describe('Download my data (Q4)', () => {
   test('f2: the empty state: the form, its wording, the disabled button, keyboard order, and a wrong password changes nothing', async ({ page }) => {
     const who = await verifiedAccount('f2', 30);
     await openPage(page, who);
-    await expect(page.getByRole('heading', { name: 'Download my data' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Download my data' })).toBeVisible();
     await expect(
       page.getByText(
         'Get a copy of your own Soccernity data: your profile, posts, comments, follows and the messages you sent. It also includes your competition entries, predictions and results.',
@@ -117,7 +117,7 @@ test.describe('Download my data (Q4)', () => {
     });
     await page.goto(PAGE);
     await expect(page.getByRole('status').filter({ hasText: 'Checking your data export…' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Download my data' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Download my data' })).toBeVisible();
     await page.unroute('**/users/me/data-export/latest');
     // Failing (stub): the message with Try again and Back to Privacy.
     await page.route('**/users/me/data-export/latest', (route) =>
@@ -128,7 +128,7 @@ test.describe('Download my data (Q4)', () => {
     await expect(page.getByRole('link', { name: 'Back to Privacy' })).toHaveAttribute('href', '/settings/privacy');
     await page.unroute('**/users/me/data-export/latest');
     await page.getByRole('button', { name: 'Try again' }).click();
-    await expect(page.getByRole('heading', { name: 'Download my data' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Download my data' })).toBeVisible();
   });
 
   test('f4: a real export of an account with posts, comments, follows, requests and messages: the file holds the person\'s own data and nothing else', async ({ page }) => {
@@ -258,7 +258,7 @@ test.describe('Download my data (Q4)', () => {
 
     // The page offers the form again; asking gets the real refusal and its screen.
     await openPage(page, who);
-    await expect(page.getByRole('heading', { name: 'Download my data' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Download my data' })).toBeVisible();
     await fillAndPrepare(page);
     await expect(page.getByRole('heading', { name: 'You’ve asked too many times' })).toBeVisible();
     await expect(page.getByText('You can ask for a copy of your data again later.')).toBeVisible();
@@ -279,7 +279,7 @@ test.describe('Download my data (Q4)', () => {
     await expect(page.getByText('Ask for a new copy of your data.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Back to Privacy' })).toHaveAttribute('href', '/settings/privacy');
     await page.getByRole('button', { name: 'Prepare my file' }).click();
-    await expect(page.getByRole('heading', { name: 'Download my data' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Download my data' })).toBeVisible();
     await expect(password(page)).toHaveValue('');
   });
 
@@ -297,7 +297,7 @@ test.describe('Download my data (Q4)', () => {
     await expect(page.getByRole('heading', { name: 'We couldn’t prepare your file' })).toBeVisible();
     await expect(page.getByText('Something went wrong. Try again.')).toBeVisible();
     await page.getByRole('button', { name: 'Try again' }).click();
-    await expect(page.getByRole('heading', { name: 'Download my data' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Download my data' })).toBeVisible();
     await fillAndPrepare(page);
     await expect(page.getByRole('heading', { name: 'Preparing your file' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Your file is ready' })).toBeVisible({ timeout: 40_000 });
@@ -452,7 +452,7 @@ test.describe('Download my data (Q4)', () => {
       await expectNoSidewaysScroll(page);
       await expectInsideViewport(page, page.locator('.data-export button, .data-export a, .data-export input, .data-export h2, .data-export p'));
     };
-    await expect(page.getByRole('heading', { name: 'Download my data' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Download my data' })).toBeVisible();
     await fits();
     await fillAndPrepare(page);
     await expect(page.getByRole('heading', { name: 'Preparing your file' })).toBeVisible();
@@ -473,7 +473,7 @@ test.describe('Download my data (Q4)', () => {
     // Ready file past its 7 days, request still inside its 24 hours: the form, then the real refusal.
     await db().dataExportRequest.update({ where: { id }, data: { status: 'ready', expiresAt: new Date(Date.now() - 60_000) } });
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'Download my data' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Download my data' })).toBeVisible();
     await fillAndPrepare(page);
     await expect(page.getByRole('heading', { name: 'You’ve asked too many times' })).toBeVisible();
     await fits();

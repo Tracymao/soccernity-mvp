@@ -342,7 +342,7 @@ test.describe('E: journeys', () => {
 
     // the final in the UI
     await page.goto(`/tournaments/${t.id}/matches/${final.id}`);
-    await expect(page.getByRole('heading', { level: 1, name: `${teamName(s1.home.entryId)} v ${teamName(s2.away.entryId)}` })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: `${teamName(s1.home.entryId)} v ${teamName(s2.away.entryId)}` })).toBeVisible();
     await page.getByLabel('Match actions').getByRole('button', { name: 'Enter result' }).click();
     await form.getByLabel(`${teamName(s1.home.entryId)} score`).fill('3');
     await form.getByLabel(`${teamName(s2.away.entryId)} score`).fill('1');

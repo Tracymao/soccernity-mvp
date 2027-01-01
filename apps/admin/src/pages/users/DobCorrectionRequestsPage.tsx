@@ -10,6 +10,7 @@
 // here as "Needs child-safety vetting". No date of
 // birth is on this page, in the list or in the answer to approve.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useAdminTitle } from "../../layout/adminTitle";
 import { Link } from "react-router";
 import { AdminApiError } from "../../api/adminClient";
 import {
@@ -33,6 +34,7 @@ const NEEDS_VETTING_BODY =
 const PAGE_SIZE = 20;
 
 export default function DobCorrectionRequestsPage() {
+  useAdminTitle("Pending date-of-birth corrections");
   const mayDecide = can.approveDobCorrection(useAdminRole());
   const [items, setItems] = useState<DobCorrectionRequestItem[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -148,16 +150,6 @@ export default function DobCorrectionRequestsPage() {
                 <span role="columnheader">Reason</span>
                 <span role="columnheader">Action</span>
               </div>
-              {loading && items.length === 0 ? (
-                <p className="us-loading" role="status">
-                  Loading the requests.
-                </p>
-              ) : null}
-              {!loading && !error && !loadError && items.length === 0 ? (
-                <p className="us-loading" role="status">
-                  No corrections are waiting for approval.
-                </p>
-              ) : null}
               {items.map((item) => (
                 <div className="us-table__row dcr-row" role="row" key={item.id}>
                   <span className="us-cell--primary" role="cell" data-label="User">
@@ -206,6 +198,17 @@ export default function DobCorrectionRequestsPage() {
                 </div>
               ))}
             </div>
+            {/* Beside the table, not in it: a table may hold only rows. */}
+            {loading && items.length === 0 ? (
+              <p className="us-loading" role="status">
+                Loading the requests.
+              </p>
+            ) : null}
+            {!loading && !error && !loadError && items.length === 0 ? (
+              <p className="us-loading" role="status">
+                No corrections are waiting for approval.
+              </p>
+            ) : null}
 
             {nextCursor ? (
               <button type="button" className="us-btn us-btn--outline" disabled={loading} onClick={() => void load(nextCursor)}>

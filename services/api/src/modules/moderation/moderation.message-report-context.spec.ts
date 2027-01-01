@@ -458,7 +458,7 @@ describe('message report context (b286-message-report-context)', () => {
 
     it('a report that is not about a message has no contextMessages key and reads no context', async () => {
       const prisma = buildPrisma();
-      prisma.report.findUnique.mockResolvedValue({ ...REPORT, targetType: 'post' });
+      prisma.report.findUnique.mockResolvedValue({ ...REPORT, targetType: 'user' });
       const detail = await build(prisma).service.getReportById('report-1', 'admin-1');
       expect('contextMessages' in detail).toBe(false);
       expect(prisma.reportContextMessage.findMany).not.toHaveBeenCalled();

@@ -2,7 +2,7 @@ import * as path from 'path';
 import { createRequire } from 'module';
 import { randomUUID } from 'crypto';
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { api, db, dobForAge, verifiedAccount } from '../support/helpers';
+import { api, db, dobForAge, verifiedAccount, ownHeading } from '../support/helpers';
 import { FAKE_MEDIA, REPO, URLS } from '../support/stack';
 import {
   approveProof,
@@ -133,7 +133,7 @@ test.describe('89-d-1 the player: My tournaments and the age proof page', () => 
     const signIn = page.getByRole('link', { name: 'Sign in', exact: true });
     await expect(signIn).toHaveAttribute('href', '/login');
     await expect(page.getByRole('link', { name: '← Tournaments' })).toHaveAttribute('href', '/grassroots/tournaments');
-    await expect(page.getByRole('heading', { name: 'My tournaments' })).toHaveCount(0);
+    await expect(ownHeading(page, { name: 'My tournaments' })).toHaveCount(0);
 
     await page.goto(ageProofUrl(randomUUID()));
     await expect(page.getByRole('heading', { name: 'Sign in to upload your age proof' })).toBeVisible();
@@ -165,7 +165,7 @@ test.describe('89-d-1 the player: My tournaments and the age proof page', () => 
     await expect(page.getByRole('link', { name: '← Tournaments' })).toBeVisible();
     release();
     // Empty: an account with no registration.
-    await expect(page.getByRole('heading', { name: 'My tournaments' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'My tournaments' })).toBeVisible();
     await expect(page.getByText('The tournaments your team’s manager has put you forward for.')).toBeVisible();
     await expect(page.getByText('No tournaments yet')).toBeVisible();
     await expect(page.getByText('When your team’s manager puts you forward for a tournament, it shows here.')).toBeVisible();
@@ -590,7 +590,7 @@ test.describe('89-d-1 the player: My tournaments and the age proof page', () => 
     // Opened fresh now, the page has nothing to do and goes back to the list.
     await page.goto(ageProofUrl(b.p.id));
     await expect(page).toHaveURL(/\/grassroots\/my-tournaments$/);
-    await expect(page.getByRole('heading', { name: 'My tournaments' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'My tournaments' })).toBeVisible();
   });
 
   test('D13: another person\'s registration, or one that does not exist: the page goes back to the list; the API says Not found', async ({ page }) => {
@@ -600,7 +600,7 @@ test.describe('89-d-1 the player: My tournaments and the age proof page', () => 
     for (const id of [a.p.id, randomUUID(), 'not-a-uuid']) {
       await page.goto(ageProofUrl(id));
       await expect(page).toHaveURL(/\/grassroots\/my-tournaments$/);
-      await expect(page.getByRole('heading', { name: 'My tournaments' })).toBeVisible();
+      await expect(ownHeading(page, { name: 'My tournaments' })).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Upload your age proof' })).toHaveCount(0);
     }
     // The API: the same answer for someone else's id and for an unknown one, and nothing was stored for the owner.

@@ -71,10 +71,6 @@ html.lb-scrollbar-gutter {
   margin: 0;
 }
 
-.lb-meta__muted {
-  opacity: 0.8;
-}
-
 /* --- board tabs ----------------------------------------------------- */
 
 .lb-tabs {

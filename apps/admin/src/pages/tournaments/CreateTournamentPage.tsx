@@ -7,6 +7,7 @@
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
+import SectionTitle from "../../layout/SectionTitle";
 import { AREA_LABEL_MAX, MAX_AGE, MIN_AGE, NAME_MAX, REGION_MAX, createTournament } from "../../api/tournaments";
 import { profileCountryOptions } from "../../lib/countries";
 import { AreaEditor, StageEditor } from "./TournamentEditors";
@@ -75,7 +76,7 @@ export default function CreateTournamentPage() {
         <div className="ct-back">
           <Link to="/tournaments">← Tournaments</Link>
         </div>
-        <h1 className="ct-title">Create tournament</h1>
+        <SectionTitle>Create tournament</SectionTitle>
         {!canManage ? (
           <div className="ct-card">
             <h2 className="ct-card__title">You can’t create tournaments</h2>

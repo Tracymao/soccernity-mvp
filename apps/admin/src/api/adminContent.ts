@@ -140,6 +140,11 @@ export function createArticle(dto: {
   return adminFetch<Article>("/admin/articles", { method: "POST", body: dto });
 }
 
+// GET /admin/articles/:id: one article with its text and pictures, for the edit page (Decision Log #1063).
+export function getArticle(id: string): Promise<Article> {
+  return adminFetch<Article>(`/admin/articles/${id}`);
+}
+
 // PATCH /admin/articles/:id — ArticlesPage.tsx's own Publish/Unpublish row
 // action (mirroring updateCategory's status-toggle pattern), and
 // CreateArticlePage.tsx's createArticle() call also sends `status`
@@ -162,6 +167,8 @@ export function updateArticle(
     status: ArticleStatus;
     excerpt: string;
     coverImageId: string | null;
+    /** The whole new list; leave it out to keep the pictures as they are. */
+    images: ArticleImageInput[];
   }>,
 ): Promise<Article> {
   return adminFetch<Article>(`/admin/articles/${id}`, { method: "PATCH", body: dto });

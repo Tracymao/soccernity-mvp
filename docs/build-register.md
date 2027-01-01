@@ -956,7 +956,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #596 | none | Figma only (2026-11-27); Report Detail variant frames restyled, four superseded frames archived; see Section 167 |
 | #597 | none | Figma only (2026-11-27); message-target Report Detail variants restyled; see Section 168 |
 | #598 | none | Figma only (2026-11-27); hold-state Moderation frames restyled; see Section 169 |
-| #599 | none | Figma only (2026-11-27); Suspend and Record-appeal Report Detail frames restyled; see Section 170 |
+| #599 | none | Figma only (2026-11-27); Suspend and Record-appeal Report Detail frames restyled; see Section 170 Forward-pointer 2027-01-01: a post or comment report now shows the reported content (#1063). |
 | #600 | none | Figma only (2026-11-27); Bants room reactivation frames restyled; see Section 171 |
 | #601 | none | Figma only (2026-11-28); profile-picture and cover-photo Media review frames restyled; see Section 172 |
 | #602 | none | Figma only (2026-11-28); three Media review frame corrections to match the shipped code; see Section 173 |
@@ -1288,7 +1288,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #937 | B-474 | Yes (2026-12-16); Staff can disable and enable a club from the admin Clubs screen, never delete it; CH-H57; register B-474, see Section 478; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log |
 | #942 | B-480 | Yes (2026-12-18); CH-H59: joined clubs come from a dedicated route, no client limit; roster refresh on Join and Leave, see Section 483; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log |
 | #943 | none (no B-ID) | Yes (2026-12-18); W3-H follow-up: opt out of an accepted fixture, new `cancelled` status, see Section 484; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log |
-| #944 | B-482 to B-485 | Yes (2026-12-18); The account deletion wait: cancel by signing in, admin Active refused, suspended-while-waiting goes back to waiting, production check for Redis, see Section 485; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log |
+| #944 | B-482 to B-485 | Yes (2026-12-18); The account deletion wait: cancel by signing in, admin Active refused, suspended-while-waiting goes back to waiting, production check for Redis, see Section 485; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log; superseded in part by #1064 (2027-01-01): a refused sign-in after the right password says the account is closed |
 | #945 | B-486 and B-487 | Yes (2026-12-19); Purging the edge copy of a deleted published file, and its start-up check, see Section 486; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log |
 | #946 | none (no B-ID) | Yes (2026-12-19); A33-A: wording for the follow, fixture, deletion-wait and sign-up screens; deletion-cancelled banner and email; creator can withdraw a waiting fixture; admin deletion-wait labels, see Section 487; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log |
 | #947 | none (no B-ID) | No product code change (screenshots) (2026-12-19); A32-A: screenshots of the Sports Hub list states and the admin screens, no product code, see Section 488; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log |
@@ -1298,7 +1298,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #951 | none (no B-ID) | Figma only (2026-12-19); A33-B: Figma frames for the follow, fixture, deletion-cancelled, admin deletion-wait and email screens that A33-A changed; no code, see Section 492; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log |
 | #952 | none (no B-ID) | Yes (2026-12-20); The unsigned-cursor grace period is over and its code is deleted; stale link-token comments corrected, see Section 493; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log |
 | #953 | none (no B-ID) | Figma only (2026-12-20); A32-B: Figma matched to the A32-A shots: Sports Hub list frames, admin frames, two copy differences; no code, see Section 494; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log |
-| #954 | none (no B-ID) | Yes (2026-12-20); Club and group member lists are shown to members; one daily limit on how many different under-18 members an adult account is shown across member lists, search and follower lists, shared with the guardian contact limit, see Section 495; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log Forward-pointer 2026-12-25: the people-search part of this decision is superseded by #985 (founder, 2026-12-24: adults never find under-18s in people search); the rest stands. |
+| #954 | none (no B-ID) | Yes (2026-12-20); Club and group member lists are shown to members; one daily limit on how many different under-18 members an adult account is shown across member lists, search and follower lists, shared with the guardian contact limit, see Section 495; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log Forward-pointer 2026-12-25: the people-search part of this decision is superseded by #985 (founder, 2026-12-24: adults never find under-18s in people search); the rest stands. Forward-pointer 2027-01-01: the guardian contact is now shown only to a follower or someone who has asked to follow, before this limit is checked, and grassroots team pages stay outside the limit (#1063). |
 | #955 | none (no B-ID) | Figma, plus a code follow-up on two admin pages (2026-12-20); A32-C: Figma admin comparison, rest: three admin lists drawn, five small fixes, string sweep; follow-up changed two admin pages, see Section 496; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log |
 | #956 | none (no B-ID) | Yes (2026-12-20); A32-D: admin load errors say Try again; causes of three admin screen differences, see Section 497; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log |
 | #957 | B-493 | Yes (2026-12-20); CH-H60: a manual Refresh button on the admin Clubs list, see Section 498; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log |
@@ -1397,6 +1397,8 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1058 | none (no B-ID added) | Yes (2026-12-31); founder decision: make a small fix on the Add players page so the phone number label cannot overlap at any width, although an overlap could not be reproduced. The form takes the full width under the player up to 700px (was 560px), and on those screens the row has no fixed height and the label stays in the flow and may wrap. Wider screens and all wording are unchanged. See Section 586 |
 | #1059 | none (no B-ID added) | Yes (2027-01-01); founder decision: the Privacy Policy no longer lists "a defined review at the age of majority" among what changes how long active account data is kept (Section 9, "Active account data"). It now reads "Account deletion request (see below) or guardian refusal of consent [PROPOSAL]". No such review is built. Counsel has not seen the change. Extends #1057. See Section 587. |
 | #1060 | none (no B-ID added) | Yes (2027-01-01); founder decision: Emailed one-time links carry their code after the #. Security finding NEW-M1, details held privately. See Section 588. |
+| #1063 | none (no B-ID added) | Yes (2027-01-01); founder decision: another person sees a minor's guardian email only once they follow the minor or have asked to. Grassroots team pages stay outside the daily limit on how many different under-18 people one adult is shown. The same PR fixes the high and medium findings of the 2027-01-01 staging QA. Supersedes #363 in part (who sees the guardian contact), extends #954, and supersedes the "no post preview" line of #599. The founder cleared the new child and guardian wording the same day. See Section 592. Extended by #1064 (the child's waiting and refusal pages). |
+| #1064 | none (no B-ID added) | Yes (2027-01-01); founder request: fix the low findings of the 2027-01-01 staging QA. Behaviour decided here: (a) signing in with the right password to an account waiting to be deleted that signing in cannot bring back answers `account_closed`, not the generic 401 (supersedes that part of #944; wrong password, unknown email and suspended stay generic); (b) deactivating an account emails its owner; (c) a wrong password on deactivate or delete carries `wrong_password`, so it is sent once; (d) the Display density page is hidden until it works (supersedes #230 resolution 9 for that leaf only); (e) buttons an under-16 cannot use are not shown, and the child's waiting and refusal pages leave out Banter Rooms for under-16s (extends #1063); (f) "Bants" is the name on the hub and on posts; the consent and guardian wording keeps "Banter Rooms". See Section 593. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -10236,3 +10238,59 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - **Figma, sign-up.** On frames `8771:460811`, `460846`, `460869` and `460904` the tag layer is hidden and renamed `ARCHIVED tag — wording cleared 2027-01-01`, and the buttons and log-in line moved up.
 - **Figma, Privacy Policy.** The section 6 sentence about the 24-hour note is in the four light frames (`6114:14601`, `6114:14471`, `6116:14792`, `6116:14734`) and the two dark ones (`8748:20266`, `8748:20928`). Each footer moved down and each frame grew to fit. Nothing deleted; no new variables.
 - **Figma, dark Privacy content.** The two dark Privacy frames carried older policy text throughout. Their content is now a copy of the current light content (`8773:460811` desktop, `8773:461129` phone), with the dark border and banner colours; text, type styles and colour variables checked against the light frames. The older content (`8748:20374`, `8748:21036`) is hidden and renamed `ARCHIVED dark-sync 2027-01-01 — older Privacy content`. Nothing deleted.
+
+## 591. Updates 2027-01-01 (FX22: dark mode browser cover, full run and gate record; no B-ID; no Decision Log row; counter: register size unchanged)
+
+- Browser specs added for dark mode in both apps and in emails, for the emailed-link journeys of #1512 that had none, and for the web changes of #1514 and #1515. Test parts rebalanced.
+- Placeholder text takes the secondary text colour in web and Admin (found under 4.5:1 in dark by the new specs; fixed at the founder's request, no new colour).
+- Whole suite on `9e4178cc` ([run 53165250736](https://github.com/Tracymao/soccernity-mvp/actions/runs/53165250736)): 2,415 passed, 0 failed, 0 flaky, 12 skipped by design. Spec 16 and spec 24 passed alone. Clean; launch gate step 6.10 stays closed (holds for `main` once merged).
+- Report: `docs/qa-prelaunch-fx22-report.md`.
+
+## 592. Updates 2027-01-01 (staging QA: high and medium findings fixed; founder decisions; no B-ID; Decision Log #1063; counter: register size unchanged)
+
+Founder decisions of 2027-01-01: (A) a guardian's email is shown only after a follow request; (B) grassroots team pages do not count towards the daily limit on how many different under-18 people one adult is shown (no code change, this is how it already worked).
+
+- **Guardian email.** `GET /users/:id/public-profile` returns `guardianContact` to another person only when they follow the minor or have asked to. A declined request looks the same as a waiting one for 30 days, as before, so the contact disappearing cannot reveal a decline. The two existing brakes still apply after this, and a stranger's visit no longer uses up their daily allowance. This narrows #363; its row in the Build Plan docx still needs the pointer.
+- **Consent wording.** A guardian of an under-16 is no longer told the child can join Banter Rooms; a new row says Banter Rooms and direct messages switch on at 16. The direct-message row now states the real rule: an adult can never start a chat with an under-18. The child's own approval screen follows the same split. `CONSENT_SCREEN_VERSION` is v9. The founder cleared the eight new strings on 2027-01-01, so none carries a pending-review tag and `docs/pending-copy-manifest.md` is empty.
+- **Privacy and terms draft.** Three sentences that said "any viewer" now say people who follow the child or have asked to. Counsel has not seen this. The Figma Privacy frames do not carry it yet.
+- **Reported posts and comments.** Report Detail shows the text, author and date, a post's pictures or video through 5-minute links, and for a comment the post it was written under. Files of an under-18 author are shown only to a child-safety-vetted admin; files set aside as suspected illegal are never included.
+- **Fixtures.** A kick-off more than 2 hours in the past is refused by the API and the form. The confirmation shows the full date with the year and says when the other team still has to accept.
+- **Articles.** Articles can be edited at `/articles/:id/edit`, drafts and published ones, through a new `GET /admin/articles/:id` (editor and superadmin).
+- **Admin sign-in.** When the server cannot be reached at start-up, the console says so and offers "Try again" instead of the login screen.
+- **Deactivating a staff account.** On a staff member's Edit page "Deactivate account" now asks first, with the same dialog as the Roles list (it used to act on one press). Your own Edit page shows a one-line reason instead of the button. This stays a console rule, as on the Roles list: the API still lets a super admin deactivate themselves while another one is active.
+- **Not done.** The screens a child sees while waiting or after a refusal still mention reading Banter Rooms (low finding). The reported content fields, Edit article and "couldn't reach the server" screens have no Figma frames yet.
+
+## 593. Updates 2027-01-01 (staging QA: the 17 low findings fixed; founder request; no B-ID; Decision Log #1064; counter: register size unchanged)
+
+**Messages, search and following**
+- A chat opened by its address finds the other person's name in the caller's own conversation list (up to 5 pages). No new endpoint. Chats still show the default picture, as every message list does: the messaging API sends no picture.
+- Search results open the post and its author's profile. The new-message search leaves you out.
+- A follow, request or unfollow updates every button for that person on the page at once (`lib/followSignal.ts`).
+
+**Young accounts**
+- An under-16 no longer sees "Create a room", "Create a group", "Message" or "New message". The header's copy of the person's own profile decides (`lib/ownAccountLimits.ts`); the server refuses as before, whatever the screen shows. The screens still do not name the age.
+- The child's waiting and refusal pages leave Banter Rooms out for under-16s. The 16 and 17 wording is unchanged. Nothing new is promised: the sentences are the cleared ones without Banter Rooms.
+- Someone waiting for a guardian sees why they cannot post, with the link to their consent status, where the post box would be.
+- The guardian step of sign-up says "Continue"; the request goes out later, once the child's own email is confirmed.
+
+**Sign-in and account**
+- Right password, but the account is waiting to be deleted and cannot be brought back: "This account is closed. Check your inbox for our email about it." No reason is given. Wrong password, unknown email and suspended accounts get the generic answer as before.
+- Deactivating an account emails its owner (`account-deactivated`), with a link to reset the password.
+- A wrong password on Deactivate or Delete account is sent once.
+- Forgot password asks for a valid email address.
+
+**Wording and sign-up**
+- Age step: each error sits under its own question. The password rule shows before you type. The optional profile country says it is separate from the sign-up country. The member count goes up when you join a club.
+- Contest page no longer promises the beginning of the month. "Bants" replaces "Banter Rooms" on the hub and on posts.
+- Display density is hidden and its address opens the section. The "client-side preference system" note is gone from Text size and Autoplay too.
+
+**Admin Console**
+- Each page names its browser tab ("Entries | Tournaments | Soccernity Admin") and has one main heading; the work area's heading is an h2 (`layout/SectionTitle.tsx`). No person's name is put in a title.
+- The Users list stacks into cards below 1024px. The Reopen match dialog no longer mentions the API.
+
+**Accessibility**
+- The home and invite tab lists hold only tabs; the date-of-birth corrections table holds only rows; the media upload field has a label; the leaderboard note uses the full secondary colour; the dashboard's Latest posts can be scrolled by keyboard; the leaderboard's rank-change mark is announced as an image with its label.
+
+**Not done**
+- Figma still shows the old wording, the Display density frames (`6304:15329`, `6303:15221`) and the wide Users table on a phone. The Build Plan docx still needs #1064 and the pointers on #944 and #230.
+- The new wording above, including the sentence on a closed account and the deactivation email, has not been reviewed by counsel.

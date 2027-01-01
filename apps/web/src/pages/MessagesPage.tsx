@@ -26,6 +26,7 @@ import { isRemovedPreview, listConversations, MessagingApiError, type Conversati
 import { REMOVED_MESSAGE_TEXT } from "../components/removed/removedContent";
 import { getStoredAccessToken, decodeAccessToken } from "../lib/session";
 import { UNDER_16_MESSAGE, isUnder16Restricted } from "../lib/under16";
+import { useOwnAccountLimits } from "../lib/ownAccountLimits";
 import "../styles/socialControls.css";
 import "./messages/MessagesPage.css";
 import LoadingState from "../components/loading/LoadingState";
@@ -60,6 +61,7 @@ function timeFor(iso: string): string {
 
 export default function MessagesPage() {
   const token = getStoredAccessToken();
+  const { under16 } = useOwnAccountLimits();
   const decoded = token ? decodeAccessToken(token) : null;
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
@@ -141,9 +143,11 @@ export default function MessagesPage() {
     <div className="messages-page">
       <header className="messages-page__header">
         <h1 className="messages-page__title">Messages</h1>
-        <Link to="/messages/new" className="messages-page__new">
-          New message
-        </Link>
+        {!under16 && !restricted && (
+          <Link to="/messages/new" className="messages-page__new">
+            New message
+          </Link>
+        )}
       </header>
 
       {loadState === "loading" && (

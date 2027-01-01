@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, type Mock } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import RequireAdminAuth from "./RequireAdminAuth";
 
@@ -11,8 +11,10 @@ function LoginProbe() {
   return <div>LOGIN PAGE from={state?.from ?? "none"}</div>;
 }
 
-function renderGuard(status: "loading" | "authenticated" | "unauthenticated", signedOutDeliberately?: boolean) {
-  (useAdminAuth as unknown as Mock).mockReturnValue({ status, admin: null, login: vi.fn(), logout: vi.fn(), signedOutDeliberately });
+const retryRestore = vi.fn();
+
+function renderGuard(status: "loading" | "authenticated" | "unauthenticated" | "unreachable", signedOutDeliberately?: boolean) {
+  (useAdminAuth as unknown as Mock).mockReturnValue({ status, admin: null, login: vi.fn(), logout: vi.fn(), retryRestore, signedOutDeliberately });
   return render(
     <MemoryRouter initialEntries={["/secret"]}>
       <Routes>
@@ -48,6 +50,16 @@ describe("RequireAdminAuth", () => {
   it("leaves no return path after a deliberate sign-out, so the next person does not land on this page", () => {
     renderGuard("unauthenticated", true);
     expect(screen.getByText("LOGIN PAGE from=none")).not.toBeNull();
+  });
+
+  // Decision Log #1063: a server we cannot reach must not look like a sign-out.
+  it("offers Try again instead of the login screen when the server cannot be reached", () => {
+    renderGuard("unreachable");
+    expect(screen.getByText(/couldn.t reach the server/i)).not.toBeNull();
+    expect(screen.queryByText(/LOGIN PAGE/)).toBeNull();
+    expect(screen.queryByText("SECRET AREA")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(retryRestore).toHaveBeenCalledTimes(1);
   });
 
   it("renders the protected outlet when authenticated", () => {

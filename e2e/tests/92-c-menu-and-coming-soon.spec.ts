@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { DESKTOP, MOBILE, adult, expectNoSidewaysScroll, expectTapTargets, pendingMinor, shot, signIn } from '../support/q5-community';
+import { ownHeading } from '../support/helpers';
 
 // Q5 (92-c): the mobile menus and the two "coming soon" pages, in real Chrome against the real stack.
 //   - /settings/menu is the mobile Settings hub. The literal address /menu is not a route in the web app (it is the
@@ -104,7 +105,7 @@ test.describe('Mobile Settings hub: /settings/menu', () => {
     await signIn(page, who);
     await page.goto('/settings/menu');
     await expect(page).toHaveURL(/\/settings$/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+    await expect(ownHeading(page, { level: 1, name: 'Settings' })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: 'Overview' })).toBeVisible();
     const rail = page.getByRole('navigation', { name: 'Settings sections' });
     await expect(rail.getByRole('link')).toHaveCount(SECTIONS.length);

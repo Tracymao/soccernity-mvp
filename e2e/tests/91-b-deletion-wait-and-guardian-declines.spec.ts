@@ -13,6 +13,7 @@ import {
   me,
   userLogin,
   waitForEmail,
+  ownHeading,
 } from '../support/helpers';
 import {
   DESKTOP,
@@ -54,6 +55,8 @@ test.describe.configure({ timeout: 180_000 });
 
 const WRONG_PASSWORD = 'Not-the-right-pass-1';
 const MISMATCH = "That email and password don't match.";
+// Decision Log #1064: the right password, for an account that signing in cannot bring back.
+const CLOSED = 'This account is closed. Check your inbox for our email about it.';
 const WELCOME_BACK = 'Welcome back. Your account deletion is cancelled and everything is as you left it.';
 const REINSTATE = '/guardian-consent/reinstate';
 
@@ -219,9 +222,9 @@ test.describe('91-b sign-in cancels an adult’s deletion wait (A33)', () => {
     const movedTo = await aMoveDeletionClock(past.who.userId, 30.05);
     const refused = await userLogin(past.who.email);
     expect(refused.status).toBe(401);
-    expect(refused.body.message).toBe('Invalid credentials');
+    expect(refused.body.message).toBe('This account is closed.');
     await loginViaUi(page, past.who.email);
-    await expect(page.getByText(MISMATCH)).toBeVisible();
+    await expect(page.getByText(CLOSED)).toBeVisible();
     await expect(page).toHaveURL(/\/login$/);
     await expect(page.getByTestId('deletion-cancelled-banner')).toHaveCount(0);
     await expectWaitUntouched(past.who.email, movedTo);
@@ -364,11 +367,11 @@ test.describe('91-b sign-in cancels an adult’s deletion wait (A33)', () => {
     expect((await aRow(kid.email)).accountStatus).toBe('pending_deletion');
 
     await loginViaUi(page, kid.email);
-    await expect(page.getByText(MISMATCH)).toBeVisible();
+    await expect(page.getByText(CLOSED)).toBeVisible();
     await expect(page.getByTestId('deletion-cancelled-banner')).toHaveCount(0);
     const refused = await userLogin(kid.email);
     expect(refused.status).toBe(401);
-    expect(refused.body.message).toBe('Invalid credentials');
+    expect(refused.body.message).toBe('This account is closed.');
     await expectWaitUntouched(kid.email, startedAt);
     await aQuietWindow();
     expect(emailsFor(kid.email, 'account-deletion-cancelled')).toHaveLength(0);
@@ -416,7 +419,7 @@ test.describe('91-b three guardian declines', () => {
     await expect(gp.getByText('If this account has now been closed, you can reinstate it within 30 days.')).toBeVisible();
     await gp.getByRole('link', { name: 'Reinstate an account' }).click();
     await expect(gp).toHaveURL(/\/guardian-consent\/reinstate$/);
-    await expect(gp.getByRole('heading', { name: 'Reinstate an account' })).toBeVisible();
+    await expect(ownHeading(gp, { name: 'Reinstate an account' })).toBeVisible();
     await gp.context().close();
 
     g = await guardianRow(userId);
@@ -448,14 +451,14 @@ test.describe('91-b three guardian declines', () => {
 
     for (let round = 0; round < 2; round += 1) {
       await loginViaUi(page, child.email);
-      await expect(page.getByText(MISMATCH)).toBeVisible();
+      await expect(page.getByText(CLOSED)).toBeVisible();
       await expect(page).toHaveURL(/\/login$/);
       await expect(page.getByTestId('deletion-cancelled-banner')).toHaveCount(0);
       expect(await heldAccessToken(page)).toBeNull();
     }
     const api401 = await userLogin(child.email);
     expect(api401.status).toBe(401);
-    expect(api401.body.message).toBe('Invalid credentials');
+    expect(api401.body.message).toBe('This account is closed.');
     expect(api401.body.deletionCancelled).toBeUndefined();
     const react = await api('POST', '/auth/reactivate-account', { body: { email: child.email, password: USER_PASSWORD } });
     expect(react.status).toBe(401);
@@ -507,7 +510,7 @@ test.describe.serial('91-b the guardian reinstates the account (/guardian-consen
       if (r.url().includes('/guardian-consent/reinstate/request') && r.method() === 'POST') seen.push(r.method());
     });
     await page.goto(REINSTATE);
-    await expect(page.getByRole('heading', { name: 'Reinstate an account' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Reinstate an account' })).toBeVisible();
     await expect(page.getByText(/you can give consent again within 30 days of the account being closed/)).toBeVisible();
     const field = page.getByLabel('Email address of the Soccernity account');
     await expect(field).toBeVisible();
@@ -740,7 +743,7 @@ test.describe.serial('91-b the guardian reinstates the account (/guardian-consen
     await expect(page.getByRole('link', { name: 'Request a new link' })).toHaveAttribute('href', '/guardian-consent/reinstate');
     // No token at all: the request form.
     await page.goto(REINSTATE);
-    await expect(page.getByRole('heading', { name: 'Reinstate an account' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Reinstate an account' })).toBeVisible();
   });
 
   test('b22: a check that fails on the way shows its own message, not a blank page', async ({ page }) => {
@@ -754,7 +757,7 @@ test.describe.serial('91-b the guardian reinstates the account (/guardian-consen
     const { child } = await aRefusedChild('b23', 14);
     const gp = await freshWindow(browser, MOBILE);
     await gp.goto(REINSTATE);
-    await expect(gp.getByRole('heading', { name: 'Reinstate an account' })).toBeVisible();
+    await expect(ownHeading(gp, { name: 'Reinstate an account' })).toBeVisible();
     await expectNoSidewaysScroll(gp);
     await expectInsideViewport(gp, gp.getByLabel('Email address of the Soccernity account'));
     await expectTapTargets(gp.getByRole('button', { name: 'Send reinstatement link' }));
@@ -786,7 +789,7 @@ test.describe('91-b the dead-link way back', () => {
     await page.goto(`${REINSTATE}#token=not-a-real-token-b25`);
     await expect(page.getByRole('heading', { name: 'This link can’t be used' })).toBeVisible();
     await page.getByRole('link', { name: 'Request a new link' }).click();
-    await expect(page.getByRole('heading', { name: 'Reinstate an account' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Reinstate an account' })).toBeVisible();
     await expect(page).toHaveURL(/\/guardian-consent\/reinstate$/);
   });
 });
@@ -816,7 +819,7 @@ test.describe.serial('91-b the reinstatement pages are throttled', () => {
     await ask(3);
     const alert = page.getByRole('alert');
     await expect(alert).toHaveText('Too many attempts');
-    await expect(page.getByRole('heading', { name: 'Reinstate an account' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Reinstate an account' })).toBeVisible();
     // The link-check route is counted on its own: a link page still answers (the first two of its own).
     await page.goto('about:blank');
     await page.goto(`${REINSTATE}#token=throttle-b24`);

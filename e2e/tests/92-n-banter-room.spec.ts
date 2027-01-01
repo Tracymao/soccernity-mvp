@@ -228,7 +228,7 @@ test.describe('the room page: reading and posting', () => {
     await expect(cards).toHaveCount(2);
     await expect(cards.nth(0)).toContainText(second);
     await expect(cards.nth(1)).toContainText(first);
-    await expect(cards.nth(0)).toContainText('Posted in a Banter Room');
+    await expect(cards.nth(0)).toContainText('Posted in Bants');
     // The reader's own post: the author's name is plain text, not a link (a link is for somebody else's post).
     await expect(cards.nth(0).locator('.post__author')).toBeVisible();
     await expect(cards.nth(0).locator('a.post__author--link')).toHaveCount(0);

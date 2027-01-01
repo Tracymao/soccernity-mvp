@@ -72,6 +72,12 @@ async function confirmMarkAsVetted() {
   fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Mark as vetted" }));
 }
 
+// "Deactivate account" asks first too, through the Roles list's own dialog.
+async function confirmDeactivate() {
+  fireEvent.click(await screen.findByRole("button", { name: "Deactivate account" }));
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Deactivate account" }));
+}
+
 function admin(overrides: Partial<AdminStaffListItem> = {}): AdminStaffListItem {
   return {
     id: "admin-1",
@@ -281,7 +287,7 @@ describe("EditRolePage", () => {
     ).not.toBeNull();
   });
 
-  it('an active admin shows "Deactivate account"; clicking it sets accountStatus deactivated', async () => {
+  it('an active admin shows "Deactivate account"; confirming it sets accountStatus deactivated', async () => {
     const a = admin({ accountStatus: "active" });
     vi.mocked(updateAdminStatus).mockResolvedValueOnce(admin({ ...a, accountStatus: "deactivated" }));
 
@@ -290,7 +296,7 @@ describe("EditRolePage", () => {
       state: { admin: a },
     });
 
-    fireEvent.click(await screen.findByRole("button", { name: "Deactivate account" }));
+    await confirmDeactivate();
 
     await waitFor(() => expect(updateAdminStatus).toHaveBeenCalledWith(a.id, "deactivated"));
     expect(await screen.findByRole("button", { name: "Reactivate account" })).not.toBeNull();
@@ -313,7 +319,7 @@ describe("EditRolePage", () => {
     expect(screen.getByText("active")).not.toBeNull();
   });
 
-  it("surfaces the real 409 for a last-active-superadmin deactivation", async () => {
+  it("explains the 409 for a last-active-superadmin deactivation", async () => {
     const a = admin({ role: "superadmin", accountStatus: "active" });
     vi.mocked(updateAdminStatus).mockRejectedValueOnce(
       new AdminApiError(409, "Cannot deactivate this account: it belongs to the last active superadmin account."),
@@ -324,16 +330,14 @@ describe("EditRolePage", () => {
       state: { admin: a },
     });
 
-    fireEvent.click(await screen.findByRole("button", { name: "Deactivate account" }));
+    await confirmDeactivate();
 
-    expect(
-      await screen.findByText("Cannot deactivate this account: it belongs to the last active superadmin account."),
-    ).not.toBeNull();
+    expect(await screen.findByRole("dialog", { name: "This is the last active super admin" })).not.toBeNull();
     // Displayed status is unchanged on a rejected write.
     expect(screen.getByText("active")).not.toBeNull();
   });
 
-  it("surfaces a real backend error on the status toggle without changing the displayed state", async () => {
+  it("surfaces a backend error on deactivating without changing the displayed state", async () => {
     const a = admin({ accountStatus: "active" });
     vi.mocked(updateAdminStatus).mockRejectedValueOnce(
       new AdminApiError(403, "You do not have permission to access this resource"),
@@ -344,10 +348,26 @@ describe("EditRolePage", () => {
       state: { admin: a },
     });
 
-    fireEvent.click(await screen.findByRole("button", { name: "Deactivate account" }));
+    await confirmDeactivate();
 
-    expect(await screen.findByText("You do not have permission to access this resource")).not.toBeNull();
+    expect(await screen.findByRole("dialog", { name: "Couldn’t deactivate the account" })).not.toBeNull();
     expect(screen.getByText("active")).not.toBeNull();
+  });
+
+  it("Deactivate account asks first: one press sends nothing, and Cancel leaves the account alone", async () => {
+    const a = admin({ accountStatus: "active" });
+    renderAt(<EditRolePage />, "/settings/roles/edit/:id", {
+      pathname: `/settings/roles/edit/${a.id}`,
+      state: { admin: a },
+    });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Deactivate account" }));
+    const dialog = screen.getByRole("dialog", { name: "Deactivate this account?" });
+    expect(updateAdminStatus).not.toHaveBeenCalled();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(updateAdminStatus).not.toHaveBeenCalled();
   });
 
   it("discloses plainly that the vetting toggle performs no verification of its own", async () => {

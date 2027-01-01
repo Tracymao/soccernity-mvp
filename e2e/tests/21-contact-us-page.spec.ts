@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { test, expect, type Page } from '@playwright/test';
-import { db, loginViaUi, registerViaApi, uniqueEmail, verifyEmailViaApi } from '../support/helpers';
+import { db, loginViaUi, registerViaApi, uniqueEmail, verifyEmailViaApi, ownHeading } from '../support/helpers';
 
 // B-046 / B-047 (Decision Log #440, #445): the Contact Us page at /contact in real Chrome against the real API,
 // Postgres and Redis. Scoped to this page: a real submission (the row is read back from Postgres), the
@@ -41,7 +41,7 @@ test('a guest sends a message: success state, and the row is in Postgres', async
   const problems = watchErrors(page);
   const email = uniqueEmail('contact');
   await page.goto('/contact');
-  await expect(page.getByRole('heading', { level: 1, name: 'Contact Us' })).toBeVisible();
+  await expect(ownHeading(page, { level: 1, name: 'Contact Us' })).toBeVisible();
   await expect(page.getByText('[COPY PENDING LEGAL REVIEW]')).toHaveCount(0);
   await shot(page, '01-desktop-empty');
 
@@ -188,7 +188,7 @@ test('the footer links are real: Contact Us, Terms of Service and Privacy Policy
 
   await footer.getByRole('link', { name: 'Contact Us' }).click();
   await expect(page).toHaveURL(/\/contact$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Contact Us' })).toBeVisible();
+  await expect(ownHeading(page, { level: 1, name: 'Contact Us' })).toBeVisible();
 
   // /terms and /privacy are plain AppShell pages (no footer), so each link starts from the home page.
   await page.goto('/');

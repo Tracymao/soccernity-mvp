@@ -13,6 +13,7 @@ import {
   waitForEmail,
   type Dob,
   linkToken,
+  ownHeading,
 } from '../support/helpers';
 
 /** A DOB `years` ago today, shifted by `dayShift` days (+1 = one day short of the birthday). */
@@ -71,7 +72,7 @@ test.describe('Age Gate (client side)', () => {
   test('18th birthday today -> adult (no guardian step); one day before -> minor (guardian step)', async ({ page }) => {
     await page.goto('/signup');
     await fillAgeGate(page, dobBoundary(18, 0), 'GB');
-    await expect(page.getByRole('heading', { name: 'Register' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Register' })).toBeVisible();
 
     await page.goto('/signup');
     await fillAgeGate(page, dobBoundary(18, 1), 'GB');
@@ -81,14 +82,14 @@ test.describe('Age Gate (client side)', () => {
   test('guardian step validates name, email and relationship', async ({ page }) => {
     await page.goto('/signup');
     await fillAgeGate(page, dobForAge(15), 'GB');
-    await page.getByRole('button', { name: 'Send approval request' }).click();
+    await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByRole('alert')).toHaveText("Enter your guardian's full name.");
     await page.getByLabel(/Guardian.s full name/).fill('Pat Guardian');
     await page.getByLabel(/Guardian.s email address/).fill('not-an-email');
-    await page.getByRole('button', { name: 'Send approval request' }).click();
+    await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByRole('alert')).toHaveText('Enter a valid email address for your guardian.');
     await page.getByLabel(/Guardian.s email address/).fill('ok@qa.soccernity.test');
-    await page.getByRole('button', { name: 'Send approval request' }).click();
+    await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByRole('alert')).toHaveText('Select their relationship to you.');
   });
 

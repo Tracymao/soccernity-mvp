@@ -229,8 +229,10 @@ test.describe('public profile of a minor', () => {
     const unfinished = await api('GET', `/users/${minor.userId}/public-profile`, { token: it });
     expect(unfinished.status).toBe(200);
     expect(unfinished.body.guardianContact).toBeNull();
-    // The viewer finishes their profile (a username): now the contact is shown.
+    // The viewer finishes their profile (a username) and asks to follow: now the contact is shown (Decision Log #1063).
     await assignUsername(viewer, vt, 'pubv');
+    expect((await api('GET', `/users/${minor.userId}/public-profile`, { token: vt })).body.guardianContact).toBeNull();
+    expect((await api('POST', `/users/${minor.userId}/follow`, { token: vt })).status).toBe(200);
     const approved = await api('GET', `/users/${minor.userId}/public-profile`, { token: vt });
     expect(approved.status).toBe(200);
     expect(approved.body.guardianContact).toEqual({ label: 'Guardian contact', email: minor.guardianEmail!.toLowerCase() });

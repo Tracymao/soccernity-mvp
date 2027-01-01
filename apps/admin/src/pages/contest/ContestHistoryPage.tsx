@@ -4,6 +4,7 @@
 // its read-only detail.
 import { Link } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
+import SectionTitle from "../../layout/SectionTitle";
 import { listContestCycles, type AdminContestCycleListItem } from "../../api/contest";
 import { StatusPill, calendarLabel, monthLabel, useAsyncData } from "./contestShared";
 
@@ -32,7 +33,7 @@ export default function ContestHistoryPage() {
           <Link to="/contest">← Contest</Link>
         </div>
         <div className="ct-top-row">
-          <h1 className="ct-title">Cycle History</h1>
+          <SectionTitle>Cycle History</SectionTitle>
         </div>
 
         {loading ? <p className="ct-loading">Loading cycle history…</p> : null}

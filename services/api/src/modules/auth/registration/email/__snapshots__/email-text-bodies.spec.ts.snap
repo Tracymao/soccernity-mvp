@@ -1,5 +1,15 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
+exports[`plain-text email bodies account-deactivated is unchanged 1`] = `
+"Hi Ada,
+
+Your Soccernity account has been deactivated and you have been signed out everywhere. To use it again, sign in with your email and password and choose Activate account.
+
+If this wasn't you, reset your password now: https://app.soccernity.com/forgot-password
+
+Then contact us at support@soccernity.com."
+`;
+
 exports[`plain-text email bodies account-deletion-cancelled is unchanged 1`] = `
 "Hi Ada,
 

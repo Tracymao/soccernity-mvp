@@ -13,6 +13,7 @@ import type { TournamentDetail } from "../../../api/tournaments";
 import { ErrorCallout } from "../tournamentShared";
 import { formatZoned, zoneName, isKnownZone } from "../zonedTime";
 import { TournamentFrame, WritesClosed, isTournamentFinished, refusalText, useWorksMatches } from "./matchShared";
+import SectionTitle from "../../../layout/SectionTitle";
 
 function ScheduleBody({ t }: { t: TournamentDetail }) {
   const works = useWorksMatches();
@@ -68,7 +69,7 @@ function ScheduleBody({ t }: { t: TournamentDetail }) {
   return (
     <>
       <div className="ct-top-row">
-        <h1 className="ct-title">Schedule matches</h1>
+        <SectionTitle>Schedule matches</SectionTitle>
       </div>
       <WritesClosed closed={closed}>
       <section className="ct-card">

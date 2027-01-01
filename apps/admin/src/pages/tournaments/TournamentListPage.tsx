@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
+import SectionTitle from "../../layout/SectionTitle";
 import { listTournaments, TOURNAMENT_STATUSES, type TournamentListItem, type TournamentStatus } from "../../api/tournaments";
 import { countryName } from "../../lib/countries";
 import { ErrorCallout, STATUS_LABELS, StatusPill, formatDay, messageOf, useCanManageTournaments, TournamentTabs } from "./tournamentShared";
@@ -59,7 +60,7 @@ export default function TournamentListPage() {
       <div className="ct-page">
         <TournamentTabs active="tournaments" />
         <div className="ct-top-row">
-          <h1 className="ct-title">All tournaments</h1>
+          <SectionTitle>All tournaments</SectionTitle>
           {canManage ? (
             <div className="ct-top-actions">
               <Link className="ct-btn ct-btn--primary" to="/tournaments/new">

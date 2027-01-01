@@ -25,6 +25,12 @@ import { TokenService } from './token/token.service';
 // /deactivat/i.test(message) — see auth.ts's own comment, now updated to
 // check this field instead (Decision Log #225's flagged follow-up).
 export const ACCOUNT_DEACTIVATED_CODE = 'account_deactivated';
+// Sign-in, AFTER the password is proven, to an account that is waiting to be deleted and cannot be brought back by signing in
+// (a guardian's refusal or withdrawal, or past the last day). Decision Log #1064. The web app points to the email we sent.
+export const ACCOUNT_CLOSED_CODE = 'account_closed';
+// A wrong password typed while signed in (deactivate, delete). The same code value as email-change and data-export use: it
+// tells the web app this 401 is not an expired session, so the request is not refreshed and sent a second time.
+export const WRONG_PASSWORD_CODE = 'wrong_password';
 
 // Sprint 1 / PR B3 — POST /auth/login, refresh, logout. Section 4.1 lists
 // /auth/login but not a refresh or logout path explicitly; both are
@@ -113,9 +119,10 @@ export class AuthService implements OnModuleInit {
 
   // Signing in with the correct password while the account is waiting to be deleted CANCELS the deletion and signs the
   // person in, as the Delete Account and Inactive Account pages say. Reached only from login(); reactivateAccount() and
-  // the unauthenticated delete-inactive routes are deliberately not changed. The answer for every case that is not
-  // allowed is the same generic 401 as a wrong password (and nothing is written), so the state is only ever acted on
-  // for someone who has proved the password.
+  // the unauthenticated delete-inactive routes are deliberately not changed. A case that is not allowed writes nothing and
+  // answers a 401 with ACCOUNT_CLOSED_CODE (Decision Log #1064; it was the generic "Invalid credentials" before, which told
+  // a person with the right password that it was wrong). It gives no reason: the email we sent does. The state is only ever
+  // revealed to someone who has proved the password.
   //
   // Allowed only when (deletionMayBeCancelled): the status is exactly 'pending_deletion'; pendingDeletionAt is set and
   // now is before pendingDeletionAt + GRACE_PERIOD_DAYS (after that the deletion sweep takes it); and, for a child, the
@@ -125,7 +132,14 @@ export class AuthService implements OnModuleInit {
   // With two-factor ON the person gets the same challenge as a normal sign-in (purpose 'cancel-deletion') and nothing is
   // cancelled until POST /auth/login/two-factor accepts the code (completeTwoFactorLogin re-checks every rule).
   private async signInToCancelDeletion(user: User, persistent: boolean): Promise<AuthResponse | TwoFactorChallenge> {
-    if (!(await this.deletionMayBeCancelled(user, new Date()))) throw new UnauthorizedException('Invalid credentials');
+    if (!(await this.deletionMayBeCancelled(user, new Date()))) {
+      throw new UnauthorizedException({
+        statusCode: 401,
+        error: 'Unauthorized',
+        code: ACCOUNT_CLOSED_CODE,
+        message: 'This account is closed.',
+      });
+    }
     if (user.totpEnabledAt) return this.challengeWithRecoveryState(user.id, persistent, 'cancel-deletion');
     const cancelled = await this.cancelDeletionWait(user);
     if (!cancelled) throw new UnauthorizedException('Invalid credentials');
@@ -208,18 +222,17 @@ export class AuthService implements OnModuleInit {
     // (an attacker without the real password still only ever sees the
     // generic "Invalid credentials"). A deactivated account gets a
     // specific, actionable message pointing at reactivateAccount() below;
-    // pending_deletion deliberately does NOT (see deleteAccount()'s own
-    // comment on why that state has no self-service undo in this PR).
+    // pending_deletion does not reach this point from login(): it is
+    // answered in signInToCancelDeletion() above (Decision Log #944, #1064).
     // sprint-5/admin-users-dashboard-backend: 'suspended' (an
-    // ADMIN-imposed status) deliberately follows pending_deletion's
-    // treatment here, NOT deactivated's — the whole point of a separate
+    // ADMIN-imposed status) deliberately gets the generic
+    // answer here, NOT deactivated's — the whole point of a separate
     // 'suspended' value is that it is NOT user-reversible, and revealing
     // a distinct "you're suspended" message would only be meaningfully
     // different from a generic one if it pointed at a real self-service
     // next step, which does not exist for this state (only
     // PATCH /admin/users/:id can move a suspended account back to
-    // active). Same reasoning as pending_deletion, extended to a second
-    // state.
+    // active).
     if (user.accountStatus === 'deactivated') {
       throw new UnauthorizedException({
         statusCode: 401,
@@ -392,6 +405,8 @@ export class AuthService implements OnModuleInit {
     }
     await this.prisma.user.update({ where: { id: user.id }, data: { accountStatus: 'deactivated' } });
     await this.tokenService.revokeAllSessionsForUser(userId);
+    // So the owner hears about it if somebody else did it. Never delays or fails the deactivation.
+    this.accountEmails?.accountDeactivatedInBackground(userId);
   }
 
   // POST /auth/delete-account. Same password-re-entry requirement as
@@ -621,7 +636,12 @@ export class AuthService implements OnModuleInit {
     }
     const passwordValid = await this.passwordService.verify(user.passwordHash, password);
     if (!passwordValid) {
-      throw new UnauthorizedException('Incorrect password');
+      throw new UnauthorizedException({
+        statusCode: 401,
+        error: 'Unauthorized',
+        code: WRONG_PASSWORD_CODE,
+        message: 'Incorrect password',
+      });
     }
     return user;
   }

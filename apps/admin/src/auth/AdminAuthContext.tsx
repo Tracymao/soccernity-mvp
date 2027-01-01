@@ -6,8 +6,8 @@
 //   with none. Boot purges the tokens the old build left in localStorage, does ONE
 //   cookie refresh (POST /admin/auth/refresh through the httpOnly `sn_admin_rt`
 //   cookie, lib/adminRefresh.ts), and only then hydrates the signed-in admin via
-//   GET /admin/profile. Status stays "loading" until that is done. A 401 / 403 /
-//   network failure with no token ends in "unauthenticated" (the login screen).
+//   GET /admin/profile. Status stays "loading" until that is done. A 401 / 403 with no
+//   token ends in "unauthenticated" (the login screen); a 429, 5xx or network failure ends in "unreachable".
 //   The refresh promise is cached at module level so React StrictMode's double
 //   effect cannot present the same cookie twice (a second use is reuse and the
 //   server revokes the session).
@@ -37,7 +37,7 @@ import {
 } from "../api/adminAuth";
 import { isEnrolmentRequired, isTwoFactorChallenge } from "../api/adminTwoFactor";
 import { AdminApiError, installAdminAuthBridge, type AdminAuthLostReason } from "../api/adminClient";
-import { restoreAdminSession } from "../lib/adminRefresh";
+import { restoreAdminSession, retryAdminSessionRestore } from "../lib/adminRefresh";
 import {
   clearAdminSession,
   dropAdminSessionLocally,
@@ -47,7 +47,9 @@ import {
   subscribeAdminSession,
 } from "../lib/adminSession";
 
-export type AdminAuthStatus = "loading" | "authenticated" | "unauthenticated";
+// "unreachable" (Decision Log #1063): the start-up restore got no usable answer (429, 5xx or no network). The session may
+// well still be good, so nobody is sent to the login screen; RequireAdminAuth offers "Try again".
+export type AdminAuthStatus = "loading" | "authenticated" | "unauthenticated" | "unreachable";
 
 /**
  * What the password step answered (B-271). `signed-in` = no second factor was needed and the
@@ -72,6 +74,8 @@ interface AdminAuthContextValue {
   /** Set when the last session was ended by the two-factor refresh gate; /login shows the notice. */
   signedOutReason?: AdminAuthLostReason | null;
   logout: () => Promise<void>;
+  /** Ask for the session again while the status is "unreachable". */
+  retryRestore?: () => void;
   /**
    * TRN-4J2: true once a person signed out on purpose here (or another tab did), until the next sign-in. The
    * route guard then leaves the page they were on out of the login redirect, so the next person to sign in on this
@@ -96,6 +100,8 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   const [admin, setAdmin] = useState<AdminSummary | null>(null);
   const [signedOutReason, setSignedOutReason] = useState<AdminAuthLostReason | null>(null);
   const [signedOutDeliberately, setSignedOutDeliberately] = useState(false);
+  // Counts presses of "Try again"; 0 is the normal start-up.
+  const [restoreAttempt, setRestoreAttempt] = useState(0);
   // Read inside the session subscription below, which must not re-subscribe on every status change.
   const statusRef = useRef<AdminAuthStatus>("loading");
   statusRef.current = status;
@@ -137,9 +143,13 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     async function boot() {
       // One cookie refresh (cached at module level, so StrictMode shares it).
-      const restored = await restoreAdminSession();
+      const restored = await (restoreAttempt === 0 ? restoreAdminSession() : retryAdminSessionRestore());
       if (cancelled) return;
       if (!getAdminAccessToken()) {
+        if (restored === "failed") {
+          setStatus("unreachable");
+          return;
+        }
         // The refresh gate answers the same coded 401 at start-up (a reload with a still-valid cookie).
         if (restored === "enrolment-required") setSignedOutReason("two-factor-enrolment-required");
         setStatus("unauthenticated");
@@ -169,7 +179,12 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [endSession]);
+  }, [endSession, restoreAttempt]);
+
+  const retryRestore = useCallback(() => {
+    setStatus("loading");
+    setRestoreAttempt((n) => n + 1);
+  }, []);
 
   const adoptSession = useCallback((result: AdminAuthResult) => {
     // Access token only: the refresh token is in the httpOnly cookie.
@@ -230,8 +245,8 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AdminAuthContextValue>(
-    () => ({ status, admin, login, adoptSession, signedOutReason, signedOutDeliberately, logout, applyProfile, refreshProfile }),
-    [status, admin, login, adoptSession, signedOutReason, signedOutDeliberately, logout, applyProfile, refreshProfile],
+    () => ({ status, admin, login, adoptSession, signedOutReason, signedOutDeliberately, logout, retryRestore, applyProfile, refreshProfile }),
+    [status, admin, login, adoptSession, signedOutReason, signedOutDeliberately, logout, retryRestore, applyProfile, refreshProfile],
   );
 
   return <AdminAuthContext.Provider value={value}>{children}</AdminAuthContext.Provider>;

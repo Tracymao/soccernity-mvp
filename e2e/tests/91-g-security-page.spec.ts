@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { verifiedAccount } from '../support/helpers';
+import { verifiedAccount, ownHeading } from '../support/helpers';
 import {
   DESKTOP,
   MOBILE,
@@ -61,7 +61,7 @@ test.describe('g: Security & Account Settings', () => {
     const who = await verifiedAccount('g3', 30);
     const page = await signedInPage(browser, who, { path: HUB });
 
-    await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Settings', level: 1 })).toBeVisible();
     await expect(heading(page)).toBeVisible();
     await expect(page.locator('.settings-page__lead')).toHaveText(
       'Manage your account’s security and keep track of your account’s usage.',

@@ -81,16 +81,19 @@ describe('AuthService.login with two-factor', () => {
     expect(unknown.twoFactor.issueChallenge).not.toHaveBeenCalled();
   });
 
-  it('a closed account never gets a challenge: deactivated keeps its coded 401, the rest the generic one', async () => {
+  it('a closed account never gets a challenge: deactivated and waiting-to-be-deleted have coded 401s, suspended the generic one', async () => {
     const deactivated = build(userRow({ accountStatus: 'deactivated' }));
     await deactivated.service.onModuleInit();
     await expect(deactivated.service.login('kid@example.com', 'correct-password')).rejects.toMatchObject({
       response: { code: ACCOUNT_DEACTIVATED_CODE },
     });
-    for (const accountStatus of ['pending_deletion', 'suspended']) {
+    for (const [accountStatus, answer] of [
+      ['pending_deletion', 'This account is closed.'],
+      ['suspended', 'Invalid credentials'],
+    ]) {
       const closed = build(userRow({ accountStatus }));
       await closed.service.onModuleInit();
-      await expect(closed.service.login('kid@example.com', 'correct-password')).rejects.toThrow('Invalid credentials');
+      await expect(closed.service.login('kid@example.com', 'correct-password')).rejects.toThrow(answer);
       expect(closed.twoFactor.issueChallenge).not.toHaveBeenCalled();
     }
   });

@@ -82,6 +82,7 @@ describe("ClubPickerStep", () => {
     expect(joinClub).toHaveBeenCalledWith("test-token", CLUB_A.id);
     const joinedButton = await screen.findByRole("button", { name: "Joined" });
     expect((joinedButton as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText("13 members")).not.toBeNull();
   });
 
   it("shows an inline error on a failed join but still allows continuing", async () => {

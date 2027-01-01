@@ -20,6 +20,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
+import SectionTitle from "../../layout/SectionTitle";
 import { AdminApiError } from "../../api/adminClient";
 import { isChildSafetyVettingRequiredError } from "../../api/moderation";
 import { listAgeProofs, listTournaments, type AgeProofListItem, type TournamentListItem } from "../../api/tournaments";
@@ -118,7 +119,7 @@ export default function AgeProofsQueuePage() {
         <div className="ct-page">
           <TournamentTabs active="age-proofs" />
           <div className="tn-proofs-head">
-            <h1 className="ct-title">Age proofs</h1>
+            <SectionTitle>Age proofs</SectionTitle>
           </div>
           <NotVettedNotice />
         </div>
@@ -140,7 +141,7 @@ export default function AgeProofsQueuePage() {
         <TournamentTabs active="age-proofs" />
 
         <div className="tn-proofs-head">
-          <h1 className="ct-title">Age proofs</h1>
+          <SectionTitle>Age proofs</SectionTitle>
           <span className="ct-note">Oldest first</span>
         </div>
 

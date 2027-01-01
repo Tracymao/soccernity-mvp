@@ -201,7 +201,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       const res = await request(server())
         .post('/fixtures')
         .set('Authorization', `Bearer ${orgA.accessToken}`)
-        .send({ teamAId: teamA, teamBId: teamB, scheduledAt: '2026-10-01T14:00:00.000Z', venue: 'Hackney Marshes' })
+        .send({ teamAId: teamA, teamBId: teamB, scheduledAt: '2099-10-01T14:00:00.000Z', venue: 'Hackney Marshes' })
         .expect(201);
 
       expect(res.body.status).toBe('scheduled');
@@ -219,7 +219,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       await request(server())
         .post('/fixtures')
         .set('Authorization', `Bearer ${orgB.accessToken}`)
-        .send({ teamAId: teamA, teamBId: teamB, scheduledAt: '2026-10-01T14:00:00.000Z' })
+        .send({ teamAId: teamA, teamBId: teamB, scheduledAt: '2099-10-01T14:00:00.000Z' })
         .expect(403);
     });
 
@@ -228,7 +228,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       await request(server())
         .post('/fixtures')
         .set('Authorization', `Bearer ${org.accessToken}`)
-        .send({ teamAId: '11111111-1111-4111-8111-111111111111', scheduledAt: '2026-10-01T14:00:00.000Z' })
+        .send({ teamAId: '11111111-1111-4111-8111-111111111111', scheduledAt: '2099-10-01T14:00:00.000Z' })
         .expect(404);
     });
 
@@ -238,7 +238,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       await request(server())
         .post('/fixtures')
         .set('Authorization', `Bearer ${org.accessToken}`)
-        .send({ teamAId: teamA, teamBId: teamA, scheduledAt: '2026-10-01T14:00:00.000Z' })
+        .send({ teamAId: teamA, teamBId: teamA, scheduledAt: '2099-10-01T14:00:00.000Z' })
         .expect(400);
     });
 
@@ -249,7 +249,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       const res = await request(server())
         .post('/fixtures')
         .set('Authorization', `Bearer ${org.accessToken}`)
-        .send({ teamAId: teamA, scheduledAt: '2026-10-01T14:00:00.000Z' })
+        .send({ teamAId: teamA, scheduledAt: '2099-10-01T14:00:00.000Z' })
         .expect(201);
       expect(res.body.teamBId).toBeNull();
       expect(res.body.teamB).toBeNull();
@@ -272,7 +272,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       const created = await request(server())
         .post('/fixtures')
         .set('Authorization', `Bearer ${org.accessToken}`)
-        .send({ teamAId: teamA, opponentName: '  Riverside FC  ', scheduledAt: '2026-10-01T14:00:00.000Z' })
+        .send({ teamAId: teamA, opponentName: '  Riverside FC  ', scheduledAt: '2099-10-01T14:00:00.000Z' })
         .expect(201);
       expect(created.body.teamBId).toBeNull();
       expect(created.body.teamB).toBeNull();
@@ -304,7 +304,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       await request(server())
         .post('/fixtures')
         .set('Authorization', `Bearer ${orgA.accessToken}`)
-        .send({ teamAId: teamA, teamBId: teamB, opponentName: 'Riverside FC', scheduledAt: '2026-10-01T14:00:00.000Z' })
+        .send({ teamAId: teamA, teamBId: teamB, opponentName: 'Riverside FC', scheduledAt: '2099-10-01T14:00:00.000Z' })
         .expect(400);
 
       const prisma = getTestPrismaClient();
@@ -323,7 +323,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       const res = await request(server())
         .post('/fixtures')
         .set('Authorization', `Bearer ${orgA.accessToken}`)
-        .send({ teamAId: teamA, teamBId: teamB, scheduledAt: '2026-10-01T14:00:00.000Z' })
+        .send({ teamAId: teamA, teamBId: teamB, scheduledAt: '2099-10-01T14:00:00.000Z' })
         .expect(201);
       // A fixture against another organiser's team counts once that organiser has accepted it.
       await request(server())
@@ -341,7 +341,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       const res = await request(server())
         .post('/fixtures')
         .set('Authorization', `Bearer ${orgA.accessToken}`)
-        .send({ teamAId: teamA, teamBId: teamB, scheduledAt: '2026-10-01T14:00:00.000Z' })
+        .send({ teamAId: teamA, teamBId: teamB, scheduledAt: '2099-10-01T14:00:00.000Z' })
         .expect(201);
       const id = res.body.id as string;
       expect(res.body.teamBAcceptedAt).toBeNull();
@@ -376,7 +376,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       const own = await request(server())
         .post('/fixtures')
         .set('Authorization', `Bearer ${org.accessToken}`)
-        .send({ teamAId: t1, teamBId: t2, scheduledAt: '2026-10-01T14:00:00.000Z' })
+        .send({ teamAId: t1, teamBId: t2, scheduledAt: '2099-10-01T14:00:00.000Z' })
         .expect(201);
       expect(own.body.teamBAcceptedAt).toEqual(expect.any(String));
       await request(server()).patch(`/fixtures/${own.body.id}/status`).set('Authorization', `Bearer ${org.accessToken}`).send({ status: 'live' }).expect(200);
@@ -384,7 +384,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       const free = await request(server())
         .post('/fixtures')
         .set('Authorization', `Bearer ${org.accessToken}`)
-        .send({ teamAId: t1, opponentName: 'Riverside FC', scheduledAt: '2026-10-01T14:00:00.000Z' })
+        .send({ teamAId: t1, opponentName: 'Riverside FC', scheduledAt: '2099-10-01T14:00:00.000Z' })
         .expect(201);
       await request(server()).post(`/fixtures/${free.body.id}/accept`).set('Authorization', `Bearer ${org.accessToken}`).expect(409);
       await request(server()).patch(`/fixtures/${free.body.id}/status`).set('Authorization', `Bearer ${org.accessToken}`).send({ status: 'live' }).expect(200);
@@ -492,7 +492,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       const res = await request(server())
         .post('/fixtures')
         .set('Authorization', `Bearer ${org.accessToken}`)
-        .send({ teamAId: teamA, scheduledAt: '2026-10-01T14:00:00.000Z' })
+        .send({ teamAId: teamA, scheduledAt: '2099-10-01T14:00:00.000Z' })
         .expect(201);
       return { fixtureId: res.body.id, org };
     }
@@ -553,7 +553,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       const created = await request(server())
         .post('/fixtures')
         .set('Authorization', `Bearer ${org.accessToken}`)
-        .send({ teamAId: teamA, scheduledAt: '2026-10-01T14:00:00.000Z' })
+        .send({ teamAId: teamA, scheduledAt: '2099-10-01T14:00:00.000Z' })
         .expect(201);
 
       await request(server()).get('/fixtures/missing').set('Authorization', `Bearer ${org.accessToken}`).expect(404);
@@ -580,9 +580,9 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
           .send({ teamAId, teamBId, scheduledAt: when })
           .expect(201);
 
-      const f1 = await mk(org.accessToken, home, away, '2026-09-01T14:00:00.000Z');
-      const f2 = await mk(org.accessToken, home, away, '2026-10-01T14:00:00.000Z');
-      const f3 = await mk(opponentOrg.accessToken, away, home, '2026-11-01T14:00:00.000Z');
+      const f1 = await mk(org.accessToken, home, away, '2099-09-01T14:00:00.000Z');
+      const f2 = await mk(org.accessToken, home, away, '2099-10-01T14:00:00.000Z');
+      const f3 = await mk(opponentOrg.accessToken, away, home, '2099-11-01T14:00:00.000Z');
       // home is teamB in f3, so it is listed on home's page once home's organiser has accepted it
       await request(server()).post(`/fixtures/${f3.body.id}/accept`).set('Authorization', `Bearer ${org.accessToken}`).expect(200);
 
@@ -647,7 +647,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       const first = await request(server())
         .post('/fixtures')
         .set('Authorization', `Bearer ${oldOrg.accessToken}`)
-        .send({ teamAId: teamId, teamBId: rivalTeamId, scheduledAt: '2026-10-01T14:00:00.000Z' })
+        .send({ teamAId: teamId, teamBId: rivalTeamId, scheduledAt: '2099-10-01T14:00:00.000Z' })
         .expect(201);
       // the other team's organiser accepts it (a fixture against another organiser's team counts once accepted)
       await request(server()).post(`/fixtures/${first.body.id}/accept`).set('Authorization', `Bearer ${rival.accessToken}`).expect(200);
@@ -668,7 +668,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       const second = await request(server())
         .post('/fixtures')
         .set('Authorization', `Bearer ${newOrg.accessToken}`)
-        .send({ teamAId: teamId, teamBId: rivalTeamId, scheduledAt: '2026-10-08T14:00:00.000Z' })
+        .send({ teamAId: teamId, teamBId: rivalTeamId, scheduledAt: '2099-10-08T14:00:00.000Z' })
         .expect(201);
       await request(server()).post(`/fixtures/${second.body.id}/accept`).set('Authorization', `Bearer ${rival.accessToken}`).expect(200);
       await request(server())
@@ -691,7 +691,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       await request(server())
         .post('/fixtures')
         .set('Authorization', `Bearer ${oldOrg.accessToken}`)
-        .send({ teamAId: teamId, scheduledAt: '2026-10-15T14:00:00.000Z' })
+        .send({ teamAId: teamId, scheduledAt: '2099-10-15T14:00:00.000Z' })
         .expect(403);
     });
 
@@ -794,7 +794,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       await request(server())
         .post('/fixtures')
         .set('Authorization', `Bearer ${other.accessToken}`)
-        .send({ teamAId: otherTeamId, teamBId: dormantId, scheduledAt: '2026-10-01T14:00:00.000Z' })
+        .send({ teamAId: otherTeamId, teamBId: dormantId, scheduledAt: '2099-10-01T14:00:00.000Z' })
         .expect(201);
       await anonymiseOrganiser(oldOrg.userId);
       const admin = await createAdmin('hist', 'moderator');
@@ -888,7 +888,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       const org = await createUser('screen-fixture');
       const mod = await moderatorToken();
       const teamId = await createTeam(org.accessToken);
-      const body = { teamAId: teamId, scheduledAt: '2026-11-01T14:00:00.000Z', venue: 'St Mary Church Hall' };
+      const body = { teamAId: teamId, scheduledAt: '2099-11-01T14:00:00.000Z', venue: 'St Mary Church Hall' };
 
       const refused = await request(server())
         .post('/fixtures')
@@ -927,7 +927,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       await request(server())
         .post('/fixtures')
         .set('Authorization', `Bearer ${stranger.accessToken}`)
-        .send({ teamAId: teamId, scheduledAt: '2026-11-01T14:00:00.000Z', venue: 'St Mary Church Hall' })
+        .send({ teamAId: teamId, scheduledAt: '2099-11-01T14:00:00.000Z', venue: 'St Mary Church Hall' })
         .expect(403);
     });
   });
@@ -971,7 +971,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       const fixture = await request(server())
         .post('/fixtures')
         .set('Authorization', `Bearer ${organiser.accessToken}`)
-        .send({ teamAId: teamId, scheduledAt: '2026-11-01T14:00:00.000Z' })
+        .send({ teamAId: teamId, scheduledAt: '2099-11-01T14:00:00.000Z' })
         .expect(201);
       const fixtureId = fixture.body.id as string;
 
@@ -988,7 +988,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       await request(server())
         .post('/fixtures')
         .set(auth)
-        .send({ teamAId: teamId, scheduledAt: '2026-11-02T14:00:00.000Z' })
+        .send({ teamAId: teamId, scheduledAt: '2099-11-02T14:00:00.000Z' })
         .expect(403);
       await request(server())
         .patch(`/fixtures/${fixtureId}/status`)
@@ -1044,15 +1044,15 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       const stranger = await createUser('wl-s');
       const teamA = await createTeam(orgA.accessToken, { name: 'Marshes FC' });
       const teamB = await createTeam(orgB.accessToken, { name: 'Riverside FC' });
-      const older = await waitingFixture(orgA, teamA, teamB, '2026-10-01T14:00:00.000Z', 'Hackney Marshes');
-      const newer = await waitingFixture(orgA, teamA, teamB, '2026-10-08T14:00:00.000Z');
+      const older = await waitingFixture(orgA, teamA, teamB, '2099-10-01T14:00:00.000Z', 'Hackney Marshes');
+      const newer = await waitingFixture(orgA, teamA, teamB, '2099-10-08T14:00:00.000Z');
 
       const list = await request(server()).get('/fixtures/waiting').set('Authorization', `Bearer ${orgB.accessToken}`).expect(200);
       expect(list.body.nextCursor).toBeNull();
       expect(list.body.items.map((f: { id: string }) => f.id)).toEqual([newer, older]);
       expect(list.body.items[1]).toEqual({
         id: older,
-        scheduledAt: '2026-10-01T14:00:00.000Z',
+        scheduledAt: '2099-10-01T14:00:00.000Z',
         venue: 'Hackney Marshes',
         teamA: { id: teamA, name: 'Marshes FC' },
         teamB: { id: teamB, name: 'Riverside FC' },
@@ -1077,9 +1077,9 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       const orgB = await createUser('wl-pb');
       const teamA = await createTeam(orgA.accessToken, { name: 'A FC' });
       const teamB = await createTeam(orgB.accessToken, { name: 'B FC' });
-      const f1 = await waitingFixture(orgA, teamA, teamB, '2026-10-01T14:00:00.000Z');
-      const f2 = await waitingFixture(orgA, teamA, teamB, '2026-10-02T14:00:00.000Z');
-      const f3 = await waitingFixture(orgA, teamA, teamB, '2026-10-03T14:00:00.000Z');
+      const f1 = await waitingFixture(orgA, teamA, teamB, '2099-10-01T14:00:00.000Z');
+      const f2 = await waitingFixture(orgA, teamA, teamB, '2099-10-02T14:00:00.000Z');
+      const f3 = await waitingFixture(orgA, teamA, teamB, '2099-10-03T14:00:00.000Z');
       const auth = { Authorization: `Bearer ${orgB.accessToken}` };
 
       const p1 = await request(server()).get('/fixtures/waiting?limit=2').set(auth).expect(200);
@@ -1094,11 +1094,11 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       const org = await createUser('wl-self');
       const t1 = await createTeam(org.accessToken, { name: 'One FC' });
       const t2 = await createTeam(org.accessToken, { name: 'Two FC' });
-      await waitingFixture({ accessToken: org.accessToken }, t1, t2, '2026-10-01T14:00:00.000Z');
+      await waitingFixture({ accessToken: org.accessToken }, t1, t2, '2099-10-01T14:00:00.000Z');
       await request(server())
         .post('/fixtures')
         .set('Authorization', `Bearer ${org.accessToken}`)
-        .send({ teamAId: t1, opponentName: 'Riverside FC', scheduledAt: '2026-10-02T14:00:00.000Z' })
+        .send({ teamAId: t1, opponentName: 'Riverside FC', scheduledAt: '2099-10-02T14:00:00.000Z' })
         .expect(201);
       const list = await request(server()).get('/fixtures/waiting').set('Authorization', `Bearer ${org.accessToken}`).expect(200);
       expect(list.body.items).toEqual([]);
@@ -1110,7 +1110,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       const orgB = await createUser('wl-bb');
       const teamA = await createTeam(orgA.accessToken, { name: 'A FC' });
       const teamB = await createTeam(orgB.accessToken, { name: 'B FC' });
-      await waitingFixture(orgA, teamA, teamB, '2026-10-01T14:00:00.000Z');
+      await waitingFixture(orgA, teamA, teamB, '2099-10-01T14:00:00.000Z');
       const prisma = getTestPrismaClient();
       await prisma.block.create({ data: { blockerId: orgA.userId, blockedId: orgB.userId } });
       const list = await request(server()).get('/fixtures/waiting').set('Authorization', `Bearer ${orgB.accessToken}`).expect(200);
@@ -1122,7 +1122,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       const orgB = await createUser('wl-nb');
       const teamA = await createTeam(orgA.accessToken, { name: 'A FC' });
       const teamB = await createTeam(orgB.accessToken, { name: 'B FC' });
-      const id = await waitingFixture(orgA, teamA, teamB, '2026-10-01T14:00:00.000Z');
+      const id = await waitingFixture(orgA, teamA, teamB, '2099-10-01T14:00:00.000Z');
       const prisma = getTestPrismaClient();
 
       expect(await prisma.notification.findMany({ select: { userId: true, type: true, payloadRefId: true } })).toEqual([
@@ -1145,7 +1145,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       const orgB = await createUser('wl-sb');
       const teamA = await createTeam(orgA.accessToken, { name: 'A FC' });
       const teamB = await createTeam(orgB.accessToken, { name: 'B FC' });
-      const id = await waitingFixture(orgA, teamA, teamB, '2026-10-01T14:00:00.000Z');
+      const id = await waitingFixture(orgA, teamA, teamB, '2099-10-01T14:00:00.000Z');
       const read = async () =>
         (await request(server()).get('/notifications').set('Authorization', `Bearer ${orgB.accessToken}`).expect(200)).body.items[0];
 
@@ -1175,7 +1175,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
 
     it("only the second team's organiser can decline; anyone else gets the answers accept gives, and nothing changes", async () => {
       const { orgA, orgB, stranger, teamA, teamB } = await setup('dc-perm');
-      const id = await schedule(orgA, { teamAId: teamA, teamBId: teamB, scheduledAt: '2026-10-01T14:00:00.000Z' });
+      const id = await schedule(orgA, { teamAId: teamA, teamBId: teamB, scheduledAt: '2099-10-01T14:00:00.000Z' });
       const prisma = getTestPrismaClient();
 
       await request(server()).post('/fixtures/f/decline').expect(401);
@@ -1192,9 +1192,9 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
     it('removes the fixture and its scheduled notices, leaves other fixtures and every result alone, and a second decline is a 404', async () => {
       const { orgA, orgB, teamA, teamB } = await setup('dc-del');
       const prisma = getTestPrismaClient();
-      const doomed = await schedule(orgA, { teamAId: teamA, teamBId: teamB, scheduledAt: '2026-10-01T14:00:00.000Z' });
-      const other = await schedule(orgA, { teamAId: teamA, teamBId: teamB, scheduledAt: '2026-10-02T14:00:00.000Z' });
-      const played = await schedule(orgA, { teamAId: teamA, teamBId: teamB, scheduledAt: '2026-10-03T14:00:00.000Z' });
+      const doomed = await schedule(orgA, { teamAId: teamA, teamBId: teamB, scheduledAt: '2099-10-01T14:00:00.000Z' });
+      const other = await schedule(orgA, { teamAId: teamA, teamBId: teamB, scheduledAt: '2099-10-02T14:00:00.000Z' });
+      const played = await schedule(orgA, { teamAId: teamA, teamBId: teamB, scheduledAt: '2099-10-03T14:00:00.000Z' });
       await request(server()).post(`/fixtures/${played}/accept`).set('Authorization', `Bearer ${orgB.accessToken}`).expect(200);
       await request(server()).post(`/fixtures/${played}/result`).set('Authorization', `Bearer ${orgA.accessToken}`).send({ scoreA: 2, scoreB: 1 }).expect(200);
       const resultsBefore = await prisma.result.findMany();
@@ -1222,23 +1222,23 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       const prisma = getTestPrismaClient();
       const accept = (id: string) => request(server()).post(`/fixtures/${id}/accept`).set('Authorization', `Bearer ${orgB.accessToken}`).expect(200);
 
-      const accepted = await schedule(orgA, { teamAId: teamA, teamBId: teamB, scheduledAt: '2026-10-01T14:00:00.000Z' });
+      const accepted = await schedule(orgA, { teamAId: teamA, teamBId: teamB, scheduledAt: '2099-10-01T14:00:00.000Z' });
       await accept(accepted);
       await decline(orgB.accessToken, accepted).expect(409);
 
-      const started = await schedule(orgA, { teamAId: teamA, teamBId: teamB, scheduledAt: '2026-10-02T14:00:00.000Z' });
+      const started = await schedule(orgA, { teamAId: teamA, teamBId: teamB, scheduledAt: '2099-10-02T14:00:00.000Z' });
       await accept(started);
       await request(server()).patch(`/fixtures/${started}/status`).set('Authorization', `Bearer ${orgA.accessToken}`).send({ status: 'live' }).expect(200);
       await decline(orgB.accessToken, started).expect(409);
 
-      const finished = await schedule(orgA, { teamAId: teamA, teamBId: teamB, scheduledAt: '2026-10-03T14:00:00.000Z' });
+      const finished = await schedule(orgA, { teamAId: teamA, teamBId: teamB, scheduledAt: '2099-10-03T14:00:00.000Z' });
       await accept(finished);
       await request(server()).post(`/fixtures/${finished}/result`).set('Authorization', `Bearer ${orgB.accessToken}`).send({ scoreA: 0, scoreB: 3 }).expect(200);
       await decline(orgB.accessToken, finished).expect(409);
 
       // free-text and TBC opponents have nothing to decline: teamA's organiser 409 (as accept), anyone else 403
-      const freeText = await schedule(orgA, { teamAId: teamA, opponentName: 'Riverside FC', scheduledAt: '2026-10-04T14:00:00.000Z' });
-      const tbc = await schedule(orgA, { teamAId: teamA, scheduledAt: '2026-10-05T14:00:00.000Z' });
+      const freeText = await schedule(orgA, { teamAId: teamA, opponentName: 'Riverside FC', scheduledAt: '2099-10-04T14:00:00.000Z' });
+      const tbc = await schedule(orgA, { teamAId: teamA, scheduledAt: '2099-10-05T14:00:00.000Z' });
       for (const id of [freeText, tbc]) {
         await decline(orgA.accessToken, id).expect(409);
         await decline(orgB.accessToken, id).expect(403);
@@ -1252,7 +1252,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
 
     it('tells the creating organiser once with a notice that names the declining team and opens the creating team, with no fixture left', async () => {
       const { orgA, orgB, teamA, teamB } = await setup('dc-note');
-      const id = await schedule(orgA, { teamAId: teamA, teamBId: teamB, scheduledAt: '2026-10-01T14:00:00.000Z' });
+      const id = await schedule(orgA, { teamAId: teamA, teamBId: teamB, scheduledAt: '2099-10-01T14:00:00.000Z' });
       const prisma = getTestPrismaClient();
 
       await decline(orgB.accessToken, id).expect(204);
@@ -1275,7 +1275,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
     it('sends no notice where there is a Block between the two organisers, but still removes the fixture; a Block made later hides the notice', async () => {
       const prisma = getTestPrismaClient();
       const blocked = await setup('dc-blk');
-      const id = await schedule(blocked.orgA, { teamAId: blocked.teamA, teamBId: blocked.teamB, scheduledAt: '2026-10-01T14:00:00.000Z' });
+      const id = await schedule(blocked.orgA, { teamAId: blocked.teamA, teamBId: blocked.teamB, scheduledAt: '2099-10-01T14:00:00.000Z' });
       await prisma.block.create({ data: { blockerId: blocked.orgB.userId, blockedId: blocked.orgA.userId } });
       await decline(blocked.orgB.accessToken, id).expect(204);
       expect(await prisma.fixture.count()).toBe(0);
@@ -1283,7 +1283,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
 
       await resetDatabase();
       const later = await setup('dc-late');
-      const id2 = await schedule(later.orgA, { teamAId: later.teamA, teamBId: later.teamB, scheduledAt: '2026-10-01T14:00:00.000Z' });
+      const id2 = await schedule(later.orgA, { teamAId: later.teamA, teamBId: later.teamB, scheduledAt: '2099-10-01T14:00:00.000Z' });
       await decline(later.orgB.accessToken, id2).expect(204);
       const before = await request(server()).get('/notifications').set('Authorization', `Bearer ${later.orgA.accessToken}`).expect(200);
       expect(before.body.items).toHaveLength(1);
@@ -1297,7 +1297,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       for (let round = 0; round < 4; round += 1) {
         await resetDatabase();
         const { orgA, orgB, teamA, teamB } = await setup(`dc-race${round}`);
-        const id = await schedule(orgA, { teamAId: teamA, teamBId: teamB, scheduledAt: '2026-10-01T14:00:00.000Z' });
+        const id = await schedule(orgA, { teamAId: teamA, teamBId: teamB, scheduledAt: '2099-10-01T14:00:00.000Z' });
 
         const [d, a] = await Promise.all([
           decline(orgB.accessToken, id),
@@ -1333,7 +1333,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       const res = await request(server())
         .post('/fixtures')
         .set('Authorization', `Bearer ${orgA.accessToken}`)
-        .send({ teamAId: teamA, teamBId: teamB, scheduledAt: '2026-10-01T14:00:00.000Z' })
+        .send({ teamAId: teamA, teamBId: teamB, scheduledAt: '2099-10-01T14:00:00.000Z' })
         .expect(201);
       const id = res.body.id as string;
       await request(server()).post(`/fixtures/${id}/accept`).set('Authorization', `Bearer ${orgB.accessToken}`).expect(200);
@@ -1411,7 +1411,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       const waiting = await request(server())
         .post('/fixtures')
         .set('Authorization', `Bearer ${orgA.accessToken}`)
-        .send({ teamAId: teamA, teamBId: teamB, scheduledAt: '2026-10-01T14:00:00.000Z' })
+        .send({ teamAId: teamA, teamBId: teamB, scheduledAt: '2099-10-01T14:00:00.000Z' })
         .expect(201);
       await cancel(waiting.body.id, orgA.accessToken).expect(409);
       await cancel(waiting.body.id, orgB.accessToken).expect(409);
@@ -1419,7 +1419,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       const free = await request(server())
         .post('/fixtures')
         .set('Authorization', `Bearer ${orgA.accessToken}`)
-        .send({ teamAId: teamA, opponentName: 'Riverside FC', scheduledAt: '2026-10-02T14:00:00.000Z' })
+        .send({ teamAId: teamA, opponentName: 'Riverside FC', scheduledAt: '2099-10-02T14:00:00.000Z' })
         .expect(201);
       expect((await cancel(free.body.id, orgA.accessToken).expect(200)).body.status).toBe('cancelled');
 
@@ -1427,7 +1427,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       const own = await request(server())
         .post('/fixtures')
         .set('Authorization', `Bearer ${orgA.accessToken}`)
-        .send({ teamAId: teamA, teamBId: t2, scheduledAt: '2026-10-03T14:00:00.000Z' })
+        .send({ teamAId: teamA, teamBId: t2, scheduledAt: '2099-10-03T14:00:00.000Z' })
         .expect(201);
       await cancel(own.body.id, orgA.accessToken).expect(200);
       expect(await getTestPrismaClient().notification.count({ where: { type: 'fixture_cancelled' } })).toBe(0);

@@ -56,6 +56,25 @@ import LoadingState from "../components/loading/LoadingState";
 type LoadState = "loading" | "loaded" | "error" | "not-found" | "no-session" | "not-organiser";
 type OpponentMode = "registered" | "other" | "later";
 
+// The server's own rule (grassroots.service.ts FIXTURE_START_GRACE_MS): a match that has just kicked off can still be added.
+const KICK_OFF_GRACE_MS = 2 * 60 * 60 * 1000;
+
+const CONFIRM_DATE = new Intl.DateTimeFormat("en-GB", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
+// The earliest day the date box offers, in the organiser's own time zone.
+function todayIso(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
 function monogramFor(name: string): string {
   return name.trim()[0]?.toUpperCase() ?? "?";
 }
@@ -164,6 +183,11 @@ export default function GrassrootsScheduleFixturePage() {
       setSubmitting(false);
       return;
     }
+    if (scheduledAt.getTime() < Date.now() - KICK_OFF_GRACE_MS) {
+      setError("Choose a date and time that has not passed yet.");
+      setSubmitting(false);
+      return;
+    }
 
     try {
       const fixture = await createFixture(token, {
@@ -249,6 +273,10 @@ export default function GrassrootsScheduleFixturePage() {
             {team.name} vs {oppLabel} is on your team page. Come back to start the match and log the
             result once it&rsquo;s played.
           </p>
+          <p className="grassroots-form__lede">{CONFIRM_DATE.format(new Date(scheduled.scheduledAt))}</p>
+          {scheduled.teamB && !scheduled.teamBAcceptedAt && (
+            <p className="grassroots-form__lede">{scheduled.teamB.name} needs to accept it first.</p>
+          )}
         </div>
         <Link
           to={`/grassroots/fixtures/${scheduled.id}`}
@@ -419,6 +447,7 @@ export default function GrassrootsScheduleFixturePage() {
             id="gr-fx-date"
             className="grassroots-field__input"
             type="date"
+            min={todayIso()}
             value={date}
             onChange={(e) => setDate(e.target.value)}
           />

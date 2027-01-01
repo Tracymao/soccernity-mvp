@@ -70,8 +70,6 @@ const hubs: StateDef[] = [
   signedOut("email-notifications-signed-out", "/settings/notifications/email", "Log in to manage email notifications."),
   { state: "display-settings", route: "/settings/display", ready: "Manage how Soccernity content is displayed to you." },
   signedOut("display-settings-signed-out", "/settings/display", "Log in to manage your display, language, and region settings."),
-  { state: "display-density", route: "/settings/display/density", ready: "Display density" },
-  signedOut("display-density-signed-out", "/settings/display/density", "Log in to manage display settings."),
   { state: "language-settings", route: "/settings/display/language", ready: "Yoruba" },
   signedOut("language-settings-signed-out", "/settings/display/language", "Log in to manage your language settings."),
   { state: "data-usage", route: "/settings/display/data-usage", ready: "Autoplay videos" },

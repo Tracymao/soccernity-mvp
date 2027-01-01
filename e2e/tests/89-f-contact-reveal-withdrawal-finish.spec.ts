@@ -1,6 +1,6 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import { adminPage } from '../support/admin-ui';
-import { adminPageAs, api, createQaAdmin, db, everythingScriptCanRead, type QaAdmin } from '../support/helpers';
+import { adminPageAs, api, createQaAdmin, db, everythingScriptCanRead, type QaAdmin, ownHeading } from '../support/helpers';
 import { ADMIN_CREDENTIALS, FAKE_MEDIA, URLS } from '../support/stack';
 import {
   admin,
@@ -1222,7 +1222,7 @@ test.describe('F: a lost place releases the contact and the proof', () => {
     }
     await webSignIn(page, w.pSelf.account);
     await page.goto('/grassroots/my-tournaments');
-    await expect(page.getByRole('heading', { name: 'My tournaments' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'My tournaments' })).toBeVisible();
     const card = page.locator('li.tp-card').filter({ hasText: w.t.name });
     await expect(card).toHaveCount(1);
     await expect(card.locator('.tp-chip')).toHaveText('Consent withdrawn');
@@ -1938,7 +1938,7 @@ test.describe('F: cancel a tournament, screens', () => {
     expectPersonalDataGone(await playerCols(waiting.id), 'waiting player');
     await webSignIn(page, p.account);
     await page.goto('/grassroots/my-tournaments');
-    await expect(page.getByRole('heading', { level: 1, name: 'My tournaments' })).toBeVisible();
+    await expect(ownHeading(page, { level: 1, name: 'My tournaments' })).toBeVisible();
     const card = page.locator('li.tp-card').filter({ hasText: t.name });
     await expect(card).toHaveCount(1);
     await expect(card.locator('.tp-chip')).toHaveText('Removed');
@@ -2084,7 +2084,7 @@ test.describe('F: finishing a tournament, Admin Console', () => {
     const adminU = await staff('admin');
     const page = await asStaff(browser, adminU);
     await page.goto(`/tournaments/${t.id}/matches`);
-    await expect(page.getByRole('heading', { level: 1, name: 'Matches' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Matches' })).toBeVisible();
     const opener = finishButton(page);
     await expect(opener).toBeVisible();
     await expect(opener).toHaveText('Finish tournament');
@@ -2223,7 +2223,7 @@ test.describe('F: finishing a tournament, Admin Console', () => {
     for (const [label, who] of [['admin', await staff('admin')], ['superadmin', 'super' as const]] as const) {
       const page = await asStaff(browser, who);
       await page.goto(`/tournaments/${running.id}/matches`);
-      await expect(page.getByRole('heading', { level: 1, name: 'Matches' })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 2, name: 'Matches' })).toBeVisible();
       await expect(finishButton(page), `${label} on a running tournament`).toBeVisible();
       await page.goto(`/tournaments/${open.id}/matches`);
       await page.waitForLoadState('networkidle');
@@ -2253,7 +2253,7 @@ test.describe('F: finishing a tournament, Admin Console', () => {
     await scheduledMatch(t, teams[0].entryId, teams[1].entryId);
     const page = await asStaff(browser, 'super', MOBILE);
     await page.goto(`/tournaments/${t.id}/matches`);
-    await expect(page.getByRole('heading', { level: 1, name: 'Matches' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Matches' })).toBeVisible();
     await expectNoSidewaysScroll(page);
     expect(await smallestTapHeight(page, '.tm-actions .ct-btn'), 'the page buttons (Finish, Add, Schedule, Generate)').toBeGreaterThanOrEqual(44);
     await finishButton(page).click();

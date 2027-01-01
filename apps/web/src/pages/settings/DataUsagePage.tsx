@@ -70,8 +70,7 @@ export default function DataUsagePage() {
             </p>
             <p className="display-row__desc">Play videos automatically in your feed.</p>
             <p className="display-row__note" id="data-autoplay-note">
-              Not adjustable yet. Autoplay preferences aren&rsquo;t available yet. This needs a
-              client-side preference system first.
+              Not adjustable yet. Autoplay preferences aren&rsquo;t available yet.
             </p>
           </div>
           <SettingToggle labelledBy="data-autoplay-label" describedBy="data-autoplay-note" checked disabled onChange={noop} />

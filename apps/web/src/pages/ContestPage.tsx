@@ -51,7 +51,7 @@ function StateSection({ data }: { data: CurrentContestResponse }) {
       <section className="contest-section">
         <h2 className="contest-section__title">No contest right now</h2>
         <p className="contest-section__body">
-          There&rsquo;s no contest running at the moment. The next one starts at the beginning of the month.
+          There&rsquo;s no contest running at the moment. When the next one starts, you&rsquo;ll see it here.
         </p>
       </section>
     );

@@ -180,7 +180,8 @@ function LatestPostsCard() {
           <span>Posts that people share will appear here.</span>
         </div>
       ) : posts ? (
-        <div className="admin-dashboard__posts-frame">
+        // Focusable, so the keyboard can scroll it sideways when the window is narrower than the table.
+        <div className="admin-dashboard__posts-frame" role="region" aria-label="Latest posts" tabIndex={0}>
           <table className="admin-dashboard__posts">
             <thead>
               <tr>

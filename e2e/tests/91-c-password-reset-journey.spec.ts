@@ -12,6 +12,7 @@ import {
   userLogin,
   verifiedAccount,
   waitForEmail,
+  ownHeading,
 } from '../support/helpers';
 import { USER_PASSWORD } from '../support/stack';
 import {
@@ -227,7 +228,7 @@ test.describe('91-c reset password page', () => {
   test('c9: no link: the page says the link is missing and offers Forgot Password; no form is shown', async ({ page }) => {
     for (const url of ['/reset-password', '/reset-password?token=']) {
       await page.goto(url);
-      await expect(page.getByRole('heading', { name: 'Reset Password' })).toBeVisible();
+      await expect(ownHeading(page, { name: 'Reset Password' })).toBeVisible();
       await expect(page.getByText('Choose a new secure password.')).toBeVisible();
       await expect(page.locator('.sn-auth-status--error')).toContainText('This reset link is missing or invalid. Request a new one from the Forgot Password page.');
       await expect(page.getByLabel('Password', { exact: true })).toHaveCount(0);
@@ -244,7 +245,7 @@ test.describe('91-c reset password page', () => {
     const acct = await registerViaApi({ age: 30, label: 'c-val' });
     const token = await requestResetLink(acct.email);
     await page.goto(resetLinkPath(token));
-    await expect(page.getByRole('heading', { name: 'Reset Password' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Reset Password' })).toBeVisible();
     await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'password');
     await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('autocomplete', 'new-password');
     await expect(page.getByLabel('Confirm Password')).toHaveAttribute('type', 'password');

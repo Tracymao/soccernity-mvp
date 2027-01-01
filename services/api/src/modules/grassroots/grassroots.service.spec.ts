@@ -473,7 +473,7 @@ describe('GrassrootsService', () => {
   // ---------- Fixtures ----------
 
   describe('createFixture', () => {
-    const dto = { teamAId: 'a', teamBId: 'b', scheduledAt: '2026-10-01T14:00:00.000Z', venue: 'Hackney Marshes' };
+    const dto = { teamAId: 'a', teamBId: 'b', scheduledAt: '2099-10-01T14:00:00.000Z', venue: 'Hackney Marshes' };
 
     function armTeamExists(prisma: PrismaService, existing: Record<string, boolean>) {
       (prisma.grassrootsTeam.findUnique as jest.Mock).mockImplementation(async (args: { where: { id: string } }) =>
@@ -496,6 +496,22 @@ describe('GrassrootsService', () => {
 
       const service = new GrassrootsService(prisma);
       await expect(service.createFixture('user-1', dto)).rejects.toThrow(NotFoundException);
+    });
+
+    // Decision Log #1063: a new fixture is for a match still to come, with two hours' grace after kick-off.
+    it.each([
+      ['refuses a match three hours ago', 3, false],
+      ['accepts a match that kicked off an hour ago', 1, true],
+    ])('%s', async (_label, hoursAgo, accepted) => {
+      const prisma = buildPrismaMock();
+      armTeamExists(prisma, { a: true });
+      (prisma.grassrootsTeam.findUniqueOrThrow as jest.Mock).mockResolvedValue({ createdById: 'user-1' });
+      (prisma.fixture.create as jest.Mock).mockResolvedValue({ id: 'f-1', status: 'scheduled' });
+      const scheduledAt = new Date(Date.now() - hoursAgo * 3_600_000).toISOString();
+      const attempt = new GrassrootsService(prisma).createFixture('user-1', { teamAId: 'a', scheduledAt });
+      if (accepted) await attempt;
+      else await expect(attempt).rejects.toThrow('Choose a date and time that has not passed yet.');
+      expect(prisma.fixture.create).toHaveBeenCalledTimes(accepted ? 1 : 0);
     });
 
     it('400s when teamB === teamA', async () => {
@@ -525,14 +541,14 @@ describe('GrassrootsService', () => {
       (prisma.fixture.create as jest.Mock).mockResolvedValue({ id: 'f-1', status: 'scheduled' });
 
       const service = new GrassrootsService(prisma);
-      await service.createFixture('user-1', { teamAId: 'a', scheduledAt: '2026-10-01T14:00:00.000Z' });
+      await service.createFixture('user-1', { teamAId: 'a', scheduledAt: '2099-10-01T14:00:00.000Z' });
 
       const data = (prisma.fixture.create as jest.Mock).mock.calls[0][0].data;
       expect(data.teamBId).toBeNull();
       expect(data.opponentName).toBeNull();
       expect(data.venue).toBeNull();
       expect(data).not.toHaveProperty('status'); // relies on the @default('scheduled')
-      expect(data.scheduledAt).toEqual(new Date('2026-10-01T14:00:00.000Z'));
+      expect(data.scheduledAt).toEqual(new Date('2099-10-01T14:00:00.000Z'));
     });
 
     it('against another organiser\'s team, the fixture is created waiting for acceptance (teamBAcceptedAt null)', async () => {
@@ -571,7 +587,7 @@ describe('GrassrootsService', () => {
           teamAId: 'a',
           teamBId: 'b',
           opponentName: 'Riverside FC',
-          scheduledAt: '2026-10-01T14:00:00.000Z',
+          scheduledAt: '2099-10-01T14:00:00.000Z',
         }),
       ).rejects.toThrow(BadRequestException);
       expect(prisma.fixture.create).not.toHaveBeenCalled();
@@ -587,7 +603,7 @@ describe('GrassrootsService', () => {
       await service.createFixture('user-1', {
         teamAId: 'a',
         teamBId: 'b',
-        scheduledAt: '2026-10-01T14:00:00.000Z',
+        scheduledAt: '2099-10-01T14:00:00.000Z',
       });
 
       const data = (prisma.fixture.create as jest.Mock).mock.calls[0][0].data;
@@ -605,7 +621,7 @@ describe('GrassrootsService', () => {
       await service.createFixture('user-1', {
         teamAId: 'a',
         opponentName: '  Riverside FC  ',
-        scheduledAt: '2026-10-01T14:00:00.000Z',
+        scheduledAt: '2099-10-01T14:00:00.000Z',
       });
 
       const data = (prisma.fixture.create as jest.Mock).mock.calls[0][0].data;
@@ -623,7 +639,7 @@ describe('GrassrootsService', () => {
       await service.createFixture('user-1', {
         teamAId: 'a',
         opponentName: '   ',
-        scheduledAt: '2026-10-01T14:00:00.000Z',
+        scheduledAt: '2099-10-01T14:00:00.000Z',
       });
 
       const data = (prisma.fixture.create as jest.Mock).mock.calls[0][0].data;
@@ -642,7 +658,7 @@ describe('GrassrootsService', () => {
         teamAId: 'a',
         teamBId: 'b',
         opponentName: '   ',
-        scheduledAt: '2026-10-01T14:00:00.000Z',
+        scheduledAt: '2099-10-01T14:00:00.000Z',
       });
 
       const data = (prisma.fixture.create as jest.Mock).mock.calls[0][0].data;
@@ -696,7 +712,7 @@ describe('GrassrootsService', () => {
       await service.createFixture('user-1', {
         teamAId: 'a',
         opponentName: 'Riverside FC',
-        scheduledAt: '2026-10-01T14:00:00.000Z',
+        scheduledAt: '2099-10-01T14:00:00.000Z',
       });
 
       expect(prisma.notification.create).not.toHaveBeenCalled();
@@ -763,7 +779,7 @@ describe('GrassrootsService', () => {
     it('applies the cursor as a strict "before this (scheduledAt, id)" descending filter', async () => {
       const prisma = buildPrismaMock();
       (prisma.grassrootsTeam.findUnique as jest.Mock).mockResolvedValue({ id: 't-1' });
-      const when = new Date('2026-10-01T14:00:00.000Z');
+      const when = new Date('2099-10-01T14:00:00.000Z');
       const cursor = encodeFixtureCursor({ scheduledAt: when, id: 'f-1' });
 
       const service = new GrassrootsService(prisma);
@@ -1630,7 +1646,7 @@ describe('GrassrootsService', () => {
     });
 
     describe('createFixture', () => {
-      const BASE = { teamAId: 'a', scheduledAt: '2026-10-01T14:00:00.000Z' };
+      const BASE = { teamAId: 'a', scheduledAt: '2099-10-01T14:00:00.000Z' };
 
       function arm(prisma: PrismaService) {
         (prisma.grassrootsTeam.findUnique as jest.Mock).mockResolvedValue({ id: 'a' });

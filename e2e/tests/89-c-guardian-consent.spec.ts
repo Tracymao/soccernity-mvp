@@ -11,6 +11,7 @@ import {
   verifiedAccount,
   waitForEmail,
   type Verified,
+  ownHeading,
 } from '../support/helpers';
 import { FAKE_MEDIA, URLS } from '../support/stack';
 import {
@@ -1187,7 +1188,7 @@ test.describe('guardian consent through the emailed link, and an adult player\u2
     await webSignIn(page, p.account);
     await page.goto(`/grassroots/my-tournaments/${p.id}/consent`);
     await expect(page).toHaveURL(/\/grassroots\/my-tournaments$/);
-    await expect(page.getByRole('heading', { name: 'My tournaments' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'My tournaments' })).toBeVisible();
     await expect(page.getByLabel('Emergency contact name')).toHaveCount(0);
 
     // A restricted-pending minor (the guardian has NOT confirmed the account): cannot join a roster, so there is nothing to add; every
@@ -1213,7 +1214,7 @@ test.describe('guardian consent through the emailed link, and an adult player\u2
     await expect(rp).toHaveURL(/\/guardian-consent$/);
     await rp.goto(`/grassroots/my-tournaments/${p.id}/consent`);
     await expect(rp).toHaveURL(/\/grassroots\/my-tournaments$/);
-    await expect(rp.getByRole('heading', { name: 'My tournaments' })).toBeVisible();
+    await expect(ownHeading(rp, { name: 'My tournaments' })).toBeVisible();
     await expect(rp.getByLabel('Emergency contact name')).toHaveCount(0);
     await ctx.close();
   });
@@ -1466,7 +1467,7 @@ test.describe('guardian consent through the emailed link, and an adult player\u2
     await webSignIn(bp, b.account);
     await bp.goto(`/grassroots/my-tournaments/${a.id}/consent`);
     await expect(bp).toHaveURL(/\/grassroots\/my-tournaments$/);
-    await expect(bp.getByRole('heading', { name: 'My tournaments' })).toBeVisible();
+    await expect(ownHeading(bp, { name: 'My tournaments' })).toBeVisible();
     await bp.goto(`/grassroots/my-tournaments/${randomUUID()}/consent`);
     await expect(bp).toHaveURL(/\/grassroots\/my-tournaments$/);
     expect((await playerRow(a.id)).consentStatus).toBe('none');

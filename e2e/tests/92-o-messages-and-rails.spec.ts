@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { api, db } from '../support/helpers';
+import { api, db, ownHeading } from '../support/helpers';
 import { URLS } from '../support/stack';
 import {
   DESKTOP,
@@ -94,7 +94,7 @@ test.describe('a conversation: reading, sending, receiving', () => {
     await page.setViewportSize(DESKTOP);
     await signIn(page, a);
     await page.goto('/messages');
-    await expect(page.getByRole('heading', { level: 1, name: 'Messages' })).toBeVisible();
+    await expect(ownHeading(page, { level: 1, name: 'Messages' })).toBeVisible();
     const row = page.locator('a.messages-row', { hasText: b.username });
     await expect(row.locator('.messages-row__preview')).toHaveText('No messages yet. Say hello.');
     await row.click();
@@ -112,7 +112,7 @@ test.describe('a conversation: reading, sending, receiving', () => {
     await shot(page, 'o-conversation-empty');
   });
 
-  test('opened by address, the header says "Conversation" and the thread still works', async ({ page }) => {
+  test('opened by address, the header finds the other person and the thread still works', async ({ page }) => {
     const a = await adult('mo-ad-a');
     const b = await adult('mo-ad-b');
     const id = await startConv(a, b);
@@ -120,7 +120,7 @@ test.describe('a conversation: reading, sending, receiving', () => {
     await page.setViewportSize(DESKTOP);
     await signIn(page, a);
     await page.goto(`/messages/${id}`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Conversation');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(b.username);
     await expect(bubbleWith(page, `By address ${RUN}`)).toBeVisible();
   });
 
@@ -507,7 +507,7 @@ test.describe('who can start a conversation with whom', () => {
     await page.setViewportSize(DESKTOP);
     await signIn(page, a);
     await page.goto('/messages/new');
-    await expect(page.getByRole('heading', { level: 1, name: 'New message' })).toBeVisible();
+    await expect(ownHeading(page, { level: 1, name: 'New message' })).toBeVisible();
     await expect(page.getByText('Search for someone to message.')).toBeVisible();
     const box = page.getByRole('searchbox', { name: 'Search people' });
     await box.fill(`zz${RUN}nobody`);
@@ -642,7 +642,7 @@ test.describe('the floating Messages window on Community', () => {
     // While the window is open the bar is hidden (visibility: hidden), but it still reports that it is expanded.
     await expect(bar).toHaveAttribute('aria-expanded', 'true');
     await expect(bar).toBeHidden();
-    await expect(panel.getByRole('heading', { name: 'Messages' })).toBeVisible();
+    await expect(ownHeading(panel, { name: 'Messages' })).toBeVisible();
     await expect(panel.getByRole('searchbox', { name: 'Search messages' })).toBeFocused();
     await expect(panel.getByRole('link', { name: 'New message' })).toHaveAttribute('href', '/messages/new');
     // Nothing yet: the empty state and a way to start.

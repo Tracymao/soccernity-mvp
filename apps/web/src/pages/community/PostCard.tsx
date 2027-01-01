@@ -398,7 +398,7 @@ export default function PostCard({
       />
 
       {post.clubPageId && <p className="post__context">Posted to a club page</p>}
-      {post.banterRoomId && <p className="post__context">Posted in a Banter Room</p>}
+      {post.banterRoomId && <p className="post__context">Posted in Bants</p>}
 
       {engagementLocked ? (
         <>

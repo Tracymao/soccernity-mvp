@@ -58,6 +58,7 @@ import {
 import ActionConfirmDialog, { type ConfirmableAction } from "./ActionConfirmDialog";
 import EnquiryReportView from "./EnquiryReportView";
 import ReportedMessageFields from "./ReportedMessageFields";
+import { ReportedCommentFields, ReportedPostFields } from "./ReportedPostFields";
 import ContextMessagesCard from "./ContextMessagesCard";
 import RecordAppealDialog from "./RecordAppealDialog";
 import ReportedRoomCard from "./ReportedRoomCard";
@@ -112,7 +113,9 @@ export default function ReportDetailPage() {
       handedOver &&
       report.holds !== undefined &&
       (report.targetType !== "message" || report.reportedMessage !== undefined) &&
-      (report.targetType !== "banter_room" || report.reportedRoom !== undefined)
+      (report.targetType !== "banter_room" || report.reportedRoom !== undefined) &&
+      (report.targetType !== "post" || report.reportedPost !== undefined) &&
+      (report.targetType !== "comment" || report.reportedComment !== undefined)
     )
       return;
     let cancelled = false;
@@ -137,6 +140,8 @@ export default function ReportDetailPage() {
                       }
                     : {}),
                   ...(prev.targetType === "banter_room" ? { reportedRoom: found.reportedRoom } : {}),
+                  ...(prev.targetType === "post" ? { reportedPost: found.reportedPost ?? null } : {}),
+                  ...(prev.targetType === "comment" ? { reportedComment: found.reportedComment ?? null } : {}),
                 }
               : found,
           );
@@ -145,7 +150,11 @@ export default function ReportDetailPage() {
         setReport(
           found.targetType === "message"
             ? { ...found, reportedMessage: found.reportedMessage ?? null, contextMessages: found.contextMessages ?? [] }
-            : found,
+            : found.targetType === "post"
+              ? { ...found, reportedPost: found.reportedPost ?? null }
+              : found.targetType === "comment"
+                ? { ...found, reportedComment: found.reportedComment ?? null }
+                : found,
         );
         setLoadState("loaded");
       })
@@ -158,6 +167,8 @@ export default function ReportDetailPage() {
             if (prev.source === "contact_enquiry") return { ...prev, contactEnquiry: null };
             // Same for a message report: say the message could not be read rather than loading for ever.
             if (prev.targetType === "message" && prev.reportedMessage === undefined) return { ...prev, reportedMessage: null };
+            if (prev.targetType === "post" && prev.reportedPost === undefined) return { ...prev, reportedPost: null };
+            if (prev.targetType === "comment" && prev.reportedComment === undefined) return { ...prev, reportedComment: null };
             return prev;
           });
           return;
@@ -361,6 +372,8 @@ export default function ReportDetailPage() {
             </div>
           ) : null}
           {report.targetType === "message" ? <ReportedMessageFields message={report.reportedMessage} /> : null}
+          {report.targetType === "post" ? <ReportedPostFields post={report.reportedPost} /> : null}
+          {report.targetType === "comment" ? <ReportedCommentFields comment={report.reportedComment} /> : null}
         </div>
 
         {report.targetType === "banter_room" ? (

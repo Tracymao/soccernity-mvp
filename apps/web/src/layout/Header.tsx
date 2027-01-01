@@ -75,6 +75,7 @@ import { getUnreadCount } from "../api/notifications";
 import { decodeAccessToken } from "../lib/session";
 import { subscribeOwnAvatar } from "../lib/ownAvatarSignal";
 import { publishOwnPicture } from "../lib/ownPictureCopy";
+import { publishOwnAccountLimits } from "../lib/ownAccountLimits";
 import { useAuth } from "../lib/AuthContext";
 import { primaryNavItems } from "./navigation";
 import { useIsMobile } from "./useIsMobile";
@@ -233,6 +234,12 @@ export default function Header() {
     publishOwnPicture(profile?.avatar);
   }, [profile]);
   useEffect(() => () => publishOwnPicture(null), []);
+
+  // The same copy tells screens what this account can't do yet (lib/ownAccountLimits.ts).
+  useEffect(() => {
+    publishOwnAccountLimits(profile);
+  }, [profile]);
+  useEffect(() => () => publishOwnAccountLimits(null), []);
 
   // Re-fetched on every navigation (not just once per session, unlike the
   // profile fetch above) -- see the header comment for why.

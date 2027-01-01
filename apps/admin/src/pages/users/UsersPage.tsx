@@ -84,13 +84,15 @@ function UserRow({
   }
 
   return (
-    <div className="us-table__row" key={user.id}>
-      <span className="us-cell--primary us-cell--truncate" title={user.email}>
+    <div className="us-table__row usr-row" key={user.id}>
+      <span className="us-cell--primary us-cell--truncate" title={user.email} data-label="Username">
         {user.displayName}
         {user.username ? ` (@${user.username})` : ""}
       </span>
-      <span className="us-cell--secondary">{formatDate(user.createdAt)}</span>
-      <span>
+      <span className="us-cell--secondary" data-label="Date Joined">
+        {formatDate(user.createdAt)}
+      </span>
+      <span data-label="Status">
         <span className={`us-pill us-pill--plain ${user.accountStatus === "active" ? "us-pill--strong" : "us-pill--soft"}`}>
           {accountStatusLabel(user.accountStatus)}
         </span>
@@ -249,7 +251,7 @@ export default function UsersPage() {
 
         {items.length > 0 ? (
           <div className="us-table">
-            <div className="us-table__row us-table__row--head">
+            <div className="us-table__row us-table__row--head usr-row">
               <span>Username</span>
               <span>Date Joined</span>
               <span>Status</span>

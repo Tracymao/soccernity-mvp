@@ -1,10 +1,19 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { createRequire } from 'module';
-import { expect, type Browser, type Page } from '@playwright/test';
+import { expect, type Browser, type Locator, type Page } from '@playwright/test';
 import { ADMIN_CREDENTIALS, API_LOG, EMAIL_LOG, QA_REDIS_DB, REPO, URLS, USER_PASSWORD, qaDatabaseUrl } from './stack';
 
 const requireFromApi = createRequire(path.join(REPO, 'services', 'api', 'package.json'));
+
+/**
+ * A heading the screen draws itself. Since #1514 a web page in a state with no h1 of its own (loading, a log-in
+ * prompt, an error, a settings page on a phone) also carries an off-screen h1 with the page's name
+ * (apps/web/src/layout/PageHeadingFallback.tsx). This leaves that one out, so a check means what it did before.
+ */
+export function ownHeading(scope: Page | Locator, options: Parameters<Page['getByRole']>[1]): Locator {
+  return scope.getByRole('heading', options).and(scope.locator(':not([data-fallback-heading])'));
+}
 
 // ---------------------------------------------------------------------------
 // Unique data per run so tests never collide in the shared QA database.
@@ -214,9 +223,9 @@ export async function signUpViaUi(page: Page, input: SignUpInput): Promise<Dob> 
     await page.getByLabel(/Guardian.s full name/).fill(input.guardian.name);
     await page.getByLabel(/Guardian.s email address/).fill(input.guardian.email);
     await page.getByLabel(/Their relationship to you/).selectOption(input.guardian.relationship);
-    await page.getByRole('button', { name: 'Send approval request' }).click();
+    await page.getByRole('button', { name: 'Continue' }).click();
   }
-  await expect(page.getByRole('heading', { name: 'Register' })).toBeVisible();
+  await expect(ownHeading(page, { name: 'Register' })).toBeVisible();
   await page.getByLabel('First name').fill(input.first ?? 'Casey');
   await page.getByLabel('Last name').fill(input.last ?? 'Tester');
   await page.getByLabel('Email', { exact: true }).fill(input.email);

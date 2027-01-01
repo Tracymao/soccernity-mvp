@@ -35,7 +35,6 @@ import {
   staffRowAllows,
   updateAdminRole,
   updateAdminStatus,
-  type AdminStaffAccountStatus,
   type AdminStaffListItem,
   type AdminStaffRole,
 } from "../../api/adminStaff";
@@ -44,6 +43,7 @@ import { SUPERADMIN_ONLY_MESSAGE, can, useAdminRole } from "../../auth/adminRole
 import { useOptionalAdminAuth } from "../../auth/AdminAuthContext";
 import ResetTwoFactorCard from "../two-factor/ResetTwoFactorCard";
 import ConfirmStepDialog from "../../components/ConfirmStepDialog";
+import DeactivateAccountDialog from "./DeactivateAccountDialog";
 import { formatDateTime } from "./settingsShared";
 import "./settings.css";
 
@@ -86,6 +86,7 @@ export function EditRolePage() {
 
   const [vettingBusy, setVettingBusy] = useState(false);
   // Marking someone AS vetted asks first; clearing the record does not.
+  const [confirmingDeactivate, setConfirmingDeactivate] = useState(false);
   const [confirmingVetting, setConfirmingVetting] = useState(false);
   const vettingButton = useRef<HTMLButtonElement>(null);
   const [vettingError, setVettingError] = useState<string | null>(null);
@@ -166,13 +167,13 @@ export function EditRolePage() {
     }
   }
 
-  async function handleToggleStatus() {
+  // Deactivating goes through DeactivateAccountDialog, as on the Roles list; only reactivating is a single press.
+  async function handleReactivate() {
     if (!admin) return;
     setStatusError(null);
     setStatusBusy(true);
-    const next: AdminStaffAccountStatus = admin.accountStatus === "active" ? "deactivated" : "active";
     try {
-      const updated = await updateAdminStatus(id, next);
+      const updated = await updateAdminStatus(id, "active");
       setAdmin(updated);
     } catch (err) {
       setStatusError(staffErrorMessage(err, "Couldn't update this account's status."));
@@ -223,7 +224,8 @@ export function EditRolePage() {
   const mayResetTwoFactor = staffRowAllows(viewerRole, admin, "resetTwoFactor");
   // Remove account (Decision Log #864): superadmin only; hidden for your own account and for the last active super admin, with a
   // one-line reason instead. Before the viewer's profile has loaded nothing is known, so the server decides.
-  const removeReason = admin.id === myId ? "self" : admin.removeBlockedReason ?? null;
+  const isSelf = admin.id === myId;
+  const removeReason = isSelf ? "self" : admin.removeBlockedReason ?? null;
   const mayRemove = viewerRole === undefined || viewerRole === "superadmin";
   const roleOptions = Array.from(new Set([admin.role, ...assignableRolesFor(viewerRole, admin)]));
 
@@ -301,20 +303,33 @@ export function EditRolePage() {
             </p>
           ) : null}
 
-          <div className="rl-action-row">
-            <button
-              type="button"
-              className="rl-btn rl-btn--outline"
-              onClick={handleToggleStatus}
-              disabled={statusBusy || !mayDeactivate}
-            >
-              {statusBusy
-                ? "Updating…"
-                : admin.accountStatus === "active"
-                  ? "Deactivate account"
-                  : "Reactivate account"}
-            </button>
-          </div>
+          {isSelf && admin.accountStatus === "active" ? (
+            <p className="rl-note" data-testid="deactivate-blocked-note">
+              You can’t deactivate your own account. Ask another super admin to deactivate it.
+            </p>
+          ) : (
+            <div className="rl-action-row">
+              <button
+                type="button"
+                className="rl-btn rl-btn--outline"
+                onClick={() => {
+                  if (admin.accountStatus === "active") {
+                    setStatusError(null);
+                    setConfirmingDeactivate(true);
+                  } else {
+                    void handleReactivate();
+                  }
+                }}
+                disabled={statusBusy || !mayDeactivate}
+              >
+                {statusBusy
+                  ? "Updating…"
+                  : admin.accountStatus === "active"
+                    ? "Deactivate account"
+                    : "Reactivate account"}
+              </button>
+            </div>
+          )}
         </div>
 
         {/* B-271: the card order follows the follow-up frames (Figma 6907:34127): Account, Account status,
@@ -402,6 +417,17 @@ export function EditRolePage() {
         </div>
         ) : null}
       </div>
+      {confirmingDeactivate ? (
+        <DeactivateAccountDialog
+          admin={admin}
+          kind="confirm"
+          onDeactivated={(updated) => {
+            setAdmin(updated);
+            setConfirmingDeactivate(false);
+          }}
+          onClose={() => setConfirmingDeactivate(false)}
+        />
+      ) : null}
       {confirmingVetting ? (
         <ConfirmStepDialog
           title={`Mark ${admin.fullName} as child-safety vetted?`}

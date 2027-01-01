@@ -59,6 +59,14 @@ describe("login()", () => {
     expect(caught!.status).toBe(401);
   });
 
+  it("says a closed account is closed and points to the email, instead of calling the password wrong", async () => {
+    mockFetch(401, { statusCode: 401, error: "Unauthorized", code: "account_closed", message: "This account is closed." });
+    await expect(login({ email: "a@example.com", password: "hunter2" })).rejects.toMatchObject({
+      code: "account_closed",
+      message: "This account is closed. Check your inbox for our email about it.",
+    });
+  });
+
   it("does NOT set the account_deactivated code from message text alone -- the field must be present", async () => {
     // Same message a deactivated 401 would carry, but with no `code`
     // field on the body -- proves detection is keyed off the field, not

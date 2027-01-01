@@ -186,22 +186,25 @@ export default function InviteMembersPage() {
           Each person gets an email with a link to sign up. No account is created for them, and the usual age check, guardian
           consent and email verification still apply.
         </p>
-        <div className="inv-tabs" role="tablist">
-          {(["one", "many"] as const).map((t) => (
-            <button
-              key={t}
-              type="button"
-              role="tab"
-              aria-selected={tab === t}
-              className={`inv-tab${tab === t ? " inv-tab--active" : ""}`}
-              onClick={() => {
-                setTab(t);
-                setRetryList(null);
-              }}
-            >
-              {t === "one" ? "One person" : "Many people"}
-            </button>
-          ))}
+        <div className="inv-tabs">
+          {/* Only tabs may sit inside a tablist, so the link stands beside it. */}
+          <div className="inv-tabs__list" role="tablist" aria-label="How many people to invite">
+            {(["one", "many"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                role="tab"
+                aria-selected={tab === t}
+                className={`inv-tab${tab === t ? " inv-tab--active" : ""}`}
+                onClick={() => {
+                  setTab(t);
+                  setRetryList(null);
+                }}
+              >
+                {t === "one" ? "One person" : "Many people"}
+              </button>
+            ))}
+          </div>
           <Link to="/users/invitations" className="inv-link inv-tabs__end">
             Sent invitations
           </Link>

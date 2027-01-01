@@ -40,7 +40,7 @@ test('capture: sign-up flow', async ({ page }) => {
   await page.getByLabel(/Guardian.s full name/).fill('Pat Guardian');
   await page.getByLabel(/Guardian.s email address/).fill('pat@qa.soccernity.test');
   await page.getByLabel(/Their relationship to you/).selectOption('Parent');
-  await page.getByRole('button', { name: 'Send approval request' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
   await shot(page, '04-register-minor');
 });
 

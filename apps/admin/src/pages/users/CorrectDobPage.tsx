@@ -35,6 +35,7 @@
 // authoritatively, by the server (400 `reason_contains_date`, B-129), whose
 // message is shown under the reason field.
 import { useState } from "react";
+import { useAdminTitle } from "../../layout/adminTitle";
 import type { FormEvent } from "react";
 import { Link, useParams } from "react-router";
 import { AdminApiError } from "../../api/adminClient";
@@ -103,6 +104,7 @@ function formatDob(iso: string): string {
 type Stage = "form" | "confirm" | "done";
 
 export default function CorrectDobPage() {
+  useAdminTitle("Correct date of birth");
   const { id = "" } = useParams<{ id: string }>();
   const { data: user, loading, error: loadError, reload } = useAsyncData(() => getUserDetail(id), [id]);
 

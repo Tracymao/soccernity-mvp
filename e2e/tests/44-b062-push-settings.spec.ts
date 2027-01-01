@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { test, expect, type Page } from '@playwright/test';
-import { db, loginViaUi, registerViaApi, verifyEmailViaApi, type Account, userByEmail, textMatching } from '../support/helpers';
+import { db, loginViaUi, registerViaApi, verifyEmailViaApi, type Account, userByEmail, textMatching, ownHeading } from '../support/helpers';
 
 // B-062 / B-285 (Decision Log #472 (e)): the Push leaf of Settings and the browser side of web push,
 // in real Chrome against the real API, Postgres and Redis. Scoped to this work only.
@@ -98,7 +98,7 @@ test.describe.serial('Settings > Notification Preferences > Push', () => {
     await signIn(page, owner.email);
     await page.goto(PAGE);
 
-    await expect(page.getByRole('heading', { name: 'Push notifications' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Push notifications' })).toBeVisible();
     await expect(page.getByText('Manage push notifications on this browser.')).toBeVisible();
     const toggle = page.getByRole('switch', { name: SWITCH });
     await expect(toggle).toHaveAttribute('aria-checked', 'false');

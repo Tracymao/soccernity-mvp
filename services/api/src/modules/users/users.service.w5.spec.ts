@@ -379,6 +379,7 @@ describe('UsersService — other-user public profile (B-082 backend leg, B-039)'
     p(prisma).user.findUnique.mockResolvedValue(
       row({ profileCountry: null, isMinor: true, guardian: { email: 'g@example.com', consentStatus: 'confirmed' }, dateOfBirth: dobEnc.encrypt(new Date(Date.now() - 14 * 365.25 * 86400000)) }),
     );
+    p(prisma).follow.findUnique.mockResolvedValue({ id: 'f1' }); // only a follower is shown the contact (Decision Log #1063)
     const res = await get(prisma);
     expect(res.country).toBeNull();
     expect(res.guardianContact).not.toBeNull();
