@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { checkBothWidths, checkDark, darkAdminPage, heightFor, settle } from '../support/dark';
 import { adminWorld, type AdminWorld } from '../support/dark-admin-world';
-import { api, verifiedAccount } from '../support/helpers';
+import { adminToken, api, verifiedAccount } from '../support/helpers';
 import { CORS_HEADERS } from '../support/q5-community';
 import { URLS } from '../support/stack';
 
@@ -29,7 +29,8 @@ test.beforeAll(async () => {
   });
   actionedReportId = report.body.id;
   const acted = await api('PATCH', `/admin/moderation/reports/${actionedReportId}`, {
-    token: world.staff.moderator.token,
+    // A fresh sign-in: the token stored with the seed data may have run out by now.
+    token: await adminToken(world.staff.moderator.email, world.staff.moderator.password),
     body: { action: 'content_removed' },
   });
   expect(acted.status, JSON.stringify(acted.body)).toBeLessThan(300);

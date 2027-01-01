@@ -32,7 +32,7 @@ async function pageFor(browser: Browser, who: Who): Promise<Page> {
 const T = (w: WebWorld) => `/grassroots/tournaments/${w.tournament.id}`;
 
 const ROUTES: Array<Route & { as: Who }> = [
-  { as: 'me', name: 'home', path: () => '/' },
+  { as: 'me', name: 'home', path: () => '/', lands: '/community' },
   { as: 'me', name: 'sports hub', path: () => '/sports-hub' },
   { as: 'me', name: 'match centre', path: (w) => `/sports-hub/matches/${w.matchRef}` },
   { as: 'me', name: 'blog', path: () => '/blog' },

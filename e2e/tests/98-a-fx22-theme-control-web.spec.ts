@@ -277,32 +277,41 @@ for (const device of ['light', 'dark'] as const) {
     await openAccessibility(page);
     const contrast = page.getByRole('switch', { name: 'Increase contrast' });
     const lead = page.locator('.settings-page__lead');
-    const heading = page.getByRole('heading', { name: 'Accessibility', level: 2 });
     const colour = (locator: typeof lead) => locator.evaluate((el) => getComputedStyle(el).color);
-    expect(await colour(lead)).not.toBe(await colour(heading));
+    // The main text colour of the theme now on.
+    const primary = () =>
+      page.evaluate(() => {
+        const probe = document.createElement('span');
+        probe.style.color = 'var(--sn-text-primary)';
+        document.body.appendChild(probe);
+        const value = getComputedStyle(probe).color;
+        probe.remove();
+        return value;
+      });
+    expect(await colour(lead)).not.toBe(await primary());
 
     await contrast.click();
     await expect(contrast).toHaveAttribute('aria-checked', 'true');
     await expect(html(page)).toHaveAttribute('data-contrast', 'more');
     // Secondary text takes the main text colour, in either theme.
-    await expect.poll(() => colour(lead)).toBe(await colour(heading));
+    await expect.poll(() => colour(lead)).toBe(await primary());
     await expectTheme(page, device);
 
     await page.reload();
     await openAccessibility(page);
     await expect(contrast).toHaveAttribute('aria-checked', 'true');
     await expect(html(page)).toHaveAttribute('data-contrast', 'more');
-    await expect.poll(() => colour(lead)).toBe(await colour(heading));
+    await expect.poll(() => colour(lead)).toBe(await primary());
 
     // Changing the theme keeps it, both ways.
     const other = device === 'dark' ? 'light' : 'dark';
     await pressChoice(page, other === 'dark' ? 'Dark' : 'Light');
     await expectTheme(page, other);
     await expect(html(page)).toHaveAttribute('data-contrast', 'more');
-    await expect.poll(() => colour(lead)).toBe(await colour(heading));
+    await expect.poll(() => colour(lead)).toBe(await primary());
     await contrast.click();
     await expect(html(page)).not.toHaveAttribute('data-contrast', 'more');
-    await expect.poll(() => colour(lead)).not.toBe(await colour(heading));
+    await expect.poll(() => colour(lead)).not.toBe(await primary());
     await page.context().close();
   });
 }

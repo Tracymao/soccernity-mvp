@@ -83,6 +83,10 @@ interface Overlay {
   /** Opens it and answers the element to be checked. */
   show: (page: Page) => Promise<Locator>;
   widths?: Array<1280 | 390>;
+  /** Opened by a visitor with no account. */
+  signedOut?: boolean;
+  /** The menu closes when the window changes size. */
+  keepViewport?: boolean;
 }
 
 const menuDialog = (page: Page, trigger: Locator, result: Locator) => async () => {
@@ -102,6 +106,14 @@ const OVERLAYS: Overlay[] = [
     name: 'navigation drawer',
     path: () => '/',
     widths: [390],
+    // Signed in, a phone opens the drawer from the picture button.
+    show: (p) => menuDialog(p, p.getByRole('button', { name: /^Account menu/ }), p.getByRole('dialog', { name: 'Navigation' }))(),
+  },
+  {
+    name: 'navigation drawer, signed out',
+    path: () => '/',
+    widths: [390],
+    signedOut: true,
     show: (p) => menuDialog(p, p.getByRole('button', { name: 'Open menu' }), p.getByRole('dialog', { name: 'Navigation' }))(),
   },
   {
@@ -146,7 +158,7 @@ const OVERLAYS: Overlay[] = [
     name: 'edit profile',
     path: () => '/profile?edit=1',
     show: async (p) => {
-      const dialog = p.getByRole('dialog').first();
+      const dialog = p.locator('.edit-profile-modal');
       await expect(dialog).toBeVisible();
       return dialog;
     },
@@ -173,6 +185,7 @@ const OVERLAYS: Overlay[] = [
   },
   {
     name: 'message options',
+    keepViewport: true,
     path: (w) => `/messages/${w.conversationId}`,
     show: (p) => menuDialog(p, p.getByRole('button', { name: 'Message options' }).first(), p.getByRole('menu').first())(),
   },
@@ -190,6 +203,7 @@ const OVERLAYS: Overlay[] = [
   },
   {
     name: 'conversation options',
+    keepViewport: true,
     path: (w) => `/messages/${w.conversationId}`,
     show: (p) => menuDialog(p, p.getByRole('button', { name: 'Conversation options' }), p.getByRole('menu').first())(),
   },
@@ -218,13 +232,15 @@ const OVERLAYS: Overlay[] = [
 
 for (const overlay of OVERLAYS) {
   test(`dark dialog or menu: ${overlay.name}`, async ({ browser }, testInfo) => {
-    const page = await pageFor(browser, world.me);
+    const visitor = overlay.signedOut ? await darkWebContext(browser, 390) : null;
+    const page = visitor ? await visitor.newPage() : await pageFor(browser, world.me);
     for (const w of overlay.widths ?? [1280, 390]) {
       await width(page, w);
       await open(page, overlay.path(world));
       const scope = await overlay.show(page);
-      await checkDark(page, testInfo, `web dialog ${overlay.name}`, { scope });
+      await checkDark(page, testInfo, `web dialog ${overlay.name}`, { scope, keepViewport: overlay.keepViewport });
     }
+    await visitor?.close();
   });
 }
 
@@ -287,7 +303,7 @@ test('dark error state: a wrong password, an empty contact form and an empty sig
   await checkBothWidths(page, testInfo, 'web error wrong password', {
     open: async () => {
       await loginViaUi(page, world.me.email, 'Not-the-right-pass-1');
-      await expect(page.locator('.sn-auth-status--error')).toBeVisible();
+      await expect(page.locator('.sn-login__error')).toBeVisible();
     },
   });
   await checkBothWidths(page, testInfo, 'web error contact form', {
@@ -318,11 +334,13 @@ interface Toggle {
   path: (w: WebWorld) => string;
   select?: (page: Page) => Promise<void>;
   control: (page: Page) => Locator;
-  width?: 1280 | 390;
+  widths?: Array<1280 | 390>;
+  signedOut?: boolean;
 }
 
 const TOGGLES: Toggle[] = [
-  { name: 'home league tab', path: () => '/', control: (p) => p.locator('.home-hero-tab--active') },
+  // Signed in, "/" goes to the feed (Decision Log #152), so the marketing home is the visitor's.
+  { name: 'home league tab', path: () => '/', signedOut: true, control: (p) => p.locator('.home-hero-tab--active') },
   {
     name: 'Bants filter chip',
     path: () => '/banter',
@@ -342,7 +360,9 @@ const TOGGLES: Toggle[] = [
   { name: 'Light, Dark, System', path: () => '/settings/display/accessibility', control: (p) => p.locator('.theme-choice__option input:checked + span') },
   {
     name: 'suggested Following button',
-    path: () => '/search',
+    path: () => '/community',
+    // The suggestions sit in the side column, which a phone does not have.
+    widths: [1280],
     select: async (p) => {
       await p.locator('.suggested-card__follow:not(.suggested-card__follow--following)').first().click();
     },
@@ -377,14 +397,16 @@ const TOGGLES: Toggle[] = [
 
 for (const toggle of TOGGLES) {
   test(`dark selected state: ${toggle.name}`, async ({ browser }, testInfo) => {
-    const page = await pageFor(browser, world.me);
-    for (const w of [1280, 390] as const) {
+    const visitor = toggle.signedOut ? await darkWebContext(browser, 1280) : null;
+    const page = visitor ? await visitor.newPage() : await pageFor(browser, world.me);
+    for (const w of toggle.widths ?? ([1280, 390] as const)) {
       await width(page, w);
       await open(page, toggle.path(world));
       await toggle.select?.(page);
       await green(toggle.control(page), `${toggle.name} at ${w}px`);
       await checkDark(page, testInfo, `web selected ${toggle.name}`);
     }
+    await visitor?.close();
   });
 }
 
@@ -396,9 +418,7 @@ test('dark selected state: the search chip on a phone, and the Bants topic chips
   await checkDark(page, testInfo, 'web selected search chip');
 
   await open(page, `/banter/${world.roomId}`);
-  await page.getByRole('button', { name: 'Room menu' }).click();
-  await page.getByRole('menuitem', { name: /topic/i }).click();
-  await page.getByRole('button', { name: /add topic/i }).first().click();
+  await page.locator('.banter-room-topic-add').click();
   const chip = page.locator('.banter-topics-pick__chip').first();
   await chip.click();
   await green(page.locator('.banter-topics-pick__chip--on').first(), 'Bants topic chip');
@@ -409,7 +429,7 @@ test('dark: underline tabs are unchanged (not filled green)', async ({ browser }
   const page = await pageFor(browser, world.me);
   await width(page, 1280);
   await open(page, '/profile');
-  const tab = page.getByRole('tab', { selected: true }).first();
+  const tab = page.locator('.profile-tab--active');
   await expect(tab).toBeVisible();
   await expect(tab).not.toHaveCSS('background-color', GREEN);
   await checkDark(page, testInfo, 'web underline tabs');

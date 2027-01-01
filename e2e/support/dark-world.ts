@@ -164,6 +164,8 @@ async function build(): Promise<WebWorld> {
   const teen = await verifiedAccount('dkteen', 16);
   const pendingMinor = await registerViaApi({ age: 15, label: 'dkpending' });
   const unverified = await registerUnverifiedViaApi({ age: 30, label: 'dkunverified' });
+  // The signed-out sweep follows a real verify link, which confirms its account, so it has one of its own.
+  const toVerify = await registerUnverifiedViaApi({ age: 30, label: 'dkverifylink' });
   const fresh = await registerViaApi({ age: 30, label: 'dkfresh' });
   const editor = await createQaAdmin('editor', 'Quinn Editor');
   const superToken = await adminToken(ADMIN_CREDENTIALS.email, ADMIN_CREDENTIALS.password);
@@ -246,7 +248,7 @@ async function build(): Promise<WebWorld> {
 
   // Emailed links.
   const reset = `/reset-password?token=${encodeURIComponent(await requestResetLink(friend.email))}`;
-  const verify = linkPath((await waitForEmail(unverified.email, 'verify-email')).data.link);
+  const verify = linkPath((await waitForEmail(toVerify.email, 'verify-email')).data.link);
   const guardianConfirm = linkPath((await waitForEmail(pendingMinor.guardianEmail!, 'guardian-consent')).data.link);
 
   return {

@@ -530,6 +530,8 @@ function record(result: DarkResult): void {
 }
 
 export interface CheckOptions {
+  /** For a menu that closes when the window changes size: measure it in the window as it is. */
+  keepViewport?: boolean;
   /** Check only this dialog, menu or region, in the window as it is. */
   scope?: Locator;
 }
@@ -557,7 +559,9 @@ export async function checkDark(page: Page, testInfo: TestInfo, name: string, op
   });
   const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
-  const tall = opts.scope
+  const tall = opts.keepViewport
+    ? size.height
+    : opts.scope
     ? Math.max(size.height, 1400)
     : await page.evaluate(
         ({ max, min }) => {
@@ -572,9 +576,11 @@ export async function checkDark(page: Page, testInfo: TestInfo, name: string, op
         },
         { max: MAX_HEIGHT, min: size.height },
       );
-  await page.setViewportSize({ width: size.width, height: tall });
-  await settle(page);
-  await page.evaluate(() => window.scrollTo(0, 0));
+  if (!opts.keepViewport) {
+    await page.setViewportSize({ width: size.width, height: tall });
+    await settle(page);
+    await page.evaluate(() => window.scrollTo(0, 0));
+  }
 
   const dir = testInfo.outputPath('dark');
   fs.mkdirSync(dir, { recursive: true });
