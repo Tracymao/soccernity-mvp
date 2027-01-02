@@ -605,9 +605,14 @@ export class SportsService {
     ttlSeconds: number,
     isFresh: boolean,
     refresh: () => Promise<void>,
+    // Set when the same key is also taken on a slower cadence, which must then not hold this read up.
+    slowTtlSeconds?: number,
   ): Promise<void> {
     if (isFresh) return;
-    const acquired = await this.refreshLock.tryAcquire(lockKey, ttlSeconds);
+    const acquired =
+      slowTtlSeconds === undefined
+        ? await this.refreshLock.tryAcquire(lockKey, ttlSeconds)
+        : await this.refreshLock.tryAcquireOverSlower(lockKey, ttlSeconds, slowTtlSeconds);
     if (!acquired) return;
     try {
       await refresh();
@@ -697,8 +702,10 @@ export class SportsService {
   private async refreshMatchesForDate(date: string, leagueId: string | undefined, isToday: boolean): Promise<void> {
     const lockKey = `sports:refresh:matches:${date}${leagueId ? `:${leagueId}` : ''}`;
     const ttl = isToday ? this.liveTtl : this.scheduledTtl;
+    // A date read while it was still ahead holds this key for the scheduled TTL, into the day itself.
+    const slowTtl = isToday ? this.scheduledTtl : undefined;
 
-    await this.refreshIfStale(lockKey, ttl, false, () => this.fetchMatchesForDate(date, leagueId));
+    await this.refreshIfStale(lockKey, ttl, false, () => this.fetchMatchesForDate(date, leagueId), slowTtl);
   }
 
   // Full coverage, unfiltered (no league) reads of one date. Today's: the request waits only when nothing is stored for
