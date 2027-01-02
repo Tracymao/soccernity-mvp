@@ -123,7 +123,7 @@ spec-gap addition (`POST /reports`, `GET /admin/articles`, `PATCH /fixtures/:id/
 built anyway, because without them the endpoints the Figma redesign actually needs simply don't
 exist.
 
-## Two modes: the free plan and full coverage (Decision Log #1068)
+## Two modes: the free plan and full coverage (Decision Log #1069)
 
 `HIGHLIGHTLY_DAILY_REQUEST_BUDGET` picks the mode. **Full coverage** is on from `FULL_COVERAGE_MIN_DAILY_BUDGET`
 (5000). Below it (today: 100) the reads are the ones described under "Caching / refresh strategy" below: one page, the
