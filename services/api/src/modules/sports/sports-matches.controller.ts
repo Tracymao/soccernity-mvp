@@ -34,7 +34,7 @@ import { SportsService } from './sports.service';
 //
 // W2-D. Every route here that a visitor with no sign-in can reach is limited per client address (SPORTS_ANONYMOUS_IP_LIMIT;
 // a signed-in caller is not counted), and SportsCallerContextInterceptor tells the budget guard whether the caller is
-// signed in, so that after ANONYMOUS_DAILY_CALL_CEILING upstream calls in a day only signed-in callers and the app's own
+// signed in, so that after ANONYMOUS_DAILY_CALL_SHARE of the daily budget is spent only signed-in callers and the app's own
 // jobs spend the rest. OptionalJwtAuthGuard never rejects. Every id, date and league reaching a lookup is checked in a DTO
 // first (dto/sports-params.ts).
 @Controller('sports')
