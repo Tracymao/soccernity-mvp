@@ -252,7 +252,10 @@ export default function CommunityPage() {
 
         {loadState === "loaded" && posts.length === 0 && (
           <div className="community-status" role="status">
-            Your feed is quiet. Post something above, or follow players and clubs to see their posts here.
+            Your feed is quiet.{" "}
+            {awaitingGuardian
+              ? "Following and posting switch on once your guardian approves."
+              : "Post something above, or follow players and clubs to see their posts here."}
           </div>
         )}
 
