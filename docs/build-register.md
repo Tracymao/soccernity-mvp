@@ -10342,3 +10342,15 @@ Figma and docs only; no application code. Figma file `weZWWqggy9j13eX8bhFgs6`, p
 - The Build Plan docx has no #1067 row.
 
 **Decision Log #1067:** Figma follows the shipped code for the staging QA fixes. Replaced layers and hidden screens are kept as `ARCHIVED`, not deleted.
+
+## 597. Updates 2027-01-02 (media viewer drawn in Figma; founder request; no B-ID; Decision Log #1068; counter: register size unchanged)
+
+Figma and docs only; no application code. Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Frame ids, the differences found and the open choices are in `docs/figma-media-viewer-report.md`. **The founder approved the design on 2027-01-02, including the choices listed there; the build is a separate job and has not started.**
+
+- The screens the viewer opens from were first brought in line with the code: video controls, home talent clips, contest voting, competition vote, search video dialog, final-entry post page, pinned final entry, older feed frames, the like heart, media states that had not been drawn, and missing dark versions.
+- The viewer is drawn for phone and desktop, light and dark, with a build note beside it.
+- A tap on a video keeps playing and pausing it, as now (founder). A video opens the viewer from an "Open video" button beside the mute button (founder).
+- Nothing that existed before was deleted; replaced layers are `ARCHIVED`.
+- The Build Plan docx has no #1068 row.
+
+**Decision Log #1068:** Tapping a picture or video opens it on its own with a Back button to the same place; the viewer shows the media only, plus Report where the screen already offers it for that file; a tap on a video keeps playing and pausing it, and an "Open video" button beside the mute button opens the viewer; swiping stays inside the same post or article; profile pictures, cover photos, crests, logos and Sports Hub highlight clips do not open. Drawn in Figma first; the founder approves before any build.
