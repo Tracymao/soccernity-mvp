@@ -225,7 +225,7 @@ services:
         value: "40"
       - key: POINTS_DAILY_CAP_RECEIVED
         value: "20"
-      # HIGHLIGHTLY_DAILY_REQUEST_BUDGET: code default = free-tier limit
+      # HIGHLIGHTLY_DAILY_REQUEST_BUDGET: code default = free-tier limit. Staging stays at 100.
       - key: HIGHLIGHTLY_DAILY_REQUEST_BUDGET
         value: "100"
       # SEARCH_STATEMENT_TIMEOUT_MS: optional; code default 10000, allowed 1000 to 60000 (db/statement-timeout.ts)
@@ -641,7 +641,8 @@ services:
         value: "40"
       - key: POINTS_DAILY_CAP_RECEIVED
         value: "20"
-      # HIGHLIGHTLY_DAILY_REQUEST_BUDGET: code default = free-tier limit
+      # HIGHLIGHTLY_DAILY_REQUEST_BUDGET: code default = free-tier limit. At launch, after buying the plan, set 7500 here
+      # (5000 or more turns on full coverage; launch-gate-runbook.md step 8.8).
       - key: HIGHLIGHTLY_DAILY_REQUEST_BUDGET
         value: "100"
       # SEARCH_STATEMENT_TIMEOUT_MS: optional; code default 10000, allowed 1000 to 60000 (db/statement-timeout.ts)

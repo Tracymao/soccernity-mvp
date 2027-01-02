@@ -1401,6 +1401,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1064 | none (no B-ID added) | Yes (2027-01-01); founder request: fix the low findings of the 2027-01-01 staging QA. Behaviour decided here: (a) signing in with the right password to an account waiting to be deleted that signing in cannot bring back answers `account_closed`, not the generic 401 (supersedes that part of #944; wrong password, unknown email and suspended stay generic); (b) deactivating an account emails its owner; (c) a wrong password on deactivate or delete carries `wrong_password`, so it is sent once; (d) the Display density page is hidden until it works (supersedes #230 resolution 9 for that leaf only); (e) buttons an under-16 cannot use are not shown, and the child's waiting and refusal pages leave out Banter Rooms for under-16s (extends #1063); (f) "Bants" is the name on the hub and on posts; the consent and guardian wording keeps "Banter Rooms". See Section 593. |
 | #1065 | none (no B-ID added) | Yes (2027-01-02); founder request: fix the three new low findings of the 2027-01-02 staging retest. (a) The Admin Console sign-in limit message names the real wait, 15 minutes, as set by #190; the limit itself is unchanged. (b) The Sports Hub league list holds only list items. (c) A person waiting for a guardian is no longer told to "post something above" in an empty feed; the sentence used is the one already on their waiting page. See Section 594. |
 | #1066 | none (no B-ID added; refs B-267 (b)) | Yes (2027-01-02); founder: `TRUST_PROXY_HOPS` is 2 on staging and production, replacing the starting guess of 1. Measured on staging; set by the founder on both. Measure again if the hosting changes or Cloudflare's own proxy is turned on for the API. See Section 595. |
+| #1069 | none (no B-ID added; follows #323) | Yes (2027-01-02); founder decisions: the sports data plan stays free until launch, and at 100 calls a day nothing behaves differently. At launch the only change is the daily budget number (7500, production). From 5000: ranked leagues with a match on refresh every 60 seconds (at most 8, Nigeria's always one of them), everything else every 5 minutes reading every page, the top-league refresh slowing first when calls run low; extra loading runs behind the response and the signed-out ceiling is 80% of the budget. See Section 598. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -10354,3 +10355,27 @@ Figma and docs only; no application code. Figma file `weZWWqggy9j13eX8bhFgs6`, p
 - The Build Plan docx has no #1068 row.
 
 **Decision Log #1068:** Tapping a picture or video opens it on its own with a Back button to the same place; the viewer shows the media only, plus Report where the screen already offers it for that file; a tap on a video keeps playing and pausing it, and an "Open video" button beside the mute button opens the viewer; swiping stays inside the same post or article; profile pictures, cover photos, crests, logos and Sports Hub highlight clips do not open. Drawn in Figma first; the founder approves before any build.
+
+## 598. Updates 2027-01-02 (Sports Hub full coverage for a paid data plan; founder decisions; no B-ID; Decision Log #1069; counter: register size unchanged)
+
+**Found on staging.** A match that was live was missing from the Sports Hub. The unfiltered read of a date takes one page of 100 matches (`SPORTS_DATA_MAX_REFRESH_PAGES` = 1), so matches beyond it are not stored until someone filters by their league.
+
+**Changed (`services/api`; no migration, dependency, scheduler or web change)**
+- Nothing changes while `HIGHLIGHTLY_DAILY_REQUEST_BUDGET` is under 5000, which is everywhere today. The missing-match limit therefore stays until the plan is bought.
+- From 5000, "full coverage": every page for today (every 300 seconds, up to 20 pages), the top 8 ranked leagues with a match on every 60 seconds, every page for other dates within 1,000 calls a day, and the refreshes run behind the response. How it works: `modules/sports/README.md`, "Two modes".
+- The signed-out ceiling is 80% of the daily budget (80 at 100, as before).
+- A league rank is now worked out once per league instead of at every comparison of a sort; the order is the same.
+- League names checked against staging's league list: 25 of 29 match, Nigeria's included. The four international finals tournaments were not among the stored leagues and stay unchecked. No id pinned.
+- Launch step: `launch-gate-runbook.md` 8.8.
+
+**Not done**
+- Not tried against a paid plan; the provider calls are tested with fakes only.
+- The web page does not re-request on its own, so in full coverage new scores show on the next load after the one that started the refresh.
+- A match running past UTC midnight outside the top 8 leagues is not refreshed until the 4-hour correction.
+- The top-league refresh gives way to the full read when calls run low; match pages do not, so a very busy day can still use up the budget.
+- With the budget under 5000, a look at a later date holds that date's refresh for 6 hours, including into the day itself. Found while building this; not changed here (fixed separately in pull request #1529).
+- Founder to confirm whether staging and production use the same provider key.
+- The Build Plan docx has #1069 and the pointer on #323; it still has no #1067 or #1068 row.
+
+**Decision Log #1069:** the sports data plan stays free until launch; at launch only the daily budget number changes, and 5000 or more turns on full coverage. Moves the #323 upgrade trigger from post-launch usage data to launch.
+

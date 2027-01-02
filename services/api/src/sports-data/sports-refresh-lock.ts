@@ -7,6 +7,7 @@ export interface RefreshLockRedisClient {
   set(key: string, value: string, exMode: 'EX', ttlSeconds: number, nxMode: 'NX'): Promise<'OK' | null>;
   set(key: string, value: string, exMode: 'EX', ttlSeconds: number): Promise<'OK' | null>;
   get(key: string): Promise<string | null>;
+  ttl(key: string): Promise<number>;
 }
 
 // The core of this module's rate-limit-conscious caching strategy — see modules/sports/README.md's
@@ -38,6 +39,16 @@ export class SportsRefreshLock {
   async tryAcquire(key: string, ttlSeconds: number): Promise<boolean> {
     const result = await this.redis.set(key, '1', 'EX', ttlSeconds, 'NX');
     return result === 'OK';
+  }
+
+  // As tryAcquire(key, ttlSeconds), but a lock that a slower read took (slowTtlSeconds) does not block once it is
+  // ttlSeconds old. A league filtered for tomorrow holds its lock for hours, into the day its matches are played.
+  async tryAcquireOverSlower(key: string, ttlSeconds: number, slowTtlSeconds: number): Promise<boolean> {
+    if (await this.tryAcquire(key, ttlSeconds)) return true;
+    const left = await this.redis.ttl(key);
+    if (left <= ttlSeconds || left > slowTtlSeconds - ttlSeconds) return false;
+    await this.redis.set(key, '1', 'EX', ttlSeconds);
+    return true;
   }
 
   // A short-lived JSON value for provider data that has no Postgres column of its own
