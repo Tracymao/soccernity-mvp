@@ -459,3 +459,153 @@ describe("groupLeagues", () => {
     expect(groupLeagues([])).toEqual([]);
   });
 });
+
+describe("SportsHubPage keeps live scores and today's list up to date", () => {
+  let visibility: "visible" | "hidden";
+
+  beforeEach(() => {
+    visibility = "visible";
+    vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.stubEnv("VITE_SPORTS_AUTO_REFRESH", "true");
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  const tick = (ms = 60_000) => act(() => vi.advanceTimersByTimeAsync(ms));
+  const show = (state: "visible" | "hidden") =>
+    act(async () => {
+      visibility = state;
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+
+  it.each(["", "false", "TRUE"])("reads once only when the setting is %j", async (value) => {
+    vi.stubEnv("VITE_SPORTS_AUTO_REFRESH", value);
+    renderPage();
+    await screen.findByText("No live matches right now.");
+
+    await tick(180_000);
+    await show("hidden");
+    await tick(120_000);
+    await show("visible");
+
+    expect(listLiveScores).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads the live list again every 60 seconds and swaps the score with no loading placeholders", async () => {
+    vi.mocked(listLiveScores).mockResolvedValue(page([match({ homeScore: 0 })]));
+    renderPage();
+    const row = await screen.findByRole("link", { name: /Liverpool/ });
+
+    vi.mocked(listLiveScores).mockResolvedValue(page([match({ homeScore: 2 })]));
+    await tick();
+
+    expect(listLiveScores).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole("link", { name: /Liverpool/ })).toBe(row); // the same row, updated
+    expect(row.textContent).toContain("2");
+    expect(screen.queryByText("Loading matches…")).toBeNull();
+  });
+
+  it("shows a match that was not there on the first read", async () => {
+    renderPage();
+    await screen.findByText("No live matches right now.");
+
+    vi.mocked(listLiveScores).mockResolvedValue(page([match()]));
+    await tick();
+
+    expect(screen.getByRole("link", { name: /Liverpool/ })).not.toBeNull();
+  });
+
+  it("waits while the tab is hidden and reads at once on return", async () => {
+    renderPage();
+    await screen.findByText("No live matches right now.");
+
+    await show("hidden");
+    await tick(180_000);
+    expect(listLiveScores).toHaveBeenCalledTimes(1);
+
+    await show("visible");
+    expect(listLiveScores).toHaveBeenCalledTimes(2);
+
+    await show("hidden");
+    await show("visible"); // just read
+    expect(listLiveScores).toHaveBeenCalledTimes(2);
+  });
+
+  it("does the same for today's list, and reads another day once", async () => {
+    renderPage();
+    await screen.findByText("No live matches right now.");
+    fireEvent.click(screen.getByRole("button", { name: "Today" }));
+    await screen.findByText("No matches today.");
+
+    await tick();
+    expect(listFixtures).toHaveBeenCalledTimes(2);
+    expect(listLiveScores).toHaveBeenCalledTimes(1);
+
+    cleanup();
+    vi.mocked(listFixtures).mockClear();
+    render(
+      <MemoryRouter initialEntries={[`/sports-hub?date=${addDays(todayIso(), 2)}`]}>
+        <SportsHubPage />
+      </MemoryRouter>,
+    );
+    await screen.findByText("No matches scheduled for this date.");
+    await tick(180_000);
+    expect(listFixtures).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the league filter and every page already loaded", async () => {
+    const liverpool = match();
+    const arsenal = match({ id: "m2", homeTeam: team("hp2", "Arsenal") });
+    vi.mocked(listLeagues).mockResolvedValue([lg("39", "Premier League", 5)]);
+    vi.mocked(listLiveScores).mockImplementation(async (options) =>
+      options?.cursor ? page([arsenal]) : page([liverpool], "next"),
+    );
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Premier League" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Load more" }));
+    await screen.findByRole("link", { name: /Arsenal/ });
+
+    vi.mocked(listLiveScores).mockClear();
+    await tick();
+
+    expect(vi.mocked(listLiveScores).mock.calls).toEqual([[{ league: "39" }], [{ league: "39", cursor: "next" }]]);
+    expect(screen.getByRole("link", { name: /Liverpool/ })).not.toBeNull();
+    expect(screen.getByRole("link", { name: /Arsenal/ })).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+  });
+
+  it("keeps what is shown when a re-read fails, and tries again", async () => {
+    vi.mocked(listLiveScores).mockResolvedValue(page([match()]));
+    renderPage();
+    await screen.findByRole("link", { name: /Liverpool/ });
+
+    vi.mocked(listLiveScores).mockRejectedValueOnce(new SportsApiError("down"));
+    await tick();
+    expect(screen.getByRole("link", { name: /Liverpool/ })).not.toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    await tick();
+    expect(listLiveScores).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not let a slow re-read undo Load more", async () => {
+    const arsenal = match({ id: "m2", homeTeam: team("hp2", "Arsenal") });
+    vi.mocked(listLiveScores).mockResolvedValue(page([match()], "next"));
+    renderPage();
+    await screen.findByRole("link", { name: /Liverpool/ });
+
+    let answer!: (value: MatchesPage) => void;
+    vi.mocked(listLiveScores).mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    await tick(); // the re-read is now waiting
+    vi.mocked(listLiveScores).mockResolvedValueOnce(page([arsenal]));
+    fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+    await screen.findByRole("link", { name: /Arsenal/ });
+    await act(async () => answer(page([match()], "next")));
+
+    expect(screen.getByRole("link", { name: /Arsenal/ })).not.toBeNull();
+  });
+});

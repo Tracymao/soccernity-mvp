@@ -45,6 +45,11 @@
 // The chosen day lives in the URL as ?date=YYYY-MM-DD, so Back and a shared link work.
 // Today carries no parameter (the history entry's state says the date view is showing).
 // The picker reaches 14 days either side of today (./sports-hub/sportsDate.ts).
+//
+// With VITE_SPORTS_AUTO_REFRESH exactly "true" (off otherwise: every re-read costs a provider call), the Live view
+// and today's list are read again every 60 seconds while the tab is visible, and on return to a
+// tab last read longer ago than that. Only the rows change: no skeleton, and the scroll, league filter and
+// pages already loaded stay. A failed re-read leaves what is shown. Other days are read once.
 import { safeImageUrl } from "../lib/safeImageUrl";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
@@ -69,6 +74,14 @@ import { SPORTS_LOAD_ERROR } from "../api/sportsLoadError";
 
 type ViewMode = "live" | "date";
 type LoadState = "loading" | "loaded" | "error";
+
+// How often the Live view and today's list are read again.
+export const SCORES_REFRESH_MS = 60_000;
+
+function readPage(mode: ViewMode, league: string | null, day: string, cursor: string | null) {
+  const options = league || cursor ? { ...(league ? { league } : {}), ...(cursor ? { cursor } : {}) } : undefined;
+  return mode === "live" ? listLiveScores(options) : listFixtures(day, options);
+}
 
 function TeamCrest({ name, logo, side }: { name: string; logo: string | null; side: "home" | "away" }) {
   const safeLogo = safeImageUrl(logo);
@@ -191,6 +204,11 @@ export default function SportsHubPage() {
 
   // Only the newest list request may write: a slower, older answer is ignored.
   const requestRef = useRef(0);
+  // For the timed re-read: how many pages are on screen, when they were last asked for, and what is in flight.
+  const pagesRef = useRef(1);
+  const lastReadRef = useRef(0);
+  const refreshingRef = useRef(false);
+  const loadingMoreRef = useRef(false);
   const [leagueFilter, setLeagueFilter] = useState<string | null>(null);
   const [leagueSearch, setLeagueSearch] = useState("");
   const [leaguesOpen, setLeaguesOpen] = useState(false);
@@ -221,14 +239,14 @@ export default function SportsHubPage() {
 
   const load = useCallback(async (mode: ViewMode, league: string | null, day: string) => {
     const request = ++requestRef.current;
+    pagesRef.current = 1;
+    lastReadRef.current = Date.now();
+    loadingMoreRef.current = false;
     setLoadState("loading");
     setLoadingMore(false);
     setLoadMoreError(null);
     try {
-      const page =
-        mode === "live"
-          ? await listLiveScores(league ? { league } : undefined)
-          : await listFixtures(day, league ? { league } : undefined);
+      const page = await readPage(mode, league, day, null);
       if (request !== requestRef.current) return;
       setMatches(page.items);
       setCursor(page.nextCursor);
@@ -244,24 +262,72 @@ export default function SportsHubPage() {
     load(viewMode, leagueFilter, date);
   }, [load, viewMode, leagueFilter, date, signedIn]);
 
+  // Reads the pages on screen again and swaps the rows in place. Silent either way: nothing shows while it runs,
+  // and a failure keeps the list as it is until the next turn.
+  const refresh = useCallback(async (mode: ViewMode, league: string | null, day: string) => {
+    if (refreshingRef.current || loadingMoreRef.current) return;
+    refreshingRef.current = true;
+    lastReadRef.current = Date.now();
+    const request = requestRef.current;
+    try {
+      // By id: a match can move between pages from one request to the next.
+      const rows = new Map<string, MatchListItem>();
+      let next: string | null = null;
+      for (let n = 0; n < pagesRef.current; n += 1) {
+        const page: Awaited<ReturnType<typeof readPage>> = await readPage(mode, league, day, next);
+        if (request !== requestRef.current) return;
+        for (const item of page.items) rows.set(item.id, item);
+        next = page.nextCursor;
+        if (!next) break;
+      }
+      setMatches([...rows.values()]);
+      setCursor(next);
+    } catch {
+      // Kept as it is.
+    } finally {
+      refreshingRef.current = false;
+    }
+  }, []);
+
+  const autoRefresh = import.meta.env.VITE_SPORTS_AUTO_REFRESH === "true";
+  const keepsRefreshing = autoRefresh && loadState === "loaded" && (viewMode === "live" || date === today);
+  useEffect(() => {
+    if (!keepsRefreshing) return;
+    const readAgain = () => {
+      if (document.visibilityState === "visible") void refresh(viewMode, leagueFilter, date);
+    };
+    const onVisibilityChange = () => {
+      if (Date.now() - lastReadRef.current >= SCORES_REFRESH_MS) readAgain();
+    };
+    const timer = window.setInterval(readAgain, SCORES_REFRESH_MS);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [keepsRefreshing, refresh, viewMode, leagueFilter, date]);
+
   async function loadMore() {
     if (!cursor || loadingMore) return;
-    const request = requestRef.current;
+    // Supersedes a re-read still in flight, which would otherwise drop the page being added.
+    const request = ++requestRef.current;
+    loadingMoreRef.current = true;
     setLoadingMore(true);
     setLoadMoreError(null);
     try {
-      const page =
-        viewMode === "live"
-          ? await listLiveScores({ ...(leagueFilter ? { league: leagueFilter } : {}), cursor })
-          : await listFixtures(date, { ...(leagueFilter ? { league: leagueFilter } : {}), cursor });
+      const page = await readPage(viewMode, leagueFilter, date, cursor);
       if (request !== requestRef.current) return;
+      pagesRef.current += 1;
       setMatches((prev) => [...prev, ...page.items]);
       setCursor(page.nextCursor);
     } catch (err) {
       if (request !== requestRef.current) return;
       setLoadMoreError(err instanceof SportsApiError ? err.message : SPORTS_LOAD_ERROR);
     } finally {
-      if (request === requestRef.current) setLoadingMore(false);
+      if (request === requestRef.current) {
+        loadingMoreRef.current = false;
+        setLoadingMore(false);
+      }
     }
   }
 

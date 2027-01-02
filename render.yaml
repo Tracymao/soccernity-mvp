@@ -902,6 +902,10 @@ services:
         value: https://api.staging.soccernity.com
       - key: VITE_MEDIA_BASE_URL
         value: https://media.staging.soccernity.com
+      # Sports Hub auto-refresh is OFF until the paid sports-data plan is bought: every re-read can cost a provider call.
+      # Exactly "true" turns it on. Read at BUILD time, so a change needs a rebuild (docs/launch-gate-runbook.md 8.9).
+      - key: VITE_SPORTS_AUTO_REFRESH
+        value: "false"
       # Search-engine indexing is OFF until the founder flips it at the launch gate: set VITE_SITE_INDEXABLE to "true" and
       # VITE_SITE_URL to the https site origin (no path), then redeploy. Both are read at BUILD time, so a change needs a rebuild.
       # Anything but the exact string "true" builds a noindex page and a Disallow robots.txt. "true" without a valid origin fails the build.
@@ -1013,6 +1017,10 @@ services:
         value: https://api.soccernity.com
       - key: VITE_MEDIA_BASE_URL
         value: https://media.soccernity.com
+      # Sports Hub auto-refresh is OFF until the paid sports-data plan is bought: every re-read can cost a provider call.
+      # Exactly "true" turns it on. Read at BUILD time, so a change needs a rebuild (docs/launch-gate-runbook.md 8.9).
+      - key: VITE_SPORTS_AUTO_REFRESH
+        value: "false"
       # Search-engine indexing is OFF until the founder flips it at the launch gate: set VITE_SITE_INDEXABLE to "true" and
       # VITE_SITE_URL to the https site origin (no path), then redeploy. Both are read at BUILD time, so a change needs a rebuild.
       # Anything but the exact string "true" builds a noindex page and a Disallow robots.txt. "true" without a valid origin fails the build.
