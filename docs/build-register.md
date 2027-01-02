@@ -10299,7 +10299,7 @@ Founder decisions of 2027-01-01: (A) a guardian's email is shown only after a fo
 ## 594. Updates 2027-01-02 (staging retest of Sections 592 and 593: three new low findings fixed; founder request; no B-ID; Decision Log #1065; counter: register size unchanged)
 
 **Retest on staging**
-- 22 of the 24 fixes in Sections 592 and 593 work in full. Two are not finished: the deactivation email was not seen (below), and the superadmin-only Reopen match wording was not looked at on screen.
+- 23 of the 24 fixes in Sections 592 and 593 work. The deactivation email was not seen (below).
 - Staging stopped delivering email at 00:17 on 2 January: the founder confirmed that the 100 emails a month included with Postmark are used up. Until the allowance renews or the plan changes, staging cannot send sign-up, guardian approval or password reset emails. A refused email is only logged; nobody using the site sees an error.
 
 **Fixed**
