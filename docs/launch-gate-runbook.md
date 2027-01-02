@@ -315,7 +315,7 @@ Counsel receives one pack, `docs/counsel-review-pack.docx` (source `docs/counsel
 
 **8.8 Highlightly budget.** `HIGHLIGHTLY_DAILY_REQUEST_BUDGET` stays 100 (free tier). Revisit only after real usage (Decision Log #323).
 
-**8.9 Switches summary.** `ADMIN_2FA_ENFORCED` (exact `true`), `MEDIA_UPLOADS_ENABLED` (exact `true`, only after the launch condition in step 8.7). Every other tuning value is a plain default in `render.yaml`. (STATUS 2026-12-04, founder statement: `ADMIN_2FA_ENFORCED` is true on staging; production not covered.)
+**8.9 Switches summary.** `ADMIN_2FA_ENFORCED` (exact `true`), `MEDIA_UPLOADS_ENABLED` (exact `true`, only after the launch condition in step 8.7), and `VITE_SPORTS_AUTO_REFRESH` on the web site (exact `true`, only after the paid Highlightly plan is bought, step 8.8; set it in `render.yaml` and redeploy). Every other tuning value is a plain default in `render.yaml`. (STATUS 2026-12-04, founder statement: `ADMIN_2FA_ENFORCED` is true on staging; production not covered.)
 
 ---
 

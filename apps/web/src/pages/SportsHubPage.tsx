@@ -46,7 +46,8 @@
 // Today carries no parameter (the history entry's state says the date view is showing).
 // The picker reaches 14 days either side of today (./sports-hub/sportsDate.ts).
 //
-// The Live view and today's list are read again every 60 seconds while the tab is visible, and on return to a
+// With VITE_SPORTS_AUTO_REFRESH exactly "true" (off otherwise: every re-read costs a provider call), the Live view
+// and today's list are read again every 60 seconds while the tab is visible, and on return to a
 // tab last read longer ago than that. Only the rows change: no skeleton, and the scroll, league filter and
 // pages already loaded stay. A failed re-read leaves what is shown. Other days are read once.
 import { safeImageUrl } from "../lib/safeImageUrl";
@@ -288,7 +289,8 @@ export default function SportsHubPage() {
     }
   }, []);
 
-  const keepsRefreshing = loadState === "loaded" && (viewMode === "live" || date === today);
+  const autoRefresh = import.meta.env.VITE_SPORTS_AUTO_REFRESH === "true";
+  const keepsRefreshing = autoRefresh && loadState === "loaded" && (viewMode === "live" || date === today);
   useEffect(() => {
     if (!keepsRefreshing) return;
     const readAgain = () => {

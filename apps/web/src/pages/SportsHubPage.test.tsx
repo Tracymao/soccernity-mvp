@@ -467,10 +467,12 @@ describe("SportsHubPage keeps live scores and today's list up to date", () => {
     visibility = "visible";
     vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
     vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.stubEnv("VITE_SPORTS_AUTO_REFRESH", "true");
   });
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
   });
 
   const tick = (ms = 60_000) => act(() => vi.advanceTimersByTimeAsync(ms));
@@ -479,6 +481,19 @@ describe("SportsHubPage keeps live scores and today's list up to date", () => {
       visibility = state;
       document.dispatchEvent(new Event("visibilitychange"));
     });
+
+  it.each(["", "false", "TRUE"])("reads once only when the setting is %j", async (value) => {
+    vi.stubEnv("VITE_SPORTS_AUTO_REFRESH", value);
+    renderPage();
+    await screen.findByText("No live matches right now.");
+
+    await tick(180_000);
+    await show("hidden");
+    await tick(120_000);
+    await show("visible");
+
+    expect(listLiveScores).toHaveBeenCalledTimes(1);
+  });
 
   it("reads the live list again every 60 seconds and swaps the score with no loading placeholders", async () => {
     vi.mocked(listLiveScores).mockResolvedValue(page([match({ homeScore: 0 })]));
