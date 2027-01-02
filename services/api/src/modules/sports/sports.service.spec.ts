@@ -29,7 +29,8 @@ function buildClientMock() {
 
 // Real (non-Redis) lock fake — acquires by default, can be forced to reject the next N attempts.
 function buildLockMock(acquires = true) {
-  return { tryAcquire: jest.fn().mockResolvedValue(acquires) } as unknown as SportsRefreshLock;
+  const tryAcquire = jest.fn().mockResolvedValue(acquires);
+  return { tryAcquire, tryAcquireOverSlower: tryAcquire } as unknown as SportsRefreshLock;
 }
 
 function buildConfig(overrides: Record<string, unknown> = {}): ConfigService {
@@ -155,8 +156,10 @@ describe('SportsService', () => {
       function memoryLock() {
         const held = new Set<string>();
         const store = new Map<string, string>();
+        const tryAcquire = jest.fn(async (key: string) => (held.has(key) ? false : (held.add(key), true)));
         const lock = {
-          tryAcquire: jest.fn(async (key: string) => (held.has(key) ? false : (held.add(key), true))),
+          tryAcquire,
+          tryAcquireOverSlower: tryAcquire,
           readCached: jest.fn(async (key: string) => store.get(key) ?? null),
           writeCached: jest.fn(async (key: string, value: string) => void store.set(key, value)),
         } as unknown as SportsRefreshLock;
@@ -796,5 +799,91 @@ describe('SportsService', () => {
 
       expect(result.items.map((e) => e.type)).toEqual(expect.arrayContaining(['Kick Off', 'Half Time', 'Full Time']));
     });
+  });
+});
+
+// A date read while it is still "tomorrow" takes a 6-hour lock on the same key today's 60-second reads use.
+describe('SportsService: a look at a later date does not hold up the day itself', () => {
+  const DAY = '2026-09-16';
+
+  // The real lock over an in-memory Redis whose keys expire with the (faked) clock.
+  function expiringRedis() {
+    const expiresAt = new Map<string, number>();
+    const left = (key: string) => Math.ceil(((expiresAt.get(key) ?? 0) - Date.now()) / 1000);
+    return {
+      async set(key: string, _value: string, _ex: 'EX', ttl: number, nx?: 'NX') {
+        if (nx && left(key) > 0) return null;
+        expiresAt.set(key, Date.now() + Number(ttl) * 1000);
+        return 'OK' as const;
+      },
+      async get() {
+        return null;
+      },
+      async ttl(key: string) {
+        return left(key) > 0 ? left(key) : -2;
+      },
+    };
+  }
+
+  function build() {
+    const prisma = buildPrismaMock();
+    (prisma.matchData.findMany as jest.Mock).mockResolvedValue([]);
+    const client = buildClientMock();
+    // Strings, as the environment gives them.
+    const config = buildConfig({ SPORTS_LIVE_CACHE_TTL_SECONDS: '60', SPORTS_SCHEDULED_CACHE_TTL_SECONDS: '21600' });
+    const service = new SportsService(prisma, client, new SportsRefreshLock(expiringRedis() as never), config);
+    return { service, calls: () => (client.getMatches as jest.Mock).mock.calls.length };
+  }
+
+  const at = (iso: string) => jest.setSystemTime(new Date(iso));
+
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it.each([
+    ['the live list', undefined, (s: SportsService) => s.listLiveScores({} as never)],
+    ['the fixtures', undefined, (s: SportsService) => s.listFixtures({ date: DAY } as never)],
+    ['a league filter', '33973', (s: SportsService) => s.listFixtures({ date: DAY, league: '33973' } as never)],
+  ])('%s refreshes on the day, every 60 seconds, after the date was viewed the evening before', async (_name, league, read) => {
+    const { service, calls } = build();
+    at('2026-09-15T23:00:00.000Z');
+    await service.listFixtures({ date: DAY, league } as never);
+    expect(calls()).toBe(1);
+
+    at('2026-09-16T00:30:00.000Z'); // 4.5 hours of that lock are left
+    await read(service);
+    expect(calls()).toBe(2);
+
+    at('2026-09-16T00:30:59.000Z');
+    await read(service);
+    expect(calls()).toBe(2);
+
+    at('2026-09-16T00:31:01.000Z');
+    await read(service);
+    expect(calls()).toBe(3);
+  });
+
+  it('does not read again within 60 seconds of that look', async () => {
+    const { service, calls } = build();
+    at('2026-09-15T23:59:30.000Z');
+    await service.listFixtures({ date: DAY } as never);
+
+    at('2026-09-16T00:00:10.000Z');
+    await service.listLiveScores({} as never);
+    expect(calls()).toBe(1);
+
+    at('2026-09-16T00:00:31.000Z');
+    await service.listLiveScores({} as never);
+    expect(calls()).toBe(2);
+  });
+
+  it('leaves another date on its 6-hour lock', async () => {
+    const { service, calls } = build();
+    at('2026-09-16T10:00:00.000Z');
+    await service.listFixtures({ date: '2026-09-20' } as never);
+
+    at('2026-09-16T11:00:00.000Z');
+    await service.listFixtures({ date: '2026-09-20' } as never);
+    expect(calls()).toBe(1);
   });
 });

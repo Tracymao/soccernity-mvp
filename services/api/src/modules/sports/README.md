@@ -155,6 +155,11 @@ how many individual matches or users are involved. `SPORTS_DATA_MAX_REFRESH_PAGE
 bounds the worst case where a single day genuinely has more matches than one page can hold — a
 deliberate, disclosed cap against the daily budget, not an oversight.
 
+**A later date's lock does not hold up the day itself.** The same key is taken for 6 hours while a date is not
+today and for 60 seconds when it is. A read of today takes over a 6-hour lock once it is 60 seconds old
+(`SportsRefreshLock.tryAcquireOverSlower`), so looking at tomorrow in the evening no longer stops tomorrow's scores
+updating in the night and morning.
+
 **Older rows still marked live.** The today refresh does not read earlier dates, so a row can keep
 `status='live'` after its match is over. The live list leaves out anything that kicked off more than 4
 hours ago, and also re-reads those older rows from the provider, under one lock
