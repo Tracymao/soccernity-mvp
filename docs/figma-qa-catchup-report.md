@@ -20,3 +20,14 @@ How checked: **opened** = looked at in a screenshot; **measured** = layer values
 | G2 | Reopen a cancelled match | `8226:262030` (text layer) | existing | already right | measured |
 | G2 | Sign-in, "Please wait 15 minutes" | `8633:327769` | `8778:463991` (new) | changed | opened (dark) |
 | G2 | Users list stacked on a phone | `8778:464025` | `8778:464240` | drawn | opened |
+| G3 | Guardian consent list, under 16 (the example child is 14) | `5108:6629`, `5531:7626` | `8736:4906`, `8736:5039` | changed | opened |
+| G3 | Guardian consent list, 16 to 17 | `8779:463407`, `8779:463546` | `8780:1341`, `8780:1474` | drawn | opened (desktop dark, phone light) |
+| G3 | The same list on its other states: on hold, reinstatement, declined earlier, card check, card verified, link expired, link declined (desktop and phone) | `6748:29330`, `6748:29450`, `7588:124141`, `7588:124261`, `7588:124381`, `7588:124499`, `7588:124617`, `7588:124735`, `7701:146824`, `7701:146962`, `7701:147100`, `7701:147234`, `7701:147368`, `7701:147502`, `7701:147636`, `7701:147770` | `8780:1607`, `8780:1749`, `8780:1891`, `8780:2033`, `8780:2175`, `8780:2316`, `8780:2457`, `8780:2598`, `8780:2739`, `8780:2883`, `8780:3027`, `8780:3167`, `8780:3307`, `8780:3449`, `8780:3591`, `8780:3733` (all new) | changed | opened (`7701:146824`, dark `8780:2033`), rest measured |
+| G3 | Child's approval screen, 16 to 17 | `5108:6631`, `5531:7544` | `8780:466886`, `8780:467069` (new) | changed | opened (dark phone) |
+| G3 | Child's approval screen, under 16 | `8780:466049`, `8780:466232` | `8780:467163`, `8780:467346` | drawn | opened (desktop light) |
+| G3 | Waiting page, under 16 | `8780:466326`, `8780:466511` | `8780:467440`, `8780:467625` | drawn | opened (phone light) |
+| G3 | Refusal page, under 16 | `8780:466607`, `8780:466791` | `8780:467721`, `8780:467905` | drawn | measured |
+| G3 | Waiting, refusal and "resend over the limit" pages, 16 to 17 | `5108:6630`, `5531:7461`, `5491:8241`, `5501:8453`, `8265:262102`, `8265:262288` | `8748:2942`, `8748:3236` where a dark copy exists | already right | measured |
+| G3 | Community while waiting: notice where the post box would be, and the empty feed line | `8781:464310`, `8781:464627` | `8782:1362`, `8782:1684` | drawn | opened |
+| G3 | Child's profile with the guardian email (a follower) | `8781:464737`, `8781:465150` | `8782:1789`, `8782:1996` | drawn | opened |
+| G3 | Child's profile without the guardian email (not a follower) | `8781:464944`, `8781:465268` | `8782:2114`, `8782:2320` | drawn | measured |
