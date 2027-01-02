@@ -36,6 +36,7 @@ import {
   LEAGUE_META_LOCK_TTL_SECONDS,
   LEAGUE_META_PAGE_SIZE,
   LIVE_MATCH_WINDOW_MS,
+  FINAL_MATCH_DATA_AFTER_MS,
   DEFAULT_LIVE_CACHE_TTL_SECONDS,
   DEFAULT_SCHEDULED_CACHE_TTL_SECONDS,
   DEFAULT_STANDINGS_CACHE_TTL_SECONDS,
@@ -568,6 +569,26 @@ export class SportsService {
       default:
         return this.scheduledTtl;
     }
+  }
+
+  // The phase that sets a match's refresh cadence. A row still marked scheduled after kickoff counts as live,
+  // because only a refresh can move it on.
+  private refreshPhase(row: MatchData): MatchPhase {
+    const sinceKickoff = Date.now() - row.kickoffTime.getTime();
+    const started = row.status === 'scheduled' && sinceKickoff >= 0 && sinceKickoff < LIVE_MATCH_WINDOW_MS;
+    return started ? 'live' : (row.status as MatchPhase);
+  }
+
+  // The phase is part of each match lock, so a lock taken before kickoff (6h) cannot hold up the reads
+  // during or after the match.
+  private matchLockKey(row: MatchData, resource: 'summary' | 'stats' | 'boxscore' | 'lineups' | 'events'): string {
+    return `sports:refresh:match:${row.externalRef}:${resource}:${this.refreshPhase(row)}`;
+  }
+
+  // Is a stored match resource recent enough to serve without asking again?
+  private isMatchDataFresh(row: MatchData, readAt: Date | null, ttlSeconds: number): boolean {
+    if (readAt == null || Date.now() - readAt.getTime() >= ttlSeconds * 1000) return false;
+    return row.status !== 'finished' || readAt.getTime() >= row.kickoffTime.getTime() + FINAL_MATCH_DATA_AFTER_MS;
   }
 
   // The shared cache-freshness + stampede-guard gate — see sports-refresh-lock.ts's own header
@@ -1199,15 +1220,16 @@ export class SportsService {
   // nothing to degrade to.
   async getMatchById(externalRef: string, viewerId?: string): Promise<PublicMatchListItem> {
     let row = await this.prisma.matchData.findUnique({ where: { externalRef } });
-    const isFresh = row != null && Date.now() - row.updatedAt.getTime() < this.ttlForPhase(row.status as MatchPhase) * 1000;
+    const summaryTtl = row ? this.ttlForPhase(this.refreshPhase(row)) : this.liveTtl;
+    const isFresh = row != null && Date.now() - row.updatedAt.getTime() < summaryTtl * 1000;
 
     // Only the provider's own (numeric) match ids are ever looked up upstream. Anything else that is not already stored is
     // simply not a match, so no call is spent on it.
     if (!row && !PROVIDER_MATCH_ID_PATTERN.test(externalRef)) throw new NotFoundException('Match not found');
 
     if (!isFresh) {
-      const lockKey = `sports:refresh:match:${externalRef}:summary`;
-      const acquired = await this.refreshLock.tryAcquire(lockKey, row ? this.ttlForPhase(row.status as MatchPhase) : this.liveTtl);
+      const lockKey = row ? this.matchLockKey(row, 'summary') : `sports:refresh:match:${externalRef}:summary`;
+      const acquired = await this.refreshLock.tryAcquire(lockKey, summaryTtl);
       if (acquired) {
         try {
           const raw = await this.client.getMatchById(externalRef);
@@ -1247,10 +1269,10 @@ export class SportsService {
   // GET /sports/matches/:id/stats
   async getMatchStatistics(externalRef: string): Promise<PublicMatchStatistics> {
     let row = await this.getMatchRowOrThrow(externalRef);
-    const phase = row.status as MatchPhase;
-    const isFresh = row.statisticsUpdatedAt != null && Date.now() - row.statisticsUpdatedAt.getTime() < this.ttlForPhase(phase) * 1000;
+    const ttl = this.ttlForPhase(this.refreshPhase(row));
+    const isFresh = this.isMatchDataFresh(row, row.statisticsUpdatedAt, ttl);
 
-    await this.refreshIfStale(`sports:refresh:match:${externalRef}:stats`, this.ttlForPhase(phase), isFresh, async () => {
+    await this.refreshIfStale(this.matchLockKey(row, 'stats'), ttl, isFresh, async () => {
       const raw = await this.client.getMatchStatistics(externalRef);
       row = await this.prisma.matchData.update({
         where: { externalRef },
@@ -1281,11 +1303,11 @@ export class SportsService {
   // as the other sub-resources: a failed refresh serves the last stored box score.
   async getMatchBoxScore(externalRef: string): Promise<PublicMatchBoxScore> {
     let row = await this.getMatchRowOrThrow(externalRef);
-    const phase = row.status as MatchPhase;
+    const phase = this.refreshPhase(row);
     const ttl = phase === 'live' ? this.boxScoreLiveTtl : this.ttlForPhase(phase);
-    const isFresh = row.boxScoreUpdatedAt != null && Date.now() - row.boxScoreUpdatedAt.getTime() < ttl * 1000;
+    const isFresh = this.isMatchDataFresh(row, row.boxScoreUpdatedAt, ttl);
 
-    await this.refreshIfStale(`sports:refresh:match:${externalRef}:boxscore`, ttl, isFresh, async () => {
+    await this.refreshIfStale(this.matchLockKey(row, 'boxscore'), ttl, isFresh, async () => {
       const raw = await this.client.getMatchBoxScore(externalRef);
       row = await this.prisma.matchData.update({
         where: { externalRef },
@@ -1313,10 +1335,10 @@ export class SportsService {
   // column (see PublicLineups's own comment); does NOT itself fetch events.
   async getMatchLineups(externalRef: string): Promise<PublicLineups> {
     let row = await this.getMatchRowOrThrow(externalRef);
-    const phase = row.status as MatchPhase;
-    const isFresh = row.lineupsUpdatedAt != null && Date.now() - row.lineupsUpdatedAt.getTime() < this.ttlForPhase(phase) * 1000;
+    const ttl = this.ttlForPhase(this.refreshPhase(row));
+    const isFresh = this.isMatchDataFresh(row, row.lineupsUpdatedAt, ttl);
 
-    await this.refreshIfStale(`sports:refresh:match:${externalRef}:lineups`, this.ttlForPhase(phase), isFresh, async () => {
+    await this.refreshIfStale(this.matchLockKey(row, 'lineups'), ttl, isFresh, async () => {
       const raw = await this.client.getMatchLineups(externalRef);
       row = await this.prisma.matchData.update({
         where: { externalRef },
@@ -1383,9 +1405,10 @@ export class SportsService {
   async getMatchEvents(externalRef: string): Promise<PublicMatchEvents> {
     let row = await this.getMatchRowOrThrow(externalRef);
     const phase = row.status as MatchPhase;
-    const isFresh = row.eventsUpdatedAt != null && Date.now() - row.eventsUpdatedAt.getTime() < this.ttlForPhase(phase) * 1000;
+    const ttl = this.ttlForPhase(this.refreshPhase(row));
+    const isFresh = this.isMatchDataFresh(row, row.eventsUpdatedAt, ttl);
 
-    await this.refreshIfStale(`sports:refresh:match:${externalRef}:events`, this.ttlForPhase(phase), isFresh, async () => {
+    await this.refreshIfStale(this.matchLockKey(row, 'events'), ttl, isFresh, async () => {
       const raw = await this.client.getMatchEvents(externalRef);
       row = await this.prisma.matchData.update({
         where: { externalRef },
@@ -1430,9 +1453,10 @@ export class SportsService {
   async getMatchMomentum(externalRef: string): Promise<PublicMomentum> {
     let row = await this.getMatchRowOrThrow(externalRef);
     const phase = row.status as MatchPhase;
-    const isFresh = row.eventsUpdatedAt != null && Date.now() - row.eventsUpdatedAt.getTime() < this.ttlForPhase(phase) * 1000;
+    const ttl = this.ttlForPhase(this.refreshPhase(row));
+    const isFresh = this.isMatchDataFresh(row, row.eventsUpdatedAt, ttl);
 
-    await this.refreshIfStale(`sports:refresh:match:${externalRef}:events`, this.ttlForPhase(phase), isFresh, async () => {
+    await this.refreshIfStale(this.matchLockKey(row, 'events'), ttl, isFresh, async () => {
       const raw = await this.client.getMatchEvents(externalRef);
       row = await this.prisma.matchData.update({
         where: { externalRef },
