@@ -342,7 +342,7 @@ export default function SportsHubPage() {
             </li>
             {leagueGroups.map((group) => (
               <Fragment key={group.label}>
-                <li className="sh-league-group" role="presentation">
+                <li className="sh-league-group">
                   {group.label}
                 </li>
                 {group.leagues.map((league) => (
