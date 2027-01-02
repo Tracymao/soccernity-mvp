@@ -17,10 +17,13 @@ import {
   SportsDataClient,
   SportsDataNotFoundError,
 } from '../../sports-data/sports-data-client';
+import { SportsDataBudgetService } from '../../sports-data/sports-data-budget.service';
 import { SportsDataBudgetExhaustedError } from '../../sports-data/sports-data.errors';
+import { runAsSportsCaller } from '../../sports-data/sports-caller-context';
 import { SportsRefreshLock } from '../../sports-data/sports-refresh-lock';
 import { decodeRankedCursor, encodeRankedCursor } from './cursor.util';
 import { compareLeagues, leagueRank } from './league-priority.constants';
+import { selectTopLeagues, TopLeague } from './top-leagues';
 import { STANDINGS_ZONE_LABELS, StandingsZone, leagueZoneRules, zoneFor } from './standings-zones.constants';
 import { deriveMomentum, MomentumChart } from './momentum.util';
 import { normalizeProviderEvents } from '../../sports-data/normalize-provider-events';
@@ -37,7 +40,14 @@ import {
   DEFAULT_LIVE_CACHE_TTL_SECONDS,
   DEFAULT_SCHEDULED_CACHE_TTL_SECONDS,
   DEFAULT_STANDINGS_CACHE_TTL_SECONDS,
+  FULL_COVERAGE_MIN_DAILY_BUDGET,
+  FULL_READ_MAX_PAGES,
+  FULL_READ_PAGES_KEY,
+  FULL_READ_PAGES_TTL_SECONDS,
+  FULL_READ_TTL_SECONDS,
   MatchPhase,
+  OTHER_DATE_DAILY_CALL_ALLOWANCE,
+  TOP_LEAGUE_CALL_MARGIN,
   SPORTS_DEFAULT_PAGE_SIZE,
   SPORTS_MAX_PAGE_SIZE,
   SPORTS_RANKED_READ_CAP,
@@ -65,6 +75,8 @@ import { ListLiveScoresQueryDto } from './dto/list-live-scores-query.dto';
 import { ListRecentResultsQueryDto } from './dto/list-recent-results-query.dto';
 
 const LEAGUES_CACHE_MS = 5 * 60 * 1000;
+
+const utcDate = (at: Date): string => at.toISOString().slice(0, 10);
 
 // ---------- Public response shapes (returned to callers — never the Raw* Highlightly wire shape) ----------
 
@@ -488,13 +500,22 @@ export class SportsService {
   // Concurrent reads of one uncached team season share the same two provider calls.
   private readonly teamSeasonLoads = new Map<string, Promise<PublicMatchSummary[]>>();
   private readonly provider: SportsDataProvider;
+  // On for a paid-size daily budget only (README, "Two modes"). The three fields below are unused when off.
+  private readonly fullCoverage: boolean;
+  // Reads that may still be running after the request that started them, by key; the promise settles once the
+  // first page is stored.
+  private readonly runningReads = new Map<string, Promise<void>>();
+  private topLeaguesPaused = false;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly client: SportsDataClient,
     private readonly refreshLock: SportsRefreshLock,
     config: ConfigService,
+    // Nest always provides it. Optional so that tests of unrelated reads can leave it out (full coverage is then off).
+    private readonly budget?: SportsDataBudgetService,
   ) {
+    this.fullCoverage = Number(budget?.dailyLimit ?? 0) >= FULL_COVERAGE_MIN_DAILY_BUDGET;
     this.liveTtl = config.get<number>('SPORTS_LIVE_CACHE_TTL_SECONDS') ?? DEFAULT_LIVE_CACHE_TTL_SECONDS;
     this.scheduledTtl = config.get<number>('SPORTS_SCHEDULED_CACHE_TTL_SECONDS') ?? DEFAULT_SCHEDULED_CACHE_TTL_SECONDS;
     this.finishedTtl = config.get<number>('SPORTS_FINISHED_CACHE_TTL_SECONDS') ?? DEFAULT_FINISHED_CACHE_TTL_SECONDS;
@@ -511,6 +532,8 @@ export class SportsService {
     this.maxRefreshPages = config.get<number>('SPORTS_DATA_MAX_REFRESH_PAGES') ?? 1;
 
     this.maxLeagueMetaPages = config.get<number>('SPORTS_DATA_MAX_LEAGUE_META_PAGES') ?? DEFAULT_LEAGUE_META_MAX_PAGES;
+
+    if (this.fullCoverage) this.logger.log('Sports Hub full coverage is on (every page read, top leagues every live TTL)');
 
     this.provider = resolveSportsDataProvider(config.get<string>('SPORTS_DATA_PROVIDER'));
     if (this.provider !== IMPLEMENTED_SPORTS_DATA_PROVIDER) {
@@ -678,6 +701,133 @@ export class SportsService {
     await this.refreshIfStale(lockKey, ttl, false, () => this.fetchMatchesForDate(date, leagueId));
   }
 
+  // Full coverage, unfiltered (no league) reads of one date. Today's: the request waits only when nothing is stored for
+  // the date, and only for the first page; today's read and the top-league refresh are the app's own work, so the
+  // signed-out ceiling does not apply to them. Another date's: the first page is awaited as before, the rest follows.
+  private async refreshDateInFull(date: string): Promise<void> {
+    if (date !== utcDate(new Date())) {
+      const key = `sports:refresh:matches:${date}`;
+      await this.startRead(
+        key,
+        () => this.refreshLock.tryAcquire(key, this.scheduledTtl),
+        (firstPageStored) => this.fetchMatchesForDate(date, undefined, firstPageStored),
+      );
+      return;
+    }
+
+    const stored = await this.hasStoredMatches(date);
+    // Its own key: a lock left by a six-hour read of this date (when it was still "tomorrow") must not hold it up.
+    const key = `sports:refresh:full:${date}`;
+    const firstPage = this.startRead(
+      key,
+      () => this.refreshLock.tryAcquire(key, FULL_READ_TTL_SECONDS),
+      (firstPageStored) => runAsSportsCaller(false, () => this.fetchMatchesForDate(date, undefined, firstPageStored)),
+    );
+    if (!stored) await firstPage;
+    void this.refreshTopLeagues().catch((err) => {
+      this.logger.warn(`Top-league refresh failed: ${err instanceof Error ? err.message : String(err)}`);
+    });
+  }
+
+  private async hasStoredMatches(date: string): Promise<boolean> {
+    const dayStart = new Date(`${date}T00:00:00.000Z`);
+    const row = await this.prisma.matchData.findFirst({
+      where: { kickoffTime: { gte: dayStart, lt: new Date(dayStart.getTime() + 24 * 60 * 60 * 1000) } },
+      select: { id: true },
+    });
+    return row !== null;
+  }
+
+  // Starts a read that may carry on after its first page. The promise returned settles when that page is stored, or
+  // when there turns out to be nothing to read or the read fails (logged, never thrown). One read per key at a time.
+  private startRead(
+    key: string,
+    acquire: () => Promise<boolean>,
+    read: (firstPageStored: () => void) => Promise<void>,
+  ): Promise<void> {
+    const running = this.runningReads.get(key);
+    if (running) return running;
+
+    let firstPageStored!: () => void;
+    const firstPage = new Promise<void>((resolve) => {
+      firstPageStored = resolve;
+    });
+    this.runningReads.set(key, firstPage);
+    void (async () => {
+      try {
+        if (await acquire()) await read(firstPageStored);
+      } catch (err) {
+        this.logger.warn(`Sports-data refresh failed for ${key}: ${err instanceof Error ? err.message : String(err)}`);
+      } finally {
+        firstPageStored();
+        this.runningReads.delete(key);
+      }
+    })();
+    return firstPage;
+  }
+
+  // Refreshes, on the live TTL, the top ranked leagues that have a match on: a stored match that is live, or still
+  // 'scheduled' although its kickoff has passed, in either case within LIVE_MATCH_WINDOW_MS. Each shares the lock of
+  // the league filter, so a person filtering by that league and this never both spend a call.
+  private async refreshTopLeagues(): Promise<void> {
+    const now = new Date();
+    const rows = await this.prisma.matchData.findMany({
+      where: {
+        status: { in: ['live', 'scheduled'] },
+        leagueId: { not: null },
+        kickoffTime: { gte: new Date(now.getTime() - LIVE_MATCH_WINDOW_MS), lte: now },
+      },
+      select: { leagueId: true, leagueName: true, kickoffTime: true },
+      orderBy: [{ kickoffTime: 'desc' }, { id: 'desc' }],
+      take: SPORTS_RANKED_READ_CAP,
+    });
+    if (rows.length === 0) return;
+
+    const meta = await this.loadLeagueMeta(rows.map((r) => r.leagueId), true);
+    const leagues: TopLeague[] = selectTopLeagues(
+      rows.map((r) => {
+        const league = r.leagueId ? meta.get(r.leagueId) : undefined;
+        return {
+          id: r.leagueId as string,
+          name: r.leagueName ?? league?.name ?? null,
+          country: league?.countryName ?? null,
+          date: utcDate(r.kickoffTime),
+        };
+      }),
+    );
+    if (leagues.length === 0 || (await this.isLowOnCalls(now))) return;
+
+    for (const { id, dates } of leagues) {
+      for (const date of dates) {
+        const key = `sports:refresh:matches:${date}:${id}`;
+        void this.startRead(
+          key,
+          () => this.refreshLock.tryAcquireOverSlower(key, this.liveTtl, this.scheduledTtl),
+          () => runAsSportsCaller(false, () => this.fetchMatchesForDate(date, id)),
+        );
+      }
+    }
+  }
+
+  // True when the calls left today are only enough for the full reads still due before UTC midnight, plus a margin.
+  // The top-league refresh then stops; the full read still covers those matches.
+  private async isLowOnCalls(now: Date): Promise<boolean> {
+    const midnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+    const readsDue = Math.ceil((midnight - now.getTime()) / (FULL_READ_TTL_SECONDS * 1000));
+    const pages = Number((await this.refreshLock.readCached(FULL_READ_PAGES_KEY)) ?? 1);
+    const remaining = await this.budget!.getRemainingRequests(now);
+    const low = remaining <= readsDue * pages + TOP_LEAGUE_CALL_MARGIN;
+    if (low !== this.topLeaguesPaused) {
+      this.topLeaguesPaused = low;
+      this.logger.warn(
+        low
+          ? `Sports-data calls are running low (${remaining} left, ${readsDue} full reads of ${pages} pages due): top-league refresh paused`
+          : 'Sports-data top-league refresh resumed',
+      );
+    }
+    return low;
+  }
+
   // sprint-4/match-kickoff-alerts. Deliberately a SEPARATE lock key from refreshMatchesForDate, on
   // the scheduled TTL regardless of whether `date` is today. The kickoff watch runs every minute, so
   // sharing listFixtures' live-scores key (60s TTL for today) would spend up to ~1,440 upstream calls
@@ -695,21 +845,78 @@ export class SportsService {
     await this.upsertMatch(await this.client.getMatchById(externalRef));
   }
 
-  private async fetchMatchesForDate(date: string, leagueId: string | undefined): Promise<void> {
+  // With full coverage off, and for a league-filtered read, at most `maxRefreshPages` pages. With it on, an unfiltered
+  // read takes every page up to FULL_READ_MAX_PAGES; other dates' reads draw those pages from a shared daily allowance
+  // and fall back to one page once it is used.
+  private async fetchMatchesForDate(date: string, leagueId: string | undefined, firstPageStored?: () => void): Promise<void> {
+    if (!this.fullCoverage || leagueId) {
+      await this.readMatchPages(date, leagueId, { maxPages: this.maxRefreshPages, firstPageStored });
+      return;
+    }
+    if (date === utcDate(new Date())) {
+      const pages = await this.readMatchPages(date, undefined, { maxPages: FULL_READ_MAX_PAGES, firstPageStored });
+      await this.refreshLock.writeCached(FULL_READ_PAGES_KEY, String(pages), FULL_READ_PAGES_TTL_SECONDS);
+      return;
+    }
+    const budget = this.budget!;
+    await this.readMatchPages(date, undefined, {
+      maxPages: FULL_READ_MAX_PAGES,
+      firstPageStored,
+      mayReadAnotherPage: async () => (await budget.getOtherDateCallsLeft(OTHER_DATE_DAILY_CALL_ALLOWANCE)) > 0,
+      countCall: () => budget.countOtherDateCall(),
+    });
+  }
+
+  // Pages one after another until totalCount or `maxPages`. Returns the number of provider calls made.
+  private async readMatchPages(
+    date: string,
+    leagueId: string | undefined,
+    options: {
+      maxPages: number;
+      firstPageStored?: () => void;
+      mayReadAnotherPage?: () => Promise<boolean>;
+      countCall?: () => Promise<void>;
+    },
+  ): Promise<number> {
     let offset = 0;
-    for (let page = 0; page < this.maxRefreshPages; page += 1) {
+    let calls = 0;
+    for (let page = 0; page < options.maxPages; page += 1) {
+      if (page > 0 && options.mayReadAnotherPage && !(await options.mayReadAnotherPage())) break;
       const result = await this.client.getMatches({ date, leagueId, limit: 100, offset });
-      await Promise.all(result.items.map((raw) => this.upsertMatch(raw)));
+      calls += 1;
+      await options.countCall?.();
+      await this.storeMatches(result.items);
+      options.firstPageStored?.();
       const fetchedSoFar = offset + result.items.length;
       if (!result.totalCount || fetchedSoFar >= result.totalCount || result.items.length === 0) break;
       offset = fetchedSoFar;
+      if (this.fullCoverage && page + 1 === FULL_READ_MAX_PAGES) {
+        this.logger.warn(`Sports-data read of ${date} stopped at ${FULL_READ_MAX_PAGES} pages; ${result.totalCount} matches reported`);
+      }
+    }
+    return calls;
+  }
+
+  // In full coverage one unreadable row is skipped (and counted in the log) rather than ending the read, which would
+  // leave every later page unstored.
+  private async storeMatches(rows: RawMatch[]): Promise<void> {
+    if (!this.fullCoverage) {
+      await Promise.all(rows.map((raw) => this.upsertMatch(raw)));
+      return;
+    }
+    // `async` so that a row that throws before its write is a rejection too.
+    const results = await Promise.allSettled(rows.map(async (raw) => this.upsertMatch(raw)));
+    const failed = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
+    if (failed.length > 0) {
+      this.logger.warn(`${failed.length} of ${rows.length} matches could not be stored: ${String(failed[0].reason)}`);
     }
   }
 
   // GET /sports/fixtures?date=&league=&status=&cursor=&limit=
   async listFixtures(query: ListFixturesQueryDto, viewerId?: string): Promise<PublicMatchesPage> {
     const today = new Date().toISOString().slice(0, 10);
-    await this.refreshMatchesForDate(query.date, query.league, query.date === today);
+    if (this.fullCoverage && !query.league) await this.refreshDateInFull(query.date);
+    else await this.refreshMatchesForDate(query.date, query.league, query.date === today);
     const dayStart = new Date(`${query.date}T00:00:00.000Z`);
     return this.readMatchesPage({
       kickoffTimeGte: dayStart,
@@ -728,10 +935,14 @@ export class SportsService {
   // no separate "live-scores" upstream call — see this file's own header comment.
   async listLiveScores(query: ListLiveScoresQueryDto, viewerId?: string): Promise<PublicMatchesPage> {
     const today = new Date().toISOString().slice(0, 10);
-    await this.refreshMatchesForDate(today, query.league, true);
+    if (this.fullCoverage && !query.league) await this.refreshDateInFull(today);
+    else await this.refreshMatchesForDate(today, query.league, true);
     const now = Date.now();
     const windowStart = new Date(now - LIVE_MATCH_WINDOW_MS);
-    await this.correctStaleLiveRows(windowStart);
+    // It never throws and the list does not depend on it, so in full coverage (where it may read many pages) it
+    // runs behind the response.
+    const correction = this.correctStaleLiveRows(windowStart);
+    if (!this.fullCoverage) await correction;
     return this.readMatchesPage({
       kickoffTimeGte: windowStart,
       kickoffTimeLt: new Date(now + 1),
