@@ -10354,3 +10354,17 @@ Figma and docs only; no application code. Figma file `weZWWqggy9j13eX8bhFgs6`, p
 - The Build Plan docx has no #1068 row.
 
 **Decision Log #1068:** Tapping a picture or video opens it on its own with a Back button to the same place; the viewer shows the media only, plus Report where the screen already offers it for that file; a tap on a video keeps playing and pausing it, and an "Open video" button beside the mute button opens the viewer; swiping stays inside the same post or article; profile pictures, cover photos, crests, logos and Sports Hub highlight clips do not open. Drawn in Figma first; the founder approves before any build.
+
+## 598. Updates 2027-01-02 (media viewer built on the web; founder request; no B-ID; Decision Log #1069; counter: register size unchanged)
+
+`apps/web` only; no API, schema or mobile change. Builds the design approved in Section 597 (Decision Log #1068).
+
+- Pictures open on a tap. A video keeps playing and pausing on a tap and opens from its "Open video" button. Post media on every screen that shows a post card, home talent clips, both vote pages, pictures inside an article and search videos use the one viewer (`components/MediaViewer`). The search video dialog is replaced by it.
+- Back, Escape and the browser or phone back gesture close it and keep the scroll position. Swiping and the arrows stay inside the same post or article.
+- A file still being checked or rejected does not open. Report appears only where the card already offers it for that file. Sensitive files stay covered until revealed.
+- A video carries on from where it was, and a view watched in the viewer counts as it does on the card.
+- Not wired, because they were not in the approved list: the competition entry picker preview and the guardian clip approval preview.
+- Checked: web unit tests, type check, lint, build, and a browser run at desktop and phone widths against made-up data. Not checked on a real iPhone or Android phone.
+- The Build Plan docx has no #1069 row.
+
+**Decision Log #1069:** In the media viewer build, revealing a sensitive file or sending a file report inside the viewer also shows on the card it was opened from.

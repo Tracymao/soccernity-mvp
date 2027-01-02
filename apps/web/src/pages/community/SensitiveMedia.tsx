@@ -33,10 +33,28 @@ interface Props {
   playVideo?: boolean;
   /** Called when the browser cannot load the file (the author's signed link may have run out). */
   onLoadError?: () => void;
+  /** Opens this file in the media viewer, once revealed. */
+  onOpen?: () => void;
+  /** Whether it is revealed, when the caller keeps that (so the viewer and the card agree). */
+  revealed?: boolean;
+  onRevealedChange?: (revealed: boolean) => void;
 }
 
-export default function SensitiveMedia({ kind, src, playVideo, onLoadError }: Props) {
-  const [revealed, setRevealed] = useState(false);
+export default function SensitiveMedia({
+  kind,
+  src,
+  playVideo,
+  onLoadError,
+  onOpen,
+  revealed: kept,
+  onRevealedChange,
+}: Props) {
+  const [ownRevealed, setOwnRevealed] = useState(false);
+  const revealed = kept ?? ownRevealed;
+  function setRevealed(next: boolean) {
+    setOwnRevealed(next);
+    onRevealedChange?.(next);
+  }
   const [status, setStatus] = useState<LoadStatus>("loading");
   const [attempt, setAttempt] = useState(0);
   const [duration, setDuration] = useState<number | null>(null);
@@ -71,6 +89,7 @@ export default function SensitiveMedia({ kind, src, playVideo, onLoadError }: Pr
           kind={kind}
           src={src}
           playVideo={playVideo}
+          onOpen={revealed ? onOpen : undefined}
           onLoaded={() => setStatus((s) => (s === "failed" ? s : "ready"))}
           onDuration={setDuration}
           onLoadError={() => {

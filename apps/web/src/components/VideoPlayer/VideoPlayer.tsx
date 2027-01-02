@@ -2,6 +2,9 @@
 // along the bottom edge and an always-visible mute toggle. No volume slider, full screen, speed, download or
 // picture-in-picture, and no native `controls` (the browser's own chrome is not used).
 //
+// A player on a page can also carry an "Open video" button (`onOpen`) for the media viewer; tapping the picture
+// itself still plays or pauses.
+//
 // A real <video> element stays in the DOM where it always was, so the view-heartbeat engine (useViewHeartbeat,
 // which looks for a playing <video> inside the observed element) and every "video loaded" callback work as before.
 // Only one player plays at a time: starting one pauses the others.
@@ -23,6 +26,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
@@ -57,6 +61,47 @@ export function resetSessionSound() {
   soundOn = false;
 }
 
+// While the media viewer is open, nothing on the page behind it plays or starts by itself.
+let holds = 0;
+const resumers = new Set<() => void>();
+export function holdInlinePlayback(): () => void {
+  holds += 1;
+  document.querySelectorAll("video").forEach((video) => {
+    if (!video.closest(".media-viewer") && !video.paused) video.pause();
+  });
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    holds -= 1;
+    // Feed videos decide again for themselves, unless something was just handed back playing. A tick later, so a
+    // hold that is taken again at once (React's development double run) never starts anything in between.
+    queueMicrotask(() => {
+      const handedBack = currentlyPlaying && !currentlyPlaying.paused && !currentlyPlaying.closest(".media-viewer");
+      if (holds === 0 && !handedBack) resumers.forEach((resume) => resume());
+    });
+  };
+}
+
+/** What a player on the page hands to the media viewer, and takes back when it closes. */
+export interface PlayerState {
+  time: number;
+  muted: boolean;
+  /** Playing now. */
+  playing: boolean;
+  /** Not started yet, or finished: the viewer starts it from the beginning. */
+  fresh: boolean;
+}
+export interface PlayerHandle {
+  read(): PlayerState;
+  /** `playing` undefined leaves the player's own play or pause as it was. */
+  giveBack(state: { time: number; muted: boolean; ended: boolean; playing?: boolean }): void;
+}
+const handles = new WeakMap<HTMLVideoElement, PlayerHandle>();
+export function playerHandle(video: HTMLVideoElement | null): PlayerHandle | null {
+  return (video && handles.get(video)) ?? null;
+}
+
 /** Feed autoplay is off for a person who asked for less motion or less data. */
 function autoplayAllowed(): boolean {
   if (prefersReducedMotionNow()) return false;
@@ -85,6 +130,12 @@ interface Props {
   onLoadError?: () => void;
   onLoadedData?: () => void;
   onDuration?: (seconds: number) => void;
+  /** Shows the "Open video" button beside the mute button; it opens the media viewer. A tap on the picture
+   *  still plays or pauses. */
+  onOpen?: () => void;
+  /** Where to start, and whether to start muted (the media viewer carries on from the page's player). */
+  startAt?: number;
+  startMuted?: boolean;
 }
 
 export default function VideoPlayer({
@@ -98,6 +149,9 @@ export default function VideoPlayer({
   onLoadError,
   onLoadedData,
   onDuration,
+  onOpen,
+  startAt,
+  startMuted,
 }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -112,7 +166,9 @@ export default function VideoPlayer({
   const [started, setStarted] = useState(false);
   const [ended, setEnded] = useState(false);
   const [flash, setFlash] = useState<{ kind: "play" | "pause"; n: number } | null>(null);
-  const [muted, setMuted] = useState(feed ? !soundOn : false);
+  const [muted, setMuted] = useState(startMuted ?? (feed ? !soundOn : false));
+  const startedRef = useRef(false);
+  const sought = useRef(false);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
 
@@ -154,6 +210,11 @@ export default function VideoPlayer({
     }
   }, []);
 
+  useLayoutEffect(() => {
+    const v = videoRef.current;
+    if (v && startMuted !== undefined) v.muted = startMuted;
+  }, [startMuted]);
+
   // A video a tap has just opened starts at once (it may have sound: the tap is the person's interaction).
   useEffect(() => {
     if (autoPlay) play();
@@ -182,7 +243,7 @@ export default function VideoPlayer({
     if (!feed || !root || !v || typeof IntersectionObserver === "undefined") return;
     let ratio = 0;
     const evaluate = () => {
-      if (document.hidden || ratio < PAUSE_RATIO) {
+      if (holds > 0 || document.hidden || ratio < PAUSE_RATIO) {
         if (!v.paused) v.pause();
         return;
       }
@@ -208,9 +269,50 @@ export default function VideoPlayer({
     );
     observer.observe(root);
     document.addEventListener("visibilitychange", evaluate);
+    resumers.add(evaluate);
     return () => {
+      resumers.delete(evaluate);
       observer.disconnect();
       document.removeEventListener("visibilitychange", evaluate);
+    };
+  }, [feed, play]);
+
+  // The media viewer reads this player's place and gives it back when it closes.
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    handles.set(v, {
+      read: () => ({
+        time: v.currentTime || 0,
+        muted: v.muted,
+        playing: !v.paused && !v.ended,
+        fresh: !startedRef.current || v.ended,
+      }),
+      giveBack: (state) => {
+        if (!feed) {
+          v.muted = state.muted;
+          setMuted(state.muted);
+        }
+        const time = state.ended ? 0 : state.time;
+        if (state.ended) completedPlays.current = 0;
+        if (Number.isFinite(time)) {
+          v.currentTime = time;
+          setTime(time);
+        }
+        if (time > 0.2) {
+          startedRef.current = true;
+          setStarted(true);
+        }
+        if (state.ended) userPaused.current = true;
+        else if (state.playing !== undefined) userPaused.current = !state.playing;
+        if (state.playing && !state.ended) {
+          currentlyPlaying = v;
+          play();
+        }
+      },
+    });
+    return () => {
+      handles.delete(v);
     };
   }, [feed, play]);
 
@@ -300,7 +402,7 @@ export default function VideoPlayer({
   return (
     <div
       ref={rootRef}
-      className={`vp${fill ? " vp--fill" : ""}`}
+      className={`vp${fill ? " vp--fill" : ""}${onOpen ? " vp--openable" : ""}`}
       data-paused={paused ? "true" : "false"}
       data-state={ended ? "ended" : !started ? "idle" : paused ? "paused" : "playing"}
     >
@@ -320,6 +422,10 @@ export default function VideoPlayer({
         onLoadedData={onLoadedData}
         onLoadedMetadata={(event: SyntheticEvent<HTMLVideoElement>) => {
           const seconds = event.currentTarget.duration;
+          if (startAt && !sought.current) {
+            sought.current = true;
+            if (!Number.isFinite(seconds) || startAt < seconds) event.currentTarget.currentTime = startAt;
+          }
           if (Number.isFinite(seconds)) {
             setDuration(seconds);
             onDuration?.(seconds);
@@ -329,8 +435,12 @@ export default function VideoPlayer({
         onTimeUpdate={sync}
         onPlay={() => {
           const v = videoRef.current;
-          if (v && currentlyPlaying && currentlyPlaying !== v) currentlyPlaying.pause();
-          currentlyPlaying = v;
+          // A late event from a video already paused again must not stop the one now playing.
+          if (v && !v.paused) {
+            if (currentlyPlaying && currentlyPlaying !== v) currentlyPlaying.pause();
+            currentlyPlaying = v;
+          }
+          startedRef.current = true;
           setStarted(true);
           setEnded(false);
           setPaused(false);
@@ -388,6 +498,20 @@ export default function VideoPlayer({
           </span>
         )}
       </button>
+      {onOpen && (
+        <button type="button" className="vp__open" onClick={onOpen} aria-label="Open video">
+          <svg viewBox="0 0 24 24" width="22" height="22" focusable="false" aria-hidden="true">
+            <path
+              d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+            />
+          </svg>
+        </button>
+      )}
       <button
         type="button"
         className="vp__mute"

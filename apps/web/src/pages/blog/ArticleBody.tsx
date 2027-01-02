@@ -4,9 +4,12 @@
 // (lib/safeImageUrl.ts), renders nothing. Only this renderer and its styles changed; the page around it did not.
 // sprint-6/a17-followups (Decision Log #876): the picture always reserves its box (aspect-ratio from the size the API read from the
 // stored file), so nothing shifts when it loads.
+// A picture opens in the media viewer (Decision Log #1068); swiping there stays inside this article. No report.
 import { useState } from "react";
 import type { ArticleBodyImage } from "../../api/blog";
 import { safeImageUrl } from "../../lib/safeImageUrl";
+import MediaViewer, { type ViewerItem } from "../../components/MediaViewer/MediaViewer";
+import OpenPicture from "../../components/MediaViewer/OpenPicture";
 import "./ArticleBody.css";
 
 export type BodyBlock = { kind: "paragraph"; text: string } | { kind: "image"; n: number };
@@ -33,36 +36,61 @@ export function imageAspectRatio(image: Pick<ArticleBodyImage, "width" | "height
   return image.width && image.height ? `${image.width} / ${image.height}` : FALLBACK_ASPECT_RATIO;
 }
 
-function BodyFigure({ image }: { image: ArticleBodyImage }) {
+function BodyFigure({ image, onOpen, onFail }: { image: ArticleBodyImage; onOpen: () => void; onFail: () => void }) {
   const src = safeImageUrl(image.url);
   const [failed, setFailed] = useState(false);
   if (!src || failed) return null;
   const sized = image.width && image.height ? { width: image.width, height: image.height } : {};
   return (
     <figure className="article-body__figure">
-      <img
-        className="article-body__img"
-        src={src}
-        alt={image.alt}
-        loading="lazy"
-        decoding="async"
-        {...sized}
-        style={{ aspectRatio: imageAspectRatio(image) }}
-        onError={() => setFailed(true)}
-      />
+      <OpenPicture onOpen={onOpen} named={Boolean(image.alt)} fill>
+        <img
+          className="article-body__img"
+          src={src}
+          alt={image.alt}
+          loading="lazy"
+          decoding="async"
+          {...sized}
+          style={{ aspectRatio: imageAspectRatio(image) }}
+          onError={() => {
+            setFailed(true);
+            onFail();
+          }}
+        />
+      </OpenPicture>
       {image.caption ? <figcaption className="article-body__caption">{image.caption}</figcaption> : null}
     </figure>
   );
 }
 
 export default function ArticleBody({ body, images }: { body: string; images: ArticleBodyImage[] }) {
+  const [opened, setOpened] = useState<string | null>(null);
+  // Pictures that failed to load are not drawn, so the viewer leaves them out too.
+  const [failed, setFailed] = useState<ReadonlySet<number>>(new Set());
+  const blocks = parseArticleBody(body).map((block, i) => ({
+    block,
+    key: String(i),
+    image: block.kind === "image" ? images.find((candidate) => candidate.position === block.n) : undefined,
+  }));
+  const viewable: ViewerItem[] = [];
+  for (const { key, image } of blocks) {
+    const src = image ? safeImageUrl(image.url) : null;
+    if (image && src && !failed.has(image.position)) viewable.push({ key, kind: "image", src, label: image.alt });
+  }
   return (
     <>
-      {parseArticleBody(body).map((block, i) => {
-        if (block.kind === "paragraph") return <p key={i}>{block.text}</p>;
-        const image = images.find((candidate) => candidate.position === block.n);
-        return image ? <BodyFigure key={i} image={image} /> : null;
+      {blocks.map(({ block, key, image }) => {
+        if (block.kind === "paragraph") return <p key={key}>{block.text}</p>;
+        return image ? (
+          <BodyFigure
+            key={key}
+            image={image}
+            onOpen={() => setOpened(key)}
+            onFail={() => setFailed((all) => new Set(all).add(image.position))}
+          />
+        ) : null;
       })}
+      {opened !== null && <MediaViewer items={viewable} startKey={opened} onClose={() => setOpened(null)} />}
     </>
   );
 }

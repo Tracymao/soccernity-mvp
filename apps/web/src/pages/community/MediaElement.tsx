@@ -2,6 +2,7 @@
 // wrapper can reuse it; unchanged behaviour for every existing caller).
 import type { FeedPostMedia } from "../../api/feed";
 import VideoPlayer from "../../components/VideoPlayer/VideoPlayer";
+import OpenPicture from "../../components/MediaViewer/OpenPicture";
 
 interface Props {
   kind: FeedPostMedia["kind"];
@@ -18,9 +19,11 @@ interface Props {
   onLoaded?: () => void;
   /** Called with the video's length in seconds once it is known (sensitive media only). */
   onDuration?: (seconds: number) => void;
+  /** Opens this file in the media viewer: a picture on a tap, a video from its "Open video" button. */
+  onOpen?: () => void;
 }
 
-export default function MediaElement({ kind, src, playVideo, inFeed, onLoadError, onLoaded, onDuration }: Props) {
+export default function MediaElement({ kind, src, playVideo, inFeed, onLoadError, onLoaded, onDuration, onOpen }: Props) {
   if (kind === "video") {
     return (
       <VideoPlayer
@@ -32,10 +35,11 @@ export default function MediaElement({ kind, src, playVideo, inFeed, onLoadError
         onLoadError={onLoadError}
         onLoadedData={onLoaded}
         onDuration={onDuration}
+        onOpen={onOpen}
       />
     );
   }
-  return (
+  const picture = (
     <img
       className="post__media-img"
       src={src}
@@ -44,5 +48,11 @@ export default function MediaElement({ kind, src, playVideo, inFeed, onLoadError
       onError={onLoadError}
       onLoad={onLoaded}
     />
+  );
+  if (!onOpen) return picture;
+  return (
+    <OpenPicture onOpen={onOpen} named>
+      {picture}
+    </OpenPicture>
   );
 }

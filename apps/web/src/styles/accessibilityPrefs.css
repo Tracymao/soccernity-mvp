@@ -976,6 +976,11 @@
   animation: none;
 }
 
+/* ---- components/MediaViewer/MediaViewer.css ---- */
+:root[data-motion="reduced"] .media-viewer__slide--settling {
+  transition: none;
+}
+
 /* Note: the mirror above is generated from the `@media (prefers-reduced-motion: reduce)` blocks of the other
    stylesheets, each rule prefixed with :root[data-motion="reduced"]. When one of those blocks changes,
    regenerate it; accessibilityPrefs.test.ts fails if a block has no mirror. */

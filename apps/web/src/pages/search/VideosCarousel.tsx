@@ -21,7 +21,7 @@
 // last real value; nothing is guessed or incremented locally.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FeedApiError, getFeed, recordPostView, type FeedPost } from "../../api/feed";
-import VideoPlayer from "../../components/VideoPlayer/VideoPlayer";
+import MediaViewer from "../../components/MediaViewer/MediaViewer";
 import { firstVideoUrl } from "../../lib/media";
 import { getStoredAccessToken } from "../../lib/session";
 import playIcon from "../../assets/icons/play-circle.svg";
@@ -36,7 +36,6 @@ interface VideoItem {
   url: string;
   viewCount: number;
   authorName: string;
-  caption: string;
 }
 
 type LoadState = "loading" | "loaded" | "error";
@@ -56,7 +55,6 @@ function toVideoItem(post: FeedPost): VideoItem | null {
     url,
     viewCount: post.viewCount,
     authorName: post.author.publicName,
-    caption: post.contentText,
   };
 }
 
@@ -112,20 +110,10 @@ export default function VideosCarousel() {
     try {
       const view = await recordPostView(token, item.postId);
       setItems((prev) => prev.map((v) => (v.postId === view.postId ? { ...v, viewCount: view.viewCount } : v)));
-      setActive((prev) => (prev && prev.postId === view.postId ? { ...prev, viewCount: view.viewCount } : prev));
     } catch {
       // Keep the last real count; a failed view call must not invent one.
     }
   }
-
-  useEffect(() => {
-    if (!active) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [active, close]);
 
   return (
     <section className="videos-card" aria-labelledby="videos-card-title">
@@ -179,27 +167,14 @@ export default function VideosCarousel() {
         </ul>
       )}
 
+      {/* The media viewer (Decision Log #1068): the video only, no name, views or caption. */}
       {active && (
-        <div className="videos-modal" onClick={close}>
-          <div
-            className="videos-modal__card"
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Video by ${active.authorName}`}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button type="button" className="videos-modal__close" onClick={close} aria-label="Close video">
-              ×
-            </button>
-            <div className="videos-modal__video">
-              <VideoPlayer src={active.url} autoPlay fill videoLabel={`Video by ${active.authorName}`} />
-            </div>
-            <p className="videos-modal__meta">
-              <strong>{active.authorName}</strong> · {viewsLabel(active.viewCount)}
-            </p>
-            {active.caption && <p className="videos-modal__caption">{active.caption}</p>}
-          </div>
-        </div>
+        <MediaViewer
+          items={[{ key: active.postId, kind: "video", src: active.url, label: `Video by ${active.authorName}` }]}
+          startKey={active.postId}
+          label={`Video by ${active.authorName}`}
+          onClose={close}
+        />
       )}
     </section>
   );
