@@ -26,6 +26,7 @@ function buildConfig(overrides: Record<string, unknown> = {}): ConfigService {
 function matchRow(overrides: Partial<Record<string, unknown>> = {}) {
   return {
     externalRef: 'match-1',
+    kickoffTime: new Date('2026-09-16T15:00:00.000Z'),
     status: 'finished',
     homeTeamId: 'home-1',
     awayTeamId: 'away-1',
@@ -198,7 +199,7 @@ describe('SportsService.getMatchBoxScore', () => {
 
     await service.getMatchBoxScore('match-1');
 
-    expect(lock.tryAcquire).toHaveBeenCalledWith('sports:refresh:match:match-1:boxscore', 300);
+    expect(lock.tryAcquire).toHaveBeenCalledWith('sports:refresh:match:match-1:boxscore:live', 300);
     expect(client.getMatchBoxScore).toHaveBeenCalledWith('match-1');
     expect(prisma.matchData.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ boxScore: rawBoxScore() }) }));
   });

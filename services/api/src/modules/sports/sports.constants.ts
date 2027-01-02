@@ -35,6 +35,10 @@ export const LEAGUE_META_PAGE_SIZE = 100;
 export const LEAGUE_META_LOCK_TTL_SECONDS = 24 * 60 * 60;
 // GET /sports/live-scores lists a 'live' row only when the match kicked off this recently.
 export const LIVE_MATCH_WINDOW_MS = 4 * 60 * 60 * 1000;
+
+// A finished match's statistics, line-ups, events or box score count as final only if they were read this
+// long after kickoff (extra time and penalties included). Older copies may be from before or during play.
+export const FINAL_MATCH_DATA_AFTER_MS = 3 * 60 * 60 * 1000;
 // Older rows still marked 'live' are re-read from the provider: at most one match date per
 // SPORTS_SCHEDULED_CACHE_TTL_SECONDS, so four times a day at the default 6h. This is how long the turn
 // taken (which date went last, which dates had a whole-day read) is remembered.

@@ -133,7 +133,7 @@ exist.
    service has already seen is served the last-known row rather than failing outright.
 2. **Redis (`SportsRefreshLock`) gates WHETHER a request is allowed to call Highlightly at all** —
    one key per resource (`sports:refresh:matches:<date>[:<leagueId>]`,
-   `sports:refresh:match:<id>:stats`, `sports:refresh:standings:<leagueId>:<season>`, ...), written
+   `sports:refresh:match:<id>:stats:<phase>`, `sports:refresh:standings:<leagueId>:<season>`, ...), written
    via `SET key 1 EX <ttlSeconds> NX`. This ONE mechanism does double duty:
    - **Cache-freshness gate**: the key's mere existence for `ttlSeconds` means "a refresh already
      happened (or is in flight) recently enough — read whatever's already in Postgres, don't call
@@ -175,6 +175,12 @@ stored status and score always come from the provider; nothing is guessed.
 | Standings | 30 min | Matches Highlightly's own documented "standings refresh up to an hour after a match." |
 | Head-to-head | 6h | A meeting history only grows once per fixture between two teams. |
 | Highlights | 10 min | New clips can appear during/shortly after a live match; tempered well below "once a minute" against the daily budget. |
+
+**A match page opened early does not hold up the match.** The summary, statistics, line-ups, events and
+box score locks carry the match phase in the key, so the 6h lock taken before kickoff does not cover the
+live reads, and a live one does not cover the read after full time. A row still marked scheduled after
+kickoff (for up to 4 hours) uses the live cadence. For a finished match, a copy read less than 3 hours
+after kickoff is read once more, since it may be from before or during play.
 
 ## Daily request-budget handling (rate-limit realism)
 
