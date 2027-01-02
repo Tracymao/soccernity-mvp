@@ -1400,6 +1400,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1063 | none (no B-ID added) | Yes (2027-01-01); founder decision: another person sees a minor's guardian email only once they follow the minor or have asked to. Grassroots team pages stay outside the daily limit on how many different under-18 people one adult is shown. The same PR fixes the high and medium findings of the 2027-01-01 staging QA. Supersedes #363 in part (who sees the guardian contact), extends #954, and supersedes the "no post preview" line of #599. The founder cleared the new child and guardian wording the same day. See Section 592. Extended by #1064 (the child's waiting and refusal pages). |
 | #1064 | none (no B-ID added) | Yes (2027-01-01); founder request: fix the low findings of the 2027-01-01 staging QA. Behaviour decided here: (a) signing in with the right password to an account waiting to be deleted that signing in cannot bring back answers `account_closed`, not the generic 401 (supersedes that part of #944; wrong password, unknown email and suspended stay generic); (b) deactivating an account emails its owner; (c) a wrong password on deactivate or delete carries `wrong_password`, so it is sent once; (d) the Display density page is hidden until it works (supersedes #230 resolution 9 for that leaf only); (e) buttons an under-16 cannot use are not shown, and the child's waiting and refusal pages leave out Banter Rooms for under-16s (extends #1063); (f) "Bants" is the name on the hub and on posts; the consent and guardian wording keeps "Banter Rooms". See Section 593. |
 | #1065 | none (no B-ID added) | Yes (2027-01-02); founder request: fix the three new low findings of the 2027-01-02 staging retest. (a) The Admin Console sign-in limit message names the real wait, 15 minutes, as set by #190; the limit itself is unchanged. (b) The Sports Hub league list holds only list items. (c) A person waiting for a guardian is no longer told to "post something above" in an empty feed; the sentence used is the one already on their waiting page. See Section 594. |
+| #1066 | none (no B-ID added; refs B-267 (b)) | Yes (2027-01-02); founder: `TRUST_PROXY_HOPS` is 2 on staging and production, replacing the starting guess of 1. Measured on staging; set by the founder on both. Measure again if the hosting changes or Cloudflare's own proxy is turned on for the API. See Section 595. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -10293,7 +10294,7 @@ Founder decisions of 2027-01-01: (A) a guardian's email is shown only after a fo
 - The home and invite tab lists hold only tabs; the date-of-birth corrections table holds only rows; the media upload field has a label; the leaderboard note uses the full secondary colour; the dashboard's Latest posts can be scrolled by keyboard; the leaderboard's rank-change mark is announced as an image with its label.
 
 **Not done**
-- Figma still shows the old wording, the Display density frames (`6304:15329`, `6303:15221`) and the wide Users table on a phone. The Build Plan docx still needs #1064 and the pointers on #944 and #230.
+- Figma still shows the old wording, the Display density frames (`6304:15329`, `6303:15221`) and the wide Users table on a phone. The Build Plan docx has #1064 and the pointers on #944 and #230 (added 2027-01-02, Section 595).
 - The new wording above, including the sentence on a closed account and the deactivation email, has not been reviewed by counsel.
 
 ## 594. Updates 2027-01-02 (staging retest of Sections 592 and 593: three new low findings fixed; founder request; no B-ID; Decision Log #1065; counter: register size unchanged)
@@ -10309,9 +10310,26 @@ Founder decisions of 2027-01-01: (A) a guardian's email is shown only after a fo
 
 **Not done**
 - The guardian-consent pages also say "wait a minute" when rate limited. That limit is a different one and was left alone.
-- The deactivation email still has to be seen on staging once email works. The Build Plan docx still needs #1065.
+- The deactivation email still has to be seen on staging once email works. The Build Plan docx has #1065 (added with #1066, Section 595).
 
-## 595. Updates 2027-01-02 (Figma brought in line with the staging QA fixes; founder request; no B-ID; Decision Log #1066; counter: register size unchanged)
+## 595. Updates 2027-01-02 (TRUST_PROXY_HOPS is 2; founder; docs and comments only; no B-ID, refs B-267 (b); Decision Log #1066; counter: register size unchanged)
+
+**Found.** With the value at 1 and one API instance, the admin sign-in limit (5 per 15 minutes per address) let more than 5 attempts through on staging, and "attempts remaining" went 0, 1, 0. Render puts Cloudflare in front of the service, so the API was counting a proxy's changing address.
+
+**Measured on staging with 2**
+- Attempts remaining went 4, 3, 2, 1, 0 and the sixth was refused.
+- Eight fresh connections through both Cloudflare addresses were refused. Four tries with a made-up `X-Forwarded-For` were refused too.
+- From a phone on mobile data the founder was not blocked.
+
+**Changed.** The deployment guide, launch runbook, `render.yaml` comments, `.env.example` and the Cloudflare draft give 2 and say how to measure it again. No code and no setting changes: the value is typed in Render.
+
+**Not done**
+- The country recorded for a new account has not been checked with 2: sign-up needs email, and staging's Postmark allowance is used up. Accounts created while the value was 1 may have the wrong country, or none.
+- Production has the value but was not tested.
+- The Build Plan docx has #1065 and #1066, and #977 to #1064 were added the same day (88 rows, from this register). The nine with no row in the decision table here (#977, #1040, #1049 to #1052, #1056, #1061, #1062) were written from their own sections. Pointers were added to the docx rows #230, #363, #599, #944 and #954.
+- #965 to #968, #970, #972 and #975 were added to the docx too, from Sections 506 to 509, 511, 513 and 516, with notes on its rows #964 and #969. The docx Decision Log now runs without a gap from #873 to #1066.
+
+## 596. Updates 2027-01-02 (Figma brought in line with the staging QA fixes; founder request; no B-ID; Decision Log #1067; counter: register size unchanged)
 
 Figma and docs only; no application code. Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`, matched to the code of Sections 592 to 594. Frame ids, how each state was checked and the before/after counts are in `docs/figma-qa-catchup-report.md`.
 
@@ -10321,5 +10339,6 @@ Figma and docs only; no application code. Figma file `weZWWqggy9j13eX8bhFgs6`, p
 - The account-deactivated email, the three guardian-contact sentences in the legal frames, and the Display density frames hidden as `ARCHIVED`.
 - Every new or changed light frame has its dark copy. Nothing that existed before was deleted.
 - The under-16 "resend over the limit" page is drawn, and the old sentence on the primitives reference sheet is replaced.
+- The Build Plan docx has no #1067 row.
 
-**Decision Log #1066:** Figma follows the shipped code for the staging QA fixes. Replaced layers and hidden screens are kept as `ARCHIVED`, not deleted.
+**Decision Log #1067:** Figma follows the shipped code for the staging QA fixes. Replaced layers and hidden screens are kept as `ARCHIVED`, not deleted.
