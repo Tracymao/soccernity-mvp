@@ -2,7 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import { SportsDataBudgetExhaustedError } from './sports-data.errors';
 import { runAsSportsCaller } from './sports-caller-context';
 import {
-  ANONYMOUS_DAILY_CALL_CEILING,
+  ANONYMOUS_DAILY_CALL_SHARE,
   BudgetRedisClient,
   DEFAULT_DAILY_REQUEST_BUDGET,
   SportsDataBudgetService,
@@ -92,8 +92,30 @@ describe('SportsDataBudgetService: the anonymous daily ceiling', () => {
   const now = new Date('2026-09-16T10:00:00.000Z');
   const key = 'sports:highlightly:request-count:2026-09-16';
 
-  it('is 80', () => {
-    expect(ANONYMOUS_DAILY_CALL_CEILING).toBe(80);
+  it('is 80% of the daily budget', () => {
+    expect(ANONYMOUS_DAILY_CALL_SHARE).toBe(0.8);
+  });
+
+  it('rises with the budget: 6000 of 7500, read from the string the environment gives', async () => {
+    const redis = buildFakeRedis();
+    redis.store.set(key, 5999);
+    const service = new SportsDataBudgetService(redis as never, buildConfig({ HIGHLIGHTLY_DAILY_REQUEST_BUDGET: '7500' }));
+    await runAsSportsCaller(true, async () => {
+      await expect(service.reserveRequest(now)).resolves.toBeUndefined(); // the 6000th
+      await expect(service.reserveRequest(now)).rejects.toBeInstanceOf(SportsDataBudgetExhaustedError);
+    });
+    expect(redis.store.get(key)).toBe(6000);
+  });
+
+  it('keeps a second count for reads of other dates, reset at UTC midnight', async () => {
+    const redis = buildFakeRedis();
+    const service = new SportsDataBudgetService(redis as never, buildConfig());
+    expect(await service.getOtherDateCallsLeft(2, now)).toBe(2);
+    await service.countOtherDateCall(now);
+    await service.countOtherDateCall(now);
+    await service.countOtherDateCall(now);
+    expect(await service.getOtherDateCallsLeft(2, now)).toBe(0);
+    expect(redis.store.get(key)).toBeUndefined(); // not the daily budget's counter
   });
 
   it('lets a request with no signed-in caller spend calls up to 80 and refuses the 81st without counting it', async () => {
@@ -116,9 +138,9 @@ describe('SportsDataBudgetService: the anonymous daily ceiling', () => {
     expect(redis.store.get(key)).toBe(82);
   });
 
-  it('never allows more than a smaller configured budget', async () => {
+  it('is the same share of a smaller configured budget', async () => {
     const redis = buildFakeRedis();
-    redis.store.set(key, 10);
+    redis.store.set(key, 8);
     const service = new SportsDataBudgetService(redis as never, buildConfig({ HIGHLIGHTLY_DAILY_REQUEST_BUDGET: 10 }));
     await runAsSportsCaller(true, () => expect(service.reserveRequest(now)).rejects.toBeInstanceOf(SportsDataBudgetExhaustedError));
   });

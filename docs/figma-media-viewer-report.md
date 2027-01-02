@@ -1,6 +1,6 @@
 # Media viewer: Figma design (2027-01-02)
 
-Design only; no application code. Register Section 597, Decision Log #1068. Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`. **Approved by the founder on 2027-01-02; built on the web the same day (register Section 598).**
+Design only; no application code. Register Section 597, Decision Log #1068. Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`. **Approved by the founder on 2027-01-02; built on the web the same day (register Section 599).**
 
 Link pattern for a frame id `A:B`: `https://www.figma.com/design/weZWWqggy9j13eX8bhFgs6/?node-id=A-B`
 
