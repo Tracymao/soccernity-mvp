@@ -13,6 +13,8 @@ import {
   type CompetitionEntryListItem,
 } from "../../api/competitions";
 import VideoPlayer from "../../components/VideoPlayer/VideoPlayer";
+import OpenPicture from "../../components/MediaViewer/OpenPicture";
+import ViewerLauncher from "../../components/MediaViewer/ViewerLauncher";
 import { isVideoUrl } from "../../lib/media";
 import { getStoredAccessToken } from "../../lib/session";
 import SensitiveMedia from "../community/SensitiveMedia";
@@ -61,31 +63,63 @@ function EntryMedia({ entry }: { entry: CompetitionEntryListItem }) {
   // the signed link loads.
   const checkingNote = file.checking ? <p className="competition-note">{copy.entryChecking}</p> : null;
   if (failed) return <p className="competition-note">{file.checking ? copy.entryChecking : copy.mediaUnavailable}</p>;
-  if (entry.mediaSensitive) {
-    return (
-      <>
-        <div className="voting-entry__media voting-entry__media--sensitive">
-          <SensitiveMedia kind={file.kind} src={file.src} onLoadError={() => setFailed(true)} />
-        </div>
-        {checkingNote}
-      </>
-    );
-  }
-  if (file.kind === "video") {
-    return (
-      <>
-        <div className="voting-entry__media">
-          <VideoPlayer src={file.src} fill videoLabel={copy.videoLabel} onLoadError={() => setFailed(true)} />
-        </div>
-        {checkingNote}
-      </>
-    );
-  }
+  // A file still being checked does not open in the viewer.
+  const openable = !file.checking;
+  const label = file.kind === "video" ? copy.videoLabel : copy.imageAlt;
   return (
-    <>
-      <img className="voting-entry__media" src={file.src} alt={copy.imageAlt} onError={() => setFailed(true)} />
-      {checkingNote}
-    </>
+    <ViewerLauncher item={{ kind: file.kind, src: file.src, label, sensitive: entry.mediaSensitive === true }}>
+      {(open, revealed, setRevealed) => {
+        const onOpen = openable ? open : undefined;
+        if (entry.mediaSensitive) {
+          return (
+            <>
+              <div className="voting-entry__media voting-entry__media--sensitive">
+                <SensitiveMedia
+                  kind={file.kind}
+                  src={file.src}
+                  onLoadError={() => setFailed(true)}
+                  onOpen={onOpen}
+                  revealed={revealed}
+                  onRevealedChange={setRevealed}
+                />
+              </div>
+              {checkingNote}
+            </>
+          );
+        }
+        if (file.kind === "video") {
+          return (
+            <>
+              <div className="voting-entry__media">
+                <VideoPlayer
+                  src={file.src}
+                  fill
+                  videoLabel={copy.videoLabel}
+                  onLoadError={() => setFailed(true)}
+                  onOpen={onOpen}
+                />
+              </div>
+              {checkingNote}
+            </>
+          );
+        }
+        const picture = (
+          <img className="voting-entry__media" src={file.src} alt={copy.imageAlt} onError={() => setFailed(true)} />
+        );
+        return (
+          <>
+            {onOpen ? (
+              <OpenPicture onOpen={onOpen} named fill>
+                {picture}
+              </OpenPicture>
+            ) : (
+              picture
+            )}
+            {checkingNote}
+          </>
+        );
+      }}
+    </ViewerLauncher>
   );
 }
 

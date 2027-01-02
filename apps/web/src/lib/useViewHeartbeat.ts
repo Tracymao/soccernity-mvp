@@ -22,6 +22,7 @@
 // locked final entry. No IntersectionObserver (an old browser, jsdom): nothing is sent.
 import { useEffect, useRef, type RefObject } from "react";
 import { newEventId } from "./useQualifiedImpression";
+import { subscribeViewerVideo, viewerVideoWithin } from "./viewerVideo";
 
 export const HEARTBEAT_INTERVAL_MS = 3000;
 export const HEARTBEAT_MIN_RATIO = 0.5;
@@ -63,13 +64,15 @@ export function useViewHeartbeat(ref: RefObject<Element | null>, options: Heartb
     const beat = () => {
       if (!sessionId || finished) return;
       const { hasVideo, send } = latest.current;
-      const video = hasVideo ? element.querySelector("video") : null;
+      // A video opened in the media viewer is drawn outside the card: it is the one being watched.
+      const viewing = viewerVideoWithin(element);
+      const video = hasVideo ? (viewing ?? element.querySelector("video")) : null;
       // A linked video nobody is playing cannot be watched: report nothing rather than a false "active".
       if (hasVideo && !video) return;
       const playing = video ? !video.paused && !video.ended : true;
       const body: HeartbeatBeat = {
         sessionId,
-        active: ratio >= HEARTBEAT_MIN_RATIO && !document.hidden && playing,
+        active: (viewing !== null || ratio >= HEARTBEAT_MIN_RATIO) && !document.hidden && playing,
       };
       if (video) {
         body.positionSeconds = Math.max(0, video.currentTime || 0);
@@ -89,7 +92,7 @@ export function useViewHeartbeat(ref: RefObject<Element | null>, options: Heartb
     };
 
     const evaluate = () => {
-      const onScreen = ratio >= HEARTBEAT_MIN_RATIO && !document.hidden;
+      const onScreen = (viewerVideoWithin(element) !== null || ratio >= HEARTBEAT_MIN_RATIO) && !document.hidden;
       if (!onScreen) {
         // Leaving view (or the tab hiding) ends the stay; coming back is a new session.
         endSession();
@@ -114,8 +117,10 @@ export function useViewHeartbeat(ref: RefObject<Element | null>, options: Heartb
     );
     observer.observe(element);
     document.addEventListener("visibilitychange", evaluate);
+    const unsubscribe = subscribeViewerVideo(evaluate);
 
     return () => {
+      unsubscribe();
       endSession();
       observer.disconnect();
       document.removeEventListener("visibilitychange", evaluate);

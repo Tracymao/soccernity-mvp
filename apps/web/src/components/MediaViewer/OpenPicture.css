@@ -1,0 +1,23 @@
+.media-open {
+  display: block;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--sn-radius-lg);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.media-open--fill {
+  width: 100%;
+}
+.media-open > img {
+  display: block;
+}
+.media-open:focus-visible {
+  outline: 3px solid var(--sn-brand-green);
+  outline-offset: 2px;
+}

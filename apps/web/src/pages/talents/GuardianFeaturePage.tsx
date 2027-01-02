@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useLinkToken } from "../../lib/useLinkToken";
 import { decideGuardianFeature, getGuardianFeature, type GuardianFeatureView } from "../../api/talents";
 import VideoPlayer from "../../components/VideoPlayer/VideoPlayer";
+import ViewerLauncher from "../../components/MediaViewer/ViewerLauncher";
 import { consentThemeVars } from "../guardian-consent/consentThemeVars";
 import "../../styles/authForm.css";
 import "../guardian-consent/GuardianConsent.css";
@@ -62,7 +63,14 @@ export default function GuardianFeaturePage() {
             <p className="consent-page__subheading">
               Our editors check every clip before it appears. You can withdraw approval at any time.
             </p>
-            {view.mediaUrl && <VideoPlayer src={view.mediaUrl} videoLabel={`Video from ${view.name}`} />}
+            {view.mediaUrl && (
+              // The wrapper keeps the column's entrance motion; the launcher itself draws no box.
+              <div className="guardian-clip">
+                <ViewerLauncher item={{ kind: "video", src: view.mediaUrl, label: `Video from ${view.name}` }}>
+                  {(open) => <VideoPlayer src={view.mediaUrl!} videoLabel={`Video from ${view.name}`} onOpen={open} />}
+                </ViewerLauncher>
+              </div>
+            )}
             {view.status === "approved" && <p className="consent-page__subheading" role="status">You allowed this clip.</p>}
             {view.status === "declined" && <p className="consent-page__subheading" role="status">You did not allow this clip.</p>}
             {(view.expired || view.withdrawnByAuthor) && <p className="consent-page__subheading" role="status">This request can no longer be approved.</p>}

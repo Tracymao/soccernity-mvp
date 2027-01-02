@@ -94,7 +94,13 @@
   }
 }
 
-.vp__mute {
+/* A very small clip with the "Open video" button is wide enough that the button stays clear of the play target. */
+.vp--openable {
+  min-width: min(100%, 260px);
+}
+
+.vp__mute,
+.vp__open {
   position: absolute;
   right: 6px;
   /* Always visible, including while paused, and clear of the progress bar drag area. */
@@ -111,6 +117,10 @@
   background: rgba(40, 46, 101, 0.65);
   color: var(--sn-text-on-navy);
   cursor: pointer;
+}
+/* "Open video" sits just left of the mute button. */
+.vp__open {
+  right: 54px;
 }
 
 .vp__bar {
@@ -150,6 +160,7 @@
 
 .vp__surface:focus-visible,
 .vp__mute:focus-visible,
+.vp__open:focus-visible,
 .vp__bar:focus-visible {
   outline: 3px solid var(--sn-brand-green);
   outline-offset: -3px;

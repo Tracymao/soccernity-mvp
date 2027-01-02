@@ -25,6 +25,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import VideoPlayer from "../components/VideoPlayer/VideoPlayer";
+import OpenPicture from "../components/MediaViewer/OpenPicture";
+import ViewerLauncher from "../components/MediaViewer/ViewerLauncher";
 import {
   ContestApiError,
   castVote,
@@ -214,11 +216,21 @@ export default function ContestVotingPage() {
                   return (
                     <li key={entry.entryId} className="voting-entry">
                       {video ? (
-                        <div className="voting-entry__media">
-                          <VideoPlayer src={video} fill />
-                        </div>
+                        <ViewerLauncher item={{ kind: "video", src: video, label: `Video by ${entry.entrant.publicName}` }}>
+                          {(open) => (
+                            <div className="voting-entry__media">
+                              <VideoPlayer src={video} fill onOpen={open} />
+                            </div>
+                          )}
+                        </ViewerLauncher>
                       ) : image ? (
-                        <img className="voting-entry__media" src={image} alt="" />
+                        <ViewerLauncher item={{ kind: "image", src: image, label: `Picture by ${entry.entrant.publicName}` }}>
+                          {(open) => (
+                            <OpenPicture onOpen={open} named={false} fill>
+                              <img className="voting-entry__media" src={image} alt="" />
+                            </OpenPicture>
+                          )}
+                        </ViewerLauncher>
                       ) : null}
                       <div className="voting-entry__card">
                         <Link to={`/users/${entry.entrant.userId}`} className="voting-entry__name">

@@ -21,9 +21,13 @@
 // the post card offers it); POST /reports has no per-account daily cap and stays open to a restricted-pending
 // account, so it is the way out for someone at the media-report limit. It makes no request of its own.
 //
+// The media viewer (Decision Log #1068): a picture opens on a tap, a video from its "Open video" button. Only a
+// file that is public opens (never one still being checked or rejected). The viewer offers the same Report
+// control as the card, for the same files, and swiping stays inside this post.
+//
 // Strings that say who can see a file, or who sees a reporter's reason, were once tagged (Decision Log #412 item 5).
 // Cleared by the founder's review of 2026-11-22 (R108), no counsel review needed.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   MEDIA_REPORT_REASON_MAX_LENGTH,
   POST_MEDIA_CODES,
@@ -38,6 +42,7 @@ import MediaElement from "./MediaElement";
 import SensitiveMedia from "./SensitiveMedia";
 import ReportAction from "./ReportAction";
 import QuietProgress from "./QuietProgress";
+import MediaViewer, { type ViewerItem } from "../../components/MediaViewer/MediaViewer";
 import "../../styles/socialControls.css";
 import "./MediaUpload.css";
 
@@ -52,19 +57,38 @@ function Media({
   playVideo,
   sensitive,
   onLoadError,
+  onOpen,
+  revealed,
+  onRevealedChange,
 }: {
   kind: FeedPostMedia["kind"];
   src: string;
   playVideo?: boolean;
   sensitive?: boolean;
   onLoadError?: () => void;
+  onOpen?: () => void;
+  revealed: boolean;
+  onRevealedChange: (revealed: boolean) => void;
 }) {
   if (sensitive) {
     // Keyed by address so a refreshed signed link starts a fresh load state.
-    return <SensitiveMedia key={src} kind={kind} src={src} playVideo={playVideo} onLoadError={onLoadError} />;
+    return (
+      <SensitiveMedia
+        key={src}
+        kind={kind}
+        src={src}
+        playVideo={playVideo}
+        onLoadError={onLoadError}
+        onOpen={onOpen}
+        revealed={revealed}
+        onRevealedChange={onRevealedChange}
+      />
+    );
   }
   // Only a plain feed card (not a post opened on its own page) autoplays in view; sensitive media never does.
-  return <MediaElement kind={kind} src={src} playVideo={playVideo} inFeed={!playVideo} onLoadError={onLoadError} />;
+  return (
+    <MediaElement kind={kind} src={src} playVideo={playVideo} inFeed={!playVideo} onLoadError={onLoadError} onOpen={onOpen} />
+  );
 }
 
 type ReportStage = "closed" | "confirm" | "done" | "limit" | "urgent";
@@ -74,11 +98,16 @@ function MediaReport({
   item,
   postId,
   authorId,
+  reported,
+  onReported,
 }: {
   accessToken: string;
   item: FeedPostMedia;
   postId: string;
   authorId: string;
+  /** Already reported in this view, here or in the media viewer. */
+  reported: boolean;
+  onReported: () => void;
 }) {
   const [stage, setStage] = useState<ReportStage>("closed");
   const [reason, setReason] = useState("");
@@ -87,6 +116,7 @@ function MediaReport({
   const [limitMessage, setLimitMessage] = useState<string | null>(null);
   const noun = item.kind === "video" ? "video" : "picture";
   const urgentButton = useRef<HTMLButtonElement>(null);
+  const reasonId = useId();
 
   // "Report the post or person" is the first action of the limit sheet, so it takes focus when the sheet appears.
   useEffect(() => {
@@ -100,6 +130,7 @@ function MediaReport({
     try {
       await reportMedia(accessToken, item.id, reason);
       setStage("done");
+      onReported();
     } catch (err) {
       if (err instanceof PostMediaApiError && err.code === POST_MEDIA_CODES.reportDailyLimit) {
         setLimitMessage(err.message);
@@ -114,7 +145,7 @@ function MediaReport({
     }
   }
 
-  if (stage === "done") return <span className="media-report__done">Reported. Thanks, our team will review it.</span>;
+  if (stage === "done" || reported) return <span className="media-report__done">Reported. Thanks, our team will review it.</span>;
   if (stage === "limit") {
     return (
       <div className="media-report">
@@ -158,7 +189,6 @@ function MediaReport({
       </div>
     );
   }
-  const reasonId = `media-report-reason-${item.id}`;
   return (
     <div className="media-report">
       <div className="media-report__panel" role="group" aria-label={`Report this ${noun}`}>
@@ -205,12 +235,21 @@ function OwnMedia({
   publicUrl,
   sensitive,
   onRemoved,
+  onSource,
+  onOpen,
+  revealed,
+  onRevealedChange,
 }: {
   accessToken: string;
   item: FeedPostMedia;
   publicUrl: string | null;
   sensitive: boolean;
   onRemoved: (id: string) => void;
+  /** The address the media viewer may open this file with, or null while it may not open. */
+  onSource: (id: string, src: string | null) => void;
+  onOpen: () => void;
+  revealed: boolean;
+  onRevealedChange: (revealed: boolean) => void;
 }) {
   const id = item.id;
   const [view, setView] = useState<PostMediaView | null>(null);
@@ -275,10 +314,25 @@ function OwnMedia({
   const signed = view?.viewUrl ?? item.viewUrl ?? null;
   const notPublicYet = status ? status !== "approved" : Boolean(item.viewUrl);
   const src = notPublicYet ? signed : (view?.url ?? publicUrl);
+  // A file still being checked, or rejected, does not open in the viewer.
+  const openSrc = notPublicYet ? null : src;
+  useEffect(() => {
+    onSource(id, openSrc);
+  }, [id, openSrc, onSource]);
 
   return (
-    <div className="post__media-item" data-media-status={status ?? "unknown"}>
-      {src && <Media kind={item.kind} src={src} sensitive={sensitive} onLoadError={notPublicYet ? refreshLink : undefined} />}
+    <div className="post__media-item" data-media-status={status ?? "unknown"} data-media-key={id}>
+      {src && (
+        <Media
+          kind={item.kind}
+          src={src}
+          sensitive={sensitive}
+          onLoadError={notPublicYet ? refreshLink : undefined}
+          onOpen={openSrc ? onOpen : undefined}
+          revealed={revealed}
+          onRevealedChange={onRevealedChange}
+        />
+      )}
       {pendingNow && (
         <>
           <QuietProgress label={`Checking ${noun}`} />
@@ -335,12 +389,63 @@ interface Props {
 
 export default function PostMedia({ media, urls, accessToken, postId, authorId, isOwn, sensitive = false, playVideo }: Props) {
   const [removed, setRemoved] = useState<string[]>([]);
+  const [revealed, setRevealed] = useState<ReadonlySet<string>>(new Set());
+  const [reported, setReported] = useState<ReadonlySet<string>>(new Set());
+  const [ownSources, setOwnSources] = useState<Record<string, string | null>>({});
+  const [opened, setOpened] = useState<string | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+
+  const setReveal = useCallback((id: string, next: boolean) => {
+    setRevealed((all) => {
+      const copy = new Set(all);
+      if (next) copy.add(id);
+      else copy.delete(id);
+      return copy;
+    });
+  }, []);
+  const addReported = useCallback((id: string) => setReported((all) => new Set(all).add(id)), []);
+  const setOwnSource = useCallback(
+    (id: string, src: string | null) => setOwnSources((all) => (all[id] === src ? all : { ...all, [id]: src })),
+    [],
+  );
+  const playerOf = (id: string) =>
+    Array.from(root.current?.querySelectorAll<HTMLElement>("[data-media-key]") ?? [])
+      .find((element) => element.dataset.mediaKey === id)
+      ?.querySelector("video") ?? null;
+
   const shown = media
     .map((item, index) => ({ item, publicUrl: urls[index] ?? null }))
     .filter((m) => !removed.includes(m.item.id));
   if (shown.length === 0) return null;
+
+  const report = (item: FeedPostMedia) => (
+    <MediaReport
+      accessToken={accessToken}
+      item={item}
+      postId={postId}
+      authorId={authorId}
+      reported={reported.has(item.id)}
+      onReported={() => addReported(item.id)}
+    />
+  );
+  // What the viewer can swipe between: this post's public files, in order.
+  const viewable: ViewerItem[] = [];
+  for (const { item, publicUrl } of shown) {
+    const src = isOwn ? ownSources[item.id] : publicUrl;
+    if (!src) continue;
+    viewable.push({
+      key: item.id,
+      kind: item.kind,
+      src,
+      label: item.kind === "video" ? "Video attached to this post" : "Picture attached to this post",
+      sensitive,
+      player: () => playerOf(item.id),
+      report: isOwn ? undefined : report(item),
+    });
+  }
+
   return (
-    <div className="post__media post-media-author">
+    <div ref={root} className="post__media post-media-author">
       {shown.map(({ item, publicUrl }) =>
         isOwn ? (
           <OwnMedia
@@ -350,13 +455,37 @@ export default function PostMedia({ media, urls, accessToken, postId, authorId, 
             publicUrl={publicUrl}
             sensitive={sensitive}
             onRemoved={(id) => setRemoved((r) => [...r, id])}
+            onSource={setOwnSource}
+            onOpen={() => setOpened(item.id)}
+            revealed={revealed.has(item.id)}
+            onRevealedChange={(next) => setReveal(item.id, next)}
           />
         ) : (
-          <div key={item.id} className="post__media-item">
-            {publicUrl && <Media kind={item.kind} src={publicUrl} playVideo={playVideo} sensitive={sensitive} />}
-            <MediaReport accessToken={accessToken} item={item} postId={postId} authorId={authorId} />
+          <div key={item.id} className="post__media-item" data-media-key={item.id}>
+            {publicUrl && (
+              <Media
+                kind={item.kind}
+                src={publicUrl}
+                playVideo={playVideo}
+                sensitive={sensitive}
+                onOpen={() => setOpened(item.id)}
+                revealed={revealed.has(item.id)}
+                onRevealedChange={(next) => setReveal(item.id, next)}
+              />
+            )}
+            {report(item)}
           </div>
         ),
+      )}
+      {opened !== null && (
+        <MediaViewer
+          items={viewable}
+          startKey={opened}
+          revealed={revealed}
+          onRevealChange={setReveal}
+          owner={() => root.current}
+          onClose={() => setOpened(null)}
+        />
       )}
     </div>
   );

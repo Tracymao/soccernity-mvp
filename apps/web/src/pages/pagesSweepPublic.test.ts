@@ -166,7 +166,7 @@ describe("keyboard rings", () => {
     ["pages/clubs/ClubsPage.css", [".clubs-card__link", ".clubs-join__button", ".clubs-load-more", ".clubs-back", ".clubs-roster__follow", ".clubs-search"]],
     ["pages/notifications/NotificationCentrePage.css", [".notif-mark-all", ".notif-tab", ".notif-row", ".notif-load-more", ".notif-empty__cta"]],
     ["pages/search/SearchTrendingPage.css", [".search-page__chip", ".search-page__load-more", ".news-card__link", ".fixtures-card__link", ".suggested-card__follow", ".search-page__field"]],
-    ["pages/search/VideosCarousel.css", [".videos-card__tile", ".videos-card__retry", ".videos-modal__close"]],
+    ["pages/search/VideosCarousel.css", [".videos-card__tile", ".videos-card__retry"]],
   ] as Array<[string, string[]]>)("%s draws a 2px navy ring for its interactive classes", (file, classes) => {
     const css = ring(file);
     for (const cls of classes) expect(hasRingFor(css, cls), `${file} ${cls}`).toBe(true);

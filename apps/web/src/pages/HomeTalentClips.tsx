@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getWeekendSlate, type WeekendClip, type WeekendSlate } from "../api/talents";
 import VideoPlayer, { formatClock } from "../components/VideoPlayer/VideoPlayer";
+import ViewerLauncher from "../components/MediaViewer/ViewerLauncher";
 
 const TITLES = { community: "Clips from this weekend", contest: "Clips from past contests" };
 
@@ -34,7 +35,11 @@ function Clip({ clip }: { clip: WeekendClip }) {
       <div ref={ref} className="home-clip__media">
         {near ? (
           // #t=0.1 makes the browser paint a first frame (no poster is stored).
-          <VideoPlayer fill feed src={`${clip.mediaUrl}#t=0.1`} videoLabel={clip.headline} />
+          <ViewerLauncher item={{ kind: "video", src: `${clip.mediaUrl}#t=0.1`, label: clip.headline }}>
+            {(open) => (
+              <VideoPlayer fill feed src={`${clip.mediaUrl}#t=0.1`} videoLabel={clip.headline} onOpen={open} />
+            )}
+          </ViewerLauncher>
         ) : null}
         {clip.durationSeconds ? <span className="home-clip__duration">{formatClock(clip.durationSeconds)}</span> : null}
       </div>

@@ -207,6 +207,69 @@ describe("the post picker", () => {
   });
 });
 
+describe("opening a post's file", () => {
+  const picture = (id: string, over: Partial<CompetitionOwnPost> = {}) =>
+    ownPost(id, {
+      media: [{ id: `u-${id}`, kind: "image" }],
+      mediaKinds: ["image"],
+      mediaUrls: [`https://x/${id}.jpg`],
+      ...over,
+    });
+  const viewer = () => screen.queryByRole("dialog", { name: "Media viewer" });
+
+  it("opens the picture from the list without choosing the post", async () => {
+    vi.mocked(listCompetitionOwnPosts).mockResolvedValue({ items: [picture("p1")], nextCursor: null });
+    show();
+    await radio(/Take p1/);
+    fireEvent.click(button("Picture attached to this post"));
+    expect(viewer()?.querySelector("img.media-viewer__img")?.getAttribute("src")).toBe("https://x/p1.jpg");
+    expect((await radio(/Take p1/)).checked).toBe(false);
+  });
+
+  it("opens a ready video from the list, and gives a file still being checked no opener", async () => {
+    vi.mocked(listCompetitionOwnPosts).mockResolvedValue({
+      items: [
+        ownPost("p1", { media: [{ id: "v1", kind: "video" }], mediaKinds: ["video"], mediaUrls: ["https://x/p1.mp4"] }),
+        picture("p2", { mediaState: "checking" }),
+      ],
+      nextCursor: null,
+    });
+    window.scrollTo = vi.fn();
+    window.HTMLMediaElement.prototype.play = vi.fn(() => Promise.resolve());
+    window.HTMLMediaElement.prototype.pause = vi.fn();
+    show();
+    await radio(/Take p1/);
+    expect(screen.queryByRole("button", { name: "Picture attached to this post" })).toBeNull();
+    fireEvent.click(button("Open video"));
+    expect(viewer()?.querySelector("video")?.getAttribute("src")).toBe("https://x/p1.mp4");
+  });
+
+  it("opens from the confirm step too", async () => {
+    vi.mocked(listCompetitionOwnPosts).mockResolvedValue({ items: [picture("p1")], nextCursor: null });
+    show();
+    fireEvent.click(await radio(/Take p1/));
+    fireEvent.click(button("Continue"));
+    fireEvent.click(button("Picture attached to this post"));
+    expect(viewer()).not.toBeNull();
+  });
+
+  it("opens a sensitive file only once it is revealed", async () => {
+    vi.mocked(listCompetitionOwnPosts).mockResolvedValue({
+      items: [picture("p1", { mediaSensitive: true })],
+      nextCursor: null,
+    });
+    show();
+    fireEvent.click(await radio(/Take p1/));
+    fireEvent.click(button("Continue"));
+    fireEvent.load(document.querySelector(".sensitive img") as HTMLImageElement);
+    expect(screen.queryByRole("button", { name: "Picture attached to this post" })).toBeNull();
+    fireEvent.click(button("Sensitive picture hidden. Tap to view."));
+    fireEvent.click(button("Picture attached to this post"));
+    expect(viewer()).not.toBeNull();
+    expect(viewer()?.querySelector(".sensitive__cover")).toBeNull();
+  });
+});
+
 describe("states", () => {
   it.each([
     [{ canEnter: false, cannotEnterReason: "closed" as const }, "Entries are closed."],
