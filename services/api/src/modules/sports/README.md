@@ -123,6 +123,42 @@ spec-gap addition (`POST /reports`, `GET /admin/articles`, `PATCH /fixtures/:id/
 built anyway, because without them the endpoints the Figma redesign actually needs simply don't
 exist.
 
+## Two modes: the free plan and full coverage (Decision Log #1069)
+
+`HIGHLIGHTLY_DAILY_REQUEST_BUDGET` picks the mode. **Full coverage** is on from `FULL_COVERAGE_MIN_DAILY_BUDGET`
+(5000). Below it (today: 100) the reads are the ones described under "Caching / refresh strategy" below: one page, the
+60s live TTL, no league refresh and nothing running after a response. Going to the paid plan changes that one number.
+
+Full coverage changes only reads with **no `league` filter** (and the stale-live correction and kickoff watch, where
+they read a whole day):
+
+- **Today.** The live list and today's fixtures share `sports:refresh:full:<date>`, taken for 300s. The read takes
+  every page until `totalCount`, one after another, up to 20 pages (a warning is logged past that).
+  `SPORTS_DATA_MAX_REFRESH_PAGES` does not apply. A row that cannot be stored is skipped and logged.
+- **Top leagues.** On the same two requests, ranked leagues with a match on (stored as live, or still scheduled with a
+  kickoff that has passed; either way within `LIVE_MATCH_WINDOW_MS`) are refreshed, best rank first, at most 8, with
+  one place kept for Nigeria's league (`top-leagues.ts`). Each uses the league filter's own lock,
+  `sports:refresh:matches:<date>:<leagueId>`, for 60s, on the match's own UTC kickoff date. A 6-hour lock left by a
+  filter on that date when it was not yet today is taken over once it is 60s old.
+- **Nothing waits.** The response is what is stored; both refreshes run after it. Only when nothing is stored for the
+  date does it wait, for the first page. Failures are logged and fail no request; a read already running is not
+  started again (per process).
+- **Nothing is scheduled.** Both refreshes happen only because someone asked for the live list or today's fixtures.
+  The web page does not re-request on its own, so the first visitor after a quiet spell sees the stored scores and
+  gets the new ones on the next load.
+- **Other dates** read every page too (same ceiling, same 6-hour TTL), the rest after the response. Their calls are
+  counted against a separate 1,000 a UTC day (`sports:highlightly:other-date-count:<day>`, inside the daily budget);
+  once used they read one page. The kickoff watch counts when it reads a date other than today.
+- **Running low.** A top-league call is skipped unless the calls left are more than (full reads still due before UTC
+  midnight x pages the last full read used) + 500. The full read still covers today's matches. Logged when it starts
+  and stops. This holds calls back from the top-league refresh only: match pages and other reads can still spend them.
+- **Signed-out callers.** Today's read and the top-league refresh count as the app's own work, so the ceiling below
+  does not stop them. Everything else, other dates included, keeps it.
+- **Not covered.** A match that runs past UTC midnight is updated only if its league is one of the 8; the full read is
+  of today's date. Others catch up through the stale-live correction after the 4-hour window.
+
+Not tried against a paid plan.
+
 ## Caching / refresh strategy
 
 **Two layers, doing genuinely different jobs — not one cache with two names:**
@@ -245,9 +281,9 @@ upstream calls (100 a day at the confirmed free tier).
   (`SPORTS_ANONYMOUS_IP_LIMIT`; a signed-in caller is not counted; 429 with `Retry-After`).
 - **Daily ceiling for signed-out callers.** `SportsCallerContextInterceptor` records whether the request has a
   signed-in caller; `SportsDataBudgetService.reserveRequest` then refuses a signed-out caller's upstream call once
-  `ANONYMOUS_DAILY_CALL_CEILING` (80) calls have been made in the UTC day, without counting the refused call. The
-  refusal is the same `SportsDataBudgetExhaustedError` the daily budget already throws, so the service serves what is
-  stored (or the 503 above). The last 20 calls of the day are left for signed-in callers and the app's own jobs (the
+  `ANONYMOUS_DAILY_CALL_SHARE` (80%) of the daily budget has been spent in the UTC day (80 calls at 100), without
+  counting the refused call. The refusal is the same `SportsDataBudgetExhaustedError` the daily budget already throws, so the service serves what is
+  stored (or the 503 above). The last 20% of the day's calls are left for signed-in callers and the app's own jobs (the
   kickoff sweep, the fixture refresh), which have no request and so no limit of their own beyond the budget.
 
 ## Decision Log candidates (none resolved here — flagged for Build Plan Section 9)
@@ -351,4 +387,6 @@ Built by `feat/sports-league-ranking`. Full detail, ranked list and unverified e
 - `GET /sports/results/recent?limit=`: finished matches of the latest day with any (back at most 7 days), database only.
 - `GET /sports/leagues`: distinct cached leagues with metadata, same order, 5-minute cache.
 - League metadata lives in `SportsLeague`, filled from Highlightly `/leagues` at most once a day (one lock key per UTC day, at most `SPORTS_DATA_MAX_LEAGUE_META_PAGES` = 10 calls). Failure leaves the country null and never fails a fixtures read.
-- UNVERIFIED against real Highlightly: every ranked name and country, and the `/leagues` response shape.
+- Ranked names and countries checked against staging's `/sports/leagues` on 2027-01-02: 25 of 29 entries matched,
+  Nigeria's (`NPFL`) included. The World Cup, European Championship, Africa Cup of Nations and Copa America were not
+  among the stored leagues, so they are still unchecked.

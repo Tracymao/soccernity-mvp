@@ -58,3 +58,20 @@ export const TEAM_RECENT_CACHE_TTL_SECONDS = 10 * 60;
 // counted. Founder-veto-able: it must stay above what one person's match page makes (about a dozen calls a minute
 // while a match is live) and below what burns the paid provider's daily budget.
 export const SPORTS_ANONYMOUS_IP_LIMIT = { scope: 'sports', max: 60, windowSeconds: 60 } as const;
+
+// Full coverage: on when HIGHLIGHTLY_DAILY_REQUEST_BUDGET is at least this (a paid plan). Below it the Sports Hub
+// reads as it did before full coverage existed. See modules/sports/README.md, "Two modes".
+export const FULL_COVERAGE_MIN_DAILY_BUDGET = 5000;
+// The rest apply in full coverage only.
+// Today's unfiltered read runs at most this often, and reads every page up to the ceiling.
+export const FULL_READ_TTL_SECONDS = 5 * 60;
+export const FULL_READ_MAX_PAGES = 20;
+// Ranked leagues with a match on that are refreshed on the live TTL.
+export const TOP_LEAGUES_MAX = 8;
+// A top-league call is skipped unless the calls left today are more than the full reads still due need, plus this.
+export const TOP_LEAGUE_CALL_MARGIN = 500;
+// Calls a UTC day that reads of other dates may spend on pages; once used, they read one page each.
+export const OTHER_DATE_DAILY_CALL_ALLOWANCE = 1000;
+// How many calls the last full read used, and how long that is remembered.
+export const FULL_READ_PAGES_KEY = 'sports:full-read:pages';
+export const FULL_READ_PAGES_TTL_SECONDS = 24 * 60 * 60;
