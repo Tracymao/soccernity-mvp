@@ -1,6 +1,6 @@
 # Media viewer: Figma design (2027-01-02)
 
-Design only; no application code. Register Section 597, Decision Log #1068. Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`. **Waiting for the founder's approval before any build.**
+Design only; no application code. Register Section 597, Decision Log #1068. Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`. **Approved by the founder on 2027-01-02; the build is a separate job.**
 
 Link pattern for a frame id `A:B`: `https://www.figma.com/design/weZWWqggy9j13eX8bhFgs6/?node-id=A-B`
 
@@ -87,7 +87,7 @@ Replaced layers are hidden and renamed `ARCHIVED`; nothing was deleted.
 5. The search video carousel is desktop only, so there is no phone viewer for search.
 6. The existing failed-cover wording is "Tap to try again"; the brief asks for "Try again".
 
-## Choices not yet decided by the founder
+## Choices made while drawing, approved with the design (2027-01-02)
 
 1. The article's top picture is treated as a cover photo, so it does not open.
 2. The video keeps the session's sound setting (muted if it came from a muted feed).

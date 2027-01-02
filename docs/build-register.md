@@ -10345,7 +10345,7 @@ Figma and docs only; no application code. Figma file `weZWWqggy9j13eX8bhFgs6`, p
 
 ## 597. Updates 2027-01-02 (media viewer drawn in Figma; founder request; no B-ID; Decision Log #1068; counter: register size unchanged)
 
-Figma and docs only; no application code. Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Frame ids, the differences found and the open choices are in `docs/figma-media-viewer-report.md`. **The build waits for the founder's approval of the design.**
+Figma and docs only; no application code. Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Frame ids, the differences found and the open choices are in `docs/figma-media-viewer-report.md`. **The founder approved the design on 2027-01-02, including the choices listed there; the build is a separate job and has not started.**
 
 - The screens the viewer opens from were first brought in line with the code: video controls, home talent clips, contest voting, competition vote, search video dialog, final-entry post page, pinned final entry, older feed frames, the like heart, media states that had not been drawn, and missing dark versions.
 - The viewer is drawn for phone and desktop, light and dark, with a build note beside it.
