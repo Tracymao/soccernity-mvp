@@ -16,6 +16,7 @@ Link pattern for a frame id `A:B`: `https://www.figma.com/design/weZWWqggy9j13eX
 ## Founder decisions drawn
 
 - Tapping a picture or video opens it on its own, with a Back button that returns to the same place on the page.
+- Added later on 2027-01-02: a tap on a video keeps playing and pausing it, as now. This replaces "tap to open" for videos that have a player.
 - The viewer shows the media only: no name, caption, likes or comments. Back, plus Report where that screen already offers Report for that file.
 - Swiping stays inside the same post or article.
 - It applies to post media everywhere, talent and contest clips, pictures inside a blog article and search videos.
@@ -44,6 +45,8 @@ Link pattern for a frame id `A:B`: `https://www.figma.com/design/weZWWqggy9j13eX
 | Article picture (no Report) | 8798:489549 | 8798:489903 | 8798:489719 | 8798:490073 |
 | Back over a light picture | n/a | n/a | 8798:489725 | 8798:490079 |
 | Back over a dark picture | n/a | n/a | 8798:489733 | 8798:490087 |
+| Video in the feed with the "Open video" button | 8804:477831 | 8804:478032 | 8804:477922 | 8804:478123 |
+| Home clip tile with the "Open video" button | n/a | n/a | 8804:478013 | 8804:478214 |
 
 ## Step 1: differences between Figma and the code, and what was done
 
@@ -51,7 +54,7 @@ Replaced layers are hidden and renamed `ARCHIVED`; nothing was deleted.
 
 | # | Difference | What was done |
 | --- | --- | --- |
-| 1 | Video play, mute and progress controls were solid; the code uses navy at 65% and a white track at 35% | Fixed on the video player sheets (`7761:*`, `7799:*`, `7814:169636`), vote tiles (`7560:*`) and report frames `6849:29912`, `6849:30071` |
+| 1 | Video play, mute and progress controls were solid; the code uses navy at 65% and a white track at 35% | Fixed on the video player sheets (`7761:*`, `7799:*`, `7814:169636`), vote tiles (`7560:*`) and report frames `6849:29912`, `6849:30071` (also their play circle to 56px and mute button to 44px) |
 | 2 | Homepage talent clips had a white play circle, a sound mark without the cross and a short inset progress line | Fixed in `5210:6804`, `5543:7558`, `7500:101727`, `7500:102039`, dark `8736:1442`, `8736:2049` |
 | 3 | Weekly contest voting showed a flat picture or empty box | Video player added in `2094:994`, `5802:8726`, dark `8748:1233`, `8748:1561` |
 | 4 | Competition vote "still being checked" showed a grey box; the code shows the owner the player and the note | Player added in `7560:111491`, `7560:111620` |
@@ -76,7 +79,7 @@ Replaced layers are hidden and renamed `ARCHIVED`; nothing was deleted.
 
 ## Code observations (nothing changed)
 
-1. **The video surface is the play/pause button** (`VideoPlayer.tsx`). "Tap the rest of the video to open the viewer" leaves no way to pause in the feed unless a pause button is added. Needs a decision before build.
+1. The video surface is the play/pause button (`VideoPlayer.tsx`). Decided: a tap keeps doing that, so a video needs its own control to open the viewer.
 2. The competition vote page shows the owner their own file while it is still being checked (through a signed link). The viewer rule says a file being checked does not open, so that tile must stay closed.
 3. The weekly contest voting page and the competition vote page treat sensitive entries differently.
 4. Contest voting, competition vote, home talent clips, articles and search videos offer no report of the file itself, so the viewer offers none there.
@@ -94,7 +97,8 @@ Replaced layers are hidden and renamed `ARCHIVED`; nothing was deleted.
 7. The failed state uses a "Try again" button.
 8. The search dialog's name, view count and caption are not in the viewer; opening a search video should still count the view as it does now.
 9. Report panel buttons and the "Hide" chip are 44px high in the viewer; on the existing screens they are smaller.
-10. A post with several files stays stacked in the feed; tapping one opens the viewer at that file.
+10. A post with several files stays stacked in the feed; opening one shows the viewer at that file.
+11. Videos with a player get an "Open video" button beside the mute button (new icon `icon/expand`). A covered sensitive file and a file still being checked get none. Search video tiles are not players, so a tap on a tile still opens the video.
 
 ## Checks
 

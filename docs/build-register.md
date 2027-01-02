@@ -10349,8 +10349,8 @@ Figma and docs only; no application code. Figma file `weZWWqggy9j13eX8bhFgs6`, p
 
 - The screens the viewer opens from were first brought in line with the code: video controls, home talent clips, contest voting, competition vote, search video dialog, final-entry post page, pinned final entry, older feed frames, the like heart, media states that had not been drawn, and missing dark versions.
 - The viewer is drawn for phone and desktop, light and dark, with a build note beside it.
-- Open before build: the video surface is the play/pause button today, so a tap that opens the viewer needs another way to pause in the feed.
+- A tap on a video keeps playing and pausing it, as now (founder). So that a video can still open the viewer, an "Open video" button beside the mute button is drawn as a proposal, for approval with the rest.
 - Nothing that existed before was deleted; replaced layers are `ARCHIVED`.
 - The Build Plan docx has no #1068 row.
 
-**Decision Log #1068:** Tapping a picture or video opens it on its own with a Back button to the same place; the viewer shows the media only, plus Report where the screen already offers it for that file; swiping stays inside the same post or article; profile pictures, cover photos, crests, logos and Sports Hub highlight clips do not open. Drawn in Figma first; the founder approves before any build.
+**Decision Log #1068:** Tapping a picture or video opens it on its own with a Back button to the same place; the viewer shows the media only, plus Report where the screen already offers it for that file; a tap on a video keeps playing and pausing it; swiping stays inside the same post or article; profile pictures, cover photos, crests, logos and Sports Hub highlight clips do not open. Drawn in Figma first; the founder approves before any build.
