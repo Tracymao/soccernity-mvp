@@ -182,6 +182,8 @@ describe("SportsHubPage", () => {
     expect(screen.getByRole("button", { name: "All leagues" })).not.toBeNull();
     const labels = Array.from(document.querySelectorAll("li.sh-league-group")).map((e) => e.textContent);
     expect(labels).toEqual(["Top competitions", "Algeria", "Zambia", "Other"]);
+    // A list may hold only list items: a row with another role breaks it for screen readers (axe "list").
+    expect(document.querySelectorAll(".sh-league-list > :not(li), .sh-league-list > li[role]").length).toBe(0);
   });
 
   it("keeps the sidebar empty and the matches visible when the league list fails", async () => {

@@ -138,6 +138,9 @@ describe("CommunityPage", () => {
     try {
       const { container } = renderPage();
       expect((await screen.findByRole("link", { name: "Check your consent status" })).getAttribute("href")).toBe("/guardian-consent");
+      expect((await screen.findByText(/your feed is quiet/i)).textContent).toBe(
+        "Your feed is quiet. Following and posting switch on once your guardian approves.",
+      );
       expect(container.querySelector(".composer")).toBeNull();
     } finally {
       publishOwnAccountLimits(null);

@@ -27,6 +27,11 @@ describe("adminLogin", () => {
     expect(body.staySignedIn).not.toBe(true);
     expect(init.credentials).toBe("include");
   });
+
+  it("names the real wait when the sign-in limit is reached (5 attempts in 15 minutes)", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 429 })));
+    await expect(adminLogin("admin@example.com", "pw")).rejects.toThrow("Too many sign-in attempts. Please wait 15 minutes and try again.");
+  });
 });
 
 // B-310: a password change revokes every session of the account, the caller's own included, so the API answers 200

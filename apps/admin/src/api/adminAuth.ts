@@ -87,7 +87,8 @@ export async function adminLogin(email: string, password: string): Promise<Admin
     throw new AdminAuthError(401, "Invalid email or password.");
   }
   if (res.status === 429) {
-    throw new AdminAuthError(429, "Too many attempts. Please wait a minute and try again.");
+    // The staff sign-in limit is 5 attempts in 15 minutes, successful ones included (Decision Log #190).
+    throw new AdminAuthError(429, "Too many sign-in attempts. Please wait 15 minutes and try again.");
   }
   if (!res.ok) {
     throw new AdminAuthError(res.status, `Sign in failed (${res.status}). Please try again.`);
