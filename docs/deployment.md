@@ -216,7 +216,7 @@ are set on that service. Create the token and set both on **staging first**, the
      `GEOLITE2_DB_PATH` — country derivation; see "Country derivation
      (GeoLite2)" below. All optional, all fail safe (stronger safeguarding
      control) when unset. Leave `GEOLITE2_DB_PATH` blank. `TRUST_PROXY_HOPS`
-     stays unset until it has been checked on staging (runbook step 6.3).
+     is `2` (runbook step 6.3); the API refuses to start without it.
    - `SPORTS_DATA_API_KEY` — your Highlightly API key. A placeholder until a
      real key is set (whether a Highlightly account exists: the founder to confirm, corrected 2026-11-14 from the founder's own record); Sports Hub then serves only cached data.
    - `SPORTS_DATA_RAPIDAPI_HOST` — leave blank unless the Highlightly account
@@ -413,13 +413,21 @@ breaks; the platform is simply stricter.
    real client address. The right number is a property of Render's network and
    **must be checked, not guessed**: too low and every user looks like Render's
    proxy (lookups come out "unresolved"); too high and a visitor can forge their
-   own address with an `X-Forwarded-For` header. Leave it **unset** until
-   checked. To check: set it to `1`, register a throw-away account from a
-   network you know the country of, and look at that row's `derivedCountry`
-   (`select "derivedCountry","countryDerivationMethod" from "User" …`). If it is
-   your country, keep it; if it is `null`/`unresolved`, try `2`. Setting it also
-   fixes per-client rate limiting, which until now saw every user behind Render
-   as one address.
+   own address with an `X-Forwarded-For` header. **Use `2`** (measured on staging,
+   2027-01-02, Decision Log #1066): Render puts Cloudflare in front of the
+   service, so there are two hops. With `1` the API counted a proxy's changing
+   address, and the admin sign-in limit of 5 let more attempts through.
+   **Measure again** if the hosting changes or Cloudflare's own proxy is turned
+   on for the API's name. To measure, on staging: (a) send six wrong admin
+   sign-ins with a made-up email; the response header
+   `x-ratelimit-remaining-auth` must go 4, 3, 2, 1, 0 and the sixth must be
+   refused (429). A count that jumps means the number is too low. (b) Send
+   another with a made-up `X-Forwarded-For`; it must still be refused. If it is
+   not, the number is too high. (c) Try from a second network; it must not be
+   refused. (d) Register a throw-away account from a network you know the
+   country of and look at that row's `derivedCountry`
+   (`select "derivedCountry","countryDerivationMethod" from "User" …`); it must
+   be your country. Step (d) has not been run with `2` yet.
 
 How to tell what happened on any account: `User.countryDerivationMethod` is
 `geolite2_local` (resolved) or `unresolved`; the boot log says

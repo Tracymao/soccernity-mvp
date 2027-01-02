@@ -409,7 +409,8 @@ risk, record it as R32 (R17–R22 and R23–R31 are used by the view-data and po
 
 In `services/api/src/trust-proxy.ts`, unset means no proxy is trusted: `req.ip` is the socket peer, the registration
 country lookup is "unresolved", and the stronger safeguarding control (the card step for the under-13 US band) applies.
-Today's design assumes a single Render hop. With Cloudflare in front, the number of hops in `X-Forwarded-For` changes,
+The value is 2: Render already puts its own Cloudflare layer in front of the service (measured on staging 2027-01-02, Decision
+Log #1066). With our own Cloudflare proxy in front as well, the number of hops in `X-Forwarded-For` may change again,
 and the right value must be measured (docs/deployment.md has the procedure for Render alone). Cloudflare also sets a
 `CF-Connecting-IP` header, which a Render article recommends over the leftmost `X-Forwarded-For` entry; this code does
 not use it. **Wrong in either direction is unsafe:** too low and every user shares Cloudflare's edge address, so every
