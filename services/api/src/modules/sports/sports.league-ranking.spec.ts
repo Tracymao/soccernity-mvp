@@ -24,7 +24,10 @@ function clientMock() {
   } as unknown as SportsDataClient;
 }
 
-const lock = (acquires: boolean) => ({ tryAcquire: jest.fn().mockResolvedValue(acquires) }) as unknown as SportsRefreshLock;
+const lock = (acquires: boolean) => {
+  const tryAcquire = jest.fn().mockResolvedValue(acquires);
+  return { tryAcquire, tryAcquireOverSlower: tryAcquire } as unknown as SportsRefreshLock;
+};
 const config = (o: Record<string, unknown> = {}) => ({ get: (k: string) => o[k] }) as unknown as ConfigService;
 
 let seq = 0;
