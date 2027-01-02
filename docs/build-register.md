@@ -10310,3 +10310,16 @@ Founder decisions of 2027-01-01: (A) a guardian's email is shown only after a fo
 **Not done**
 - The guardian-consent pages also say "wait a minute" when rate limited. That limit is a different one and was left alone.
 - The deactivation email still has to be seen on staging once email works. The Build Plan docx still needs #1065.
+
+## 595. Updates 2027-01-02 (Figma brought in line with the staging QA fixes; founder request; no B-ID; Decision Log #1066; counter: register size unchanged)
+
+Figma and docs only; no application code. Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`, matched to the code of Sections 592 to 594. Frame ids, how each state was checked and the before/after counts are in `docs/figma-qa-catchup-report.md`.
+
+- Admin: reported content on Report Detail, Edit article, "Couldn't reach the server", deactivate confirmation, reopen match and sign-in wording, Users list on a phone.
+- Guardian and child: consent wording for under-16 and 16 to 17, waiting and refusal pages, the waiting notice on Community, the child's profile with and without the guardian contact.
+- Other web: under-16 screens, "Bants", "Continue", sign-up, profile, log in, password and fixture wording, contest wording, settings.
+- The account-deactivated email, the three guardian-contact sentences in the legal frames, and the Display density frames hidden as `ARCHIVED`.
+- Every new or changed light frame has its dark copy. Nothing that existed before was deleted.
+- Open: the under-16 "resend over the limit" page is not drawn; the primitives reference sheet keeps one old sentence.
+
+**Decision Log #1066:** Figma follows the shipped code for the staging QA fixes. Replaced layers and hidden screens are kept as `ARCHIVED`, not deleted.

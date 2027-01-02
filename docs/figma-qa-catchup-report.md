@@ -51,4 +51,60 @@ How checked: **opened** = looked at in a screenshot; **measured** = layer values
 | G4 | Text size and Autoplay notes without the "client-side preference" sentence | `6303:15173`, `6303:15307`, `6304:15181`, `6304:15615`, `8117:252676`, `8117:252736`, `8117:252798`, `8117:252868`, `8117:252934`, `8117:253002` | `8748:16258`, `8748:16612`, `8748:17624`, `8748:17981` | changed | opened (`6303:15173`), rest measured |
 | G4 | Display settings: "Display" row hidden (`ARCHIVED — Row — Display`) | `2922:5832`, `5649:8140` | `8748:15656`, `8748:16144` | changed | opened (phone light) |
 | G4 | Chat header (name and default picture) and search results | `5709:8419` and the other chat frames | existing | already right (behaviour only) | opened (`5709:8419`) |
+| G5 | Account-deactivated email | `8790:474665` | `8790:474704` | drawn | opened |
+| G6 | Privacy Policy, three guardian-contact sentences | `6114:14222`, `6114:14352`, `6114:14471`, `6114:14601`, `6116:14627`, `6116:14685`, `6116:14734`, `6116:14792` | `8748:19494`, `8748:20266`, `8748:20928` (the frames that have a dark copy) | changed | opened (two passages), rest measured |
+| G6 | Terms sticky banner and dark Terms, guardian-contact sentence | `8670:390513`, `8670:390661` | `8748:19969` | changed | measured |
 | G7 | Display density hidden (frames renamed `ARCHIVED …`) | `6304:15329`, `6303:15221` | `8748:16781`, `8748:17097` | changed | measured |
+
+## Counts, before and after
+
+Page `0:1`, checked with a top-level id hash and a layer count per range. `findAll` skips layers inside hidden components, as it did for the "before" count.
+
+| | Before | After | Difference |
+|---|---|---|---|
+| Top-level nodes | 8,733 | 8,766 | +33 new light frames, all appended. The original 8,733 keep the same ids in the same order. |
+| Frames in the DARK MODE section (`8727:430028`) | 447 | 703 | +256 dark copies |
+| `ARCHIVED — Dark mode samples` section (`8722:429616`), layers | 1,112 | 1,112 | none |
+| Other sections | | | no change |
+
+Layer counts of the 8,733 original top-level nodes (top-level index ranges):
+
+| Range | Difference | Why |
+|---|---|---|
+| 0–299 | +16 | password rule, country hint, consent rows |
+| 300–899 | −134 | +18 (confirmation lines, country hint, consent rows); −152 is the two hidden density frames, whose component layers are no longer counted (shown again for a moment, they hold exactly those 152) |
+| 900–1499 | +20 | country hint |
+| 1700–2099 | +35 | new fields on the two report frames |
+| 2100–2499 | +36 | consent rows |
+| 2500–2899 | +50 | country hint, consent rows |
+| 4425–4908 | +32 | country hint, "Edit" buttons |
+| 4909–5564 | +37 | "Edit" buttons, deactivate reason line |
+| 5565–6598 | +154 | consent rows, country hint, age errors, password rule |
+| all other ranges | 0 | text or visibility changes only |
+| The 447 earlier dark frames | −105 | +47 (the same kinds of addition); −152 is the two hidden density dark frames |
+
+No layer or frame that existed before this pass was deleted. Removed again during the pass, all made by this pass: two lines first added to a hidden layer of the fixture confirmation frames, and ten dark copies of contest frames whose wording sits only on archived layers (their text was put back).
+
+Existing light frames changed: **267**. New light frames: **33**. Dark copies new: **256** (plus edits to earlier dark copies).
+
+Checked on the 33 new light and 256 new dark frames: no text under 12px, no text outside its frame, no frame overlapping another. Text layers overlap only where a dialog or filter panel sits over the page, as in the frames they were copied from.
+
+## Code points to look at
+
+None found. No application code was changed.
+
+## Not done
+
+- The under-16 version of the "resend over the limit" consent page is not drawn.
+- The primitives reference sheet (`7578:115694`) still shows "People you follow can message you." (`7632:146497`). It is a component reference, not a screen.
+- Several frames were checked by reading layer values only; the table says which.
+
+## Frame pairs for the bulk changes (light → dark)
+
+### "Bants" wording (98)
+
+`2256:6802` → `8736:16756` · `2355:2137` → `8750:496317` · `2256:11081` → `8736:11736` · `5650:8074` → `8736:19162` · `5651:8253` → `8736:14051` · `6999:54768` → `8736:19821` · `7736:148181` → `8736:19612` · `2459:5234` → `8784:469388` · `2459:7671` → `8784:471811` · `2459:10083` → `8784:474369` · `2459:12447` → `8784:476927` · `2256:8925` → `8784:479382` · `2448:2179` → `8784:482092` · `5650:8161` → `8784:484612` · `5650:8221` → `8784:484985` · `5650:8314` → `8784:485396` · `5651:8166` → `8784:485789` · `5651:8207` → `8784:486241` · `5803:8917` → `8784:486782` · `5980:10881` → `8784:487115` · `6999:55292` → `8784:487510` · `7002:56242` → `8784:487674` · `7761:163326` → `8784:487932` · `7761:165617` → `8790:1233` · `8124:253205` → `8784:488338` · `8124:255599` → `8784:490743` · `8124:257993` → `8784:493142` · `8124:258431` → `8784:493591` · `8161:256919` → `8784:494034` · `8161:259306` → `8784:496437` · `8161:261696` → `8784:498831` · `8161:264086` → `8784:501223` · `8161:264517` → `8784:501670` · `8161:264951` → `8784:502108` · `8651:351312` → `8784:502544` · `8651:351483` → `8784:502599` · `8698:405344` → `8784:502656` · `8698:405751` → `8784:503062` · `8698:406069` → `8784:503379` · `8698:406479` → `8784:503788` · `8698:406800` → `8784:504108` · `8698:409225` → `8784:506532` · `8698:409600` → `8784:506906` · `8698:412007` → `8784:509312` · `8698:412458` → `8784:509762` · `8698:414869` → `8784:512172` · `8698:415324` → `8784:512626` · `8698:417731` → `8784:515032` · `8698:418182` → `8784:515482` · `8698:420589` → `8784:517888` · `8698:421040` → `8784:518338` · `8698:423449` → `8784:520746` · `8698:423901` → `8784:521197` · `8698:426310` → `8784:523605` · `8698:426783` → `8784:524056` · `8698:429513` → `8784:526577` · `8698:432178` → `8784:529139` · `8698:434859` → `8784:531819` · `8698:435312` → `8784:532271` · `8698:437998` → `8784:534956` · `8698:438456` → `8784:535413` · `8698:441141` → `8784:538097` · `8698:441598` → `8784:538553` · `8698:444280` → `8784:541234` · `8698:444734` → `8784:541687` · `8698:447416` → `8784:544368` · `8698:447870` → `8784:544821` · `8698:450556` → `8784:547506` · `8698:451014` → `8784:547963` · `8698:453695` → `8784:550643` · `8703:408400` → `8784:551095` · `8703:408614` → `8784:551304` · `8703:408778` → `8784:551463` · `8703:408988` → `8784:551672` · `8703:409148` → `8784:551831` · `8703:409358` → `8784:552040` · `8703:409518` → `8784:552199` · `8703:409729` → `8784:552409` · `8703:409890` → `8784:552569` · `8703:410101` → `8784:552779` · `8703:410640` → `8784:552939` · `8703:410852` → `8784:553150` · `8703:411014` → `8784:553311` · `8703:411224` → `8784:553520` · `8703:411384` → `8784:553679` · `8703:411594` → `8784:553888` · `8703:411754` → `8784:554047` · `8703:411966` → `8784:554258` · `8703:412128` → `8784:554419` · `8703:412340` → `8784:554630` · `8703:414577` → `8784:554791` · `8703:417260` → `8784:555299` · `8703:417715` → `8784:555719` · `8703:420398` → `8784:556227` · `8765:460553` → `8784:556647` · `8765:460814` → `8784:556907` · `8765:460981` → `8784:557073` · `8765:463391` → `8784:559482`
+
+### Create profile, country hint (50)
+
+`8175:1237` → `8736:4248` · `8176:1316` → `8736:4523` · `1498:2303` → `8789:1233` · `1629:2449` → `8789:1499` · `6672:29235` → `8789:1590` · `6672:29251` → `8789:1697` · `6956:44130` → `8789:1979` · `6956:44155` → `8789:2069` · `6956:44187` → `8789:2166` · `6956:44219` → `8789:2265` · `6956:44245` → `8789:2356` · `6956:44271` → `8789:2447` · `6956:44298` → `8789:2537` · `6956:44324` → `8789:2628` · `6956:44347` → `8789:2716` · `6956:44382` → `8789:2816` · `6956:44591` → `8789:2916` · `6956:44790` → `8789:3181` · `6956:44996` → `8789:3453` · `6956:45202` → `8789:3727` · `6956:45402` → `8789:3993` · `6956:45602` → `8789:4259` · `6956:45803` → `8789:4524` · `6956:46003` → `8789:4790` · `6956:46200` → `8789:5053` · `6956:46409` → `8789:5328` · `7615:139906` → `8789:5603` · `7615:140169` → `8789:5858` · `8175:1507` → `8789:5938` · `8175:1783` → `8789:6220` · `8175:2095` → `8789:6530` · `8175:2376` → `8789:6817` · `8175:2659` → `8789:7106` · `8176:1411` → `8789:7396` · `8176:1512` → `8789:7504` · `8176:1649` → `8789:7640` · `8176:1755` → `8789:7753` · `8176:1863` → `8789:7868` · `8648:393216` → `8789:7984` · `8648:393503` → `8789:8271` · `8648:393616` → `8789:8384` · `8648:393928` → `8789:8696` · `8648:394066` → `8789:8834` · `8648:394344` → `8789:9112` · `8648:394449` → `8789:9217` · `8648:394728` → `8789:9496` · `8648:394833` → `8789:9601` · `8648:395110` → `8789:9878` · `8648:395455` → `8789:9981` · `8648:395558` → `8789:10256`
