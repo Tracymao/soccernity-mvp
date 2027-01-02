@@ -10328,3 +10328,17 @@ Founder decisions of 2027-01-01: (A) a guardian's email is shown only after a fo
 - Production has the value but was not tested.
 - The Build Plan docx has #1065 and #1066, and #977 to #1064 were added the same day (88 rows, from this register). The nine with no row in the decision table here (#977, #1040, #1049 to #1052, #1056, #1061, #1062) were written from their own sections. Pointers were added to the docx rows #230, #363, #599, #944 and #954.
 - #965 to #968, #970, #972 and #975 were added to the docx too, from Sections 506 to 509, 511, 513 and 516, with notes on its rows #964 and #969. The docx Decision Log now runs without a gap from #873 to #1066.
+
+## 596. Updates 2027-01-02 (Figma brought in line with the staging QA fixes; founder request; no B-ID; Decision Log #1067; counter: register size unchanged)
+
+Figma and docs only; no application code. Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`, matched to the code of Sections 592 to 594. Frame ids, how each state was checked and the before/after counts are in `docs/figma-qa-catchup-report.md`.
+
+- Admin: reported content on Report Detail, Edit article, "Couldn't reach the server", deactivate confirmation, reopen match and sign-in wording, Users list on a phone.
+- Guardian and child: consent wording for under-16 and 16 to 17, waiting and refusal pages, the waiting notice on Community, the child's profile with and without the guardian contact.
+- Other web: under-16 screens, "Bants", "Continue", sign-up, profile, log in, password and fixture wording, contest wording, settings.
+- The account-deactivated email, the three guardian-contact sentences in the legal frames, and the Display density frames hidden as `ARCHIVED`.
+- Every new or changed light frame has its dark copy. Nothing that existed before was deleted.
+- The under-16 "resend over the limit" page is drawn, and the old sentence on the primitives reference sheet is replaced.
+- The Build Plan docx has no #1067 row.
+
+**Decision Log #1067:** Figma follows the shipped code for the staging QA fixes. Replaced layers and hidden screens are kept as `ARCHIVED`, not deleted.
