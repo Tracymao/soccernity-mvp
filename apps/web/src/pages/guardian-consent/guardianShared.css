@@ -334,3 +334,9 @@
     transition: none !important;
   }
 }
+
+/* The clip on the homepage approval page: a column of its own, so the player fills the width as a direct child would. */
+.guardian-clip {
+  display: flex;
+  flex-direction: column;
+}

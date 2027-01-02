@@ -14,6 +14,8 @@ import {
   type CompetitionOwnPost,
 } from "../../api/competitions";
 import { getStoredAccessToken } from "../../lib/session";
+import OpenPicture from "../../components/MediaViewer/OpenPicture";
+import ViewerLauncher from "../../components/MediaViewer/ViewerLauncher";
 import SensitiveMedia from "../community/SensitiveMedia";
 import {
   COMPETITION_COPY as base,
@@ -50,30 +52,56 @@ function firstFile(post: CompetitionOwnPost) {
   return { kind: post.mediaKinds[0] ?? media.kind, src: media.viewUrl ?? post.mediaUrls[0] };
 }
 
-// A sensitive post (the author's setting) never gets a thumbnail: the list leaves the file out and the confirm
-// step shows it only behind the feed's tap-to-view cover.
-function PostPreview({ post, confirm = false }: { post: CompetitionOwnPost; confirm?: boolean }) {
+// The file beside a post's text. A sensitive post (the author's setting) never gets a thumbnail: the list leaves
+// the file out and the confirm step shows it only behind the feed's tap-to-view cover. A ready file opens in the
+// media viewer; one still being checked or rejected does not.
+function PostFile({ post, textId, confirm = false }: { post: CompetitionOwnPost; textId: string; confirm?: boolean }) {
   const file = firstFile(post);
-  const thumb = !post.mediaSensitive;
+  if (!file?.src) return null;
+  const { kind, src } = file;
+  const ready = post.mediaState === "ready";
+  const label = kind === "video" ? copy.videoLabel : copy.imageAlt;
+
+  if (post.mediaSensitive) {
+    if (!confirm) return null;
+    return (
+      <ViewerLauncher item={{ kind, src, label, sensitive: true }}>
+        {(open, revealed, setRevealed) => (
+          <span className="competition-pick__sensitive">
+            <SensitiveMedia
+              kind={kind}
+              src={src}
+              onOpen={ready ? open : undefined}
+              revealed={revealed}
+              onRevealedChange={setRevealed}
+            />
+          </span>
+        )}
+      </ViewerLauncher>
+    );
+  }
+
+  const thumb = (
+    <span className="competition-pick__thumb">
+      {kind === "video" ? (
+        // A still first frame, not a player: it plays in the viewer.
+        <video src={`${src}#t=0.1`} preload="metadata" muted playsInline aria-label={copy.videoLabel} />
+      ) : (
+        <img src={src} alt={copy.imageAlt} />
+      )}
+    </span>
+  );
+  if (!ready) return thumb;
   return (
-    <>
-      {file?.src && thumb && (
-        <span className="competition-pick__thumb">
-          {file.kind === "video" ? (
-            // A still first frame, not a player: choosing the tile is the only action here.
-            <video src={`${file.src}#t=0.1`} preload="metadata" muted playsInline aria-label={copy.videoLabel} />
-          ) : (
-            <img src={file.src} alt={copy.imageAlt} />
-          )}
+    <ViewerLauncher item={{ kind, src, label }}>
+      {(open) => (
+        <span className="competition-pick__open">
+          <OpenPicture onOpen={open} named label={kind === "video" ? "Open video" : undefined} describedBy={textId}>
+            {thumb}
+          </OpenPicture>
         </span>
       )}
-      {file?.src && post.mediaSensitive && confirm && (
-        <span className="competition-pick__sensitive">
-          <SensitiveMedia kind={file.kind} src={file.src} />
-        </span>
-      )}
-      <span className="competition-pick__text">{post.contentText}</span>
-    </>
+    </ViewerLauncher>
   );
 }
 
@@ -190,7 +218,10 @@ function Picker({ token, competition, onEntered }: PickerProps) {
           {copy.confirmTitle}
         </h2>
         <div className="competition-pick competition-pick--static">
-          <PostPreview post={chosen} confirm />
+          <PostFile post={chosen} textId="competition-confirm-text" confirm />
+          <span className="competition-pick__text" id="competition-confirm-text">
+            {chosen.contentText}
+          </span>
         </div>
         <p className="competition-note">{entriesLeftText(left)}</p>
         {error && (
@@ -234,8 +265,11 @@ function Picker({ token, competition, onEntered }: PickerProps) {
           <legend className="competition-section__title">{copy.chooseLegend}</legend>
           {posts.map((post) => {
             const block = blockFor(post);
+            const id = `competition-post-${post.postId}`;
+            const textId = `${id}-text`;
             return (
-              <label
+              // The label stretches over the whole tile, so a tap anywhere but the file chooses the post.
+              <div
                 key={post.postId}
                 className={`competition-pick${block ? " competition-pick--off" : ""}${
                   selected === post.postId ? " competition-pick--on" : ""
@@ -243,15 +277,21 @@ function Picker({ token, competition, onEntered }: PickerProps) {
               >
                 <input
                   type="radio"
+                  id={id}
                   name="competition-post"
                   value={post.postId}
                   checked={selected === post.postId}
                   disabled={block !== null}
                   onChange={() => setSelected(post.postId)}
                 />
-                <PostPreview post={post} />
-                {block && <span className="competition-chip competition-chip--neutral">{BLOCK_LABEL[block]}</span>}
-              </label>
+                <PostFile post={post} textId={textId} />
+                <label className="competition-pick__label" htmlFor={id}>
+                  <span className="competition-pick__text" id={textId}>
+                    {post.contentText}
+                  </span>
+                  {block && <span className="competition-chip competition-chip--neutral">{BLOCK_LABEL[block]}</span>}
+                </label>
+              </div>
             );
           })}
         </fieldset>
