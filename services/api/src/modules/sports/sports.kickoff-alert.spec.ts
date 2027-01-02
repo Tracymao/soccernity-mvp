@@ -57,7 +57,8 @@ function row(externalRef: string, overrides: Record<string, unknown> = {}) {
 function build(subscribedRefs: string[], rows: Array<Record<string, unknown>>) {
   const { prisma, matchSubscription } = buildPrisma(subscribedRefs, rows);
   const client = { getMatches: jest.fn().mockResolvedValue({ items: [], totalCount: 0 }), getMatchById: jest.fn() } as unknown as SportsDataClient;
-  const lock = { tryAcquire: jest.fn().mockResolvedValue(false) } as unknown as SportsRefreshLock;
+  const tryAcquire = jest.fn().mockResolvedValue(false);
+  const lock = { tryAcquire, tryAcquireOverSlower: tryAcquire } as unknown as SportsRefreshLock;
   const config = { get: () => undefined } as unknown as ConfigService;
   return { service: new SportsService(prisma, client, lock, config), matchSubscription };
 }
