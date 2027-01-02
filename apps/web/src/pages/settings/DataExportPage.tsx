@@ -81,7 +81,7 @@ function InlineError({ id, children }: { id: string; children: string }) {
 function IconDisc({ icon }: { icon: string }) {
   return (
     <div className="cpw__disc" aria-hidden="true">
-      <img src={icon} alt="" width={28} height={28} />
+      <img className="sn-ink-icon" src={icon} alt="" width={28} height={28} />
     </div>
   );
 }

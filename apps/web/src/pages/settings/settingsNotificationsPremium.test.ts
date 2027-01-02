@@ -44,7 +44,6 @@ const AREAS: Area[] = [
     sheet: "SettingsDisplayPage.css",
     components: [
       "AccessibilityPage.tsx",
-      "DisplayDensityPage.tsx",
       "LanguagePage.tsx",
       "DataUsagePage.tsx",
     ],
@@ -180,7 +179,7 @@ describe.each(AREAS)("$name stylesheet", (area) => {
     expect(match.length).toBeGreaterThan(0);
     expect(
       match.some((r) =>
-        r.nodes.some((n) => n.type === "decl" && n.prop === "outline" && n.value === "2px solid var(--sn-brand-navy)"),
+        r.nodes.some((n) => n.type === "decl" && n.prop === "outline" && n.value === "2px solid var(--sn-text-primary)"),
       ),
     ).toBe(true);
   });
@@ -357,8 +356,8 @@ describe("Display sheet: radio rows", () => {
     expect(value(".display-radio__ring", "height")).toBe("20px");
     expect(value(".display-radio__ring", "border")).toBe("2px solid var(--social-border-hover)");
     expect(value(".display-radio__dot", "background")).toBe("var(--sn-brand-green)");
-    expect(value(".display-radio--selected", "border-color")).toBe("var(--sn-brand-navy)");
-    expect(value(".display-radio--selected", "box-shadow")).toBe("inset 0 0 0 1px var(--sn-brand-navy)");
+    expect(value(".display-radio--selected", "border-color")).toBe("var(--sn-text-primary)");
+    expect(value(".display-radio--selected", "box-shadow")).toBe("inset 0 0 0 1px var(--sn-text-primary)");
   });
 
   it("uses navy text on the inactive fill for a disabled row, with a not-allowed cursor", () => {

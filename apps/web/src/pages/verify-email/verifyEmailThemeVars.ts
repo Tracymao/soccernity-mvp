@@ -1,26 +1,18 @@
-// CSS custom properties for the Verify Email screens (VerifyEmailPage,
-// VerifyEmailPromptPage), sourced from packages/shared's design tokens --
-// never hardcoded hex, per CLAUDE.md.
-//
-// LIGHT theme (build register B-127, Decision Log #406 item 2): the Figma
-// frames ("Verify Email -- 1 Verifying" 5143:6635 ... and the prompt family
-// 6750:29378) are light, and the whole app runs light-only. These screens used
-// to be built from `colors.dark`.
-//
-// Same technique as guardian-consent/consentThemeVars.ts, kept as its own file
-// because each distinct route/flow gets its own scoped theme-vars file.
+// CSS custom properties for the Verify Email screens
+// (VerifyEmailPage, VerifyEmailPromptPage). Each one points at
+// the app's live --sn-* token, so these screens follow the light or dark theme.
+// Kept as its own file because each route/flow gets its own scoped set.
 import type { CSSProperties } from "react";
-import { colors } from "@soccernity/shared";
 
 export const verifyThemeVars = {
-  "--verify-bg": colors.light.backgroundPage,
-  "--verify-surface": colors.light.backgroundSurface,
-  "--verify-text-primary": colors.light.textPrimary,
-  "--verify-text-secondary": colors.light.textSecondary,
-  "--verify-brand-green": colors.light.brandGreen,
-  "--verify-brand-navy": colors.light.brandNavy,
-  "--verify-text-on-green": colors.light.textOnGreen,
-  "--verify-green-tint": colors.light.greenTint12,
-  "--verify-green-tint-28": colors.light.greenTint28,
-  "--verify-icon-inactive": colors.light.iconInactive,
+  "--verify-bg": "var(--sn-background-page)",
+  "--verify-surface": "var(--sn-background-surface)",
+  "--verify-text-primary": "var(--sn-text-primary)",
+  "--verify-text-secondary": "var(--sn-text-secondary)",
+  "--verify-brand-green": "var(--sn-brand-green)",
+  "--verify-brand-navy": "var(--sn-brand-navy)",
+  "--verify-text-on-green": "var(--sn-text-on-green)",
+  "--verify-green-tint": "var(--sn-green-tint-12)",
+  "--verify-green-tint-28": "var(--sn-green-tint-28)",
+  "--verify-icon-inactive": "var(--sn-icon-inactive)",
 } as unknown as CSSProperties;

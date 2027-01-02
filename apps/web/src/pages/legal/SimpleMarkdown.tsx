@@ -23,6 +23,9 @@ function inline(text: string, keyPrefix: string): ReactNode[] {
   return out;
 }
 
+const startsBlock = (line: string) =>
+  /^#{1,4}\s/.test(line) || line.trim().startsWith("|") || /^---+\s*$/.test(line);
+
 const splitRow = (line: string) =>
   line
     .trim()
@@ -35,6 +38,8 @@ export default function SimpleMarkdown({ source }: { source: string }) {
   const blocks: ReactNode[] = [];
   let i = 0;
   let k = 0;
+  // The last heading read, to name a table for screen readers and keyboard users.
+  let section = "";
 
   while (i < lines.length) {
     const line = lines[i];
@@ -46,8 +51,10 @@ export default function SimpleMarkdown({ source }: { source: string }) {
 
     const h = /^(#{1,4})\s+(.*)$/.exec(line);
     if (h) {
-      const level = Math.min(h[1].length + 1, 5); // page supplies its own <h1>
-      const Tag = `h${level}` as "h2" | "h3" | "h4" | "h5";
+      // The document's title (its one "#" line) is the page's h1; the sections below it follow.
+      const level = h[1].length === 1 ? 1 : Math.min(h[1].length + 1, 5);
+      const Tag = `h${level}` as "h1" | "h3" | "h4" | "h5";
+      section = h[2].replace(/[*`]/g, "");
       blocks.push(<Tag key={key}>{inline(h[2], key)}</Tag>);
       i++;
       continue;
@@ -67,7 +74,8 @@ export default function SimpleMarkdown({ source }: { source: string }) {
       }
       const [head, ...body] = rows;
       blocks.push(
-        <div className="legal-table-wrap" key={key}>
+        // Wide tables scroll sideways, so the scroll area takes keyboard focus and has a name.
+        <div className="legal-table-wrap" key={key} role="region" aria-label={`Table: ${section}`} tabIndex={0}>
           <table>
             <thead>
               <tr>
@@ -100,8 +108,9 @@ export default function SimpleMarkdown({ source }: { source: string }) {
         if (m) {
           items.push(m[3]);
           i++;
-        } else if (/^\s{2,}\S/.test(lines[i]) && items.length) {
-          items[items.length - 1] += " " + lines[i].trim(); // continuation line
+        } else if (items.length && lines[i].trim() && !startsBlock(lines[i])) {
+          // Continuation line, indented or not, as Markdown reads it.
+          items[items.length - 1] += " " + lines[i].trim();
           i++;
         } else break;
       }

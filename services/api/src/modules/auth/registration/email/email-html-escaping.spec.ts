@@ -77,11 +77,11 @@ describe('email HTML escaping', () => {
   });
 
   it('password-reset: a hostile subject and link stay text', () => {
-    const benign = renderPasswordResetHtml('x', `${BASE}/x`, BASE);
-    const html = renderPasswordResetHtml(HOSTILE, HOSTILE_URL, BASE);
+    const benign = renderPasswordResetHtml('x', `${BASE}/x`, BASE, 60);
+    const html = renderPasswordResetHtml(HOSTILE, HOSTILE_URL, BASE, 60);
     expectInert(html, benign);
     expect(hrefs(html)).toEqual([escapeHtml(HOSTILE_URL)]);
-    expectInert(renderPasswordResetHtml(HOSTILE, HOSTILE, BASE), benign);
+    expectInert(renderPasswordResetHtml(HOSTILE, HOSTILE, BASE, 60), benign);
   });
 
   // The two layout helpers take raw values and escape them themselves.
@@ -245,7 +245,7 @@ describe('email HTML escaping', () => {
   it('every call of the fallback helper in the HTML builder passes a plain value (the helper escapes)', () => {
     const source = readFileSync(join(__dirname, 'registration-email.service.ts'), 'utf8');
     const calls = source.match(/renderEmailFallback\([^)]*\)/g) ?? [];
-    expect(calls.length).toBe(25); // W2-A added two (the sign-up confirmation and the already-have-an-account notice); TRN-3A added two (the tournament consent and the consent-given emails); sprint-6/user-invitations added the member invitation; TRN-4O1 added the staff password reset; the re-sent withdraw link added one; A33-A added the account-deletion-cancelled reset link
+    expect(calls.length).toBe(26); // Decision Log #1064 added the account-deactivated reset link; W2-A added two (the sign-up confirmation and the already-have-an-account notice); TRN-3A added two (the tournament consent and the consent-given emails); sprint-6/user-invitations added the member invitation; TRN-4O1 added the staff password reset; the re-sent withdraw link added one; A33-A added the account-deletion-cancelled reset link
     for (const call of calls) {
       expect(call).toMatch(/^renderEmailFallback\('[^'$`]*', data\.(link|resetLink|reinstateLink|withdrawalPageLink)\)$/);
     }

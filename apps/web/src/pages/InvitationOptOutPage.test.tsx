@@ -22,13 +22,34 @@ describe("InvitationOptOutPage", () => {
       .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(new Response(JSON.stringify({ valid: true }), { status: 200 }))
       .mockResolvedValueOnce(new Response(JSON.stringify({ optedOut: true }), { status: 200 }));
-    mount("/invitations/opt-out?token=abc");
+    mount("/invitations/opt-out#token=abc");
     const button = await screen.findByRole("button", { name: "Stop invitations" });
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(String(fetchMock.mock.calls[0][0])).toContain("/auth/invitations/opt-out?token=abc");
+    expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/auth\/invitations\/opt-out$/);
+    expect(new Headers(fetchMock.mock.calls[0][1]?.headers).get("X-Invitation-Token")).toBe("abc");
     fireEvent.click(button);
     expect(await screen.findByText("You won't get invitations from Soccernity")).toBeTruthy();
     expect(fetchMock.mock.calls[1][1]?.method).toBe("POST");
+    expect(fetchMock.mock.calls[1][1]?.body).toBe(JSON.stringify({ token: "abc" }));
+  });
+
+  it.each([
+    ["the link as it is sent now", "/invitations/opt-out#token=code-new", "code-new"],
+    ["a link already sent", "/invitations/opt-out?token=code-old", "code-old"],
+  ])("%s works, and the code leaves the address bar", async (_name, url, code) => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response("{}", { status: 200 }))
+      .mockResolvedValueOnce(new Response("{}", { status: 200 }));
+    window.history.replaceState(null, "", url);
+    mount(url);
+    expect(window.location.pathname).toBe("/invitations/opt-out");
+    expect(window.location.href).not.toContain(code);
+    fireEvent.click(await screen.findByRole("button", { name: "Stop invitations" }));
+    expect(await screen.findByText("You won't get invitations from Soccernity")).toBeTruthy();
+    expect(new Headers(fetchMock.mock.calls[0][1]?.headers).get("X-Invitation-Token")).toBe(code);
+    expect(fetchMock.mock.calls[1][1]?.body).toBe(JSON.stringify({ token: code }));
+    window.history.replaceState(null, "", "/");
   });
 
   it("shows one plain message for a link that is not valid", async () => {

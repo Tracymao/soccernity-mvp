@@ -1,8 +1,10 @@
 // CH-H18: every outgoing HTML email goes through the one branded layout.
 import type { ConfigService } from '@nestjs/config';
+import { existsSync } from 'fs';
+import { join } from 'path';
 import { emailSamples } from '../../../../scripts/email-preview-samples';
 import { PasswordResetEmailService, renderPasswordResetHtml } from '../../password-reset/email/password-reset-email.service';
-import { EMAIL_COLOURS, emailLogoUrl, renderEmailButton, renderEmailFallback, renderEmailLayout, renderEmailList } from './email-layout';
+import { EMAIL_COLOURS, EMAIL_DARK_COLOURS, EMAIL_DARK_LOGO_PATH, emailLogoUrl, renderEmailButton, renderEmailFallback, renderEmailLayout, renderEmailList } from './email-layout';
 import { RegistrationEmailService, RegistrationEmailTemplate, renderEmailHtml } from './registration-email.service';
 
 const mockSendEmail = jest.fn();
@@ -30,7 +32,7 @@ cases.push(
   [
     'password-reset',
     'Reset your Soccernity password',
-    renderPasswordResetHtml('Reset your Soccernity password', `${BASE}/reset-password?token=sample`, BASE),
+    renderPasswordResetHtml('Reset your Soccernity password', `${BASE}/reset-password?token=sample`, BASE, 60),
   ],
 );
 
@@ -43,7 +45,9 @@ describe('branded email layout', () => {
     expect(html.endsWith('</body></html>')).toBe(true);
     expect(html).toContain('<meta charset="utf-8">');
     expect(html).toContain('<meta name="viewport"');
-    expect(html).toContain('<meta name="color-scheme" content="light">');
+    expect(html).toContain('<meta name="color-scheme" content="light dark">');
+    expect(html).toContain('<meta name="supported-color-schemes" content="light dark">');
+    expect(html).toContain('@media (prefers-color-scheme:dark){');
     expect(html).toContain(`<title>${escaped(subject)}</title>`);
     expect(html).toContain(`>${escaped(subject)}</h1>`);
     // The wordmark text sits next to the logo, so the image is decorative and a screen reader reads the name once.
@@ -125,7 +129,7 @@ describe('branded email layout', () => {
     const config = { get: (key: string) => values[key] } as unknown as ConfigService;
     mockSendEmail.mockResolvedValue({ MessageID: 'm' });
     await new RegistrationEmailService(config).sendAccountReinstatedEmail('a@example.com');
-    await new PasswordResetEmailService(config).sendPasswordResetEmail('a@example.com', 'sample');
+    await new PasswordResetEmailService(config).sendPasswordResetEmail('a@example.com', 'sample', 60);
     for (const [message] of mockSendEmail.mock.calls) {
       expect(message.HtmlBody).toContain('<!doctype html>');
       expect(message.HtmlBody).toContain(LOGO);
@@ -159,7 +163,7 @@ describe('premium email layout: contrast, type size and fonts', () => {
 
   it('uses only the approved hex values', () => {
     const html = renderEmailHtml({ template: 'welcome', ...samples.welcome }, BASE);
-    const allowed = new Set(Object.values(EMAIL_COLOURS).map((c) => c.toUpperCase()));
+    const allowed = new Set([...Object.values(EMAIL_COLOURS), ...Object.values(EMAIL_DARK_COLOURS)].map((c) => c.toUpperCase()));
     const used = new Set((html.match(/#[0-9a-fA-F]{6}\b/g) ?? []).map((c) => c.toUpperCase()));
     expect([...used].filter((c) => !allowed.has(c))).toEqual([]);
     for (const old of ['#6A6E93', '#D4D5E0', '#B5B7CB']) expect(html.toUpperCase()).not.toContain(old);
@@ -175,14 +179,59 @@ describe('premium email layout: contrast, type size and fonts', () => {
     for (const [, family] of html.matchAll(/font-family:([^;"]*)/g)) expect(family).toMatch(/sans-serif$/);
   });
 
-  it('has the small-screen rules and nothing else in its one <style> block', () => {
+  it('has the small-screen and dark-scheme rules and nothing else in its one <style> block', () => {
     const html = renderEmailLayout({ title: 't', bodyHtml: '<p>x</p>' });
     expect(html.match(/<style>/g)).toHaveLength(1);
     const css = html.match(/<style>([\s\S]*?)<\/style>/)![1];
-    expect(css.match(/@media/g)).toEqual(['@media']);
+    expect(css.match(/@media/g)).toEqual(['@media', '@media']);
+    expect(css).toContain('@media (prefers-color-scheme:dark)');
     expect(css).toContain('@media (max-width:520px)');
     expect(css).toContain('font-size:24px !important;line-height:32px !important');
     expect(css).toContain('border-radius:12px');
+  });
+});
+
+describe('dark colour scheme', () => {
+  const { page, card, tint, body, white, button, buttonText } = EMAIL_DARK_COLOURS;
+  const darkCss = (html: string) => html.slice(html.indexOf('@media (prefers-color-scheme:dark)'), html.indexOf('</style>'));
+  const WELCOME = renderEmailHtml({ template: 'welcome', ...samples.welcome }, BASE);
+
+  it.each([
+    ['body text on the card', body, card],
+    ['body text on the page (footer)', body, page],
+    ['body text on the tint box', body, tint],
+    ['white on the card (heading, strong, links)', white, card],
+    ['white on the tint box (link)', white, tint],
+    ['navy on green (button)', buttonText, button],
+  ])('%s is at least 4.5:1', (_name, fg, bg) => {
+    expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('overrides the inline colours with !important, by class', () => {
+    const css = darkCss(WELCOME);
+    expect(css).toContain(`.sn-page{background-color:${page} !important;`);
+    expect(css).toContain(`.sn-card{background-color:${card} !important;border-color:${EMAIL_DARK_COLOURS.border} !important;}`);
+    expect(css).toContain(`.sn-tint{background-color:${tint} !important;}`);
+    expect(css).toContain(`.sn-btn-cell{background-color:${button} !important;}`);
+    expect(css).toContain(`.sn-card .sn-btn-cell a{color:${buttonText} !important;text-decoration:none !important;}`);
+    for (const [, declaration] of css.matchAll(/[{;]([a-z-]+:[^;{}]+);/g)) expect(declaration).toMatch(/ !important$/);
+    // The green top bar is left alone.
+    expect(WELCOME).toContain('<td bgcolor="#7BB929" height="4" ');
+  });
+
+  it.each(cases)('%s: every class the dark rules rely on is on the element it styles', (_name, _subject, html) => {
+    expect(html).toContain('<body class="sn-page" ');
+    expect(html).toContain('<table role="presentation" border="0" cellpadding="0" cellspacing="0" class="sn-page"');
+    for (const name of ['sn-card', 'sn-title', 'sn-word']) expect(html).toContain(`class="${name}"`);
+    // Every filled box and button cell carries its class, so none stays light on the dark card.
+    expect(count(html, /bgcolor="#EFF7E5"/g)).toBe(count(html, /<td class="sn-tint" [^>]*bgcolor="#EFF7E5"/g));
+    expect(count(html, /bgcolor="#282E65"/g)).toBe(count(html, /<td class="sn-btn-cell" [^>]*bgcolor="#282E65"/g));
+  });
+
+  it('swaps to the light-on-dark logo mark, hidden until then and never given to Outlook', () => {
+    expect(WELCOME).toContain(`<!--[if !mso]><!--><img src="${BASE}/email/soccernity-logo-mark-dark.png" alt="" width="28" height="29" class="sn-logo-dark" style="display:none;`);
+    expect(darkCss(WELCOME)).toContain('.sn-logo-light{display:none !important;}.sn-logo-dark{display:block !important;}');
+    expect(existsSync(join(__dirname, '../../../../../../../apps/web/public', EMAIL_DARK_LOGO_PATH))).toBe(true);
   });
 });
 

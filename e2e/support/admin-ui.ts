@@ -1,4 +1,4 @@
-import { type Browser, type Page } from '@playwright/test';
+import { expect, type Browser, type Page } from '@playwright/test';
 import { adminPageAs, getAdminToken, type QaAdmin } from './helpers';
 import { URLS } from './stack';
 
@@ -68,4 +68,27 @@ export async function adminPage(browser: Browser): Promise<Page> {
     });
   });
   return ctx.newPage();
+}
+
+/**
+ * Remove Content, Warn User, Dismiss Report and Deactivate Room each ask first (founder decision 2026-12-29). Presses
+ * the action's button, then the button of the same name in the confirmation with the given title.
+ */
+export async function confirmModeration(page: Page, action: string, title: string): Promise<void> {
+  await page.getByRole('button', { name: action, exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: title, exact: true });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: action, exact: true }).click();
+  await expect(dialog).toBeHidden();
+}
+
+/**
+ * Appeal decisions, date of birth correction approval and media approval ask first (founder decision 2026-12-30). Call
+ * after pressing the page's button: presses the button of the given name in the confirmation with the given title.
+ */
+export async function confirmStep(page: Page, title: string, confirm: string): Promise<void> {
+  const dialog = page.getByRole('dialog', { name: title, exact: true });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: confirm, exact: true }).click();
+  await expect(dialog).toBeHidden();
 }

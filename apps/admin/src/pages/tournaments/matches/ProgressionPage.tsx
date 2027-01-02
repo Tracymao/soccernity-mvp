@@ -11,6 +11,7 @@ import TwoFactorDialog from "../../two-factor/TwoFactorDialog";
 import "../../two-factor/twoFactor.css";
 import { ErrorCallout } from "../tournamentShared";
 import { TournamentFrame, WritesClosed, isTournamentFinished, refusalText, useWorksMatches } from "./matchShared";
+import SectionTitle from "../../../layout/SectionTitle";
 
 interface Blocked { code: string | null; message: string; blockers: Array<{ groupLabel: string | null; fromPosition: number }> }
 
@@ -67,7 +68,7 @@ function ProgressionBody({ t }: { t: TournamentDetail }) {
 
   return (
     <>
-      <div className="ct-top-row"><h1 className="ct-title">Progression</h1></div>
+      <div className="ct-top-row"><SectionTitle>Progression</SectionTitle></div>
       <WritesClosed closed={closed}>
       <div className="tn-filters">
         <label className="ct-field">

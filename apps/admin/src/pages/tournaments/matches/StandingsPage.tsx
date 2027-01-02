@@ -10,6 +10,7 @@ import TwoFactorDialog from "../../two-factor/TwoFactorDialog";
 import "../../two-factor/twoFactor.css";
 import { ErrorCallout } from "../tournamentShared";
 import { TournamentFrame, isTournamentFinished, refusalText, useWorksMatches } from "./matchShared";
+import SectionTitle from "../../../layout/SectionTitle";
 
 const FORM_WORDS = { W: "Won", D: "Drawn", L: "Lost" } as const;
 
@@ -171,7 +172,7 @@ function StandingsBody({ t }: { t: TournamentDetail }) {
   return (
     <>
       <div className="ct-top-row">
-        <h1 className="ct-title">Standings</h1>
+        <SectionTitle>Standings</SectionTitle>
         {works && stageId ? (
           <div className="tm-actions">
             <Link className="ct-btn ct-btn--outline" to={`/tournaments/${t.id}/progression${stageId ? `?stage=${stageId}` : ""}${perArea && areaId ? `&area=${areaId}` : ""}`}>Progression</Link>

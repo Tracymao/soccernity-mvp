@@ -1044,7 +1044,8 @@ describe('Banter Rooms e2e (Section 4.4, /banter-rooms half)', () => {
           displayName: `E2E Banter ${kind}`,
           verificationStatus: 'verified',
           username: `e2e_${Math.random().toString(36).slice(2, 12)}`,
-          dateOfBirth: seedDob(kind === 'under16' ? '2014-01-01' : '2009-01-01'),
+          // Born 1 January, so the age holds all year. A fixed date ages out of its band: 2009-01-01 turned 18 in 2027.
+          dateOfBirth: seedDob(`${new Date().getUTCFullYear() - (kind === 'under16' ? 13 : 17)}-01-01`),
           isMinor: true,
           isUnder16: kind === 'under16',
           guardian: {

@@ -8,7 +8,7 @@ export default function FeatureOnHomePage() {
   const { postId = "" } = useParams();
   const token = getStoredAccessToken();
   return (
-    <main style={{ maxWidth: 560, margin: "0 auto", padding: "32px 16px" }}>
+    <div style={{ maxWidth: 560, margin: "0 auto", padding: "32px 16px" }}>
       <h1>Your clip could be featured on the Soccernity homepage. Allow it?</h1>
       {token ? (
         <FeatureOnHomeSetting accessToken={token} postId={postId} />
@@ -20,6 +20,6 @@ export default function FeatureOnHomePage() {
       <p>
         <Link to="/notifications">Back to notifications</Link>
       </p>
-    </main>
+    </div>
   );
 }

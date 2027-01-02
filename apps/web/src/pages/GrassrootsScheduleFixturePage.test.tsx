@@ -76,7 +76,7 @@ function scheduledFixture(overrides: Partial<Fixture> = {}): Fixture {
     teamAId: "team-s",
     teamBId: null,
     opponentName: "Riverside FC",
-    scheduledAt: "2026-10-01T15:00:00.000Z",
+    scheduledAt: "2099-10-01T15:00:00.000Z",
     venue: null,
     status: "scheduled",
     teamA: fixtureTeam("team-s", "Surulere United"),
@@ -132,6 +132,16 @@ describe("GrassrootsScheduleFixturePage", () => {
     expect(screen.queryByRole("button", { name: "Schedule fixture" })).toBeNull();
   });
 
+  it("refuses a match date that has passed, without calling the server", async () => {
+    seedSession(tokenFor("me"));
+    renderPage();
+    fireEvent.change(await screen.findByLabelText("Match date"), { target: { value: "2020-10-01" } });
+    fireEvent.change(screen.getByLabelText("Kick-off time"), { target: { value: "15:00" } });
+    fireEvent.submit(screen.getByRole("button", { name: "Schedule fixture" }).closest("form") as HTMLFormElement);
+    expect((await screen.findByRole("alert")).textContent).toContain("Choose a date and time that has not passed yet.");
+    expect(createFixture).not.toHaveBeenCalled();
+  });
+
   it("schedules a free-text opponent and shows the confirmation", async () => {
     seedSession(tokenFor("me"));
     vi.mocked(createFixture).mockResolvedValueOnce(scheduledFixture());
@@ -141,7 +151,7 @@ describe("GrassrootsScheduleFixturePage", () => {
 
     fireEvent.click(screen.getByRole("radio", { name: "Other team" }));
     fireEvent.change(screen.getByLabelText("Opponent name"), { target: { value: "Riverside FC" } });
-    fireEvent.change(screen.getByLabelText("Match date"), { target: { value: "2026-10-01" } });
+    fireEvent.change(screen.getByLabelText("Match date"), { target: { value: "2099-10-01" } });
     fireEvent.change(screen.getByLabelText("Kick-off time"), { target: { value: "15:00" } });
 
     fireEvent.click(screen.getByRole("button", { name: "Schedule fixture" }));
@@ -166,7 +176,7 @@ describe("GrassrootsScheduleFixturePage", () => {
     await screen.findByRole("heading", { name: "Schedule a fixture" });
 
     fireEvent.click(screen.getByRole("radio", { name: "Decide later" }));
-    fireEvent.change(screen.getByLabelText("Match date"), { target: { value: "2026-10-01" } });
+    fireEvent.change(screen.getByLabelText("Match date"), { target: { value: "2099-10-01" } });
     fireEvent.change(screen.getByLabelText("Kick-off time"), { target: { value: "15:00" } });
     fireEvent.click(screen.getByRole("button", { name: "Schedule fixture" }));
 
@@ -183,7 +193,7 @@ describe("GrassrootsScheduleFixturePage", () => {
 
     const btn = () => screen.getByRole("button", { name: "Schedule fixture" }) as HTMLButtonElement;
     expect(btn().disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText("Match date"), { target: { value: "2026-10-01" } });
+    fireEvent.change(screen.getByLabelText("Match date"), { target: { value: "2099-10-01" } });
     expect(btn().disabled).toBe(true);
     fireEvent.change(screen.getByLabelText("Kick-off time"), { target: { value: "15:00" } });
     expect(btn().disabled).toBe(false);
@@ -201,7 +211,7 @@ describe("GrassrootsScheduleFixturePage", () => {
     renderPage();
     await screen.findByRole("heading", { name: "Schedule a fixture" });
     fireEvent.click(screen.getByRole("radio", { name: "Decide later" }));
-    fireEvent.change(screen.getByLabelText("Match date"), { target: { value: "2026-10-01" } });
+    fireEvent.change(screen.getByLabelText("Match date"), { target: { value: "2099-10-01" } });
     fireEvent.change(screen.getByLabelText("Kick-off time"), { target: { value: "15:00" } });
     fireEvent.click(screen.getByRole("button", { name: "Schedule fixture" }));
 
@@ -217,7 +227,7 @@ describe("GrassrootsScheduleFixturePage", () => {
     await screen.findByRole("heading", { name: "Schedule a fixture" });
     fireEvent.click(screen.getByRole("radio", { name: "Other team" }));
     fireEvent.change(screen.getByLabelText("Opponent name"), { target: { value: "Riverside FC" } });
-    fireEvent.change(screen.getByLabelText("Match date"), { target: { value: "2026-10-01" } });
+    fireEvent.change(screen.getByLabelText("Match date"), { target: { value: "2099-10-01" } });
     fireEvent.change(screen.getByLabelText("Kick-off time"), { target: { value: "15:00" } });
     fireEvent.change(screen.getByLabelText("Venue (optional)"), { target: { value: "St Mary Church Hall" } });
   }

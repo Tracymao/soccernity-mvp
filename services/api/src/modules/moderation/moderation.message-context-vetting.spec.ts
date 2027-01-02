@@ -174,7 +174,7 @@ describe('getReportById: vetted-only message context (B-293)', () => {
 
   it('a non-message report has no contextHidden key', async () => {
     const { prisma, service } = build();
-    prisma.report.findUnique.mockResolvedValue({ ...REPORT, targetType: 'post' });
+    prisma.report.findUnique.mockResolvedValue({ ...REPORT, targetType: 'user' });
     expect('contextHidden' in (await service.getReportById('report-1', 'admin-1'))).toBe(false);
   });
 });

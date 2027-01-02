@@ -10,6 +10,7 @@ import { AnonymizedRowPurgeService } from '../src/modules/account-deletion/anony
 import { AdminTokenService } from '../src/modules/admin/token/admin-token.service';
 import { RegistrationEmailService } from '../src/modules/auth/registration/email/registration-email.service';
 import { TokenService } from '../src/modules/auth/token/token.service';
+import { checkUsernameRules } from '../src/modules/users/username-rules.util';
 import { RedisService } from '../src/redis/redis.service';
 import { seedDob } from './dob-seed';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
@@ -37,6 +38,15 @@ jest.setTimeout(240_000);
 
 const DAY = 24 * 60 * 60 * 1000;
 const rand = () => Math.random().toString(36).slice(2, 10);
+// A random username the username filter accepts. Purely random text now and then spells a word the filter refuses, so
+// each candidate is put through the real rules. Letters only: digits could read as a phone number or a birth year.
+const randomUsername = (prefix: string): string => {
+  let name: string;
+  do {
+    name = `${prefix}_${rand().replace(/\d/g, (digit) => 'bcdfghjkmn'[Number(digit)])}`;
+  } while (checkUsernameRules(name) !== null);
+  return name;
+};
 const bearer = (t: string) => ({ Authorization: `Bearer ${t}` });
 const REASON = 'Looked at the account history and the report; the handle is fine.';
 const SECRET_REASON = 'A private moderator reason that no user or guardian may see';
@@ -123,7 +133,7 @@ describe('Username review route (B-139 part (c)) -- real Postgres + real Redis',
         email: `rev-${rand()}@example.com`,
         passwordHash: 'unused-in-this-spec',
         displayName,
-        username: opts.username === undefined ? `u_${rand()}` : opts.username,
+        username: opts.username === undefined ? randomUsername('u') : opts.username,
         dateOfBirth: seedDob(isMinor ? '2012-06-01' : '1990-01-01'),
         isMinor,
         verificationStatus: opts.verificationStatus ?? 'verified',
@@ -189,7 +199,7 @@ describe('Username review route (B-139 part (c)) -- real Postgres + real Redis',
   async function pendingRequest(opts: { revoker?: Admin; user?: U; handle?: string; message?: string } = {}) {
     const revoker = opts.revoker ?? (await seedAdmin('moderator', true));
     const user = opts.user ?? (await seedUser());
-    const handle = opts.handle ?? `old_${rand()}`;
+    const handle = opts.handle ?? randomUsername('old');
     const record = await revoke(revoker, user, handle);
     await askForReview(user, opts.message === undefined ? {} : { message: opts.message }).expect(201);
     return { revoker, user, handle, record, request: await requestOf(record.id) };
@@ -476,7 +486,7 @@ describe('Username review route (B-139 part (c)) -- real Postgres + real Redis',
 
       expect((await reviewStatus(user).expect(200)).body.state).toBe('none');
       // reinstating neither grants nor burns a change: the first change is free (no cooldown)
-      await http().patch(`/users/${user.id}`).set(user.auth).send({ username: `new_${rand()}` }).expect(200);
+      await http().patch(`/users/${user.id}`).set(user.auth).send({ username: randomUsername('new') }).expect(200);
       expect(revoker.id).not.toBe(decider.id);
     });
 
@@ -497,7 +507,7 @@ describe('Username review route (B-139 part (c)) -- real Postgres + real Redis',
       const bar = await http().patch(`/users/${user.id}`).set(user.auth).send({ username: handle }).expect(400);
       expect(bar.body.code).toBe('username_not_allowed');
       // ...but can choose another, and then there is nothing to review
-      await http().patch(`/users/${user.id}`).set(user.auth).send({ username: `fresh_${rand()}` }).expect(200);
+      await http().patch(`/users/${user.id}`).set(user.auth).send({ username: randomUsername('fresh') }).expect(200);
       expect((await reviewStatus(user).expect(200)).body.state).toBe('none');
 
       const notes = await http().get('/notifications').set(user.auth).expect(200);
@@ -839,7 +849,7 @@ describe('Username review: the rate limit on POST /users/me/username-review (rea
         },
       });
       await prisma.revokedUsername.create({
-        data: { username: `rl_${rand()}`, userId: user.id, revokedAt: new Date(), holdUntil: new Date(Date.now() + 30 * DAY) },
+        data: { username: randomUsername('rl'), userId: user.id, revokedAt: new Date(), holdUntil: new Date(Date.now() + 30 * DAY) },
       });
       users.push({ auth: bearer((await tokens.issueTokenPair(user.id, user.role)).accessToken.token) });
     }

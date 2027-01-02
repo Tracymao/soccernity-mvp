@@ -7,6 +7,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, MemoryRouter, RouterProvider, useLocation, useRoutes } from "react-router";
 import { routes } from "../../app/router";
+import RootLayout from "../../layout/RootLayout";
 import { seedSession, clearSession } from "../../test/session";
 
 vi.mock("../../api/users", async () => {
@@ -63,9 +64,11 @@ async function renderAt(path: string) {
 
 // <Navigate> inside a DATA router (createMemoryRouter) trips a jsdom/undici
 // AbortSignal realm mismatch, so redirects are exercised through a plain
-// <MemoryRouter> + useRoutes(routes) instead — same real route tree.
+// <MemoryRouter> + useRoutes(routes) instead — same real route tree. The root
+// element there reads the route's title, which needs a data router, so the
+// plain RootLayout stands in for it here.
 function Probe() {
-  const el = useRoutes(routes);
+  const el = useRoutes([{ ...routes[0], element: <RootLayout /> }]);
   const loc = useLocation();
   return (
     <>
@@ -361,26 +364,25 @@ describe("Notification Preferences section", () => {
 });
 
 describe("Display, Language & Region section", () => {
-  it("hub renders the intro blurb and all 4 rows, correctly linked", async () => {
+  it("hub renders the intro blurb and its rows, correctly linked, without the display density page that does not work yet", async () => {
     await renderAt("/settings/display");
     expect(screen.getByRole("heading", { name: "Display, Language & Region" })).not.toBeNull();
     expect(screen.getByText(/manage how soccernity content is displayed to you/i)).not.toBeNull();
 
     const targets: [RegExp, string][] = [
       [/^Accessibility/, "/settings/display/accessibility"],
-      [/^Display/, "/settings/display/density"],
       [/^Language/, "/settings/display/language"],
       [/^Data usage/i, "/settings/display/data-usage"],
     ];
     for (const [name, href] of targets) {
       expect(within(panel()).getByRole("link", { name }).getAttribute("href")).toBe(href);
     }
+    expect(within(panel()).queryByRole("link", { name: /^Display/ })).toBeNull();
   });
 
   it.each([
     "/settings/display",
     "/settings/display/accessibility",
-    "/settings/display/density",
     "/settings/display/language",
     "/settings/display/data-usage",
   ])("the rail marks Display, Language & Region active on %s", async (path) => {
@@ -407,13 +409,10 @@ describe("Display, Language & Region section", () => {
     expect(screen.getByText("Default")).not.toBeNull();
   });
 
-  it("Display leaf renders one disabled value row and a cross-reference to Accessibility", async () => {
+  it("the old display density address opens the section instead", async () => {
     await renderAt("/settings/display/density");
-    expect(screen.getByRole("heading", { name: "Display" })).not.toBeNull();
-    expect(screen.getByText("Display density")).not.toBeNull();
-    expect(screen.getByText("Comfortable")).not.toBeNull();
-    const link = screen.getByRole("link", { name: /accessibility/i });
-    expect(link.getAttribute("href")).toBe("/settings/display/accessibility");
+    expect(screen.getByRole("heading", { name: "Display, Language & Region" })).not.toBeNull();
+    expect(screen.queryByText("Display density")).toBeNull();
   });
 
   it("Language leaf renders 4 disabled radio options with English (UK) selected, and the illustrative-only note", async () => {
@@ -451,7 +450,6 @@ describe("Display, Language & Region section", () => {
     for (const [path, message] of [
       ["/settings/display", /log in to manage your display, language, and region settings/i],
       ["/settings/display/accessibility", /log in to manage accessibility settings/i],
-      ["/settings/display/density", /log in to manage display settings/i],
       ["/settings/display/language", /log in to manage your language settings/i],
       ["/settings/display/data-usage", /log in to manage data usage settings/i],
     ] as [string, RegExp][]) {

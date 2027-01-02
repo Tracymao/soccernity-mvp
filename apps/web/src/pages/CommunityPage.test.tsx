@@ -75,6 +75,7 @@ import {
 } from "../api/contest";
 import { noContest, openContest as baseOpenContest } from "./contest/contestFixtures";
 import { seedSession, clearSession } from "../test/session";
+import { publishOwnAccountLimits } from "../lib/ownAccountLimits";
 
 const openContest = (overrides: Partial<CurrentContestResponse> = {}) => baseOpenContest(overrides);
 
@@ -130,10 +131,43 @@ function renderPage(path = "/community") {
 }
 
 describe("CommunityPage", () => {
+  it("tells a person waiting for a guardian before they write: no post box, a link to their consent status", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(getFeed).mockResolvedValue({ items: [], nextCursor: null });
+    publishOwnAccountLimits({ isMinor: true, dateOfBirth: "2012-01-01", nextStep: "restricted_pending" });
+    try {
+      const { container } = renderPage();
+      expect((await screen.findByRole("link", { name: "Check your consent status" })).getAttribute("href")).toBe("/guardian-consent");
+      expect(container.querySelector(".composer")).toBeNull();
+    } finally {
+      publishOwnAccountLimits(null);
+    }
+  });
+
   it("shows a log-in prompt and never calls GET /posts/feed when there is no session", () => {
     renderPage();
     expect(screen.getByText(/log in to see your community feed/i)).not.toBeNull();
     expect(getFeed).not.toHaveBeenCalled();
+  });
+
+  it("offers no way to post or message with no stored token: no composer, no Messages window, only the log-in prompt", async () => {
+    renderPage();
+    expect(await screen.findByText(/log in to see your community feed/i)).not.toBeNull();
+    expect(screen.getByRole("link", { name: "Log in" }).getAttribute("href")).toBe("/login");
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Post" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Messages/ })).toBeNull();
+    expect(listConversations).not.toHaveBeenCalled();
+  });
+
+  it("draws the composer and the Messages window for a signed-in visitor (so the test above means something)", async () => {
+    seedSession(fakeAccessToken("user-1"));
+    vi.mocked(getFeed).mockResolvedValue({ items: [], nextCursor: null });
+    vi.mocked(getUser).mockResolvedValue({ publicName: "Ada Player" } as never);
+    renderPage();
+    expect(await screen.findByRole("textbox")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Post" })).not.toBeNull();
+    expect(screen.getByRole("button", { name: /^Messages/ })).not.toBeNull();
   });
 
   it("loads and renders the feed via GET /posts/feed", async () => {

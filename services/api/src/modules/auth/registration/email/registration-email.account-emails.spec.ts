@@ -253,6 +253,21 @@ describe('RegistrationEmailService, B-069 account emails', () => {
     });
   });
 
+  it('account deactivated (#1064): says how to come back, carries the forgot-password link and logs nothing personal', async () => {
+    const log = jest.spyOn(Logger.prototype, 'log').mockImplementation();
+    await new RegistrationEmailService(buildConfig(LIVE)).sendAccountDeactivatedEmail('a@b.com', 'Ada');
+    const m = sent();
+    expect(m.To).toBe('a@b.com');
+    expect(m.Subject).toBe('Your Soccernity account was deactivated');
+    for (const body of [m.TextBody, m.HtmlBody]) {
+      expect(body).toContain('Hi Ada,');
+      expect(body).toContain('choose Activate account');
+      expect(body).toContain('/forgot-password');
+    }
+    expect(log.mock.calls.map((c) => String(c[0])).join(' ')).not.toMatch(/a@b\.com|Ada/);
+    log.mockRestore();
+  });
+
   it('escapes a name in the HTML body', async () => {
     await new RegistrationEmailService(buildConfig(LIVE)).sendPasswordChangedEmail('a@b.com', '<b>Ada</b>');
     expect(sent().HtmlBody).toContain('Hi &lt;b&gt;Ada&lt;/b&gt;,');

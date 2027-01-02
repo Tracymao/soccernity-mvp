@@ -91,6 +91,8 @@ export const can = {
   cancelTournament: (role: string | undefined | null) => roleMeetsGate(role, FINISH_TOURNAMENT_GATE),
   /** The full tournament shape (organiser, creator, decision note): everyone but the coordinator. */
   seeFullTournamentShape: (role: string | undefined | null) => !!role && !isCoordinator(role),
+  /** Approve, or decline someone else's, date-of-birth correction (DOB_CORRECTION_APPROVER_ROLES names `superadmin`, so the admin too). The vetting and second-person checks are the server's. */
+  approveDobCorrection: (role: string | undefined | null) => roleMeetsGate(role, SUPERADMIN_GATE),
   /** Age proofs: moderator and superadmin gates (TRN-3A routes), the admin passes. A vetted check is per person, the server's. */
   reviewAgeProofs: (role: string | undefined | null) => roleMeetsGate(role, MODERATION_GATE),
   /** Players list of an entry: editor, moderator, superadmin (the admin passes). */

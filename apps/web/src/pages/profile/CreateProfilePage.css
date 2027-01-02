@@ -19,12 +19,12 @@
 }
 
 .create-profile__signout:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
 .create-profile__required {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   margin-left: 2px;
 }
 
@@ -87,7 +87,7 @@
 }
 
 .create-profile .profile-image__button--primary {
-  color: var(--sn-text-on-navy);
+  color: var(--sn-button-primary-text);
 }
 
 .create-profile .profile-image__actions {
@@ -102,7 +102,7 @@
   border: none;
   border-radius: var(--sn-radius-sm);
   background: transparent;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font: 600 var(--sn-text-body-lg-size) var(--sn-font-ui);
   text-decoration: underline;
   text-decoration-color: var(--sn-brand-green);

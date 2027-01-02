@@ -84,6 +84,20 @@ export class AccountEmailService {
     });
   }
 
+  // After the person switched their own account off (AuthService.deactivateAccount), once the row has changed. To the
+  // account's own address, as the deletion-requested email is.
+  accountDeactivatedInBackground(userId: string): void {
+    void this.accountDeactivated(userId);
+  }
+
+  async accountDeactivated(userId: string): Promise<void> {
+    await this.run('account-deactivated', userId, async () => {
+      const user = await this.recipient(userId);
+      if (!user) return;
+      await this.email.sendAccountDeactivatedEmail(user.email, firstNameOf(user.displayName));
+    });
+  }
+
   // After a sign-in cancelled the account's deletion wait (AuthService.cancelDeletionWait), once the row has changed. It goes
   // to the account's own address, as the deletion-requested email does, also for a child's account.
   deletionCancelledInBackground(userId: string): void {

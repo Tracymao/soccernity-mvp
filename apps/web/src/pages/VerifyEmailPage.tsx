@@ -133,7 +133,7 @@ const MISSING_TOKEN_STEPS = [
 export default function VerifyEmailPage() {
   // W2-A: the emailed link carries the token after `#` (never sent to a server). Links already sent carry it as ?token=;
   // that is still read, and either way the token is taken out of the address bar once read.
-  // TODO(2027-01-01): drop the ?token= fallback in lib/useLinkToken.ts's readLinkToken once the 14-day window for links
+  // TODO(2027-02-15): drop the ?token= fallback in lib/useLinkToken.ts's readLinkToken once the 14-day window for links
   // sent before this change has passed (the other link pages that use the hook keep their own fallback).
   const token = useLinkToken() || null;
 

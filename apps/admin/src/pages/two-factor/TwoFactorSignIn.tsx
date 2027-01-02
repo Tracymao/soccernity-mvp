@@ -22,7 +22,7 @@ import {
   type CodeFailure,
   type EnrolmentStart,
 } from "../../api/adminTwoFactor";
-import logoMark from "../../assets/icons/logo-mark.svg";
+import LogoMark from "../../components/theme/LogoMark";
 import BackupCodesPanel from "./BackupCodesPanel";
 import CodeInput, { CODE_LENGTH } from "./CodeInput";
 import { copyText } from "./copyText";
@@ -44,7 +44,7 @@ interface Props {
 function Brand() {
   return (
     <div className="admin-login__brand">
-      <img src={logoMark} alt="" className="admin-login__logo" />
+      <LogoMark className="admin-login__logo" />
       <span className="admin-login__wordmark">Soccernity</span>
     </div>
   );

@@ -4,13 +4,7 @@
  * src/theme/adminTheme.ts (mirrored from @soccernity/shared's design
  * tokens). Do not hardcode a hex colour in a component — reference
  * `var(--sn-*)` so a token change propagates automatically.
- *
- * `--sn-text-on-navy` is static here: it is #FFFFFF in both Figma theme
- * modes and the Admin Console is a light-only internal tool. A future
- * dark-mode admin would move this into adminTheme.ts. */
-:root {
-  --sn-text-on-navy: #ffffff;
-}
+ */
 
 * {
   box-sizing: border-box;
@@ -36,6 +30,13 @@ a {
 
 button {
   font-family: inherit;
+}
+
+/* Placeholder text takes the secondary text colour. The browser's own grey is under 4.5:1 on the dark
+   surfaces. Firefox also dims ::placeholder, so opacity is set. :where keeps it the weakest rule: a page's own wins. */
+:where(input, textarea)::placeholder {
+  color: var(--sn-text-secondary);
+  opacity: 1;
 }
 
 /* Titles keep Montserrat; everything else is Inter (founder decision

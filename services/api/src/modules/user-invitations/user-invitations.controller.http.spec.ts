@@ -4,7 +4,9 @@ import * as request from 'supertest';
 import { AdminJwtAuthGuard } from '../admin/guards/admin-jwt-auth.guard';
 import { AdminRolesGuard } from '../admin/guards/admin-roles.guard';
 import { AuthThrottlerGuard } from '../auth/rate-limit/auth-throttler.guard';
+import { NO_STORE_CACHE_CONTROL } from '../../http-cache/no-store.interceptor';
 import { UserInvitationsAdminController } from './user-invitations.admin.controller';
+import { INVITATION_NOT_VALID_MESSAGE } from './user-invitations.constants';
 import { UserInvitationsPublicController } from './user-invitations.public.controller';
 import { UserInvitationsService } from './user-invitations.service';
 
@@ -69,5 +71,71 @@ describe('UserInvitations controllers (HTTP layer)', () => {
     await request(app.getHttpServer()).get('/auth/invitations/opt-out?token=abc').expect(200);
     svc.confirmOptOut.mockResolvedValue({ optedOut: true });
     await request(app.getHttpServer()).post('/auth/invitations/opt-out').send({ token: 'abc' }).expect(200, { optedOut: true });
+  });
+
+  describe.each([
+    ['preview', '/auth/invitations/preview', () => svc.preview],
+    ['opt-out check', '/auth/invitations/opt-out', () => svc.checkOptOut],
+  ])('the %s GET', (_name, url, method) => {
+    const get = () => request(app.getHttpServer()).get(url);
+    beforeEach(() => method().mockReturnValue({ ok: true }));
+
+    it('takes the code from the X-Invitation-Token header', async () => {
+      await get().set('X-Invitation-Token', 'from-header').expect(200);
+      expect(method()).toHaveBeenCalledWith('from-header');
+    });
+
+    it('still takes it from ?token=', async () => {
+      await get().query({ token: 'from-query' }).expect(200);
+      expect(method()).toHaveBeenCalledWith('from-query');
+    });
+
+    it('lets the header win when both are sent', async () => {
+      await get().query({ token: 'from-query' }).set('X-Invitation-Token', 'from-header').expect(200);
+      expect(method()).toHaveBeenCalledWith('from-header');
+    });
+
+    it('is marked never to be stored', async () => {
+      const res = await get().set('X-Invitation-Token', 'from-header').expect(200);
+      expect(res.headers['cache-control']).toBe(NO_STORE_CACHE_CONTROL);
+    });
+  });
+});
+
+// The real service behind the two GETs, with no invitation row: a missing or wrong code has one answer however it is sent.
+describe('UserInvitations public GETs: a missing or wrong code', () => {
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    const prisma = { userInvitation: { findUnique: jest.fn().mockResolvedValue(null) } };
+    const config = { get: (k: string) => (k === 'JWT_SECRET' ? 'test-secret' : undefined) };
+    const moduleRef = await Test.createTestingModule({
+      controllers: [UserInvitationsPublicController],
+      providers: [
+        { provide: UserInvitationsService, useValue: new UserInvitationsService(prisma as never, {} as never, {} as never, config as never) },
+      ],
+    })
+      .overrideGuard(AuthThrottlerGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    app = moduleRef.createNestApplication();
+    await app.init();
+  });
+  afterAll(async () => app.close());
+
+  it.each(['/auth/invitations/preview', '/auth/invitations/opt-out'])('%s gives the same single answer', async (url) => {
+    const get = () => request(app.getHttpServer()).get(url);
+    const answers = await Promise.all([
+      get(),
+      get().set('X-Invitation-Token', 'wrong'),
+      get().query({ token: 'wrong' }),
+      get().set('X-Invitation-Token', 'x'.repeat(2000)),
+    ]);
+    for (const res of answers) {
+      expect(res.status).toBe(404);
+      expect(res.body).toEqual(answers[0].body);
+      expect(res.headers['cache-control']).toBe(NO_STORE_CACHE_CONTROL);
+    }
+    expect(answers[0].body.message).toBe(INVITATION_NOT_VALID_MESSAGE);
   });
 });

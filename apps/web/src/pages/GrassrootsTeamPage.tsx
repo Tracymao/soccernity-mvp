@@ -76,9 +76,9 @@ function metaLine(team: GrassrootsTeam): string {
   return `${team.city}  •  ${leagueTypeLabel(team.leagueType)}`;
 }
 
-// "v  {opponent}" — matches the Figma fixture row ("v  Ikorodu Rangers").
+// "v {opponent}": the Figma fixture row, with a single space.
 function opponentRowLabel(fixture: Fixture, teamId: string): string {
-  return `v  ${opponentLabel(fixture, teamId)}`;
+  return `v ${opponentLabel(fixture, teamId)}`;
 }
 
 const DAY_FMT = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "2-digit", month: "short" });
@@ -135,7 +135,13 @@ function isWaitingForOpponent(fixture: Fixture, teamId: string): boolean {
   return fixture.teamAId === teamId && fixture.teamB != null && fixture.teamBAcceptedAt === null;
 }
 
-function StatusPill({ status }: { status: Fixture["status"] }) {
+// A fixture against a registered team that has not accepted it yet, whichever side is looking.
+function isAwaitingReply(fixture: Fixture): boolean {
+  return fixture.status === "scheduled" && fixture.teamBId != null && fixture.teamBAcceptedAt === null;
+}
+
+function StatusPill({ fixture }: { fixture: Fixture }) {
+  const { status } = fixture;
   if (status === "live") {
     return (
       <span className="grassroots-pill grassroots-pill--live">
@@ -149,7 +155,7 @@ function StatusPill({ status }: { status: Fixture["status"] }) {
   if (status === "cancelled") {
     return <span className="grassroots-pill grassroots-pill--full-time">CANCELLED</span>;
   }
-  return <span className="grassroots-pill">SCHEDULED</span>;
+  return <span className="grassroots-pill">{isAwaitingReply(fixture) ? "AWAITING REPLY" : "SCHEDULED"}</span>;
 }
 
 export default function GrassrootsTeamPage() {
@@ -425,7 +431,7 @@ export default function GrassrootsTeamPage() {
                     {monogramFor(fixture.teamA.name)}
                   </span>
                   <span className="grassroots-fixture__text">
-                    <span className="grassroots-fixture__name">{`v  ${fixture.teamA.name}`}</span>
+                    <span className="grassroots-fixture__name">{`v ${fixture.teamA.name}`}</span>
                     {fixture.venue && <span className="grassroots-fixture__venue">{fixture.venue}</span>}
                   </span>
                 </span>
@@ -452,7 +458,7 @@ export default function GrassrootsTeamPage() {
                     </button>
                   </>
                 ) : (
-                  <>
+                  <span className="grassroots-fixture__actions">
                     <button
                       type="button"
                       className="grassroots-btn grassroots-btn--primary grassroots-btn--inline"
@@ -472,7 +478,7 @@ export default function GrassrootsTeamPage() {
                     >
                       Decline
                     </button>
-                  </>
+                  </span>
                 )}
               </li>
             ))}
@@ -521,7 +527,10 @@ export default function GrassrootsTeamPage() {
           </div>
           <ul className="grassroots-fixtures">
             {upcoming.map((fixture) => (
-              <li key={fixture.id} className="grassroots-fixture">
+              <li
+                key={fixture.id}
+                className={isAwaitingReply(fixture) ? "grassroots-fixture grassroots-fixture--waiting" : "grassroots-fixture"}
+              >
                 <span className="grassroots-fixture__date">
                   <span className="grassroots-fixture__day">{formatDay(fixture.scheduledAt)}</span>
                   <span className="grassroots-fixture__time">{formatTime(fixture.scheduledAt)}</span>
@@ -536,8 +545,8 @@ export default function GrassrootsTeamPage() {
                     )}
                   </span>
                 </span>
-                <StatusPill status={fixture.status} />
-                {canManage && (
+                <StatusPill fixture={fixture} />
+                {canManage && fixture.status !== "cancelled" && (
                   <Link to={`/grassroots/fixtures/${fixture.id}`} className="grassroots-fixture__manage">
                     Manage
                   </Link>
@@ -576,7 +585,7 @@ export default function GrassrootsTeamPage() {
                   <span className="grassroots-fixture__score">
                     {score.ours} - {score.theirs}
                   </span>
-                  <StatusPill status={fixture.status} />
+                  <StatusPill fixture={fixture} />
                 </li>
               );
             })}

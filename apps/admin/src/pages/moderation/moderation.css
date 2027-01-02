@@ -18,7 +18,7 @@
 }
 
 .mod-back a {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font-weight: 500;
 }
 
@@ -42,7 +42,7 @@
 
 .mod-tab--active {
   color: var(--sn-text-primary);
-  border-bottom-color: var(--sn-brand-navy);
+  border-bottom-color: var(--sn-text-primary);
 }
 
 .mod-tab:hover:not(.mod-tab--active) {
@@ -188,8 +188,8 @@
  * glance — still navy/surface only, no new colour (non-negotiable #3). */
 .mod-pill--minor {
   background-color: var(--sn-background-surface);
-  border: 1px solid var(--sn-brand-navy);
-  color: var(--sn-brand-navy);
+  border: 1px solid var(--sn-text-primary);
+  color: var(--sn-text-primary);
   font-weight: 500;
   text-transform: none;
 }
@@ -210,7 +210,7 @@
   font: inherit;
   font-size: 13px;
   font-weight: 600;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   cursor: pointer;
   text-decoration: none;
 }
@@ -220,7 +220,7 @@
 .mod-tab:focus-visible,
 .mod-dialog__close:focus-visible,
 .mod-back a:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -247,13 +247,13 @@
 }
 
 .mod-btn--primary {
-  background-color: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background-color: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 .mod-btn--outline {
   background-color: transparent;
-  border-color: var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
   color: var(--sn-text-primary);
   font-weight: 500;
 }
@@ -270,12 +270,12 @@
 
 .mod-btn--outline:hover:not(:disabled),
 .mod-btn--neutral:hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--sn-brand-navy) 8%, transparent);
+  background-color: color-mix(in srgb, var(--sn-text-primary) 8%, transparent);
 }
 
 .mod-btn--outline:active:not(:disabled),
 .mod-btn--neutral:active:not(:disabled) {
-  background-color: color-mix(in srgb, var(--sn-brand-navy) 15%, transparent);
+  background-color: color-mix(in srgb, var(--sn-text-primary) 15%, transparent);
 }
 
 .mod-action-row {
@@ -299,7 +299,7 @@
 .mod-callout__bar {
   flex: 0 0 3px;
   margin: -12px 0;
-  background-color: var(--sn-brand-navy);
+  background-color: var(--sn-text-primary);
   align-self: stretch;
 }
 
@@ -388,7 +388,7 @@
 }
 
 .mod-context__row--reported {
-  border: 2px solid var(--sn-brand-navy);
+  border: 2px solid var(--sn-text-primary);
 }
 
 .mod-context__time {
@@ -464,7 +464,7 @@
 }
 
 .mod-context__pill--deleted {
-  border: 1px solid var(--sn-brand-navy);
+  border: 1px solid var(--sn-text-primary);
   color: var(--sn-text-primary);
 }
 
@@ -483,7 +483,7 @@
  * (schema/report-severity-escalation-admin-vetting-application). */
 
 .mod-card--restricted {
-  border: 1px solid var(--sn-brand-navy);
+  border: 1px solid var(--sn-text-primary);
 }
 
 /* Inside the Bants room card the restricted notice takes the small radius. */
@@ -522,7 +522,7 @@
 
 .mod-textarea:focus-visible {
   outline: none;
-  border-color: var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
 }
 
 .mod-textarea[aria-invalid="true"] {
@@ -544,7 +544,7 @@
   width: 16px;
   height: 16px;
   margin: 2px 0 0;
-  accent-color: var(--sn-brand-navy);
+  accent-color: var(--sn-text-primary);
 }
 
 a.mod-tab {
@@ -563,8 +563,8 @@ a.mod-tab {
 
 .mod-pill--outline {
   background-color: var(--sn-background-surface);
-  border: 1px solid var(--sn-brand-navy);
-  color: var(--sn-brand-navy);
+  border: 1px solid var(--sn-text-primary);
+  color: var(--sn-text-primary);
 }
 
 .mod-btn--neutral {
@@ -715,7 +715,7 @@ a.mod-tab {
 }
 
 .mod-dialog__actions .mod-btn--neutral {
-  border-color: var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
 }
 
 /* B-295 suspension dialog (Figma 7042:61845, 7045:63231): the consequence list and the nine-category radio list. */
@@ -842,7 +842,7 @@ a.mod-tab {
 }
 
 .hi-field__box:focus-within {
-  border-color: var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
 }
 
 .hi-field__unit {
@@ -877,8 +877,8 @@ a.mod-tab {
 
 .hi-table__row {
   display: grid;
-  grid-template-columns: 150px 200px 150px 100px 70px minmax(0, 1fr) 110px;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 150px 92px 64px minmax(0, 1.4fr) 82px;
+  gap: 12px;
   align-items: center;
   min-height: 52px;
   padding: 8px 20px;
@@ -902,8 +902,22 @@ a.mod-tab {
   font-family: inherit;
 }
 
+/* Narrower than this the table scrolls sideways; long names, addresses and hold types wrap inside their column. */
 .hi-table__row {
+  min-width: 900px;
+}
+
+.hi-table__row > span {
   min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hi-table__row .mod-pill {
+  height: auto;
+  min-height: 24px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  white-space: normal;
 }
 
 .hi-empty {
@@ -1052,7 +1066,7 @@ a.mod-tab {
 }
 
 .mod-select:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 1px;
 }
 
@@ -1099,4 +1113,30 @@ a.mod-tab {
   .mod-table .ce-table__row {
     min-width: 960px;
   }
+}
+
+/* Pictures and video on a reported post (Decision Log #1063). */
+.mod-post-media {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mod-post-media li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 100%;
+}
+.mod-post-media__file {
+  display: block;
+  max-width: min(100%, 320px);
+  max-height: 320px;
+  border-radius: 8px;
+}
+.mod-post-media__note {
+  font-size: 12px;
+  color: var(--sn-text-secondary);
 }

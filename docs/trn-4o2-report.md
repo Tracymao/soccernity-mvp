@@ -113,4 +113,4 @@ No string is tagged `[COPY PENDING LEGAL REVIEW]`.
 
 ## Not done
 
-Dark mode (after launch). Prototype links. No browser; frames were checked as screenshots. Opened: Roles 1, 2, 3, 4, 6 and narrow 1, 2, 3, 6; Set a new password desktop 2 and 3 and narrow 2 and 4; Link not valid narrow; both emails. Not opened (built by the same code as an opened frame): Roles 5, narrow Roles 4 and 5, Set a new password desktop 1, 4 and Link not valid desktop, narrow 1 and 3.
+Dark mode (after launch; since replaced: before launch, Decision Log #998, web app built in #1048). Prototype links. No browser; frames were checked as screenshots. Opened: Roles 1, 2, 3, 4, 6 and narrow 1, 2, 3, 6; Set a new password desktop 2 and 3 and narrow 2 and 4; Link not valid narrow; both emails. Not opened (built by the same code as an opened frame): Roles 5, narrow Roles 4 and 5, Set a new password desktop 1, 4 and Link not valid desktop, narrow 1 and 3.

@@ -11,7 +11,8 @@
 // a gate. Eligibility (under-16, consent, verified email, complete profile)
 // is enforced server-side; this page does no membership check of its own.
 // An inactive room shows the grey dot and an "Inactive" pill (Figma
-// 6999:55292) to everyone.
+// 6999:55292) to everyone. It offers "Add to My Bants" to nobody: only
+// someone who already added it sees "In My Bants" and can remove it.
 //
 // B-071 (Decision Log #472): the room's CREATOR (the token's subject equals the
 // server's `createdBy` on the room read -- no name is ever compared) gets
@@ -22,6 +23,11 @@
 // catalogue from GET /banter-rooms/topics). Everyone else sees the read-only
 // chips. Figma W8 Bants frames M3 to M19 / D2 to D17
 // (docs/figma-w8-bants.md section 2).
+//
+// Everyone who is NOT the creator gets "Report room" in that same place
+// beside the title: the shared ReportAction (POST /reports, banter_room),
+// the same dialog the room list opens, so nobody has to leave a room to
+// report it. Offered on an inactive room too.
 //
 // Real data (Build Plan Section 4.4):
 //   - GET /banter-rooms/:id        -- name, scope, member count, joined
@@ -50,7 +56,7 @@
 // renders an honest "Room not found" state with a link back to /banter.
 // GET /banter-rooms/:id is JwtAuthGuard-only; a no-session visit shows a
 // "log in" prompt and never calls the API.
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
 import { WriteRefusalNotice, specificWriteRefusal, type WriteRefusal } from "./community/writeRefusal";
 import {
@@ -70,6 +76,8 @@ import BanterStatusDot from "./banter/BanterStatusDot";
 import RoomStatusControls from "./banter/RoomStatusControls";
 import RoomTopicsEditor from "./banter/RoomTopicsEditor";
 import PostCard from "./community/PostCard";
+import ReportAction from "./community/ReportAction";
+import { memberLine } from "./banter/memberLine";
 import { MediaAttachButtons, MediaUploadStatus } from "./community/MediaAttach";
 import { useMediaUploads } from "./community/useMediaUploads";
 import "../styles/socialControls.css";
@@ -91,10 +99,6 @@ const SCOPE_LABELS: Record<BanterRoomScopeType, string> = {
   topic: "Topic",
 };
 
-function memberLine(count: number): string {
-  return `${count.toLocaleString("en-GB")} ${count === 1 ? "member" : "members"}`;
-}
-
 export default function BanterRoomPage() {
   const { roomId } = useParams<{ roomId: string }>();
   const token = getStoredAccessToken();
@@ -111,6 +115,8 @@ export default function BanterRoomPage() {
   // "Try again" on the room error and on the posts error: true while the repeat request runs.
   const [retryingRoom, setRetryingRoom] = useState(false);
   const [retryingFeed, setRetryingFeed] = useState(false);
+  // Where focus goes when removing an inactive room from My Bants takes the button away.
+  const feedTitleRef = useRef<HTMLHeadingElement>(null);
 
   const [draft, setDraft] = useState("");
   const [posting, setPosting] = useState(false);
@@ -299,7 +305,11 @@ export default function BanterRoomPage() {
           {room.name.trim()[0]?.toUpperCase() ?? "?"}
         </span>
         <div className="banter-room-page__text">
-          <div className="banter-room-page__title-row">
+          <div
+            className={
+              isCreator ? "banter-room-page__title-row" : "banter-room-page__title-row banter-room-page__title-row--report"
+            }
+          >
             <h1 className="banter-room-page__name">
               <BanterStatusDot status={room.status} />
               {room.name}
@@ -310,6 +320,15 @@ export default function BanterRoomPage() {
                 roomId={room.id}
                 status={room.status}
                 onChanged={(updated) => setRoom((prev) => (prev ? { ...prev, status: updated.status } : prev))}
+              />
+            )}
+            {!isCreator && token && (
+              // Keyed by room, so a "Reported" note never carries over to another room.
+              <ReportAction
+                key={room.id}
+                accessToken={token}
+                triggerLabel="Report room"
+                targets={[{ label: "Report room", targetType: "banter_room", targetId: room.id }]}
               />
             )}
           </div>
@@ -355,42 +374,54 @@ export default function BanterRoomPage() {
         joined={room.joined}
         onToggled={(next) => setRoom((prev) => (prev ? { ...prev, joined: next.joined, memberCount: next.memberCount } : prev))}
         className="banter-join--block"
+        closed={room.status !== "active"}
+        onGone={() => feedTitleRef.current?.focus({ preventScroll: true })}
+        onClosed={(fresh) =>
+          setRoom((prev) =>
+            prev ? { ...prev, status: fresh.status, joined: fresh.joined, memberCount: fresh.memberCount } : prev,
+          )
+        }
       />
 
       <hr className="banter-room-page__divider" />
 
       <section className="banter-room-page__section" aria-labelledby="banter-room-feed-title">
-        <h2 id="banter-room-feed-title" className="banter-room-page__section-title">
+        <h2 id="banter-room-feed-title" className="banter-room-page__section-title" ref={feedTitleRef} tabIndex={-1}>
           Room feed
         </h2>
 
-        <form className="banter-room-composer" onSubmit={handlePost}>
-          <textarea
-            className="banter-room-composer__input"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder={`Say something to ${room.name}…`}
-            maxLength={MAX_LENGTH}
-            rows={3}
-          />
-          <div className="banter-room-composer__row">
-            <MediaAttachButtons uploads={uploads} />
-            <button
-              type="submit"
-              className="banter-room-composer__submit"
-              disabled={posting || !draft.trim() || !uploads.canPublish}
-            >
-              {posting ? "Posting…" : "Post"}
-            </button>
-          </div>
-          <MediaUploadStatus uploads={uploads} />
-          {postRefusal && <WriteRefusalNotice refusal={postRefusal} verb="post in this room" className="banter-room-composer__error" />}
-          {postError && (
-            <p className="banter-room-composer__error" role="alert">
-              {postError}
-            </p>
-          )}
-        </form>
+        {/* A room that is not active takes no new posts (the API answers 403), so no box is offered. */}
+        {room.status !== "active" ? (
+          <p className="banter-status banter-status--inline">This room is not active. New posts are turned off.</p>
+        ) : (
+          <form className="banter-room-composer" onSubmit={handlePost}>
+            <textarea
+              className="banter-room-composer__input"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder={`Say something to ${room.name}…`}
+              maxLength={MAX_LENGTH}
+              rows={3}
+            />
+            <div className="banter-room-composer__row">
+              <MediaAttachButtons uploads={uploads} />
+              <button
+                type="submit"
+                className="banter-room-composer__submit"
+                disabled={posting || !draft.trim() || !uploads.canPublish}
+              >
+                {posting ? "Posting…" : "Post"}
+              </button>
+            </div>
+            <MediaUploadStatus uploads={uploads} />
+            {postRefusal && <WriteRefusalNotice refusal={postRefusal} verb="post in this room" className="banter-room-composer__error" />}
+            {postError && (
+              <p className="banter-room-composer__error" role="alert">
+                {postError}
+              </p>
+            )}
+          </form>
+        )}
 
         {feedState === "loading" && (
           <LoadingState variant="section" className="banter-status" label="Loading posts…" />

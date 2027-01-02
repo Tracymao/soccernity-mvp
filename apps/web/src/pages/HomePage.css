@@ -72,6 +72,11 @@
   flex-wrap: wrap;
 }
 
+/* The closing buttons stay centred when they wrap onto two lines (narrow phones). */
+.home-closing .home-cta-row {
+  justify-content: center;
+}
+
 .home-pill {
   display: inline-flex;
   align-items: center;
@@ -299,8 +304,8 @@
 }
 
 .home-section__link--navy {
-  background: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 /* --- fixtures grid --------------------------------------------- */
@@ -346,7 +351,7 @@ a.home-fixture {
 
 @media (hover: hover) {
   a.home-fixture:hover {
-    border-color: var(--sn-brand-navy);
+    border-color: var(--sn-text-primary);
   }
 
   a.home-fixture:hover .home-team-row__name {
@@ -368,7 +373,7 @@ a.home-fixture {
 }
 
 a.home-fixture:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -720,6 +725,12 @@ a.home-story:focus-visible .home-story__title {
   padding-bottom: 2px;
 }
 
+.home-hero-tabs__list {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
 .home-hero-tabs::-webkit-scrollbar {
   display: none;
 }
@@ -741,9 +752,9 @@ a.home-story:focus-visible .home-story__title {
 }
 
 .home-hero-tab--active {
-  background: var(--sn-brand-navy);
-  border-color: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background: var(--sn-button-primary-bg);
+  border-color: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 .home-hero-tab--more {
@@ -753,7 +764,7 @@ a.home-story:focus-visible .home-story__title {
 .home-hero-tab:focus-visible,
 .home-hero-row:focus-visible,
 .home-hero-card__link:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -1056,7 +1067,7 @@ a.home-story:focus-visible .home-story__title {
 .home-empty a:focus-visible,
 .home-featured__title a:focus-visible,
 a.home-story:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 

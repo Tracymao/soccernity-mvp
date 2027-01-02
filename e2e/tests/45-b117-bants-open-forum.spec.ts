@@ -41,6 +41,8 @@ async function openRoom(page: Page, who: Verified, roomId: string) {
 
 // The server's sentence for posting in a room that is not active (services/api banter README, "Inactive rooms").
 const INACTIVE_SENTENCE = 'This Banter Room is not active right now. You can still read it, but posting, joining and changing topics are closed.';
+// What the page shows where the post box was (founder decision 2026-12-29).
+const INACTIVE_LINE = 'This room is not active. New posts are turned off.';
 
 // The typed text is in the composer (and so matches a text locator) before the post is answered, so the reads of the
 // feed and the database wait for the POST itself.
@@ -127,24 +129,28 @@ test.describe.serial('Bants open forum: room page', () => {
     await expect(page.getByText(text)).toBeVisible();
   });
 
-  test('an inactive room shows the grey dot and the Inactive pill, and refuses a new post', async ({ page }) => {
+  test('an inactive room shows the grey dot and the Inactive pill, offers no post box or bookmark, and refuses a post and a join', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 780 });
     await openRoom(page, outsider, inactiveRoomId);
 
     await expect(page.getByRole('img', { name: 'Inactive room' })).toBeVisible();
     await expect(page.getByText('Inactive', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Add to My Bants' })).toBeVisible();
-    const composer = page.getByPlaceholder(/say something to/i);
-    await expect(composer).toBeEnabled();
+    // Nobody can add a room that is not active (founder decision 2026-12-30), and the server refuses a join too.
+    await expect(page.getByRole('button', { name: /My Bants/ })).toHaveCount(0);
+    // No box for a new post: the page says why instead. The server still refuses one sent without the page.
+    await expect(page.getByText(INACTIVE_LINE)).toBeVisible();
+    await expect(page.getByPlaceholder(/say something to/i)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Post', exact: true })).toHaveCount(0);
     await shot(page, '03-inactive-room-mobile');
 
     const text = `Still talking ${Date.now()}`;
-    await composer.fill(text);
-    await pressPost(page, 403);
-    await expect(page.locator('.banter-room-composer__error')).toHaveText(INACTIVE_SENTENCE);
-    // The words stay in the composer, so look for a post with them, not for the text anywhere.
-    await expect(page.locator('article.post').filter({ hasText: text })).toHaveCount(0);
+    const refused = await api('POST', `/banter-rooms/${inactiveRoomId}/posts`, { token: outsider.token, body: { contentText: text } });
+    expect(refused.status).toBe(403);
+    expect(refused.body.message).toBe(INACTIVE_SENTENCE);
     expect(await db().post.count({ where: { banterRoomId: inactiveRoomId } })).toBe(0);
+    const join = await api('POST', `/banter-rooms/${inactiveRoomId}/join`, { token: outsider.token });
+    expect(join.status).toBe(403);
+    expect(join.body.message).toBe(INACTIVE_SENTENCE);
     expect(await memberRows(inactiveRoomId, outsider.userId)).toBe(0);
 
     // 390 px: no sideways scroll.

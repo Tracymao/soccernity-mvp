@@ -45,7 +45,7 @@ export const BACK_TO_TOP_OPT_OUT_ROUTES: readonly BackToTopOptOut[] = [
   { pattern: "/settings/notifications/email", reason: "settings leaf" },
   { pattern: "/settings/notifications/muted-accounts", reason: "settings leaf" },
   { pattern: "/settings/display/accessibility", reason: "settings leaf" },
-  { pattern: "/settings/display/density", reason: "settings leaf" },
+  { pattern: "/settings/display/density", reason: "redirects to the display settings" },
   { pattern: "/settings/display/language", reason: "settings leaf" },
   { pattern: "/settings/display/data-usage", reason: "settings leaf" },
 

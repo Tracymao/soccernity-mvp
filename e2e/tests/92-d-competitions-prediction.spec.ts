@@ -9,7 +9,7 @@
 // (every minute) to close and score. STUBBED IN THE BROWSER: load errors and an empty list (a healthy server never
 // answers them), and a one-row page size (to walk "Show more" with two rows).
 import { expect, test, type Page } from '@playwright/test';
-import { api, createQaAdmin, db, me, type QaAdmin } from '../support/helpers';
+import { api, createQaAdmin, db, me, type QaAdmin, ownHeading } from '../support/helpers';
 import {
   DESKTOP,
   MOBILE,
@@ -185,7 +185,7 @@ test.describe('Competitions list /competitions', () => {
 
     await signIn(page, who);
     await page.goto('/competitions');
-    await expect(page.getByRole('heading', { name: 'Competitions', level: 1 })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Competitions', level: 1 })).toBeVisible();
 
     // Open now: type chip, the brief, "Closes", the count of live entries and the caller's own count.
     const open = await cardIn(page, 'open', name.open);
@@ -259,7 +259,7 @@ test.describe('Competitions list /competitions', () => {
     await expect(alert).toContainText('Couldn’t load competitions. Please try again.');
     await expect(page.getByRole('button', { name: 'Retry' })).toHaveCount(0);
     await alert.getByRole('button', { name: 'Try again' }).click();
-    await expect(page.getByRole('heading', { name: 'Competitions', level: 1 })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Competitions', level: 1 })).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);
   });
 
@@ -749,7 +749,7 @@ test.describe('Who may enter a Prediction competition', () => {
     expect(await entryRows(id)).toHaveLength(0);
     // Reading the list is still allowed.
     await page.goto('/competitions');
-    await expect(page.getByRole('heading', { name: 'Competitions', level: 1 })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Competitions', level: 1 })).toBeVisible();
   });
 
   test('email not verified and profile incomplete: the same screens say which step is missing', async ({ page }) => {
@@ -838,7 +838,7 @@ test.describe('From Open to Results (Prediction, scored by the real lifecycle)',
     expect(midway.body.myEntries[0].score).toBeNull();
     await page.goto(`/competitions/${id}`);
     await expect(page.getByText('Closed', { exact: true }).first()).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Results' })).toHaveCount(0);
+    await expect(ownHeading(page, { name: 'Results' })).toHaveCount(0);
 
     // The stored tally: 3 + 0 (right result? 0-0 vs 1-0 is a draw against a home win: wrong) = 3; second 1 + 1 = 2.
     const scores = await entryRows(id);
@@ -997,7 +997,7 @@ test.describe('Mobile (390 px)', () => {
     await signIn(page, who);
 
     await page.goto('/competitions');
-    await expect(page.getByRole('heading', { name: 'Competitions', level: 1 })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Competitions', level: 1 })).toBeVisible();
     await cardIn(page, 'open', 'Mobile');
     await expectNoSidewaysScroll(page);
     await shot(page, 'd-list-mobile');

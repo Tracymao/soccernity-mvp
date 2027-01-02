@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { api, db, loginViaUi, me, registerViaApi, uniqueUsername, verifyEmailViaApi, type Account, assignUsername } from '../support/helpers';
+import { api, db, loginViaUi, me, registerViaApi, uniqueUsername, verifyEmailViaApi, type Account, assignUsername, ownHeading } from '../support/helpers';
 
 // B-284 (Decision Log #465): the reason category on the two web report forms, in real Chrome against the real
 // API, Postgres and Redis. Scoped to this work: the in-app report dialog on a post page (category required,
@@ -148,7 +148,7 @@ test.describe.serial('B-284: report categories on the web forms', () => {
     const problems = watchErrors(page);
     const email = `public-${Date.now()}@example.com`;
     await page.goto('/report');
-    await expect(page.getByRole('heading', { name: 'Report a concern' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Report a concern' })).toBeVisible();
     await expect(page.getByRole('radio')).toHaveCount(9);
 
     await page.getByLabel('Your email').fill(email);

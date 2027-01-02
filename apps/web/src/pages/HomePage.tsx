@@ -12,7 +12,7 @@
 //
 // REAL DATA (Decision Log #556; hero card and strip rules Decision Log #570).
 // Public reads with a plain useEffect (results are ignored after unmount):
-//   - hero card: GET /sports/live-scores + GET /sports/fixtures?date=today&
+//   - hero card: GET /sports/live-scores (every page) + GET /sports/fixtures?date=today&
 //     status=finished, grouped by league into at most 3 tabs (HomeHeroCard.tsx).
 //     Fetched on mount, then every 60 s only while the page is visible and the
 //     card shows a live match. No live and no finished match today, or a failed
@@ -69,6 +69,22 @@ const PILLARS = [
 
 const STRIP_SIZE = 4;
 const SIDE_STORY_COUNT = 3;
+// The hero and its "N live now" count cover every live match, so every page is read (the API's largest page size).
+// The page cap stops a fault from looping; 10 pages is 500 matches at once.
+const LIVE_PAGE_SIZE = 50;
+export const LIVE_MAX_PAGES = 10;
+
+async function listEveryLiveMatch(): Promise<MatchListItem[]> {
+  const items: MatchListItem[] = [];
+  let cursor: string | undefined;
+  for (let read = 0; read < LIVE_MAX_PAGES; read += 1) {
+    const page = await listLiveScores({ limit: LIVE_PAGE_SIZE, cursor });
+    items.push(...page.items);
+    if (!page.nextCursor) break;
+    cursor = page.nextCursor;
+  }
+  return items;
+}
 
 type Loadable<T> = { status: "loading" } | { status: "error" } | { status: "ready"; items: T[] };
 
@@ -265,11 +281,11 @@ function MarketingHome() {
     async function loadHero() {
       try {
         const [live, finished] = await Promise.all([
-          listLiveScores(),
+          listEveryLiveMatch(),
           listFixtures(today, { status: "finished", limit: 50 }),
         ]);
         if (!active) return;
-        const leagues = buildHeroLeagues(live.items, finished.items);
+        const leagues = buildHeroLeagues(live, finished.items);
         hasLive.current = leagues.some((l) => l.hasLive);
         setHero(leagues.length === 0 ? { status: "hidden" } : { status: "ready", leagues });
       } catch {

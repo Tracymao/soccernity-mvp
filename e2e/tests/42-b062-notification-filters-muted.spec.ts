@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { api, loginViaUi, me, registerViaApi, verifyEmailViaApi, type Account } from '../support/helpers';
+import { api, loginViaUi, me, registerViaApi, verifyEmailViaApi, type Account, ownHeading } from '../support/helpers';
 
 // B-062 (Decision Log #472 (c)): the Filters and Muted accounts leaves, live against
 // GET and PATCH /notification-settings, in real Chrome against the real API, Postgres and Redis.
@@ -58,7 +58,7 @@ test.describe.serial('Notification Preferences: Filters and Muted accounts', () 
     await page.goto('/settings/notifications');
     await page.getByRole('link', { name: /^Filters/ }).click();
     await expect(page).toHaveURL(/\/settings\/notifications\/filters$/);
-    await expect(page.getByRole('heading', { name: 'Filters' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Filters' })).toBeVisible();
     await expect(page.getByText('Choose which notifications you see.')).toBeVisible();
     await expect(
       page.getByText('Hides likes, comments and follows from accounts you don’t follow and haven’t interacted with in the last 30 days.'),
@@ -84,7 +84,7 @@ test.describe.serial('Notification Preferences: Filters and Muted accounts', () 
     await page.goto('/settings/notifications');
     await page.getByRole('link', { name: /^Muted accounts/ }).click();
     await expect(page).toHaveURL(/\/settings\/notifications\/muted-accounts$/);
-    await expect(page.getByRole('heading', { name: 'Muted accounts' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Muted accounts' })).toBeVisible();
     await expect(page.getByText('Mute notifications from these people.')).toBeVisible();
 
     const rows = page.getByRole('switch');

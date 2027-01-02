@@ -6,6 +6,7 @@
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
+import SectionTitle from "../../layout/SectionTitle";
 import {
   getCompetition,
   markCompetitionReady,
@@ -314,7 +315,7 @@ function Manage({ initial }: { initial: CompetitionDetail }) {
   return (
     <>
       <div className="ct-top-row">
-        <h1 className="ct-title">{competition.name}</h1>
+        <SectionTitle>{competition.name}</SectionTitle>
         {canManage && canCancel ? (
           <div className="ct-top-actions">
             {draft ? (

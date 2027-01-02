@@ -10,6 +10,7 @@ import {
   uniqueUsername,
   userByEmail,
   waitForEmail,
+  ownHeading,
 } from '../support/helpers';
 
 // Adult: Age Gate -> Register -> confirm the emailed link -> sign in -> Create Profile -> Club Picker -> Community.
@@ -62,7 +63,7 @@ test.describe.serial('adult sign-up', () => {
     // The verify page is public; log in so the session exists.
     await loginViaUi(page, email);
     await expect(page).toHaveURL(/\/create-profile$/);
-    await expect(page.getByRole('heading', { name: 'Create your profile' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Create your profile' })).toBeVisible();
   });
 
   test('Create Profile sets a username and goes on to the club picker, then Community', async ({ page }) => {

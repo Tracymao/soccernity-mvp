@@ -21,6 +21,8 @@
 // Figma frame's own text node (6477:20169).
 import { Link } from "react-router";
 import comingSoonIcon from "../assets/icons/coming-soon-icon.svg";
+import comingSoonIconDark from "../assets/icons/dark/coming-soon-icon.svg";
+import ThemedImg from "../components/ThemedImg/ThemedImg";
 import "./coming-soon/ComingSoonPage.css";
 
 export interface ComingSoonPageProps {
@@ -31,7 +33,7 @@ export interface ComingSoonPageProps {
 export default function ComingSoonPage({ featureName }: ComingSoonPageProps) {
   return (
     <div className="cs-page">
-      <img src={comingSoonIcon} alt="" width={96} height={96} className="cs-page__icon" />
+      <ThemedImg src={comingSoonIcon} darkSrc={comingSoonIconDark} alt="" width={96} height={96} className="cs-page__icon" />
       <span className="cs-page__badge">COMING SOON</span>
       <h1 className="cs-page__title">{featureName}</h1>
       <p className="cs-page__body">

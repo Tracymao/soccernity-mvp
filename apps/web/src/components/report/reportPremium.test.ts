@@ -155,7 +155,7 @@ describe.each(SHEETS)("$name", ({ name, css, root }) => {
         (r) =>
           r.selector.includes(":focus-visible") &&
           r.selector.includes(base) &&
-          declValue(r, "outline")?.startsWith("2px solid var(--sn-brand-navy)"),
+          declValue(r, "outline")?.startsWith("2px solid var(--sn-text-primary)"),
       );
       expect(ring, `${name}: ${(decl.parent as Rule).selector}`).toBe(true);
     }
@@ -227,7 +227,7 @@ describe("focus rings", () => {
         (r) => r.selector.replace(/:not\(:focus-visible\)/g, "").includes(":focus-visible") && r.selector.includes(cls),
       );
       expect(focusRules.length, cls).toBeGreaterThan(0);
-      expect(focusRules.some((r) => declValue(r, "outline")?.startsWith("2px solid var(--sn-brand-navy)")), cls).toBe(true);
+      expect(focusRules.some((r) => declValue(r, "outline")?.startsWith("2px solid var(--sn-text-primary)")), cls).toBe(true);
       // :focus-visible and :active never sit inside the hover media query.
       for (const r of focusRules) expect(inHover(r)).toBe(false);
     });
@@ -235,7 +235,7 @@ describe("focus rings", () => {
 
   it("the dialog itself (it takes focus on the context step) gets the navy ring for keyboard focus", () => {
     const ring = ruleFor("ReportAction.css", ".report-dialog:focus-visible");
-    expect(declValue(ring, "outline")).toBe("2px solid var(--sn-brand-navy)");
+    expect(declValue(ring, "outline")).toBe("2px solid var(--sn-text-primary)");
     expect(declValue(ring, "outline-offset")).toBe("2px");
   });
 });
@@ -279,7 +279,7 @@ describe("the dialog follows the Blocked users Unblock dialog", () => {
   it("an error is Inter 500 body-sm in navy, never red", () => {
     const error = ruleFor("ReportAction.css", ".report-dialog__error");
     expect(declValue(error, "font")).toBe("500 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui)");
-    expect(declValue(error, "color")).toBe("var(--sn-brand-navy)");
+    expect(declValue(error, "color")).toBe("var(--sn-text-primary)");
   });
 
   it("Submit and Cancel are 48 tall on radius 8, side by side with a 12px gap", () => {
@@ -311,10 +311,10 @@ describe("the dialog follows the Blocked users Unblock dialog", () => {
 
   it("Submit is the navy fill with --sn-text-on-navy; Cancel is the outline on the navy border", () => {
     const submit = ruleFor("ReportAction.css", ".report-dialog__submit");
-    expect(declValue(submit, "background-color")).toBe("var(--sn-brand-navy)");
-    expect(declValue(submit, "color")).toBe("var(--sn-text-on-navy)");
+    expect(declValue(submit, "background-color")).toBe("var(--sn-button-primary-bg)");
+    expect(declValue(submit, "color")).toBe("var(--sn-button-primary-text)");
     const cancel = ruleFor("ReportAction.css", ".report-dialog__cancel");
-    expect(declValue(cancel, "border")).toBe("1px solid var(--sn-brand-navy)");
+    expect(declValue(cancel, "border")).toBe("1px solid var(--sn-text-primary)");
     expect(declValue(cancel, "color")).toBe("var(--sn-text-primary)");
     expect(sheet("ReportAction.css").css).not.toMatch(/#fff|no --sn-text-on-navy token/i);
   });
@@ -372,8 +372,8 @@ describe("the shared report fields", () => {
     const radio = ruleFor("ReportFields.css", ".report-fields__radio");
     expect(declValue(radio, "width")).toBe("20px");
     expect(declValue(radio, "height")).toBe("20px");
-    expect(declValue(radio, "border")).toBe("2px solid var(--sn-brand-navy)");
-    expect(declValue(ruleFor("ReportFields.css", ".report-fields__radio::before"), "background")).toBe("var(--sn-brand-navy)");
+    expect(declValue(radio, "border")).toBe("2px solid var(--sn-text-primary)");
+    expect(declValue(ruleFor("ReportFields.css", ".report-fields__radio::before"), "background")).toBe("var(--sn-text-primary)");
   });
 
   it("legend and labels are Inter 600 body-sm; the textarea is 96 min, radius 8, on the control border, Inter 400 body", () => {
@@ -386,7 +386,7 @@ describe("the shared report fields", () => {
     expect(declValue(area, "font")).toBe("400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui)");
     // The focus ring is the one the form always had.
     const focus = ruleFor("ReportFields.css", ".report-fields__textarea:focus-visible");
-    expect(declValue(focus, "outline")).toBe("2px solid var(--sn-brand-navy)");
+    expect(declValue(focus, "outline")).toBe("2px solid var(--sn-text-primary)");
     expect(declValue(focus, "outline-offset")).toBe("1px");
   });
 
@@ -418,7 +418,7 @@ describe("the message context step", () => {
   });
 
   it("the reported message keeps its navy edge and its pill, on --sn-text-on-navy (no raw white)", () => {
-    expect(declValue(ruleFor("ReportContextStep.css", ".report-context__row--reported"), "border")).toBe("2px solid var(--sn-brand-navy)");
+    expect(declValue(ruleFor("ReportContextStep.css", ".report-context__row--reported"), "border")).toBe("2px solid var(--sn-text-primary)");
     const pill = ruleFor("ReportContextStep.css", ".report-context__pill--reported");
     expect(declValue(pill, "background-color")).toBe("var(--sn-brand-navy)");
     expect(declValue(pill, "color")).toBe("var(--sn-text-on-navy)");
@@ -475,7 +475,7 @@ describe("the public Report page", () => {
     const button = ruleFor("ReportPage.css", ".report-page__btn");
     expect(declValue(button, "height")).toBe("var(--social-control-height)");
     expect(declValue(button, "border-radius")).toBe("var(--sn-radius-md)");
-    expect(declValue(ruleFor("ReportPage.css", ".report-page__btn--primary"), "color")).toBe("var(--sn-text-on-navy)");
+    expect(declValue(ruleFor("ReportPage.css", ".report-page__btn--primary"), "color")).toBe("var(--sn-button-primary-text)");
     const disabled = ruleFor("ReportPage.css", ".report-page__btn:disabled");
     expect(declValue(disabled, "background-color")).toBe("var(--sn-icon-inactive)");
     expect(declValue(disabled, "color")).toBe("var(--sn-text-primary)");

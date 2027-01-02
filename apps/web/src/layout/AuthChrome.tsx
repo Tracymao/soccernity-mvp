@@ -27,6 +27,7 @@ import { Outlet } from "react-router";
 import { usePageArrival } from "../components/loading/usePageArrival";
 import DeletionCancelledBanner from "../components/DeletionCancelledBanner/DeletionCancelledBanner";
 import AuthTopBar from "./AuthTopBar";
+import PageHeadingFallback from "./PageHeadingFallback";
 import SkipLink from "./SkipLink";
 // The skip link's rules live in AppShell.css (Decision Log #772), so this sheet loads first and AuthChrome.css after it.
 import "./AppShell.css";
@@ -40,6 +41,7 @@ export default function AuthChrome() {
       <SkipLink />
       <AuthTopBar />
       <main id="main" tabIndex={-1} className="sn-auth-chrome__content" {...arrival}>
+        <PageHeadingFallback />
         <DeletionCancelledBanner />
         <Outlet />
       </main>

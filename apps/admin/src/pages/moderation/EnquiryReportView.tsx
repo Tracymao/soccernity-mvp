@@ -11,11 +11,12 @@
 //    escalatedByAdminId is not set by an enquiry escalation. Those two rows are not drawn.
 //  * Only "Dismiss Report" is drawn as an action. The server would accept the other report actions on an enquiry
 //    report; offering only the drawn one is the frame's call and is flagged as undecided there.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
 import { AdminApiError } from "../../api/adminClient";
 import { contactCategoryLabel } from "../../api/contactEnquiries";
+import ActionConfirmDialog from "./ActionConfirmDialog";
 import { actionReport, isChildSafetyVettingRequiredError, type Report } from "../../api/moderation";
 import { KeyValue } from "./contactEnquiryShared";
 import { DismissReasonField, formatDateTime, MinorFlagBadge, SeverityPill, VettingRestrictedNotice } from "./moderationShared";
@@ -27,12 +28,17 @@ export default function EnquiryReportView({ report }: { report: Report }) {
   const [actionError, setActionError] = useState<string | null>(null);
   const [restricted, setRestricted] = useState(false);
   const [reason, setReason] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  const openerRef = useRef<HTMLButtonElement | null>(null);
+  const sendingRef = useRef(false);
 
   const enquiry = report.contactEnquiry;
   const alreadyReviewed = report.status !== "open";
 
   async function dismiss() {
-    if (submitting) return;
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+    setConfirming(false);
     setSubmitting(true);
     setActionError(null);
     try {
@@ -47,6 +53,7 @@ export default function EnquiryReportView({ report }: { report: Report }) {
         setActionError(err instanceof AdminApiError ? err.message : "Couldn’t record that action. Please try again.");
       }
       setSubmitting(false);
+      sendingRef.current = false;
     }
   }
 
@@ -116,7 +123,15 @@ export default function EnquiryReportView({ report }: { report: Report }) {
             {alreadyReviewed ? null : <DismissReasonField value={reason} onChange={setReason} />}
             <div className="mod-action-row">
               {alreadyReviewed ? null : (
-                <button type="button" className="mod-btn mod-btn--primary" onClick={dismiss} disabled={submitting}>
+                <button
+                  type="button"
+                  className="mod-btn mod-btn--primary"
+                  onClick={(event) => {
+                    openerRef.current = event.currentTarget;
+                    setConfirming(true);
+                  }}
+                  disabled={submitting}
+                >
                   {submitting ? "Saving…" : "Dismiss Report"}
                 </button>
               )}
@@ -135,6 +150,16 @@ export default function EnquiryReportView({ report }: { report: Report }) {
           </p>
         </div>
       </div>
+
+      {confirming ? (
+        <ActionConfirmDialog
+          action="dismissed"
+          targetType="enquiry"
+          onConfirm={dismiss}
+          onCancel={() => setConfirming(false)}
+          returnFocusTo={openerRef}
+        />
+      ) : null}
     </>
   );
 }

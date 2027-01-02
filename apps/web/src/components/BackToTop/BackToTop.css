@@ -83,7 +83,7 @@
  * the part that reads; over the navy footer the navy outline stays a visible band between the two white ones,
  * where a bare navy outline on navy was invisible and focus looked the same as rest. */
 .sn-back-to-top:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
   box-shadow:
     0 0 0 6px var(--sn-background-surface),

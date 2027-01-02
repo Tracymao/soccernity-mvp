@@ -724,7 +724,11 @@ already operate on, and `AuthModule` already imports `AuthFoundationModule`
   still-valid access/refresh tokens keep working, so this is a required
   consequence, not scope creep (proven by a dedicated e2e assertion: the
   refresh token minted just before deactivation is confirmed unusable
-  immediately after).
+  immediately after). Since 2027-01-01 (Decision Log #1064) it also emails
+  the account's own address (`account-deactivated`, in the background), and
+  a wrong password here or on delete-account answers its 401 with
+  `code: 'wrong_password'`, so the web app does not take it for an expired
+  session and send the request again.
 - **`POST /auth/delete-account`** — same shape/guard/re-auth requirement
   as deactivate. Sets `accountStatus` → `"pending_deletion"` —
   **deliberately does NOT hard-delete the `User` row** (a hard requirement
@@ -1880,7 +1884,7 @@ The web page `InactiveAccountPage` shows the code prompt for it.
 
 **3. Lockout recovery link.** When a lock starts (the 5th failure for an account and address, or the 20th for the account) the
 owner gets one plain email, `login-lockout-notice`: "Your Soccernity account is temporarily locked ... Set a new password"
-with a `/reset-password?token=` link. No legal tag, nothing about who guessed.
+with a `/reset-password#token=` link. No legal tag, nothing about who guessed.
 
 - It is a normal reset link with four differences: it does not count against the 3 per hour forgot-password cap, it is valid
   for the whole lock window (the longer of the lock's remaining time and `RESET_TOKEN_TTL_MINUTES`, default 60), it is issued
@@ -1958,15 +1962,19 @@ true. Only `login()` does it; `reactivateAccount()` and the unauthenticated dele
 
 - `accountStatus` is exactly `pending_deletion`.
 - `pendingDeletionAt` is set and now is before `pendingDeletionAt + GRACE_PERIOD_DAYS` (30) days. After that the answer is the
-  generic 401 and nothing is written; the deletion sweep takes the account. The deadline is `reinstatementDeadline()` from
+  `account_closed` 401 (below) and nothing is written; the deletion sweep takes the account. The deadline is `reinstatementDeadline()` from
   `guardian-consent/reinstatement.util.ts`, the same one the guardian's reinstatement uses.
 - For an account with `isMinor`: the guardian's `consentStatus` is `confirmed` (consent currently given) **and** the deletion was
   not started by a guardian refusal or lapse. That second check is `deletionStartedByGuardianRefusal()` in
   `reinstatement.util.ts` (the comparison of `pendingDeletionAt` with the guardian's `refusalDeletionAt`; `isReinstatable()` now
   calls the same function, so the two cannot drift). A child whose guardian refused, withdrew, or did not answer is never
-  cancelled by the child signing in; the answer stays the generic 401. A minor with no `Guardian` row is refused too.
+  cancelled by the child signing in; the answer is the `account_closed` 401. A minor with no `Guardian` row is refused too.
 
-**Every other case** (wrong password, unknown email, a `suspended` account, past day 30, a refused child) gets today's answer:
+**Changed 2027-01-01 (Decision Log #1064):** past day 30 and a refused child, once the password is proven, get a 401 with
+`code: 'account_closed'` and the message `This account is closed.` instead of the generic one, which wrongly told them their
+password did not match. It gives no reason; the email already sent does, and the web sign-in page points to it.
+
+**Every other case** (wrong password, unknown email, a `suspended` account) gets
 the same generic `Invalid credentials` 401, the same fixed-dummy-hash password comparison, and the same sign-in failed-attempt
 budget (`@AuthLimit('login')` on the route). Nothing is written, so a refused attempt never restarts the 30 days. `deactivated`
 keeps its coded 401. The state is only ever acted on for someone who has proved the password.

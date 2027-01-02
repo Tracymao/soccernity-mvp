@@ -183,6 +183,9 @@ const LEGAL_STATUS_TRANSITIONS: Record<string, FixtureStatus[]> = {
 
 // Said when a fixture can no longer be accepted, declined or withdrawn because it moved on (accepted, started, finished) or was
 // removed at the same moment.
+// How long after kick-off a match can still be added.
+const FIXTURE_START_GRACE_MS = 2 * 60 * 60 * 1000;
+
 const FIXTURE_NO_LONGER_WAITING = 'This fixture is no longer waiting for the opposing team to answer';
 
 @Injectable()
@@ -485,6 +488,12 @@ export class GrassrootsService {
 
     // A team cannot play itself. Checked after existence so a bad id still
     // 404s rather than 400.
+    // A new fixture is for a match still to come (Decision Log #1063). The small allowance lets an organiser add a match that
+    // has just kicked off. Existing fixtures are untouched: results are still logged on them whenever they were played.
+    if (new Date(dto.scheduledAt).getTime() < Date.now() - FIXTURE_START_GRACE_MS) {
+      throw new BadRequestException('Choose a date and time that has not passed yet.');
+    }
+
     if (dto.teamBId !== undefined && dto.teamBId === dto.teamAId) {
       throw new BadRequestException('A fixture cannot have the same team on both sides');
     }

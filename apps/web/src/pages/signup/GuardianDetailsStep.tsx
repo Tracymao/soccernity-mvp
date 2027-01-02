@@ -7,7 +7,7 @@
 // creation itself still happens on Register (matching Section 4.1's
 // separate POST /auth/register vs POST /auth/guardian-consent endpoints,
 // and Guardian.minorUserId in Section 3, which can only exist once a User
-// row does). So "Send approval request" below advances to Register with
+// row does). So "Continue" below advances to Register with
 // these details carried forward, rather than firing a network request of
 // its own -- the actual account-creation + guardian-consent-request
 // happens together once Register is submitted. See SignupFlow.tsx.
@@ -23,6 +23,7 @@ import SignupSplitScreen from "./SignupSplitScreen";
 import DecorativeRings from "./DecorativeRings";
 import { lightAuthThemeVars } from "./authThemeVars";
 import { formatLongDate } from "./age";
+import { isValidEmail } from "../../lib/email";
 import { GUARDIAN_RELATIONSHIP_OPTIONS } from "./types";
 import RelationshipOtherField from "./RelationshipOtherField";
 import { OTHER_RELATIONSHIP, normaliseRelationshipOther, relationshipOtherError } from "./guardianRelationshipOther";
@@ -41,10 +42,6 @@ interface GuardianDetailsStepProps {
   // eslint-disable-next-line no-unused-vars -- named param in a function-
   // type signature, not a real function body; see AgeGateStep.tsx for why.
   onContinue: (values: GuardianDetailsValues) => void;
-}
-
-function isValidEmail(value: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
 export default function GuardianDetailsStep({ dob, age, initialValues, refusalMessage, onBack, onContinue }: GuardianDetailsStepProps) {
@@ -226,7 +223,7 @@ export default function GuardianDetailsStep({ dob, age, initialValues, refusalMe
         </div>
 
         <button type="submit" className="signup-button">
-          Send approval request
+          Continue
         </button>
 
         {/* Verbatim Figma copy for node 5111:6669, including its own

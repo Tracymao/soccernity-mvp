@@ -235,12 +235,12 @@ describe('Moderation e2e: report -> action -> appeal -> second-reviewer review',
     expect(afterOverturn.appealReviewedByAdminId).toBe(moderatorB.adminId);
 
     // The reported user (only) was notified of the appeal outcome.
-    const appealNotifications = await prisma.notification.findMany({
-      where: { type: 'moderation_decision', payloadRefId: reportId, userId: reported.userId },
+    const reportedNotifications = await prisma.notification.findMany({
+      where: { type: 'moderation_decision', userId: reported.userId },
     });
-    // 1 from the original action + 1 from the appeal decision = 2 total
+    // 1 from the original action + 1 from the appeal decision (which stores the result with the report id) = 2 total
     // for the reported user; the reporter still only has the original 1.
-    expect(appealNotifications.length).toBeGreaterThanOrEqual(1);
+    expect(reportedNotifications.map((n) => n.payloadRefId).sort()).toEqual([reportId, `${reportId}:appeal_overturned`].sort());
     const reporterNotificationCount = await prisma.notification.count({
       where: { type: 'moderation_decision', payloadRefId: reportId, userId: reporter.userId },
     });
@@ -455,6 +455,27 @@ describe('Moderation e2e: report -> action -> appeal -> second-reviewer review',
       .expect(400);
     const untouched = await prisma.report.findUnique({ where: { id: postReport.body.id } });
     expect(untouched?.status).toBe('open');
+  });
+
+  it('a second open report about the same banter_room by the same person returns the first one and adds no row', async () => {
+    const reporter = await createUser('room-repeat-reporter');
+    const creator = await createUser('room-repeat-creator');
+    const prisma = getTestPrismaClient();
+    const room = await prisma.banterRoom.create({
+      data: { name: `Room ${rand()}`, scopeType: 'topic', createdBy: creator.userId, memberCount: 1 },
+    });
+    const send = (reason: string) =>
+      request(server())
+        .post('/reports')
+        .set(auth(reporter.accessToken))
+        .send({ targetType: 'banter_room', targetId: room.id, reasonCategory: 'harassment_or_bullying', reason })
+        .expect(201);
+
+    const first = await send('first');
+    const second = await send('second');
+
+    expect(second.body).toEqual(first.body);
+    expect(await prisma.report.count({ where: { targetType: 'banter_room', targetId: room.id } })).toBe(1);
   });
 
   // ---------- severity (schema/report-severity-escalation-admin-vetting-application) ----------

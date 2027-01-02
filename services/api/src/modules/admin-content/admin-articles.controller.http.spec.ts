@@ -17,6 +17,7 @@ describe('AdminArticlesController (HTTP layer)', () => {
     listArticles: jest.fn(),
     createArticle: jest.fn(),
     updateArticle: jest.fn(),
+    getArticle: jest.fn(),
   };
 
   let currentAdmin: { sub: string; role: string; aud: string };
@@ -52,6 +53,18 @@ describe('AdminArticlesController (HTTP layer)', () => {
 
       await request(app.getHttpServer()).get('/admin/articles').expect(403);
       expect(adminContentService.listArticles).not.toHaveBeenCalled();
+    });
+
+    // Decision Log #1063: the read behind the Edit article screen.
+    it('GET /admin/articles/:id: 403 for a moderator, 200 for an editor', async () => {
+      const id = '11111111-1111-4111-8111-111111111111';
+      currentAdmin = { sub: 'admin-1', role: 'moderator', aud: 'admin-console' };
+      await request(app.getHttpServer()).get(`/admin/articles/${id}`).expect(403);
+      expect(adminContentService.getArticle).not.toHaveBeenCalled();
+
+      currentAdmin = { sub: 'admin-1', role: 'editor', aud: 'admin-console' };
+      adminContentService.getArticle.mockResolvedValue({ id });
+      await request(app.getHttpServer()).get(`/admin/articles/${id}`).expect(200, { id });
     });
 
     it('rejects a moderator with 403 on POST /admin/articles', async () => {

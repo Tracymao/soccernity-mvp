@@ -195,6 +195,12 @@ export function restoreAdminSession(): Promise<AdminRefreshOutcome | "skipped"> 
   return bootPromise;
 }
 
+/** Ask again after the start-up restore came back "failed" (the "Try again" button). */
+export function retryAdminSessionRestore(): Promise<AdminRefreshOutcome | "skipped"> {
+  bootPromise = null;
+  return restoreAdminSession();
+}
+
 // Test-only: forget the cached restore and any in-flight refresh.
 export function __resetAdminRefreshForTests(): void {
   bootPromise = null;

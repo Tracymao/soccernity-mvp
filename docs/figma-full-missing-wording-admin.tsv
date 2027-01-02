@@ -1,0 +1,557 @@
+string ({} = a value filled in at run time)	code file:line	state id in the ledger	note
+Daily point caps changed	apps/admin/src/api/adminActionLog.ts:73	admin-activity-every-action-kind	
+Report escalated	apps/admin/src/api/adminActionLog.ts:77	admin-activity-every-action-kind	
+Child-safety vetting changed	apps/admin/src/api/adminActionLog.ts:78	admin-activity-every-action-kind	
+Incorrect-details report resolved	apps/admin/src/api/adminActionLog.ts:80	admin-activity-every-action-kind	
+Date of birth viewed	apps/admin/src/api/adminActionLog.ts:81	admin-activity-every-action-kind	
+Date of birth correction requested	apps/admin/src/api/adminActionLog.ts:83	admin-activity-every-action-kind	
+Date of birth correction declined	apps/admin/src/api/adminActionLog.ts:84	admin-activity-every-action-kind	
+Username review decided	apps/admin/src/api/adminActionLog.ts:86	admin-activity-every-action-kind	
+Guardian notices withheld	apps/admin/src/api/adminActionLog.ts:87	admin-activity-every-action-kind	
+Guardian notices restored	apps/admin/src/api/adminActionLog.ts:88	admin-activity-every-action-kind	
+Guardian notices reviewed	apps/admin/src/api/adminActionLog.ts:89	admin-activity-every-action-kind	
+Bad-faith hold placed	apps/admin/src/api/adminActionLog.ts:90	admin-activity-every-action-kind	
+Legal hold placed	apps/admin/src/api/adminActionLog.ts:91	admin-activity-every-action-kind	
+Hold lifted	apps/admin/src/api/adminActionLog.ts:92	admin-activity-every-action-kind	
+Enquiry marked handled	apps/admin/src/api/adminActionLog.ts:93	admin-activity-every-action-kind	
+Enquiry reopened	apps/admin/src/api/adminActionLog.ts:94	admin-activity-every-action-kind	
+Staff role changed	apps/admin/src/api/adminActionLog.ts:96	admin-activity-every-action-kind	
+Staff account status changed	apps/admin/src/api/adminActionLog.ts:98	admin-activity-every-action-kind	
+Staff account removed	apps/admin/src/api/adminActionLog.ts:100	admin-activity-every-action-kind	
+Staff password reset link sent	apps/admin/src/api/adminActionLog.ts:101	admin-activity-every-action-kind	
+Staff password reset completed	apps/admin/src/api/adminActionLog.ts:102	admin-activity-every-action-kind	
+Superadmin password reset (server command)	apps/admin/src/api/adminActionLog.ts:103	admin-activity-every-action-kind	
+Contest created	apps/admin/src/api/adminActionLog.ts:106	admin-activity-every-action-kind	
+Contest edited	apps/admin/src/api/adminActionLog.ts:107	admin-activity-every-action-kind	
+Competition created	apps/admin/src/api/adminActionLog.ts:108	admin-activity-every-action-kind	
+Competition edited	apps/admin/src/api/adminActionLog.ts:109	admin-activity-every-action-kind	
+Competition closing date extended	apps/admin/src/api/adminActionLog.ts:110	admin-activity-every-action-kind	
+Competition fixtures attached	apps/admin/src/api/adminActionLog.ts:111	admin-activity-every-action-kind	
+Competition fixture detached	apps/admin/src/api/adminActionLog.ts:112	admin-activity-every-action-kind	
+Competition opened	apps/admin/src/api/adminActionLog.ts:113	admin-activity-every-action-kind	
+Competition closed	apps/admin/src/api/adminActionLog.ts:114	admin-activity-every-action-kind	
+Competition cancelled	apps/admin/src/api/adminActionLog.ts:115	admin-activity-every-action-kind	
+Competition scores entered	apps/admin/src/api/adminActionLog.ts:116	admin-activity-every-action-kind	
+Competition results marked ready	apps/admin/src/api/adminActionLog.ts:117	admin-activity-every-action-kind	
+Competition results published	apps/admin/src/api/adminActionLog.ts:118	admin-activity-every-action-kind	
+Media approved	apps/admin/src/api/adminActionLog.ts:119	admin-activity-every-action-kind	
+File set aside as suspected illegal	apps/admin/src/api/adminActionLog.ts:121	admin-activity-every-action-kind	
+Suspected illegal file: filing recorded	apps/admin/src/api/adminActionLog.ts:122	admin-activity-every-action-kind	
+Suspected illegal file: not filed	apps/admin/src/api/adminActionLog.ts:123	admin-activity-every-action-kind	
+Suspected illegal evidence opened	apps/admin/src/api/adminActionLog.ts:124	admin-activity-every-action-kind	
+Child's picture or video opened	apps/admin/src/api/adminActionLog.ts:125	admin-activity-every-action-kind	
+Guardian details opened	apps/admin/src/api/adminActionLog.ts:126	admin-activity-every-action-kind	
+Bants room reactivated	apps/admin/src/api/adminActionLog.ts:128	admin-activity-every-action-kind	
+Talents week source changed	apps/admin/src/api/adminActionLog.ts:129	admin-activity-every-action-kind	
+Talents clip added	apps/admin/src/api/adminActionLog.ts:130	admin-activity-every-action-kind	
+Talents clip edited	apps/admin/src/api/adminActionLog.ts:131	admin-activity-every-action-kind	
+Talents clip moved	apps/admin/src/api/adminActionLog.ts:132	admin-activity-every-action-kind	
+Talents clip removed	apps/admin/src/api/adminActionLog.ts:133	admin-activity-every-action-kind	
+Talents clip pulled	apps/admin/src/api/adminActionLog.ts:134	admin-activity-every-action-kind	
+Talents week published	apps/admin/src/api/adminActionLog.ts:135	admin-activity-every-action-kind	
+Talents week ended	apps/admin/src/api/adminActionLog.ts:136	admin-activity-every-action-kind	
+Talents draft discarded	apps/admin/src/api/adminActionLog.ts:137	admin-activity-every-action-kind	
+Talents entrants asked	apps/admin/src/api/adminActionLog.ts:138	admin-activity-every-action-kind	
+Tournament created	apps/admin/src/api/adminActionLog.ts:139	admin-activity-every-action-kind	
+Tournament edited	apps/admin/src/api/adminActionLog.ts:140	admin-activity-every-action-kind	
+Tournament areas added	apps/admin/src/api/adminActionLog.ts:141	admin-activity-every-action-kind	
+Tournament area edited	apps/admin/src/api/adminActionLog.ts:142	admin-activity-every-action-kind	
+Tournament area deleted	apps/admin/src/api/adminActionLog.ts:143	admin-activity-every-action-kind	
+Tournament stage added	apps/admin/src/api/adminActionLog.ts:144	admin-activity-every-action-kind	
+Tournament stage edited	apps/admin/src/api/adminActionLog.ts:145	admin-activity-every-action-kind	
+Tournament stage deleted	apps/admin/src/api/adminActionLog.ts:146	admin-activity-every-action-kind	
+Tournament opened	apps/admin/src/api/adminActionLog.ts:147	admin-activity-every-action-kind	
+Tournament started	apps/admin/src/api/adminActionLog.ts:148	admin-activity-every-action-kind	
+Tournament registration closed	apps/admin/src/api/adminActionLog.ts:150	admin-activity-every-action-kind	
+Tournament registration reopened	apps/admin/src/api/adminActionLog.ts:151	admin-activity-every-action-kind	
+Tournament entry approved	apps/admin/src/api/adminActionLog.ts:153	admin-activity-every-action-kind	
+Tournament entry rejected	apps/admin/src/api/adminActionLog.ts:154	admin-activity-every-action-kind	
+Tournament age proof opened	apps/admin/src/api/adminActionLog.ts:155	admin-activity-every-action-kind	
+Tournament age proof document viewed	apps/admin/src/api/adminActionLog.ts:156	admin-activity-every-action-kind	
+Tournament age proof approved	apps/admin/src/api/adminActionLog.ts:157	admin-activity-every-action-kind	
+Tournament age proof rejected	apps/admin/src/api/adminActionLog.ts:158	admin-activity-every-action-kind	
+Tournament player names switched	apps/admin/src/api/adminActionLog.ts:159	admin-activity-every-action-kind	
+Tournament match created	apps/admin/src/api/adminActionLog.ts:160	admin-activity-every-action-kind	
+Tournament match edited	apps/admin/src/api/adminActionLog.ts:161	admin-activity-every-action-kind	
+Tournament match postponed	apps/admin/src/api/adminActionLog.ts:162	admin-activity-every-action-kind	
+Tournament match cancelled	apps/admin/src/api/adminActionLog.ts:163	admin-activity-every-action-kind	
+Tournament match result entered	apps/admin/src/api/adminActionLog.ts:164	admin-activity-every-action-kind	
+Tournament match result corrected	apps/admin/src/api/adminActionLog.ts:165	admin-activity-every-action-kind	
+Tournament match result confirmed	apps/admin/src/api/adminActionLog.ts:166	admin-activity-every-action-kind	
+Tournament match dispute resolved	apps/admin/src/api/adminActionLog.ts:167	admin-activity-every-action-kind	
+Tournament match published	apps/admin/src/api/adminActionLog.ts:168	admin-activity-every-action-kind	
+Tournament match reopened	apps/admin/src/api/adminActionLog.ts:169	admin-activity-every-action-kind	
+Tournament match team sheet set	apps/admin/src/api/adminActionLog.ts:170	admin-activity-every-action-kind	
+Tournament player emergency contact not shown	apps/admin/src/api/adminActionLog.ts:172	admin-activity-every-action-kind	
+Tournament fixtures generated	apps/admin/src/api/adminActionLog.ts:173	admin-activity-every-action-kind	
+Tournament fixtures scheduled	apps/admin/src/api/adminActionLog.ts:174	admin-activity-every-action-kind	
+Tournament standings order set	apps/admin/src/api/adminActionLog.ts:175	admin-activity-every-action-kind	
+Tournament progression applied	apps/admin/src/api/adminActionLog.ts:176	admin-activity-every-action-kind	
+Club created	apps/admin/src/api/adminActionLog.ts:177	admin-activity-every-action-kind	
+Club updated	apps/admin/src/api/adminActionLog.ts:178	admin-activity-every-action-kind	
+Team deleted	apps/admin/src/api/adminActionLog.ts:181	admin-activity-every-action-kind	
+Talents week	apps/admin/src/api/adminActionLog.ts:231	admin-activity-every-action-kind	
+player not on the team sheet	apps/admin/src/api/adminActionLog.ts:274	admin-activity-contact-refused-rows	
+player not cleared	apps/admin/src/api/adminActionLog.ts:275	admin-activity-contact-refused-rows	
+match not found or cancelled	apps/admin/src/api/adminActionLog.ts:276	admin-activity-contact-refused-rows	
+no contact held	apps/admin/src/api/adminActionLog.ts:279	admin-activity-contact-refused-rows	
+Emergency contact not shown ({})	apps/admin/src/api/adminActionLog.ts:285	admin-activity-contact-refused-rows	
+Emergency contact not shown	apps/admin/src/api/adminActionLog.ts:285	admin-activity-every-action-kind	
+Emergency contact not shown.	apps/admin/src/api/adminActionLog.ts:292, apps/admin/src/api/adminActionLog.ts:295	admin-activity-contact-refused-rows	
+Content removed.	apps/admin/src/api/adminActionLog.ts:316	admin-activity-audit-filter-report-actioned	
+Warning issued.	apps/admin/src/api/adminActionLog.ts:317	admin-activity-decision-notes	
+Room deactivated.	apps/admin/src/api/adminActionLog.ts:319	admin-activity-decision-notes	
+Appeal upheld.	apps/admin/src/api/adminActionLog.ts:322	admin-activity-decision-notes	
+Appeal overturned.	apps/admin/src/api/adminActionLog.ts:323	admin-activity-decision-notes	
+Reinstated the username “{}”.	apps/admin/src/api/adminActionLog.ts:351	admin-activity-mine-populated	
+Declined the request to restore the username “{}”.	apps/admin/src/api/adminActionLog.ts:352	admin-activity-decision-notes	
+Appeal recorded, decision pending	apps/admin/src/api/adminActionLog.ts:356	admin-activity-mine-populated	
+Dismissed. Reason: {}	apps/admin/src/api/adminActionLog.ts:359	admin-activity-decision-notes	
+An external authority was contacted.	apps/admin/src/api/adminActionLog.ts:366	admin-report-detail-escalated	
+Not yet reported to an external authority.	apps/admin/src/api/adminActionLog.ts:366	admin-report-detail-escalated-not-yet-reported	
+{} Notes: {}	apps/admin/src/api/adminActionLog.ts:367	admin-activity-decision-notes	
+Too many attempts. Please wait a minute and try again.	apps/admin/src/api/adminAuth.ts:90	admin-login-rate-limited	
+Sign in failed ({}). Please try again.	apps/admin/src/api/adminAuth.ts:93	admin-login-server-error	
+Bearer {}	apps/admin/src/api/adminClient.ts:102		not on screen: code, not wording
+Already invited (resend it from the list)	apps/admin/src/api/adminInvitations.ts:69	admin-invite-summary-mixed	
+Asked not to be invited	apps/admin/src/api/adminInvitations.ts:70	admin-invite-summary-all-reasons	
+Not a valid email address	apps/admin/src/api/adminInvitations.ts:71	admin-invite-summary-all-reasons	
+Could not be sent	apps/admin/src/api/adminInvitations.ts:72	admin-invite-summary-mixed	
+This account was already removed or can't be found.	apps/admin/src/api/adminStaff.ts:256	admin-remove-account-already-gone	
+Network error	apps/admin/src/api/adminTwoFactor.ts:119	admin-two-factor-network-error-text	cannot be reached: the screens show their own message instead
+National Center for Missing & Exploited Children (NCMEC)	apps/admin/src/api/suspectedIllegal.ts:44	admin-suspected-illegal-detail-open	
+National hotline in the INHOPE network	apps/admin/src/api/suspectedIllegal.ts:45	admin-suspected-illegal-detail-open	
+Other: {}	apps/admin/src/api/suspectedIllegal.ts:154	admin-suspected-illegal-detail-filed-other-body	
+Name the body.	apps/admin/src/api/suspectedIllegal.ts:207	admin-suspected-illegal-detail-other-body	
+Enter a valid date and time.	apps/admin/src/api/suspectedIllegal.ts:215	admin-suspected-illegal-filed-time-invalid	cannot be reached: the date and time field cannot hold an invalid value
+This file has already been set aside.	apps/admin/src/api/suspectedIllegal.ts:236, apps/admin/src/pages/tournaments/AgeProofReviewPage.tsx:97	admin-media-review-item-set-aside-error	
+This record has already been decided.	apps/admin/src/api/suspectedIllegal.ts:237	admin-suspected-illegal-already-decided-message	cannot be reached: the page reads the record again instead of showing this line
+Name the body when you choose “Other”.	apps/admin/src/api/suspectedIllegal.ts:238	admin-suspected-illegal-detail-body-name-required	
+Not a document that shows a date of birth	apps/admin/src/api/tournaments.ts:266	admin-age-proof-review-reject-busy	
+useAdminAuth must be used within <AdminAuthProvider>	apps/admin/src/auth/AdminAuthContext.tsx:242		not on screen: code, not wording
+Loading the Admin Console…	apps/admin/src/auth/RequireAdminAuth.tsx:26	admin-console-loading	
+/dashboard	apps/admin/src/auth/RequireRoleAccess.tsx:18, apps/admin/src/pages/clubs/ClubsPage.tsx:185		not on screen: an attribute value
+Go to the Dashboard	apps/admin/src/auth/RequireRoleAccess.tsx:18, apps/admin/src/pages/clubs/ClubsPage.tsx:185		not on screen: an attribute value
+GET admin/dashboard/stats	apps/admin/src/layout/adminNav.ts:59		not on screen: a route label inside the code
+GET admin/articles	apps/admin/src/layout/adminNav.ts:60		not on screen: a route label inside the code
+GET admin/users	apps/admin/src/layout/adminNav.ts:61		not on screen: a route label inside the code
+GET admin/moderation/reports	apps/admin/src/layout/adminNav.ts:62		not on screen: a route label inside the code
+GET admin/username-reviews	apps/admin/src/layout/adminNav.ts:71		not on screen: a route label inside the code
+GET admin/categories	apps/admin/src/layout/adminNav.ts:73		not on screen: a route label inside the code
+GET admin/contest/cycles	apps/admin/src/layout/adminNav.ts:74		not on screen: a route label inside the code
+GET admin/talents/weeks	apps/admin/src/layout/adminNav.ts:76		not on screen: a route label inside the code
+GET admin/competitions	apps/admin/src/layout/adminNav.ts:77		not on screen: a route label inside the code
+GET admin/tournaments	apps/admin/src/layout/adminNav.ts:87		not on screen: a route label inside the code
+GET admin/clubs	apps/admin/src/layout/adminNav.ts:91		not on screen: a route label inside the code
+GET admin/media	apps/admin/src/layout/adminNav.ts:92		not on screen: a route label inside the code
+GET admin/action-log	apps/admin/src/layout/adminNav.ts:95		not on screen: a route label inside the code
+GET admin/staff	apps/admin/src/layout/adminNav.ts:105		not on screen: a route label inside the code
+(max-width: 1023px)	apps/admin/src/layout/useNarrowShell.ts:8		not on screen: code, not wording
+AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ	apps/admin/src/lib/countries.ts:5	admin-country-select-options	country name in a select
+BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ	apps/admin/src/lib/countries.ts:6	admin-country-select-options	country name in a select
+CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ	apps/admin/src/lib/countries.ts:7	admin-country-select-options	country name in a select
+DE DJ DK DM DO DZ	apps/admin/src/lib/countries.ts:8	admin-country-select-options	country name in a select
+EC EE EG EH ER ES ET	apps/admin/src/lib/countries.ts:9	admin-country-select-options	country name in a select
+FI FJ FK FM FO FR	apps/admin/src/lib/countries.ts:10	admin-country-select-options	country name in a select
+GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY	apps/admin/src/lib/countries.ts:11	admin-country-select-options	country name in a select
+HK HM HN HR HT HU	apps/admin/src/lib/countries.ts:12	admin-country-select-options	country name in a select
+ID IE IL IM IN IO IQ IR IS IT	apps/admin/src/lib/countries.ts:13	admin-country-select-options	country name in a select
+JE JM JO JP	apps/admin/src/lib/countries.ts:14	admin-country-select-options	country name in a select
+KE KG KH KI KM KN KP KR KW KY KZ	apps/admin/src/lib/countries.ts:15	admin-country-select-options	country name in a select
+LA LB LC LI LK LR LS LT LU LV LY	apps/admin/src/lib/countries.ts:16	admin-country-select-options	country name in a select
+MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ	apps/admin/src/lib/countries.ts:17	admin-country-select-options	country name in a select
+NA NC NE NF NG NI NL NO NP NR NU NZ	apps/admin/src/lib/countries.ts:18	admin-country-select-options	country name in a select
+PA PE PF PG PH PK PL PM PN PR PS PT PW PY	apps/admin/src/lib/countries.ts:20	admin-country-select-options	country name in a select
+RE RO RS RU RW	apps/admin/src/lib/countries.ts:22	admin-country-select-options	country name in a select
+SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ	apps/admin/src/lib/countries.ts:23	admin-country-select-options	country name in a select
+TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ	apps/admin/src/lib/countries.ts:24	admin-country-select-options	country name in a select
+UA UG UM US UY UZ	apps/admin/src/lib/countries.ts:25	admin-country-select-options	country name in a select
+VA VC VE VG VI VN VU	apps/admin/src/lib/countries.ts:26	admin-country-select-options	country name in a select
+WF WS	apps/admin/src/lib/countries.ts:27	admin-country-select-options	country name in a select
+YE YT	apps/admin/src/lib/countries.ts:28	admin-country-select-options	country name in a select
+ZA ZM ZW	apps/admin/src/lib/countries.ts:29	admin-country-select-options	country name in a select
+Signing in…	apps/admin/src/pages/AdminLoginPage.tsx:142	admin-login-submitting	
+That Admin Console path doesn’t exist.	apps/admin/src/pages/AdminNotFound.tsx:9	admin-not-found	
+Go to Dashboard	apps/admin/src/pages/AdminNotFound.tsx:9	admin-not-found	
+Couldn't load dashboard stats.	apps/admin/src/pages/DashboardPage.tsx:49	admin-dashboard-stats-error	
+Loading the latest posts…	apps/admin/src/pages/DashboardPage.tsx:164	admin-dashboard-posts-loading	
+No data yet.	apps/admin/src/pages/DashboardPage.tsx:269	admin-dashboard-stats-error	
+You don’t have access to this page.	apps/admin/src/pages/NoAccessPage.tsx:16	admin-no-access-coordinator	
+Too many attempts. Please wait a few minutes and try again.	apps/admin/src/pages/ResetPasswordPage.tsx:83	admin-reset-password-rate-limited	
+The end date can’t be before the start date.	apps/admin/src/pages/activity/AuditLogPage.tsx:199	admin-activity-audit-date-order-error	
+Check the dates and try again.	apps/admin/src/pages/activity/AuditLogPage.tsx:237	admin-activity-audit-date-refused	
+Loading the audit log	apps/admin/src/pages/activity/AuditLogPage.tsx:339		label of the loading placeholder, not visible wording
+Loading your activity	apps/admin/src/pages/activity/AuditLogPage.tsx:339		label of the loading placeholder, not visible wording
+No matching activity	apps/admin/src/pages/activity/AuditLogPage.tsx:359	admin-activity-audit-filter-empty	
+Try a different filter.	apps/admin/src/pages/activity/AuditLogPage.tsx:362, apps/admin/src/pages/tournaments/matches/MatchesPage.tsx:143	admin-activity-audit-filter-empty	
+Couldn’t load more activity. Try again.	apps/admin/src/pages/activity/AuditLogPage.tsx:393	admin-activity-audit-load-more-error	
+Image {}'s alt text is over {} characters.	apps/admin/src/pages/articles/ArticleImagesEditor.tsx:34	admin-article-images-alt-too-long	cannot be reached: the field stops at the limit
+[[image:{}]] is in the text more than once.	apps/admin/src/pages/articles/ArticleImagesEditor.tsx:37	admin-article-images-marker-problems	
+[[image:{}]] in the text has no image.	apps/admin/src/pages/articles/ArticleImagesEditor.tsx:40	admin-article-images-marker-problems	
+That file is not an image. Choose a JPG, PNG or WebP picture.	apps/admin/src/pages/articles/ArticleImagesEditor.tsx:94	admin-article-images-not-image	
+The upload didn't work. Try again.	apps/admin/src/pages/articles/ArticleImagesEditor.tsx:107	admin-article-images-upload-network-error	
+Image moved to position {}	apps/admin/src/pages/articles/ArticleImagesEditor.tsx:139	admin-article-images-moved	screen reader announcement only, nothing visible
+image/*	apps/admin/src/pages/articles/ArticleImagesEditor.tsx:179		not on screen: an attribute value
+Choose an image from the library	apps/admin/src/pages/articles/ArticleImagesEditor.tsx:229		not on screen: an attribute value
+Add alt text. It tells people who can't see the picture what it shows.	apps/admin/src/pages/articles/ArticleImagesEditor.tsx:272	admin-article-images-alt-missing	
+Couldn't update this article.	apps/admin/src/pages/articles/ArticlesPage.tsx:41	admin-articles-publish-error	
+Choose a cover image	apps/admin/src/pages/articles/CoverImagePicker.tsx:51		not on screen: the accessible name of the picker
+Couldn't load more images.	apps/admin/src/pages/articles/CoverImagePicker.tsx:93	admin-article-create-cover-picker-load-more-error	
+No images in the Media library yet. Upload one from the Media section first.	apps/admin/src/pages/articles/CoverImagePicker.tsx:109	admin-article-create-cover-picker-empty	
+Title, article body, and category are all required.	apps/admin/src/pages/articles/CreateArticlePage.tsx:73	admin-article-create-required-fields	cannot be reached: the buttons stay disabled
+Couldn't load categories: {}	apps/admin/src/pages/articles/CreateArticlePage.tsx:165	admin-article-create-categories-error	
+No active categories exist yet.	apps/admin/src/pages/articles/CreateArticlePage.tsx:168	admin-article-create-categories-none	
+Add one first	apps/admin/src/pages/articles/CreateArticlePage.tsx:168	admin-article-create-categories-none	
+Category name is required.	apps/admin/src/pages/categories/AddCategoryPage.tsx:22	admin-category-add-name-required	cannot be reached: Submit stays disabled
+Couldn't create the category. Please try again.	apps/admin/src/pages/categories/AddCategoryPage.tsx:33	admin-category-add-network-error	
+Club saved.	apps/admin/src/pages/clubs/ClubsPage.tsx:148	admin-clubs-edit-done	
+No matches found.	apps/admin/src/pages/competitions/CompetitionFixtures.tsx:123	admin-competition-manage-fixtures-none-found	
+Load more matches	apps/admin/src/pages/competitions/CompetitionFixtures.tsx:167	admin-competition-manage-fixtures-load-more	
+No fixtures attached. A prediction competition needs 1 to 10 to open.	apps/admin/src/pages/competitions/CompetitionFixtures.tsx:208	admin-competition-manage-no-fixtures	
+Voided	apps/admin/src/pages/competitions/CompetitionFixtures.tsx:233	admin-competition-manage-fixtures-voided	
+No competitions match	apps/admin/src/pages/competitions/CompetitionListPage.tsx:119	admin-competitions-empty-filtered	
+Try a different status or type.	apps/admin/src/pages/competitions/CompetitionListPage.tsx:121	admin-competitions-empty-filtered	
+Nobody can place, so no points are added. Notifications are still sent to players. It cannot be undone.	apps/admin/src/pages/competitions/CompetitionManagePage.tsx:72	admin-competition-manage-publish-no-winners-dialog	
+cp-confirm-title	apps/admin/src/pages/competitions/CompetitionManagePage.tsx:95		not on screen: an attribute value
+Competition opened.	apps/admin/src/pages/competitions/CompetitionManagePage.tsx:297	admin-competition-manage-opened	
+Entries closed.	apps/admin/src/pages/competitions/CompetitionManagePage.tsx:298	admin-competition-manage-entries-closed	
+Competition cancelled.	apps/admin/src/pages/competitions/CompetitionManagePage.tsx:299	admin-competition-manage-cancelled	
+Results marked ready.	apps/admin/src/pages/competitions/CompetitionManagePage.tsx:300	admin-competition-manage-marked-ready	
+New dates saved.	apps/admin/src/pages/competitions/CompetitionManagePage.tsx:405	admin-competition-manage-dates-saved	
+Enter a real UK date and time.	apps/admin/src/pages/competitions/ExtendDatesCard.tsx:16	admin-competition-manage-extend-clock-gap	
+The closing date can only move later, to a time in the future.	apps/admin/src/pages/competitions/ExtendDatesCard.tsx:46	admin-competition-manage-extend-earlier	
+Voting closes can only move later.	apps/admin/src/pages/competitions/ExtendDatesCard.tsx:52	admin-competition-manage-extend-voting-earlier	
+Voting must close after entries close.	apps/admin/src/pages/competitions/ExtendDatesCard.tsx:54, apps/admin/src/pages/competitions/competitionForm.ts:112	admin-competition-manage-extend-voting-before-entries	
+Moving the closing date does not move voting closes.	apps/admin/src/pages/competitions/ExtendDatesCard.tsx:95	admin-competition-manage-extend-clock-gap	
+Nobody placed. No points were paid.	apps/admin/src/pages/competitions/ResultsCard.tsx:34	admin-competition-manage-published-nobody-placed	
+Nobody can place. Publishing pays no points.	apps/admin/src/pages/competitions/ResultsCard.tsx:34	admin-competition-manage-results-nobody-can-place	
+Only {} of 3 places were filled.	apps/admin/src/pages/competitions/ResultsCard.tsx:39	admin-competition-manage-published-two-places	
+Only {} of 3 places can be filled.	apps/admin/src/pages/competitions/ResultsCard.tsx:39	admin-competition-manage-results-two-places	
+A score cannot be cleared.	apps/admin/src/pages/competitions/ScoreEntryCard.tsx:17	admin-competition-manage-score-cleared	
+Whole number, 0 to 1,000,000.	apps/admin/src/pages/competitions/ScoreEntryCard.tsx:18	admin-competition-manage-score-invalid	
+Couldn’t save. Please try again.	apps/admin/src/pages/competitions/ScoreEntryCard.tsx:83	admin-competition-manage-score-not-saved	
+Batch {} ({} scores) not saved: {}	apps/admin/src/pages/competitions/ScoreEntryCard.tsx:184	admin-competition-manage-score-not-saved	
+Batch {} ({} scores): Saved	apps/admin/src/pages/competitions/ScoreEntryCard.tsx:188	admin-competition-manage-score-saved	
+That time does not exist in London on that date (the clocks go forward).	apps/admin/src/pages/competitions/competitionForm.ts:79	admin-competition-create-clock-gap	
+Use {} characters or fewer.	apps/admin/src/pages/competitions/competitionForm.ts:90, apps/admin/src/pages/competitions/competitionForm.ts:94, apps/admin/src/pages/competitions/competitionForm.ts:99, apps/admin/src/pages/settings/AddRolePage.tsx:67, apps/admin/src/pages/settings/AddRolePage.tsx:76, apps/admin/src/pages/tournaments/TournamentAreasPanel.tsx:77, apps/admin/src/pages/tournaments/TournamentAreasPanel.tsx:84, apps/admin/src/pages/tournaments/TournamentStagesPanel.tsx:38, apps/admin/src/pages/tournaments/tournamentForm.ts:109, apps/admin/src/pages/tournaments/tournamentForm.ts:112, apps/admin/src/pages/tournaments/tournamentForm.ts:121, apps/admin/src/pages/tournaments/tournamentForm.ts:128, apps/admin/src/pages/tournaments/tournamentForm.ts:138	admin-competition-create-custom-and-long-name	
+Describe the custom scoring method.	apps/admin/src/pages/competitions/competitionForm.ts:98	admin-competition-create-custom-and-long-name	
+Matchday Predictions	apps/admin/src/pages/competitions/testData.ts:7		not on screen: test data
+Predict every score.	apps/admin/src/pages/competitions/testData.ts:11		not on screen: test data
+none recorded	apps/admin/src/pages/contest/ContestConsolePage.tsx:82	admin-contest-all-warnings	
+Loading the Contest…	apps/admin/src/pages/contest/ContestConsolePage.tsx:88	admin-contest-cycle-detail-loading	
+Loading the contest…	apps/admin/src/pages/contest/ContestCycleDetailPage.tsx:36, apps/admin/src/pages/contest/ContestFormPage.tsx:347	admin-contest-cycle-detail-loading	
+Contest not found	apps/admin/src/pages/contest/ContestCycleDetailPage.tsx:40	admin-contest-form-edit-not-found	
+No contest matches that id. It may never have existed.	apps/admin/src/pages/contest/ContestCycleDetailPage.tsx:41	admin-contest-cycle-detail-not-found	
+Back to Cycle history	apps/admin/src/pages/contest/ContestCycleDetailPage.tsx:44	admin-contest-cycle-detail-not-found	
+Couldn’t load that contest.	apps/admin/src/pages/contest/ContestFormPage.tsx:151	admin-contest-form-load-fallback	cannot be reached: a failed load always carries its own message
+Placement points must be whole numbers, 0 or more.	apps/admin/src/pages/contest/ContestFormPage.tsx:226	admin-contest-form-edit-numbers-invalid	
+Enter {}-{} percent.	apps/admin/src/pages/contest/ContestFormPage.tsx:227	admin-contest-form-edit-numbers-invalid	
+Enter {}-{} views.	apps/admin/src/pages/contest/ContestFormPage.tsx:228	admin-contest-form-edit-numbers-invalid	
+Will not run. This contest starts after this week opens, so it has no task or watch limit.	apps/admin/src/pages/contest/ContestFormPage.tsx:488	admin-contest-form-create-late-start-week-1	
+Loading cycle history…	apps/admin/src/pages/contest/ContestHistoryPage.tsx:38	admin-contest-history-loading	
+Not in rotation	apps/admin/src/pages/contest/ContestImpressionsPage.tsx:60	admin-contest-impressions-not-in-rotation	
+Final totals	apps/admin/src/pages/contest/ContestImpressionsPage.tsx:84	admin-contest-impressions-final-totals	
+There is no contest to show impressions for.	apps/admin/src/pages/contest/ContestImpressionsPage.tsx:130	admin-contest-impressions-no-contest	
+Above the band	apps/admin/src/pages/contest/ContestImpressionsPage.tsx:204	admin-contest-impressions-above-band	hover title on the status pill; a browser tooltip cannot be captured
+Below the band	apps/admin/src/pages/contest/ContestImpressionsPage.tsx:204	admin-contest-impressions-below-band	hover title on the status pill; a browser tooltip cannot be captured
+The contest has been crowned, so these are the final totals.	apps/admin/src/pages/contest/ContestImpressionsPage.tsx:218	admin-contest-impressions-final-totals	
+Qualified	apps/admin/src/pages/contest/CycleOverview.tsx:42	admin-contest-cycle-detail-final-ranks	
+Not qualified	apps/admin/src/pages/contest/CycleOverview.tsx:42	admin-contest-cycle-detail-entries-open	
+Phase 1 rank {}	apps/admin/src/pages/contest/CycleOverview.tsx:43	admin-contest-cycle-detail-final-ranks	
+No rank yet	apps/admin/src/pages/contest/CycleOverview.tsx:43	admin-contest-cycle-detail-entries-open	
+Final rank {} · {} pts	apps/admin/src/pages/contest/CycleOverview.tsx:46	admin-contest-cycle-detail-final-ranks	
+No final this month	apps/admin/src/pages/contest/CycleOverview.tsx:183, apps/admin/src/pages/contest/contestShared.tsx:108	admin-contest-cycle-detail-no-final-forfeit-not-run	
+No weekly winner came through, so there was nothing to run.	apps/admin/src/pages/contest/CycleOverview.tsx:184	admin-contest-cycle-detail-no-final-forfeit-not-run	
+Entries open	apps/admin/src/pages/contest/contestShared.tsx:65, apps/admin/src/pages/contest/contestShared.tsx:83	admin-contest-late-start	
+Uploads open	apps/admin/src/pages/contest/contestShared.tsx:68, apps/admin/src/pages/contest/contestShared.tsx:83	admin-contest-cycle-detail-final-uploads	
+Starts soon	apps/admin/src/pages/contest/contestShared.tsx:94	admin-contest-cycle-detail-before-launch	
+Week {} · Phase 1 · entries	apps/admin/src/pages/contest/contestShared.tsx:96	admin-contest-late-start	
+Week 4 · final uploads	apps/admin/src/pages/contest/contestShared.tsx:104	admin-contest-cycle-detail-final-uploads	
+Week 4 · final live	apps/admin/src/pages/contest/contestShared.tsx:106	admin-contest-cycle-detail-final-live	
+Loading media…	apps/admin/src/pages/media/MediaLibraryPage.tsx:98	admin-media-loading	
+No media yet	apps/admin/src/pages/media/MediaLibraryPage.tsx:110	admin-media-empty	
+Upload the first file	apps/admin/src/pages/media/MediaLibraryPage.tsx:113	admin-media-empty	
+Loading the file…	apps/admin/src/pages/media/MediaPreviewPage.tsx:73	admin-media-preview-loading	
+Couldn’t load this file. Please try again from the library.	apps/admin/src/pages/media/MediaPreviewPage.tsx:88	admin-media-preview-load-error	
+File not found	apps/admin/src/pages/media/MediaPreviewPage.tsx:92	admin-media-preview-not-found	
+No file exists with this id. Open it directly from the Media library instead of a bookmarked link.	apps/admin/src/pages/media/MediaPreviewPage.tsx:94	admin-media-preview-not-found	
+Back to Media	apps/admin/src/pages/media/MediaPreviewPage.tsx:101, apps/admin/src/pages/media/MediaUploadPage.tsx:134	admin-media-upload-all-done	
+You can select up to {} files at a time. The first {} were kept.	apps/admin/src/pages/media/MediaUploadPage.tsx:49	admin-media-upload-too-many	
+Exceeds the 50 MB limit.	apps/admin/src/pages/media/MediaUploadPage.tsx:56	admin-media-upload-too-large	
+Upload failed. Please try again.	apps/admin/src/pages/media/MediaUploadPage.tsx:72	admin-media-upload-failed-network	
+image/jpeg,image/png,image/gif,image/webp,video/mp4,video/quicktime,video/webm	apps/admin/src/pages/media/MediaUploadPage.tsx:101		not on screen: an attribute value
+You approved this {} just now. There is nothing more to do here.	apps/admin/src/pages/media-review/MediaReviewItemPage.tsx:151	admin-media-review-item-profile-approved	
+You rejected this {} just now. There is nothing more to do here.	apps/admin/src/pages/media-review/MediaReviewItemPage.tsx:152	admin-media-review-item-profile-rejected	
+Loading the item…	apps/admin/src/pages/media-review/MediaReviewItemPage.tsx:215	admin-media-review-item-loading	
+Item not found	apps/admin/src/pages/media-review/MediaReviewItemPage.tsx:227	admin-media-review-item-not-found	
+Couldn’t load this item	apps/admin/src/pages/media-review/MediaReviewItemPage.tsx:227	admin-media-review-item-load-error	
+It is not waiting for review. It may already have been decided, or replaced by a newer upload.	apps/admin/src/pages/media-review/MediaReviewItemPage.tsx:231	admin-media-review-item-not-found-profile	
+It is not in the review queue (it may never have needed review).	apps/admin/src/pages/media-review/MediaReviewItemPage.tsx:232	admin-media-review-item-not-found	
+Couldn’t approve that. Please try again.	apps/admin/src/pages/media-review/MediaReviewItemPage.tsx:277	admin-media-review-item-approve-error	
+Couldn’t reject that. Please try again.	apps/admin/src/pages/media-review/MediaReviewItemPage.tsx:304	admin-media-review-item-reject-error	
+The preview link isn’t available right now. Reload this page to get a new one.	apps/admin/src/pages/media-review/MediaReviewItemPage.tsx:379, apps/admin/src/pages/media-review/MediaReviewItemPage.tsx:492	admin-media-review-item-preview-unavailable	
+The picture under review	apps/admin/src/pages/media-review/MediaReviewItemPage.tsx:489		not on screen: an attribute value
+by you just now	apps/admin/src/pages/media-review/MediaReviewItemPage.tsx:502	admin-media-review-item-post-approved	
+It is still visible.	apps/admin/src/pages/media-review/MediaReviewItemPage.tsx:513	admin-media-review-item-reported-visible	
+Not attached to a post	apps/admin/src/pages/media-review/MediaReviewItemPage.tsx:558	admin-media-review-item-not-in-a-post	
+No labels (the check did not run, or found nothing above its threshold).	apps/admin/src/pages/media-review/MediaReviewItemPage.tsx:574	admin-media-review-item-reported-visible	
+Loading statistics…	apps/admin/src/pages/media-review/MediaReviewQueuePage.tsx:60	admin-media-review-queue-stats-loading	
+auto_check	apps/admin/src/pages/media-review/MediaReviewQueuePage.tsx:201		not on screen: an attribute value
+user_report	apps/admin/src/pages/media-review/MediaReviewQueuePage.tsx:202		not on screen: an attribute value
+Loading the review queue…	apps/admin/src/pages/media-review/MediaReviewQueuePage.tsx:207	admin-media-review-queue-loading	
+No items match this view.	apps/admin/src/pages/media-review/MediaReviewQueuePage.tsx:224	admin-media-review-queue-approved-empty	
+Couldn’t record that decision. Please try again.	apps/admin/src/pages/moderation/AppealReviewPage.tsx:117	admin-appeal-review-decide-error	
+Loading the appeal…	apps/admin/src/pages/moderation/AppealReviewPage.tsx:140	admin-appeal-review-loading	
+Appeal not found	apps/admin/src/pages/moderation/AppealReviewPage.tsx:165	admin-appeal-review-not-found	
+Couldn’t load this appeal. Please try again from the queue.	apps/admin/src/pages/moderation/AppealReviewPage.tsx:168	admin-appeal-review-load-error	
+No report exists with this id. Open it directly from the Moderation Queue’s Appeals tab instead of a bookmarked link.	apps/admin/src/pages/moderation/AppealReviewPage.tsx:169	admin-appeal-review-not-found	
+Back to Moderation Queue	apps/admin/src/pages/moderation/AppealReviewPage.tsx:173, apps/admin/src/pages/moderation/ReportDetailPage.tsx:280	admin-report-detail-not-found	
+No pending appeal	apps/admin/src/pages/moderation/AppealReviewPage.tsx:190	admin-appeal-review-no-appeal	
+This report's appeal was already decided ({}).	apps/admin/src/pages/moderation/AppealReviewPage.tsx:193	admin-appeal-review-already-decided	
+This report has no appeal filed against it.	apps/admin/src/pages/moderation/AppealReviewPage.tsx:194	admin-appeal-review-no-appeal	
+Staff recorded this appeal on the person’s behalf. The staff member who recorded it cannot decide it.	apps/admin/src/pages/moderation/AppealReviewPage.tsx:234	admin-appeal-review-pending-staff	
+Appeal recorded by staff	apps/admin/src/pages/moderation/AppealReviewPage.tsx:282	admin-appeal-review-pending-staff	
+This report concerns a minor. Deciding its appeal requires a child-safety-vetted admin (Settings › Roles).	apps/admin/src/pages/moderation/AppealReviewPage.tsx:313	admin-appeal-review-concerns-minor	
+Loading the contact enquiries…	apps/admin/src/pages/moderation/ContactEnquiriesPage.tsx:181	admin-contact-enquiries-loading	
+Couldn’t load more enquiries. Try again.	apps/admin/src/pages/moderation/ContactEnquiriesPage.tsx:226	admin-contact-enquiries-load-more-error	
+Loading the enquiry…	apps/admin/src/pages/moderation/ContactEnquiryDetailPage.tsx:73, apps/admin/src/pages/moderation/EnquiryReportView.tsx:73	admin-contact-enquiry-detail-loading	
+Needs child-safety vetting	apps/admin/src/pages/moderation/ContactEnquiryDetailPage.tsx:86, apps/admin/src/pages/users/CorrectDobPage.tsx:264, apps/admin/src/pages/users/CorrectDobPage.tsx:425, apps/admin/src/pages/users/CorrectDobPage.tsx:440, apps/admin/src/pages/users/CorrectDobPage.tsx:445, apps/admin/src/pages/users/CorrectDobPage.tsx:477, apps/admin/src/pages/users/DobCorrectionRequestsPage.tsx:34, apps/admin/src/pages/users/IncorrectDetailsReportsPage.tsx:43, apps/admin/src/pages/users/UserDetailPage.tsx:342	admin-contact-enquiry-detail-restricted	
+This enquiry is about a child, so only a child-safety-vetted admin can open it. Nothing was changed. Ask a superadmin to review your vetting status if you believe this is wrong.	apps/admin/src/pages/moderation/ContactEnquiryDetailPage.tsx:88	admin-contact-enquiry-detail-restricted	
+Enquiry not found	apps/admin/src/pages/moderation/ContactEnquiryDetailPage.tsx:104	admin-contact-enquiry-detail-not-found	
+Couldn’t load this enquiry. Please try again from the list.	apps/admin/src/pages/moderation/ContactEnquiryDetailPage.tsx:107	admin-contact-enquiry-detail-load-error	
+No enquiry exists with this id. It may have been deleted after 12 months.	apps/admin/src/pages/moderation/ContactEnquiryDetailPage.tsx:108	admin-contact-enquiry-detail-not-found	
+Back to contact enquiries	apps/admin/src/pages/moderation/ContactEnquiryDetailPage.tsx:112	admin-contact-enquiry-detail-not-found	
+Couldn’t save that change. Please try again.	apps/admin/src/pages/moderation/ContactEnquiryDetailPage.tsx:134	admin-contact-enquiry-detail-handled-error	
+Couldn’t record that action. Please try again.	apps/admin/src/pages/moderation/EnquiryReportView.tsx:47, apps/admin/src/pages/moderation/HoldDialog.tsx:14, apps/admin/src/pages/moderation/ReportDetailPage.tsx:204	admin-report-detail-from-enquiry-dismiss-error	
+The enquiry this report came from couldn’t be loaded. It may have been deleted.	apps/admin/src/pages/moderation/EnquiryReportView.tsx:75	admin-report-detail-from-enquiry-gone	
+ce-kv__value--status	apps/admin/src/pages/moderation/EnquiryReportView.tsx:96		not on screen: an attribute value
+Escalating…	apps/admin/src/pages/moderation/EscalateEnquiryDialog.tsx:125		not on screen: an attribute value
+Loading the held investigations…	apps/admin/src/pages/moderation/HeldInvestigationsPage.tsx:171	admin-held-investigations-loading	
+a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])	apps/admin/src/pages/moderation/HoldDialog.tsx:17		not on screen: code, not wording
+Keep the reason under {} characters.	apps/admin/src/pages/moderation/HoldDialog.tsx:114, apps/admin/src/pages/users/CorrectDobPage.tsx:139, apps/admin/src/pages/users/UserDetailPage.tsx:70	admin-hold-dialog-reason-too-long	cannot be reached: the field stops at the limit
+Loading the moderation queue…	apps/admin/src/pages/moderation/ModerationQueuePage.tsx:155	admin-moderation-appeals-loading	
+No open reports	apps/admin/src/pages/moderation/ModerationQueuePage.tsx:168	admin-moderation-open-empty	
+No pending appeals	apps/admin/src/pages/moderation/ModerationQueuePage.tsx:168	admin-moderation-appeals-empty	
+Nothing is currently waiting for a first decision.	apps/admin/src/pages/moderation/ModerationQueuePage.tsx:172	admin-moderation-open-empty	
+No actioned report currently has a pending appeal.	apps/admin/src/pages/moderation/ModerationQueuePage.tsx:173	admin-moderation-appeals-empty	
+Couldn’t record the appeal. Please try again.	apps/admin/src/pages/moderation/RecordAppealDialog.tsx:21	admin-report-detail-record-appeal-error	
+Recording…	apps/admin/src/pages/moderation/RecordAppealDialog.tsx:133, apps/admin/src/pages/moderation/moderationShared.tsx:288, apps/admin/src/pages/users/GuardianNoticesSection.tsx:280	admin-report-detail-appeal-busy	
+Content can only be removed for a post, a comment or a message.	apps/admin/src/pages/moderation/ReportDetailPage.tsx:201	admin-report-detail-remove-content-not-applicable	
+Loading the report…	apps/admin/src/pages/moderation/ReportDetailPage.tsx:247	admin-report-detail-loading	
+Report not found	apps/admin/src/pages/moderation/ReportDetailPage.tsx:272	admin-report-detail-not-found	
+Couldn’t load this report. Please try again from the queue.	apps/admin/src/pages/moderation/ReportDetailPage.tsx:275	admin-report-detail-load-error	
+No report exists with this id. Open it directly from the Moderation Queue instead of a bookmarked link.	apps/admin/src/pages/moderation/ReportDetailPage.tsx:276	admin-report-detail-not-found	
+This report concerns a minor. Acting on it requires a child-safety-vetted admin (Settings › Roles).	apps/admin/src/pages/moderation/ReportDetailPage.tsx:486	admin-report-detail-concerns-minor	
+the author of the reported comment	apps/admin/src/pages/moderation/ReportDetailPage.tsx:565	admin-report-detail-suspend-dialog-comment	
+the sender of the reported message	apps/admin/src/pages/moderation/ReportDetailPage.tsx:567	admin-report-detail-suspend-dialog-message	
+The person who reported has no account and is emailed the outcome.	apps/admin/src/pages/moderation/ReportDetailPage.tsx:577	admin-report-detail-public-reporter	
+this kind of report	apps/admin/src/pages/moderation/ReportDetailPage.tsx:602	admin-report-detail-unknown-target-kind	
+The reported message is no longer available.	apps/admin/src/pages/moderation/ReportedMessageFields.tsx:23	admin-report-detail-message-unavailable	
+Loading the reported message…	apps/admin/src/pages/moderation/ReportedMessageFields.tsx:47	admin-report-detail-message-loading	
+Reporter acted in bad faith.	apps/admin/src/pages/moderation/holdActions.tsx:189	admin-held-investigations-lift-bad-faith-dialog	
+Couldn’t load the moderation queue.	apps/admin/src/pages/moderation/moderationShared.tsx:78	admin-moderation-queue-load-fallback	cannot be reached: a failed load always carries its own message
+Contact Us: {}	apps/admin/src/pages/moderation/moderationShared.tsx:138	admin-report-detail-reporter-contact-us	cannot be reached: a Contact Us report opens its own view
+Public report: {}	apps/admin/src/pages/moderation/moderationShared.tsx:142	admin-report-detail-public-reporter	
+Public report: no contact given	apps/admin/src/pages/moderation/moderationShared.tsx:143	admin-report-detail-reporter-none	
+Couldn’t record the escalation. Please try again.	apps/admin/src/pages/moderation/moderationShared.tsx:227	admin-report-detail-escalate-error	
+Last recorded {} {}: {}	apps/admin/src/pages/moderation/moderationShared.tsx:250	admin-report-detail-escalated	
+by admin {}…	apps/admin/src/pages/moderation/moderationShared.tsx:251	admin-report-detail-escalated	
+an external authority was contacted.	apps/admin/src/pages/moderation/moderationShared.tsx:253	admin-report-detail-escalated	
+not yet reported to an external authority.	apps/admin/src/pages/moderation/moderationShared.tsx:254	admin-report-detail-escalated-not-yet-reported	
+Update escalation record	apps/admin/src/pages/moderation/moderationShared.tsx:288	admin-report-detail-escalated	
+Reporter user ID	apps/admin/src/pages/search/SearchPage.tsx:64	admin-search-results-capped	
+Target user ID	apps/admin/src/pages/search/SearchPage.tsx:65	admin-search-results-capped	
+More matches are not shown. Use a longer or more exact search.	apps/admin/src/pages/search/SearchPage.tsx:153	admin-search-results-capped	
+That search is too long	apps/admin/src/pages/search/SearchPage.tsx:538		not on screen: an attribute value
+Shorten it and search again. Nothing was searched.	apps/admin/src/pages/search/SearchPage.tsx:538		not on screen: an attribute value
+That search can’t be used	apps/admin/src/pages/search/SearchPage.tsx:543		not on screen: an attribute value
+It contains characters that can’t be searched. Remove them and try again.	apps/admin/src/pages/search/SearchPage.tsx:544		not on screen: an attribute value
+Enter an email address.	apps/admin/src/pages/settings/AddRolePage.tsx:63	admin-add-role-errors	
+Confirm the password.	apps/admin/src/pages/settings/AddRolePage.tsx:78	admin-add-role-confirm-missing	
+An admin account with this email already exists.	apps/admin/src/pages/settings/AddRolePage.tsx:180	admin-add-role-email-taken	
+Some of these details weren't accepted. Check them and try again.	apps/admin/src/pages/settings/AddRolePage.tsx:187	admin-add-role-rejected-400	
+. We email them to say the account exists, but the email doesn't include the password, so copy it and give it to {} yourself.	apps/admin/src/pages/settings/AddRolePage.tsx:257	admin-add-role-created-generated-password	
+Copied.	apps/admin/src/pages/settings/AddRolePage.tsx:272	admin-add-role-password-copied	
+Couldn't copy. Select the password and copy it by hand.	apps/admin/src/pages/settings/AddRolePage.tsx:274	admin-add-role-password-copy-failed	
+They sign in with the password you set. We email them to say the account exists, but the email doesn't include the password, so tell them yourself.	apps/admin/src/pages/settings/AddRolePage.tsx:280	admin-add-role-created-own-password	
+Couldn’t save the caps. Please try again.	apps/admin/src/pages/settings/PointsCapsPage.tsx:128	admin-points-caps-save-network-error	
+Nothing has changed.	apps/admin/src/pages/settings/PointsCapsPage.tsx:202	admin-points-caps-unchanged	
+Couldn't update the vetting record.	apps/admin/src/pages/settings/RoleFormPages.tsx:163	admin-edit-role-vetting-failed	
+Couldn't update this account's status.	apps/admin/src/pages/settings/RoleFormPages.tsx:178	admin-edit-role-status-network-error	
+Couldn't load this admin account. Please try again from the Roles list.	apps/admin/src/pages/settings/RoleFormPages.tsx:206	admin-edit-role-load-error	
+Reactivate account	apps/admin/src/pages/settings/RoleFormPages.tsx:315	admin-edit-role-deactivated	
+You can't remove your own account. Ask another super admin to do it.	apps/admin/src/pages/settings/RoleFormPages.tsx:337	admin-edit-role-own-account	
+This is the last active super admin account, so it can't be removed.	apps/admin/src/pages/settings/RoleFormPages.tsx:341	admin-edit-role-last-super-admin	
+Clear vetting record	apps/admin/src/pages/settings/RoleFormPages.tsx:399	admin-edit-role-vetted-record	
+Only do this once Soccernity has completed its own checks on this person. This lets them see and act on children’s details.	apps/admin/src/pages/settings/RoleFormPages.tsx:416	admin-edit-role-vetting-dialog	
+Mark {} as child-safety vetted?	apps/admin/src/pages/settings/RoleFormPages.tsx:407	admin-edit-role-vetting-dialog	
+Couldn't remove this account.	apps/admin/src/pages/settings/RoleFormPages.tsx:460	admin-remove-account-failed	
+Loading this account…	apps/admin/src/pages/settings/RoleFormPages.tsx:478	admin-delete-role-loading	
+Couldn't load this account.	apps/admin/src/pages/settings/RoleFormPages.tsx:483	admin-delete-role-load-error	
+This account isn't in the Roles list. It may already have been removed.	apps/admin/src/pages/settings/RoleFormPages.tsx:484	admin-delete-role-not-found	
+Removing…	apps/admin/src/pages/settings/RoleFormPages.tsx:515	admin-delete-role-busy	
+You don’t have access to record this. Only moderators and super admins can.	apps/admin/src/pages/suspected-illegal/SuspectedIllegalDetailPage.tsx:75	admin-suspected-illegal-detail-record-refused-forbidden	
+Name of the body	apps/admin/src/pages/suspected-illegal/SuspectedIllegalDetailPage.tsx:157	admin-suspected-illegal-detail-other-body	
+No records.	apps/admin/src/pages/suspected-illegal/SuspectedIllegalListPage.tsx:35	admin-suspected-illegal-list-empty	
+No filed records.	apps/admin/src/pages/suspected-illegal/SuspectedIllegalListPage.tsx:37	admin-suspected-illegal-list-filed-empty	
+No records decided as not to file.	apps/admin/src/pages/suspected-illegal/SuspectedIllegalListPage.tsx:38	admin-suspected-illegal-list-not-filed-empty	
+Couldn’t load more records. Try again.	apps/admin/src/pages/suspected-illegal/SuspectedIllegalListPage.tsx:207	admin-suspected-illegal-list-load-more-error	
+{} Remove it and add a replacement.	apps/admin/src/pages/talents/TalentWeekPage.tsx:42	admin-talent-week-not-qualifying	
+editor_pick	apps/admin/src/pages/talents/TalentWeekPage.tsx:150		not on screen: an attribute value
+ac-pill {}	apps/admin/src/pages/talents/talentsShared.ts:20		not on screen: code, not wording
+This age proof is no longer waiting for review. Nothing was changed. Close this and reload the page.	apps/admin/src/pages/tournaments/AgeProofReviewPage.tsx:99	admin-age-proof-set-aside-no-longer-waiting	
+I have looked at the document. The name and date of birth on it match this player.	apps/admin/src/pages/tournaments/AgeProofReviewPage.tsx:105	admin-age-proof-approve-confirm	
+Age proof document from {}	apps/admin/src/pages/tournaments/AgeProofReviewPage.tsx:364	admin-age-proof-image-alt	alternative text of the document image, not visible wording
+Approve this age proof?	apps/admin/src/pages/tournaments/AgeProofReviewPage.tsx:468		not on screen: an attribute value
+age-proofs	apps/admin/src/pages/tournaments/AgeProofsQueuePage.tsx:119, apps/admin/src/pages/tournaments/AgeProofsQueuePage.tsx:140		not on screen: an attribute value
+Couldn’t create the tournament. Please try again.	apps/admin/src/pages/tournaments/CreateTournamentPage.tsx:59	admin-tournament-create-network-error	
+We couldn’t save that. Please try again.	apps/admin/src/pages/tournaments/ShowPlayerNamesPanel.tsx:40	admin-tournament-detail-player-names-save-error	
+tn-names-confirm-title	apps/admin/src/pages/tournaments/ShowPlayerNamesPanel.tsx:79		not on screen: an attribute value
+Name of the new {}	apps/admin/src/pages/tournaments/TournamentAreasPanel.tsx:251	admin-tournament-detail-editor-view	
+tn-paste-title	apps/admin/src/pages/tournaments/TournamentAreasPanel.tsx:291, apps/admin/src/pages/tournaments/TournamentEditors.tsx:137		not on screen: an attribute value
+tn-start-confirm	apps/admin/src/pages/tournaments/TournamentDetailPage.tsx:244		not on screen: an attribute value
+tn-cancel-title	apps/admin/src/pages/tournaments/TournamentDetailPage.tsx:260		not on screen: an attribute value
+Only {} more can be added.	apps/admin/src/pages/tournaments/TournamentEditors.tsx:145	admin-tournament-paste-over-limit	
+Couldn’t load entries.	apps/admin/src/pages/tournaments/TournamentEntriesPage.tsx:79	admin-entries-network-error	
+tn-reject-title	apps/admin/src/pages/tournaments/TournamentEntriesPage.tsx:290		not on screen: an attribute value
+No tournaments match	apps/admin/src/pages/tournaments/TournamentListPage.tsx:101	admin-tournaments-empty-filtered	
+Try a different status.	apps/admin/src/pages/tournaments/TournamentListPage.tsx:103	admin-tournaments-empty-filtered	
+No tournament has been created.	apps/admin/src/pages/tournaments/TournamentListPage.tsx:103	admin-tournaments-empty-moderator	
+A tournament can have at most {} stages.	apps/admin/src/pages/tournaments/TournamentStagesPanel.tsx:278	admin-tournament-stages-at-limit	
+The consent and withdraw links and the age-proof files are deleted too. Consent records stay.	apps/admin/src/pages/tournaments/matches/FinishTournament.tsx:28	admin-finish-all-decided	
+The matches could not be checked. Please try again.	apps/admin/src/pages/tournaments/matches/FinishTournament.tsx:71	admin-finish-check-failed	
+We couldn’t finish the tournament. Check the tournament page to see where things stand, then try again.	apps/admin/src/pages/tournaments/matches/FinishTournament.tsx:88	admin-finish-refused	
+Checking the matches…	apps/admin/src/pages/tournaments/matches/FinishTournament.tsx:105	admin-finish-checking	
+is not finished yet	apps/admin/src/pages/tournaments/matches/FinishTournament.tsx:164	admin-finish-one-open-match	
+See the disputed match	apps/admin/src/pages/tournaments/matches/FinishTournament.tsx:181	admin-finish-one-disputed	
+tn-finish-title	apps/admin/src/pages/tournaments/matches/FinishTournament.tsx:104		not on screen: an attribute value
+There are fewer than two teams to draw	apps/admin/src/pages/tournaments/matches/GenerateFixturesPage.tsx:19	admin-generate-refused-too-few	
+Results already exist, so the fixtures cannot be replaced	apps/admin/src/pages/tournaments/matches/GenerateFixturesPage.tsx:20	admin-generate-refused-replace-blocked	
+The stage settings do not work for this many teams	apps/admin/src/pages/tournaments/matches/GenerateFixturesPage.tsx:21	admin-generate-refused-qualifiers-too-many	
+The earlier stage has not been applied yet	apps/admin/src/pages/tournaments/matches/GenerateFixturesPage.tsx:22	admin-generate-refused-previous-not-applied	
+Choose which to draw	apps/admin/src/pages/tournaments/matches/GenerateFixturesPage.tsx:23	admin-generate-refused-area-required	
+({} qualify)	apps/admin/src/pages/tournaments/matches/GenerateFixturesPage.tsx:36	admin-generate-preview-one-area	
+Your role cannot generate fixtures.	apps/admin/src/pages/tournaments/matches/GenerateFixturesPage.tsx:107		not on screen: an attribute value
+A stage must be added to the tournament before fixtures can be drawn.	apps/admin/src/pages/tournaments/matches/GenerateFixturesPage.tsx:112	admin-generate-no-stages	
+Seed (optional)	apps/admin/src/pages/tournaments/matches/GenerateFixturesPage.tsx:153	admin-generate-form	
+Use letters, numbers, spaces and . : - only.	apps/admin/src/pages/tournaments/matches/GenerateFixturesPage.tsx:155	admin-generate-seed-invalid	
+The same seed draws the same fixtures again.	apps/admin/src/pages/tournaments/matches/GenerateFixturesPage.tsx:155	admin-generate-form	
+Preview shows the draw without saving it. Nothing is saved until you press Generate fixtures.	apps/admin/src/pages/tournaments/matches/GenerateFixturesPage.tsx:166	admin-generate-form	
+Fixtures saved.	apps/admin/src/pages/tournaments/matches/GenerateFixturesPage.tsx:181	admin-generate-applied	
+schedule them	apps/admin/src/pages/tournaments/matches/GenerateFixturesPage.tsx:182	admin-generate-applied	
+Saved fixtures	apps/admin/src/pages/tournaments/matches/GenerateFixturesPage.tsx:189, apps/admin/src/pages/tournaments/matches/GenerateFixturesPage.tsx:195	admin-generate-applied	
+{} matches in all.	apps/admin/src/pages/tournaments/matches/GenerateFixturesPage.tsx:196	admin-generate-preview-all-areas	
+Fixtures already exist for this stage. Replacing them deletes every match that has no result and draws them again. Matches with a result are never replaced.	apps/admin/src/pages/tournaments/matches/GenerateFixturesPage.tsx:216	admin-generate-replace-busy	
+Keep the existing fixtures	apps/admin/src/pages/tournaments/matches/GenerateFixturesPage.tsx:220	admin-generate-replace-busy	
+gen-replace-title	apps/admin/src/pages/tournaments/matches/GenerateFixturesPage.tsx:214		not on screen: an attribute value
+Replace the existing fixtures?	apps/admin/src/pages/tournaments/matches/GenerateFixturesPage.tsx:214		not on screen: an attribute value
+__slot	apps/admin/src/pages/tournaments/matches/MatchFormPage.tsx:46		not on screen: an attribute value
+Choose a stage.	apps/admin/src/pages/tournaments/matches/MatchFormPage.tsx:84	admin-match-add-no-stage	
+Match number must be 1 to {}.	apps/admin/src/pages/tournaments/matches/MatchFormPage.tsx:87	admin-match-add-number-problem	
+That is not a real date and time.	apps/admin/src/pages/tournaments/matches/MatchFormPage.tsx:88, apps/admin/src/pages/tournaments/matches/MatchPage.tsx:313	admin-match-form-unreal-date	cannot be reached: the browser moves a skipped clock time forward
+Result corrected	apps/admin/src/pages/tournaments/matches/MatchPage.tsx:51	admin-match-history-all-words	
+Unpublished	apps/admin/src/pages/tournaments/matches/MatchPage.tsx:57	admin-match-history-all-words	
+Team sheet saved	apps/admin/src/pages/tournaments/matches/MatchPage.tsx:58	admin-match-history-all-words	
+Emergency contact viewed	apps/admin/src/pages/tournaments/matches/MatchPage.tsx:59	admin-match-history-all-words	
+The next match	apps/admin/src/pages/tournaments/matches/MatchPage.tsx:73	admin-match-reopen-next-match-no-number	
+this winner	apps/admin/src/pages/tournaments/matches/MatchPage.tsx:77	admin-match-reopen-next-match-no-number	
+Write what you decided first.	apps/admin/src/pages/tournaments/matches/MatchPage.tsx:223	admin-result-resolve-note-missing	
+(own goal)	apps/admin/src/pages/tournaments/matches/MatchPage.tsx:243	admin-match-own-goal	
+The match keeps its place and loses its time. Reschedule it when a new time is known.	apps/admin/src/pages/tournaments/matches/MatchPage.tsx:289	admin-match-postpone-dialog	
+m-postpone	apps/admin/src/pages/tournaments/matches/MatchPage.tsx:288		not on screen: an attribute value
+Postpone this match?	apps/admin/src/pages/tournaments/matches/MatchPage.tsx:288		not on screen: an attribute value
+m-cancel	apps/admin/src/pages/tournaments/matches/MatchPage.tsx:297		not on screen: an attribute value
+Cancel this match?	apps/admin/src/pages/tournaments/matches/MatchPage.tsx:297		not on screen: an attribute value
+New date and time ({})	apps/admin/src/pages/tournaments/matches/MatchPage.tsx:311	admin-match-reschedule-dialog	
+m-resched	apps/admin/src/pages/tournaments/matches/MatchPage.tsx:309		not on screen: an attribute value
+Reschedule this match	apps/admin/src/pages/tournaments/matches/MatchPage.tsx:309		not on screen: an attribute value
+m-confirm	apps/admin/src/pages/tournaments/matches/MatchPage.tsx:322		not on screen: an attribute value
+m-reopen	apps/admin/src/pages/tournaments/matches/MatchPage.tsx:331		not on screen: an attribute value
+No matches match	apps/admin/src/pages/tournaments/matches/MatchesPage.tsx:140	admin-matches-empty-filtered	
+No match has been set up for this tournament.	apps/admin/src/pages/tournaments/matches/MatchesPage.tsx:146	admin-matches-empty-closed-tournament	
+team goes	apps/admin/src/pages/tournaments/matches/ProgressionPage.tsx:113	admin-progression-preview-one-team	
+prog-confirm	apps/admin/src/pages/tournaments/matches/ProgressionPage.tsx:127		not on screen: an attribute value
+No team sheet has been sent yet, so a scorer cannot be picked by name.	apps/admin/src/pages/tournaments/matches/ResultForm.tsx:164	admin-result-scorer-no-team-sheet	
+(this browser does not know the zone, so no time can be checked here)	apps/admin/src/pages/tournaments/matches/SchedulePage.tsx:95	admin-schedule-unknown-zone	
+tie-title	apps/admin/src/pages/tournaments/matches/StandingsPage.tsx:27		not on screen: an attribute value
+{} sets of teams are level and nobody has set their order.	apps/admin/src/pages/tournaments/matches/StandingsPage.tsx:212	admin-standings-two-tied-sets	
+({}–{} on penalties)	apps/admin/src/pages/tournaments/matches/matchShared.tsx:61	admin-match-penalties-result	
+This match does not need a winner, so penalties can’t be entered.	apps/admin/src/pages/tournaments/matches/resultRules.ts:59	admin-result-penalties-not-needed	cannot be reached: the penalty boxes are hidden
+Penalties can only be entered when the match was drawn.	apps/admin/src/pages/tournaments/matches/resultRules.ts:66	admin-result-penalties-not-drawn	cannot be reached: the penalty boxes are hidden
+Enter the word this tournament uses.	apps/admin/src/pages/tournaments/tournamentForm.ts:120	admin-tournament-create-area-word-missing	
+tf-reset-dialog-title	apps/admin/src/pages/two-factor/ResetTwoFactorCard.tsx:129		not on screen: an attribute value
+tf-regen-codes-title	apps/admin/src/pages/two-factor/TwoFactorCard.tsx:54		not on screen: an attribute value
+tf-regen-title	apps/admin/src/pages/two-factor/TwoFactorCard.tsx:61		not on screen: an attribute value
+tf-turnoff-title	apps/admin/src/pages/two-factor/TwoFactorCard.tsx:122		not on screen: an attribute value
+a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])	apps/admin/src/pages/two-factor/TwoFactorDialog.tsx:17		not on screen: code, not wording
+QR code for your authenticator app	apps/admin/src/pages/two-factor/TwoFactorSignIn.tsx:380		not on screen: an attribute value
+Download codes	apps/admin/src/pages/two-factor/twoFactorCopy.ts:50	admin-login-enrol-backup-codes	
+Couldn’t turn off two-factor. Please try again.	apps/admin/src/pages/two-factor/twoFactorCopy.ts:107	admin-profile-two-factor-turn-off-network-error	
+Couldn’t regenerate your backup codes. Please try again.	apps/admin/src/pages/two-factor/twoFactorCopy.ts:140	admin-profile-2fa-regenerate-error	
+Couldn’t reset two-factor. Please try again.	apps/admin/src/pages/two-factor/twoFactorCopy.ts:141	admin-edit-role-reset-error	
+This username can’t be restored	apps/admin/src/pages/username-reviews/DecideDialog.tsx:68	admin-username-review-detail-error-handle-unavailable	
+@{} is no longer available to restore.	apps/admin/src/pages/username-reviews/DecideDialog.tsx:69	admin-username-review-detail-error-handle-unavailable	
+This account has been deleted	apps/admin/src/pages/username-reviews/DecideDialog.tsx:73	admin-username-review-detail-error-user-unavailable	
+There is nothing to reinstate.	apps/admin/src/pages/username-reviews/DecideDialog.tsx:74	admin-username-review-detail-error-user-unavailable	
+Enter the reason for this decision.	apps/admin/src/pages/username-reviews/DecideDialog.tsx:200		not on screen: an attribute value
+Loading the review request…	apps/admin/src/pages/username-reviews/UsernameReviewDetailPage.tsx:85	admin-username-review-detail-loading	
+Request not found	apps/admin/src/pages/username-reviews/UsernameReviewDetailPage.tsx:98	admin-username-review-detail-not-found	
+Couldn’t load this request. Please try again from the list.	apps/admin/src/pages/username-reviews/UsernameReviewDetailPage.tsx:101	admin-username-review-detail-load-error	
+This request is not in the list. A request is removed when it is reinstated or when the account is deleted.	apps/admin/src/pages/username-reviews/UsernameReviewDetailPage.tsx:102	admin-username-review-detail-not-found	
+Back to username reviews	apps/admin/src/pages/username-reviews/UsernameReviewDetailPage.tsx:106	admin-username-review-detail-not-found	
+Declined. @{} stays removed. This decision is final.	apps/admin/src/pages/username-reviews/UsernameReviewDetailPage.tsx:147	admin-username-review-detail-decided-declined	
+No declined requests.	apps/admin/src/pages/username-reviews/UsernameReviewsPage.tsx:37	admin-username-reviews-empty-declined	
+No requests.	apps/admin/src/pages/username-reviews/UsernameReviewsPage.tsx:38	admin-username-reviews-all-empty	
+Couldn’t load more requests. Try again.	apps/admin/src/pages/username-reviews/UsernameReviewsPage.tsx:192	admin-username-reviews-load-more-error	
+No change to the guardian request	apps/admin/src/pages/users/CorrectDobPage.tsx:79	admin-dob-correction-applied	
+The guardian request was restarted	apps/admin/src/pages/users/CorrectDobPage.tsx:81	admin-dob-correction-applied-guardian-restarted	
+A guardian request was created	apps/admin/src/pages/users/CorrectDobPage.tsx:82	admin-dob-correction-applied-guardian-created	
+Existing guardian approval kept	apps/admin/src/pages/users/CorrectDobPage.tsx:83	admin-dob-correction-applied-guardian-kept	
+Not touched (the account is on the deletion path)	apps/admin/src/pages/users/CorrectDobPage.tsx:84	admin-dob-correction-applied-guardian-pending-deletion	
+The date of birth can't be in the future.	apps/admin/src/pages/users/CorrectDobPage.tsx:134	admin-dob-correction-future-date	
+That is already the date of birth on file.	apps/admin/src/pages/users/CorrectDobPage.tsx:135	admin-dob-correction-same-date	
+The reason can't contain a date. Describe what happened without giving either date of birth.	apps/admin/src/pages/users/CorrectDobPage.tsx:142	admin-dob-correction-reason-has-date	
+Enter the relationship in 2 to 40 letters, spaces, hyphens or apostrophes.	apps/admin/src/pages/users/CorrectDobPage.tsx:159	admin-dob-correction-relationship-other-invalid	
+Waiting for a second approver	apps/admin/src/pages/users/CorrectDobPage.tsx:399	admin-dob-correction-waiting-approval	
+This correction changes which age group the account is in, so nothing has changed yet. A different child-safety-vetted admin with the {} role has to approve it. The request closes on {} if nobody does. When it is approved the guardian is told by email.	apps/admin/src/pages/users/CorrectDobPage.tsx:402	admin-dob-correction-waiting-approval	
+Pending corrections	apps/admin/src/pages/users/CorrectDobPage.tsx:408	admin-dob-correction-waiting-approval	
+If the new date puts the account in a different age group (a child to an adult, an adult to a child, or across 13, 16 or 18), it is not applied yet. A second child-safety-vetted admin has to approve it, and the guardian is told.	apps/admin/src/pages/users/CorrectDobPage.tsx:493	admin-dob-correction-confirm-busy	
+Applying…	apps/admin/src/pages/users/CorrectDobPage.tsx:511	admin-dob-correction-confirm-busy	
+These requests are about a child's account, so only a child-safety-vetted admin can open them. Nothing was changed. Ask a superadmin to review your vetting status if you believe this is wrong.	apps/admin/src/pages/users/DobCorrectionRequestsPage.tsx:36	admin-dob-requests-restricted	
+Couldn’t load the requests. Please try again.	apps/admin/src/pages/users/DobCorrectionRequestsPage.tsx:60	admin-dob-requests-error	
+Correction approved and applied. The guardian has been told.	apps/admin/src/pages/users/DobCorrectionRequestsPage.tsx:79	admin-dob-requests-approved	
+Request closed. Nothing was changed.	apps/admin/src/pages/users/DobCorrectionRequestsPage.tsx:79	admin-dob-requests-declined	
+That didn’t work. Nothing was changed. Please try again.	apps/admin/src/pages/users/DobCorrectionRequestsPage.tsx:82	admin-dob-requests-network-error	
+A correction that changes which age group an account is in needs a second approver: a different child-safety-vetted admin. You cannot approve a request you asked for. Approving applies the correction and tells the guardian. A request closes by itself after 7 days.	apps/admin/src/pages/users/DobCorrectionRequestsPage.tsx:111	admin-dob-requests-empty	
+Asked by	apps/admin/src/pages/users/DobCorrectionRequestsPage.tsx:140	admin-dob-requests-empty	
+Loading the requests.	apps/admin/src/pages/users/DobCorrectionRequestsPage.tsx:148	admin-dob-requests-loading	
+No corrections are waiting for approval.	apps/admin/src/pages/users/DobCorrectionRequestsPage.tsx:153	admin-dob-requests-empty	
+(1 day ago)	apps/admin/src/pages/users/GuardianNoticesSection.tsx:44	admin-user-detail-notices-set-yesterday	
+Couldn’t load the guardian notices for this account. Try again.	apps/admin/src/pages/users/GuardianNoticesSection.tsx:200	admin-user-detail-notices-load-error	
+Withholding…	apps/admin/src/pages/users/GuardianNoticesSection.tsx:269	admin-user-detail-notices-withhold-busy	
+Clearing…	apps/admin/src/pages/users/GuardianNoticesSection.tsx:290	admin-user-detail-notices-clearing	
+Loading guardian notices…	apps/admin/src/pages/users/GuardianNoticesSection.tsx:324	admin-user-detail-notices-loading	
+These reports show a child's guardian details, so only a child-safety-vetted admin can open them. Nothing was changed. Ask a superadmin to review your vetting status if you believe this is wrong.	apps/admin/src/pages/users/IncorrectDetailsReportsPage.tsx:45	admin-incorrect-details-restricted	
+Resolving…	apps/admin/src/pages/users/IncorrectDetailsReportsPage.tsx:98	admin-incorrect-details-resolve-busy	
+That didn't work. Try again.	apps/admin/src/pages/users/InvitationsPage.tsx:28	admin-invitations-resend-network-error	
+Cancelling…	apps/admin/src/pages/users/InvitationsPage.tsx:51	admin-invitations-cancel-busy	
+Available 24 hours after the last send	apps/admin/src/pages/users/InvitationsPage.tsx:63	admin-invitations-resend-too-soon-title	hover title on the disabled button; a browser tooltip cannot be captured
+Loading invitations…	apps/admin/src/pages/users/InvitationsPage.tsx:123	admin-invitations-loading	
+We read the first 5,000 rows of that file.	apps/admin/src/pages/users/InviteMembersPage.tsx:61	admin-invite-file-first-5000	
+Couldn't send the invitations.	apps/admin/src/pages/users/InviteMembersPage.tsx:78	admin-invite-send-network-error	
+1 invitation sent	apps/admin/src/pages/users/InviteMembersPage.tsx:132	admin-invite-summary-sent	
+{} · Repeated addresses removed	apps/admin/src/pages/users/InviteMembersPage.tsx:142	admin-invite-summary-all-reasons	
+Trying again with the {} {} that couldn't be sent.	apps/admin/src/pages/users/InviteMembersPage.tsx:212	admin-invite-retry	
+.csv,.xlsx	apps/admin/src/pages/users/InviteMembersPage.tsx:250		not on screen: an attribute value
+Revoking…	apps/admin/src/pages/users/UserDetailPage.tsx:145	admin-user-detail-revoke-busy	
+Last review note	apps/admin/src/pages/users/guardianNoticesCopy.ts:29	admin-user-detail-notices-review-due	
+{} is under 18 and has no confirmed guardian yet. While this is on:	apps/admin/src/pages/users/guardianNoticesCopy.ts:37	admin-user-detail-withhold-dialog-no-confirmed-guardian	
+A note is required.	apps/admin/src/pages/users/guardianNoticesCopy.ts:51	admin-user-detail-notices-review-note-missing	
+Enter between 10 and 1000 characters.	apps/admin/src/pages/users/guardianNoticesCopy.ts:72	admin-user-detail-notices-withhold-text-invalid	
+Another admin changed guardian notices for this account while this page was open. It now shows the current state.	apps/admin/src/pages/users/guardianNoticesCopy.ts:75	admin-user-detail-notices-stale	
+Couldn’t save that. Nothing was changed. Try again.	apps/admin/src/pages/users/guardianNoticesCopy.ts:77	admin-user-detail-notices-withhold-error	
+That file type isn't accepted (files with macros and older Excel files are refused). Save it as .xlsx or .csv.	apps/admin/src/pages/users/invitationAddresses.ts:134	admin-invite-file-old-excel	
+Use a .csv or .xlsx file.	apps/admin/src/pages/users/invitationAddresses.ts:136	admin-invite-file-error	
+That file is bigger than 1 MB. Split it into smaller files.	apps/admin/src/pages/users/invitationAddresses.ts:137	admin-invite-file-too-big	
+We couldn't find any email addresses in that file. Put them in a column headed "email".	apps/admin/src/pages/users/invitationAddresses.ts:148	admin-invite-file-no-addresses	
+We couldn't read that file. Check that it is a .csv or .xlsx file and try again.	apps/admin/src/pages/users/invitationAddresses.ts:151	admin-invite-file-unreadable	

@@ -6,9 +6,14 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import AgeGateStep from "./AgeGateStep";
+import { UNDER_18_NOTE_MS, UNDER_18_STORAGE_KEY } from "./under18Memory";
 import type { AgeGateValues } from "./types";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  window.localStorage.clear();
+});
 
 const EMPTY_DOB: AgeGateValues = { day: "", month: "", year: "" };
 
@@ -198,6 +203,120 @@ describe("AgeGateStep", () => {
 
       expect(screen.getByRole("alert").textContent).toMatch(/enter a valid date of birth/i);
       expect(onContinue).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("the oldest date accepted", () => {
+    it("refuses a date giving an age over 120 with the invalid-date message", () => {
+      const { onContinue } = renderAgeGate();
+
+      fillDob(dobForAge(121));
+      selectCountry();
+      submit();
+
+      expect(screen.getByRole("alert").textContent).toMatch(/enter a valid date of birth/i);
+      expect(onContinue).not.toHaveBeenCalled();
+    });
+
+    it("accepts an age of exactly 120", () => {
+      const { onContinue } = renderAgeGate();
+
+      fillDob(dobForAge(120));
+      selectCountry();
+      submit();
+
+      expect(onContinue).toHaveBeenCalledWith(dobForAge(120), 120, false, "GB");
+    });
+  });
+
+  describe("after a date of birth under 18 (24 hours)", () => {
+    const HELD = /we can.t change that date here/i;
+
+    function enter(age: number) {
+      fillDob(dobForAge(age));
+      selectCountry();
+      submit();
+    }
+
+    function enterThenTryAdult(first: number) {
+      renderAgeGate();
+      enter(first);
+      cleanup();
+      const next = renderAgeGate();
+      enter(30);
+      return next;
+    }
+
+    it.each([10, 4])("does not continue with an adult date after an entry aged %i", (age) => {
+      const { onContinue } = enterThenTryAdult(age);
+
+      expect(screen.getByRole("heading", { level: 1, name: HELD })).not.toBeNull();
+      expect(screen.getByRole("link", { name: "Contact us" }).getAttribute("href")).toBe("/contact");
+      expect(onContinue).not.toHaveBeenCalled();
+    });
+
+    it("stores only an expiry time, 24 hours from the latest such entry", () => {
+      const now = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
+      renderAgeGate();
+      enter(10);
+      expect(window.localStorage.getItem(UNDER_18_STORAGE_KEY)).toBe(String(1_000_000 + UNDER_18_NOTE_MS));
+
+      cleanup();
+      now.mockReturnValue(5_000_000);
+      renderAgeGate();
+      enter(12);
+      expect(window.localStorage.getItem(UNDER_18_STORAGE_KEY)).toBe(String(5_000_000 + UNDER_18_NOTE_MS));
+    });
+
+    it("stores the note even when no country has been chosen yet", () => {
+      renderAgeGate();
+      fillDob(dobForAge(10));
+      submit();
+
+      expect(window.localStorage.getItem(UNDER_18_STORAGE_KEY)).not.toBeNull();
+    });
+
+    it("lets an adult date continue once the 24 hours have passed", () => {
+      window.localStorage.setItem(UNDER_18_STORAGE_KEY, String(Date.now() - 1));
+      const { onContinue } = renderAgeGate();
+      enter(30);
+
+      expect(onContinue).toHaveBeenCalled();
+      expect(window.localStorage.getItem(UNDER_18_STORAGE_KEY)).toBeNull();
+    });
+
+    it("still takes an under-18 date down the usual path", () => {
+      renderAgeGate();
+      enter(10);
+      cleanup();
+      const { onContinue } = renderAgeGate();
+      enter(15);
+
+      expect(onContinue).toHaveBeenCalledWith(dobForAge(15), 15, true, "GB");
+    });
+
+    it("'Back' returns to the date step, empty", () => {
+      const { onDenialBack } = enterThenTryAdult(10);
+      fireEvent.click(screen.getByRole("button", { name: "Back" }));
+
+      expect(onDenialBack).toHaveBeenCalledTimes(1);
+      expect((screen.getByLabelText("Year of birth") as HTMLInputElement).value).toBe("");
+      expect((screen.getByLabelText("Country you live in") as HTMLSelectElement).value).toBe("");
+    });
+
+    it("keeps working, and holds the note in memory, when storage is unavailable", () => {
+      const refuse = () => {
+        throw new DOMException("denied", "SecurityError");
+      };
+      vi.spyOn(Storage.prototype, "getItem").mockImplementation(refuse);
+      vi.spyOn(Storage.prototype, "setItem").mockImplementation(refuse);
+      vi.spyOn(Storage.prototype, "removeItem").mockImplementation(refuse);
+
+      const { onContinue } = enterThenTryAdult(10);
+
+      expect(screen.getByRole("heading", { name: HELD })).not.toBeNull();
+      expect(onContinue).not.toHaveBeenCalled();
+      vi.restoreAllMocks();
     });
   });
 });

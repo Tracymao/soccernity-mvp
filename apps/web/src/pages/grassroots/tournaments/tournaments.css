@@ -131,8 +131,9 @@
 
 .tn-note {
   margin: 0;
+  overflow-wrap: anywhere;
   padding: 14px 16px;
-  border-left: 3px solid var(--sn-brand-navy);
+  border-left: 3px solid var(--sn-text-primary);
   border-radius: 4px;
   background: var(--sn-green-tint-12);
   font: 400 14px/1.5 "Inter", sans-serif;
@@ -269,14 +270,14 @@
 
 .tn-choice--on {
   background: var(--sn-green-tint-12);
-  border-color: var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
 }
 
 .tn-choice input {
   width: 20px;
   height: 20px;
   flex: none;
-  accent-color: var(--sn-brand-navy);
+  accent-color: var(--sn-text-primary);
 }
 
 .tn-actions {
@@ -311,6 +312,7 @@
   align-items: flex-start;
   gap: 10px;
   margin: 0;
+  overflow-wrap: anywhere;
   padding: 12px 14px;
   border: 1px solid var(--sn-icon-inactive);
   border-left: 3px solid var(--sn-semantic-alert);
@@ -368,7 +370,7 @@
   gap: 10px;
   padding: 16px;
   background: var(--sn-green-tint-12);
-  border: 1px solid var(--sn-brand-navy);
+  border: 1px solid var(--sn-text-primary);
   border-radius: var(--sn-radius-lg);
 }
 
@@ -466,7 +468,7 @@
 
 .tp-chip--waiting {
   background: var(--sn-green-tint-12);
-  border-color: var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
 }
 
 .tp-chip--alert {
@@ -509,6 +511,42 @@
 
 .tp-add-form .roster-button {
   min-height: 44px;
+}
+
+/* On a narrow screen the person is on one line and the form takes the full width under them, whatever the length of
+   the name. Nothing is held to a fixed height and the label stays in the flow, so it cannot run into the name above or
+   the field below. The label may wrap; the field and Add stay on one line under it. */
+@media (max-width: 700px) {
+  .tp-add-row {
+    min-height: 0;
+    align-items: stretch;
+  }
+
+  /* The "Added" chip keeps its own height beside the name. */
+  .tp-add-row > .tp-chip {
+    align-self: flex-start;
+  }
+
+  .tp-add-row > .tp-add-form {
+    flex: 1 1 100%;
+  }
+
+  .tp-add-form .roster-field {
+    min-width: 0;
+  }
+
+  .tp-add-form .roster-field__label {
+    display: block;
+    position: static;
+    min-width: 0;
+    margin: 0;
+    line-height: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .tp-add-form .roster-button {
+    flex: none;
+  }
 }
 
 /* My tournaments. */
@@ -574,14 +612,14 @@
   min-height: 44px;
   padding: 10px 20px;
   border-radius: var(--sn-radius-lg);
-  border: 1px solid var(--sn-brand-navy);
+  border: 1px solid var(--sn-text-primary);
   font: 600 15px/1.2 "Inter", sans-serif;
   cursor: pointer;
 }
 
 .tp-btn--primary {
-  background: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 .tp-btn--green {
@@ -592,7 +630,7 @@
 
 .tp-btn--secondary {
   background: var(--sn-background-surface);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 .tp-btn:disabled {
@@ -725,7 +763,7 @@
 
 .tp-drop__icon {
   font: 600 24px/1 "Inter", sans-serif;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 .tp-file {
@@ -745,7 +783,7 @@
   border-radius: 8px;
   background: var(--sn-green-tint-12);
   font: 700 12px/1 "Inter", sans-serif;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 .tp-file__text {

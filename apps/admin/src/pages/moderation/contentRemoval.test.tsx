@@ -3,7 +3,7 @@
 // target); the page only offers the action where it can work, and shows the "Content removed" indicator.
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { AdminApiError } from "../../api/adminClient";
 
@@ -88,6 +88,8 @@ function renderDetail(ui: ReactNode, r: Report) {
 }
 
 const removeButton = () => screen.queryByRole("button", { name: REPORT_ACTION_LABELS.content_removed });
+const confirmRemove = () =>
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: REPORT_ACTION_LABELS.content_removed }));
 const contentRemovedPill = () => screen.queryByText("Content removed", { selector: ".mod-pill" });
 
 describe("which targets offer Remove Content", () => {
@@ -230,6 +232,7 @@ describe("recording Remove Content", () => {
     renderDetail(<ReportDetailPage />, report({ targetType: "comment" }));
     await screen.findByText("Take action");
     fireEvent.click(removeButton()!);
+    confirmRemove();
     await waitFor(() => expect(actionReport).toHaveBeenCalledWith("report-open-1234", "content_removed"));
     await screen.findByText("queue");
   });
@@ -243,6 +246,7 @@ describe("recording Remove Content", () => {
     renderDetail(<ReportDetailPage />, report({ targetType: "post" }));
     await screen.findByText("Take action");
     fireEvent.click(removeButton()!);
+    confirmRemove();
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toBe("Content can only be removed for a post, a comment or a message.");
     expect(screen.queryByText(/unrelated wording/)).toBeNull();
@@ -255,6 +259,31 @@ describe("recording Remove Content", () => {
     renderDetail(<ReportDetailPage />, report({ targetType: "post" }));
     await screen.findByText("Take action");
     fireEvent.click(removeButton()!);
+    confirmRemove();
     expect((await screen.findByRole("alert")).textContent).toBe("This report was already actioned.");
+  });
+});
+
+describe("a removal and its optional reason", () => {
+  beforeEach(() => {
+    vi.mocked(actionReport).mockResolvedValue(report({ status: "actioned", actionTaken: "content_removed" }));
+  });
+
+  it("sends the typed reason, trimmed, with the confirmed removal", async () => {
+    renderDetail(<ReportDetailPage />, report());
+    fireEvent.change(await screen.findByLabelText("Reason (optional)"), { target: { value: " Insults. " } });
+    fireEvent.click(removeButton()!);
+    confirmRemove();
+    await screen.findByText("queue");
+    expect(vi.mocked(actionReport).mock.calls).toEqual([["report-open-1234", "content_removed", "Insults."]]);
+  });
+
+  it.each(["", "   "])("sends no reason when the box holds %j", async (typed) => {
+    renderDetail(<ReportDetailPage />, report());
+    fireEvent.change(await screen.findByLabelText("Reason (optional)"), { target: { value: typed } });
+    fireEvent.click(removeButton()!);
+    confirmRemove();
+    await screen.findByText("queue");
+    expect(vi.mocked(actionReport).mock.calls).toEqual([["report-open-1234", "content_removed"]]);
   });
 });

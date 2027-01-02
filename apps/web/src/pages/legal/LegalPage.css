@@ -6,15 +6,15 @@
   line-height: 1.6;
   color: var(--sn-text-primary);
 }
-.legal-page h2, .legal-page h3, .legal-page h4, .legal-page h5 {
+.legal-page h1, .legal-page h2, .legal-page h3, .legal-page h4, .legal-page h5 {
   font-family: var(--sn-font-display);
   font-weight: 600;
 }
-.legal-page h2 { font-size: var(--sn-text-title-size); margin: 24px 0 12px; }
+.legal-page h1, .legal-page h2 { font-size: var(--sn-text-title-size); margin: 24px 0 12px; }
 .legal-page h3 { font-size: var(--sn-text-title-sm-size); margin: 28px 0 8px; }
 .legal-page h4, .legal-page h5 { font-size: var(--sn-text-body-lg-size); margin: 20px 0 6px; }
 .legal-page a:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 .legal-page ul, .legal-page ol { padding-left: 24px; }
@@ -27,14 +27,23 @@
   z-index: 1;
   padding: 12px 16px;
   margin-bottom: 20px;
-  border: 2px solid var(--sn-brand-navy);
+  border: 2px solid var(--sn-text-primary);
   border-radius: var(--sn-radius-md);
-  background: var(--sn-green-tint-12);
+  /* The stuck banner sits over the text, so the tint is laid on the page colour. */
+  background: linear-gradient(var(--sn-green-tint-12), var(--sn-green-tint-12)), var(--sn-background-page);
+}
+/* On a phone, upright or sideways, a stuck banner covers too much of the screen: it scrolls with the page. */
+@media (max-width: 600px), (max-height: 500px) {
+  .legal-banner { position: static; }
 }
 .legal-table-wrap { overflow-x: auto; margin: 12px 0; }
+.legal-table-wrap:focus-visible {
+  outline: 2px solid var(--sn-text-primary);
+  outline-offset: 2px;
+}
 .legal-page table { border-collapse: collapse; width: 100%; font-size: var(--sn-text-body-size); }
 .legal-page th, .legal-page td {
-  border: 1px solid rgba(40, 46, 101, 0.2);
+  border: 1px solid color-mix(in srgb, var(--sn-text-primary) 20%, transparent);
   padding: 6px 8px;
   text-align: left;
   vertical-align: top;

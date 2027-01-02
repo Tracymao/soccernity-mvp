@@ -27,7 +27,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { PushApiError, deletePushSubscription, getPushStatus, savePushSubscription } from "../../api/push";
-import { getStoredAccessToken } from "../../lib/session";
+import { decodeAccessToken, getStoredAccessToken } from "../../lib/session";
+import { rememberPushOwner } from "../../lib/pushOwner";
 import {
   currentPermission,
   currentSubscription,
@@ -66,6 +67,8 @@ async function subscribeAndSave(accessToken: string, publicKey: string): Promise
     await subscription.unsubscribe().catch(() => undefined);
     throw err;
   }
+  const account = decodeAccessToken(accessToken)?.sub;
+  if (account) rememberPushOwner(account);
 }
 
 function CalloutIcon({ kind }: { kind: "info" | "off" | "alert" }) {

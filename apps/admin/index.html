@@ -3,10 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow, noarchive">
     <title>Soccernity Admin</title>
     <!-- Inter (body text) and Montserrat (titles, Admin Shell Figma design) are
          self-hosted: imported from @fontsource/inter and @fontsource/montserrat in src/main.tsx and bundled into the build, so the
          page makes no request to Google (Decision Log #420, static-site CSP audit). -->
+    <!-- Sets the light or dark theme before anything paints. A file, not inline: the policy is script-src 'self'. -->
+    <script vite-ignore src="/theme-init.js"></script>
+    <link rel="stylesheet" href="/theme.css" />
   </head>
   <body>
     <div id="root"></div>

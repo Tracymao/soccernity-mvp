@@ -66,7 +66,7 @@ describe("SignupFlow", () => {
     fireEvent.change(screen.getByLabelText(/full name/i), { target: { value: "Ada Okafor" } });
     fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: "ada@example.com" } });
     fireEvent.change(screen.getByLabelText(/relationship to you/i), { target: { value: "Parent" } });
-    fireEvent.click(screen.getByRole("button", { name: "Send approval request" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
     fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Tobi" } });
     fireEvent.change(screen.getByLabelText("Last name"), { target: { value: "Ade" } });
@@ -91,7 +91,7 @@ describe("SignupFlow", () => {
     fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: "ada@example.com" } });
     fireEvent.change(screen.getByLabelText(/relationship to you/i), { target: { value: "Other" } });
     fireEvent.change(screen.getByLabelText(/in your words/i), { target: { value: "family friend" } });
-    fireEvent.click(screen.getByRole("button", { name: "Send approval request" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
     fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Tobi" } });
     fireEvent.change(screen.getByLabelText("Last name"), { target: { value: "Ade" } });
@@ -125,7 +125,7 @@ describe("SignupFlow", () => {
     fireEvent.change(screen.getByLabelText(/full name/i), { target: { value: "Ada Okafor" } });
     fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: "ada@example.com" } });
     fireEvent.change(screen.getByLabelText(/relationship to you/i), { target: { value: "Parent" } });
-    fireEvent.click(screen.getByRole("button", { name: "Send approval request" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Tobi" } });
     fireEvent.change(screen.getByLabelText("Last name"), { target: { value: "Ade" } });
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "tobi@example.com" } });

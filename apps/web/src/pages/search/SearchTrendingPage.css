@@ -28,7 +28,7 @@
 }
 
 .search-page-status a {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font-weight: 600;
 }
 
@@ -78,7 +78,7 @@
 
 /* The input has no outline of its own, so the field shows the ring. */
 .search-page__field:focus-within {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -116,9 +116,9 @@
 }
 
 .search-page__chip--active {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font-weight: 600;
-  border-bottom-color: var(--sn-brand-navy);
+  border-bottom-color: var(--sn-text-primary);
 }
 
 /* Mobile: pill chips (5780:8672). */
@@ -139,8 +139,8 @@
   }
 
   .search-page__chip--active {
-    background: var(--sn-brand-navy);
-    color: var(--sn-text-on-navy);
+    background: var(--sn-button-primary-bg);
+    color: var(--sn-button-primary-text);
     border-bottom-color: transparent;
   }
 }
@@ -161,7 +161,7 @@
 }
 
 .search-page__status--error {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 .search-page__retry {
@@ -180,7 +180,7 @@
 .search-page__retry:disabled {
   background: var(--sn-icon-inactive);
   border-color: transparent;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   cursor: default;
 }
 
@@ -345,6 +345,21 @@
   margin: 0;
 }
 
+.search-page__post-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.search-page__post-link:focus-visible {
+  text-decoration: underline;
+}
+
+@media (hover: hover) {
+  .search-page__post-link:hover {
+    text-decoration: underline;
+  }
+}
+
 .search-page__post-stats {
   display: flex;
   gap: 16px;
@@ -367,7 +382,7 @@
 .search-page__load-more:disabled {
   background: var(--sn-icon-inactive);
   border-color: transparent;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   cursor: default;
 }
 
@@ -422,7 +437,7 @@
   margin-top: 8px;
   line-height: 44px;
   font: 600 var(--sn-text-body-sm-size)/44px var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 /* Keyboard ring on everything you can tab to in this sheet. The page has no other :focus-visible source
@@ -441,7 +456,7 @@
 .news-card__link:focus-visible,
 .fixtures-card__link:focus-visible,
 .suggested-card__follow:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -583,7 +598,7 @@
 }
 
 .trends-card__status--error {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }
 
 /* --- "Trending News" + "Fixtures" cards ------------------------------------
@@ -769,7 +784,7 @@
   min-width: 51px;
   height: 21px;
   padding: 0 8px;
-  border: 1px solid var(--sn-brand-navy);
+  border: 1px solid var(--sn-text-primary);
   border-radius: var(--sn-radius-full);
   background: transparent;
   font: 600 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-ui);
@@ -778,14 +793,14 @@
 }
 
 .suggested-card__follow--following {
-  background: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 .suggested-card__follow:disabled {
   background: var(--sn-icon-inactive);
   border-color: transparent;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   cursor: default;
 }
 
@@ -793,5 +808,5 @@
   flex-basis: 100%;
   margin: 0;
   font: 500 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
 }

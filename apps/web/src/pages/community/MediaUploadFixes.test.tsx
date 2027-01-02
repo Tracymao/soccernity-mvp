@@ -129,7 +129,7 @@ describe("Choose another file opens the picker for the item's own kind", () => {
 });
 
 describe("a file nobody has decided on becomes Under review", () => {
-  const UNDER = "A moderator is checking this file. It won't appear on your post until it's approved.";
+  const UNDER = "This picture is still being checked. It will show on your post once it is approved.";
 
   async function reachUnderReview() {
     vi.useFakeTimers({ shouldAdvanceTime: true });

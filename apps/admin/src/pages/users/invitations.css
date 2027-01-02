@@ -28,6 +28,12 @@
   border-bottom: 1px solid var(--sn-icon-inactive);
 }
 
+.inv-tabs__list {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .inv-tabs__end {
   margin-left: auto;
 }
@@ -46,9 +52,9 @@
 }
 
 .inv-tab--active {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font-weight: 600;
-  border-bottom-color: var(--sn-brand-navy);
+  border-bottom-color: var(--sn-text-primary);
 }
 
 .inv-field {
@@ -85,7 +91,7 @@
 
 .inv-input:focus-visible,
 .inv-textarea:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -95,7 +101,7 @@
   align-items: flex-start;
   gap: 12px;
   padding: 20px;
-  border: 1px dashed var(--sn-brand-navy);
+  border: 1px dashed var(--sn-text-primary);
   border-radius: var(--sn-radius-lg);
   background-color: var(--sn-background-surface);
 }
@@ -189,7 +195,7 @@
   width: 20px;
   height: 20px;
   margin: 1px 0 0;
-  accent-color: var(--sn-brand-navy);
+  accent-color: var(--sn-text-primary);
 }
 
 /* the alert-bar look: the bar carries the alert colour, the words stay navy */
@@ -239,26 +245,26 @@
 .inv-link:focus-visible,
 .inv-tab:focus-visible,
 .inv-check input:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
 .inv-btn--primary {
-  background-color: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background-color: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 .inv-btn--outline {
   background-color: var(--sn-background-surface);
-  border-color: var(--sn-brand-navy);
-  color: var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
+  color: var(--sn-text-primary);
 }
 
 /* disabled: navy text on a grey fill */
 .inv-btn:disabled {
   background-color: var(--sn-icon-inactive);
   border-color: transparent;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   cursor: default;
 }
 
@@ -269,7 +275,7 @@
   font: inherit;
   font-size: 13px;
   font-weight: 600;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   cursor: pointer;
   text-decoration: underline;
 }

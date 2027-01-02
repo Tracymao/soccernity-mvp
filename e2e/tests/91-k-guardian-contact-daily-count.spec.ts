@@ -8,6 +8,7 @@ import {
   MOBILE,
   ageAccount,
   contactApprovedFollow,
+  contactAsk,
   contactClear,
   contactCount,
   contactCreateGroup,
@@ -27,6 +28,7 @@ import {
 // shown (50 for an account under 28 days old, 200 after), shared by the guardian contact, the club and Community Group
 // member lists and other people's follower lists (Decision Log #954, register Section 495). People search is not one of
 // them: it shows an adult no under-18 at all (founder decision 2026-12-24).
+// Since Decision Log #1063 the contact itself is shown only to someone who follows the minor or has asked to (contactAsk).
 //
 // The count is checked with a handful of minors and a short helper that sets the viewer's counter (support/q4-account.ts,
 // contactSetCount): the counter is put one below the ceiling, so the next different person is the last one shown and the
@@ -77,7 +79,23 @@ test.describe.serial('Q4 k: the guardian contact and the daily count of under-18
       expect((await contactFollow(m, x.userId)).status).toBe(200);
       expect((await contactFollow(m, viewer.userId)).status).toBe(200);
     }
+    // The viewer has asked to follow the three minors; the under-18 viewer follows them directly.
+    await contactAsk(viewer, ...minors);
+    await contactAsk(minorViewer, ...minors);
     w = { clubId: club.id, groupId, viewer, second, x, minors, minorViewer };
+  });
+
+  test('k0: a viewer who has not asked to follow is shown no guardian contact and nothing is counted; asking shows it', async () => {
+    const v = await verifiedAccount('kstranger', 30);
+    const m1 = w.minors[0];
+    const stranger = await contactProfile(v, m1.userId);
+    expect(stranger.status).toBe(200);
+    expect(stranger.body.guardianContact).toBeNull();
+    expect(await contactCount(v.userId)).toBe(0);
+    await contactAsk(v, m1);
+    const asked = await contactProfile(v, m1.userId);
+    expect(asked.body.followRequested).toBe(true);
+    expect(asked.body.guardianContact).toEqual({ label: 'Guardian contact', email: m1.guardianEmail });
   });
 
   test('k1: a verified adult with a username is shown the guardian contact, once counted, and again without a second count', async () => {
@@ -101,7 +119,9 @@ test.describe.serial('Q4 k: the guardian contact and the daily count of under-18
     await contactClear(viewer.userId);
     const m1 = w.minors[0];
     const shown = await contactProfile(viewer, m1.userId);
-    const refused = await contactProfile({ token: (await me(noName)).token }, m1.userId);
+    const noNameToken = { token: (await me(noName)).token };
+    await contactAsk(noNameToken, m1);
+    const refused = await contactProfile(noNameToken, m1.userId);
     expect(refused.status).toBe(200);
     expect(refused.body.guardianContact).toBeNull();
     expect(shown.body.guardianContact).not.toBeNull();
@@ -114,6 +134,7 @@ test.describe.serial('Q4 k: the guardian contact and the daily count of under-18
   test('k3: a viewer whose email is not verified is shown none, and it comes back on the next request once verified', async () => {
     const v = await verifiedAccount('kunver', 30);
     const m1 = w.minors[0];
+    await contactAsk(v, m1);
     expect((await contactProfile(v, m1.userId)).body.guardianContact).not.toBeNull();
     await db().user.update({ where: { id: v.userId }, data: { verificationStatus: 'unverified' } });
     const refused = await contactProfile(v, m1.userId);
@@ -167,6 +188,7 @@ test.describe.serial('Q4 k: the guardian contact and the daily count of under-18
   test('k7: the boundary is 28 days: at day 27 the ceiling is 50, at day 28 it is 200', async () => {
     const v = await verifiedAccount('kage', 30);
     const [m1, m2, m3] = w.minors;
+    await contactAsk(v, m1, m2, m3);
     await ageAccount(v.userId, 27);
     await contactSetCount(v.userId, CONTACT_LIMIT_NEW);
     expect((await contactProfile(v, m1.userId)).body.guardianContact, 'day 27, count 50: refused').toBeNull();
@@ -220,6 +242,8 @@ test.describe.serial('Q4 k: the guardian contact and the daily count of under-18
     expect(xFollowing.status).toBe(200);
     expect(contactIds(xFollowing.body), 'a list of an adult account the minor follows: adults are never affected').toContain(w.x.userId);
 
+    // u asks the one who was counted and one who was not, so only the count can hide the second contact.
+    await contactAsk(u, { userId: allowed }, { userId: dropped[0] });
     const shownProfile = await contactProfile(u, allowed);
     expect(shownProfile.body.guardianContact).not.toBeNull();
     const droppedProfile = await contactProfile(u, dropped[0]);
@@ -319,6 +343,7 @@ test.describe.serial('Q4 k: the guardian contact and the daily count of under-18
   test('k12: the profile page shows "Guardian contact:" to an allowed viewer, and leaves the line out (profile still opens) for a refused one, at 1280 and 390', async ({ browser }) => {
     const v = await verifiedAccount('kui', 30);
     const [m1, m2] = w.minors;
+    await contactAsk(v, m1, m2);
     for (const viewport of [DESKTOP, MOBILE]) {
       await contactClear(v.userId);
       const page = await signedInPage(browser, v, { viewport });

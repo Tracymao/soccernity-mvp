@@ -136,8 +136,8 @@
 
 /* Navy carries the contrast; the green halo is the accent. */
 .guardian :is(.gw__input, .cge__input):where(:focus) {
-  border-color: var(--sn-brand-navy);
-  outline: 2px solid var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
   box-shadow: 0 0 0 4px var(--sn-green-tint-28);
 }
@@ -173,7 +173,7 @@
 }
 
 .guardian :is(.consent-button--secondary, .gw__button--outline, .cge__btn--outline) {
-  border-color: var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
   background-color: transparent;
   color: var(--sn-text-primary);
 }
@@ -229,7 +229,7 @@
 .guardian a:not(.consent-button, .gw__button, .cge__btn),
 .guardian .consent-link-button {
   border-radius: 4px;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font-weight: 600;
   text-decoration-line: underline;
   text-decoration-color: var(--sn-brand-green);
@@ -271,7 +271,7 @@
 
 /* --- focus ring on buttons, links and the checkbox --- */
 .guardian :is(a, button, input[type="checkbox"]):focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 

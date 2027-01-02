@@ -153,7 +153,7 @@
   width: 16px;
   height: 16px;
   border: 2px solid var(--sn-icon-inactive);
-  border-top-color: var(--sn-brand-navy);
+  border-top-color: var(--sn-text-primary);
   border-radius: 50%;
   animation: data-export-spin 900ms linear infinite;
 }
@@ -189,9 +189,9 @@
 }
 
 .data-export .cpw__btn {
-  border: 1px solid var(--sn-brand-navy);
-  background: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  border: 1px solid var(--sn-button-primary-bg);
+  background: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 .data-export .dex__btn-secondary {
@@ -231,7 +231,7 @@
 .data-export .dex__callout-bar {
   flex: none;
   width: 3px;
-  background: var(--sn-brand-navy);
+  background: var(--sn-text-primary);
 }
 
 .data-export .dex__callout-text {
@@ -265,7 +265,7 @@
 .data-export .cpw__input:focus-visible,
 .data-export .cpw__btn:focus-visible,
 .data-export .dex__btn-secondary:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 

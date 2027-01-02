@@ -32,7 +32,7 @@
 // chat involves a child, read by an admin who is not child-safety vetted, shows the hidden-context callout instead of
 // the context and the original text. The page decides none of those rules: the server does, this only mirrors the
 // target-type list and shows what the server returned.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
 import { AdminApiError } from "../../api/adminClient";
@@ -55,8 +55,10 @@ import {
   type ReportAction,
   type ReportedRoom,
 } from "../../api/moderation";
+import ActionConfirmDialog, { type ConfirmableAction } from "./ActionConfirmDialog";
 import EnquiryReportView from "./EnquiryReportView";
 import ReportedMessageFields from "./ReportedMessageFields";
+import { ReportedCommentFields, ReportedPostFields } from "./ReportedPostFields";
 import ContextMessagesCard from "./ContextMessagesCard";
 import RecordAppealDialog from "./RecordAppealDialog";
 import ReportedRoomCard from "./ReportedRoomCard";
@@ -95,6 +97,10 @@ export default function ReportDetailPage() {
   const [suspendOpen, setSuspendOpen] = useState(false);
   const [appealOpen, setAppealOpen] = useState(false);
   const [dismissReason, setDismissReason] = useState("");
+  // The action waiting for its confirmation, the button that asked for it, and a guard against sending twice.
+  const [confirming, setConfirming] = useState<ConfirmableAction | null>(null);
+  const openerRef = useRef<HTMLButtonElement | null>(null);
+  const sendingRef = useRef(false);
 
   useEffect(() => {
     // B-045: the active holds come only from the single-report read, and the row the
@@ -107,7 +113,9 @@ export default function ReportDetailPage() {
       handedOver &&
       report.holds !== undefined &&
       (report.targetType !== "message" || report.reportedMessage !== undefined) &&
-      (report.targetType !== "banter_room" || report.reportedRoom !== undefined)
+      (report.targetType !== "banter_room" || report.reportedRoom !== undefined) &&
+      (report.targetType !== "post" || report.reportedPost !== undefined) &&
+      (report.targetType !== "comment" || report.reportedComment !== undefined)
     )
       return;
     let cancelled = false;
@@ -132,6 +140,8 @@ export default function ReportDetailPage() {
                       }
                     : {}),
                   ...(prev.targetType === "banter_room" ? { reportedRoom: found.reportedRoom } : {}),
+                  ...(prev.targetType === "post" ? { reportedPost: found.reportedPost ?? null } : {}),
+                  ...(prev.targetType === "comment" ? { reportedComment: found.reportedComment ?? null } : {}),
                 }
               : found,
           );
@@ -140,7 +150,11 @@ export default function ReportDetailPage() {
         setReport(
           found.targetType === "message"
             ? { ...found, reportedMessage: found.reportedMessage ?? null, contextMessages: found.contextMessages ?? [] }
-            : found,
+            : found.targetType === "post"
+              ? { ...found, reportedPost: found.reportedPost ?? null }
+              : found.targetType === "comment"
+                ? { ...found, reportedComment: found.reportedComment ?? null }
+                : found,
         );
         setLoadState("loaded");
       })
@@ -153,6 +167,8 @@ export default function ReportDetailPage() {
             if (prev.source === "contact_enquiry") return { ...prev, contactEnquiry: null };
             // Same for a message report: say the message could not be read rather than loading for ever.
             if (prev.targetType === "message" && prev.reportedMessage === undefined) return { ...prev, reportedMessage: null };
+            if (prev.targetType === "post" && prev.reportedPost === undefined) return { ...prev, reportedPost: null };
+            if (prev.targetType === "comment" && prev.reportedComment === undefined) return { ...prev, reportedComment: null };
             return prev;
           });
           return;
@@ -178,17 +194,27 @@ export default function ReportDetailPage() {
     </div>
   );
 
-  async function handleAction(action: ReportAction) {
+  // Every action asks first: Suspend User in its own dialog (B-295, Figma 7042:61845), the others in
+  // ActionConfirmDialog. Nothing is sent from here.
+  function handleAction(action: ReportAction, opener: HTMLButtonElement) {
     if (submitting) return;
-    // B-295: suspending an account asks for confirmation first (Figma 7042:61845).
     if (action === "user_suspended") {
       setSuspendOpen(true);
       return;
     }
+    openerRef.current = opener;
+    setConfirming(action);
+  }
+
+  async function sendAction(action: ConfirmableAction) {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+    setConfirming(null);
     setSubmitting(action);
     setActionError(null);
     try {
-      const reason = action === "dismissed" ? dismissReason.trim() : "";
+      // Only Dismiss Report and Remove Content carry the typed reason.
+      const reason = action === "dismissed" || action === "content_removed" ? dismissReason.trim() : "";
       if (reason) await actionReport(id, action, reason);
       else await actionReport(id, action);
       navigate("/moderation");
@@ -205,6 +231,7 @@ export default function ReportDetailPage() {
         );
       }
       setSubmitting(null);
+      sendingRef.current = false;
     }
   }
 
@@ -345,6 +372,8 @@ export default function ReportDetailPage() {
             </div>
           ) : null}
           {report.targetType === "message" ? <ReportedMessageFields message={report.reportedMessage} /> : null}
+          {report.targetType === "post" ? <ReportedPostFields post={report.reportedPost} /> : null}
+          {report.targetType === "comment" ? <ReportedCommentFields comment={report.reportedComment} /> : null}
         </div>
 
         {report.targetType === "banter_room" ? (
@@ -492,14 +521,18 @@ export default function ReportDetailPage() {
                 {actionError}
               </p>
             ) : null}
-            <DismissReasonField value={dismissReason} onChange={setDismissReason} />
+            <DismissReasonField
+              value={dismissReason}
+              onChange={setDismissReason}
+              removalOffered={canRemoveContent(report.targetType)}
+            />
             <div className="mod-action-row">
               {actionsForTarget(report.targetType).map((action) => (
                 <button
                   key={action}
                   type="button"
                   className={`mod-btn ${action === "dismissed" ? "mod-btn--outline" : "mod-btn--primary"}`}
-                  onClick={() => handleAction(action)}
+                  onClick={(event) => handleAction(action, event.currentTarget)}
                   disabled={submitting !== null}
                 >
                   {submitting === action ? "Saving…" : REPORT_ACTION_LABELS[action]}
@@ -529,6 +562,15 @@ export default function ReportDetailPage() {
         <EscalateReportCard report={report} onEscalated={setReport} />
       </div>
 
+      {confirming ? (
+        <ActionConfirmDialog
+          action={confirming}
+          targetType={report.targetType}
+          onConfirm={() => sendAction(confirming)}
+          onCancel={() => setConfirming(null)}
+          returnFocusTo={openerRef}
+        />
+      ) : null}
       {suspendOpen ? (
         <SuspendAccountDialog
           mode="report"
@@ -576,11 +618,10 @@ function whoIsToldLine(report: Report): string {
     ? "The person who reported is emailed the outcome and gets a notice in the app."
     : "The person who reported has no account and is emailed the outcome.";
   const lines = [reporter];
-  if (report.targetType === "banter_room") lines.push("Deactivating the room sends them no email.");
-  lines.push("The reported person gets a notice in the app that does not say what was decided, even when the report is dismissed.");
+  lines.push("The reported person gets a notice in the app that says what was decided. They are not told about a dismissed report.");
   if (isUserSuspensionTarget(report.targetType)) lines.push("When Suspend User suspends their account, they are also emailed.");
   lines.push(
-    "If they are under 18, their guardian is emailed about every decision except a dismissal, unless guardian notices are switched off for the account.",
+    "If they are under 18 and their guardian has approved the account, the guardian is emailed about every decision except a dismissal, unless guardian notices are switched off for the account.",
   );
   return lines.join(" ");
 }

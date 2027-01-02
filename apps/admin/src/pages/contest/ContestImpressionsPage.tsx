@@ -24,6 +24,7 @@
 // live in one place.
 import { Link } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
+import SectionTitle from "../../layout/SectionTitle";
 import {
   getContestExposure,
   getCurrentContest,
@@ -99,7 +100,7 @@ export default function ContestImpressionsPage() {
           <Link to="/contest">← Back to console</Link>
         </div>
         <div className="ct-top-row">
-          <h1 className="ct-title">Finalist impressions</h1>
+          <SectionTitle>Finalist impressions</SectionTitle>
           {cycle?.monthKey ? <span className="ct-pill ct-pill--soft ct-pill--natural">{monthLabel(cycle.monthKey)} · Week 4 final</span> : null}
           {pill ? <span className="ct-pill ct-pill--outline ct-pill--natural">{pill}</span> : null}
           {cycle ? (

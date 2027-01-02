@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { AdminApiError } from "../../api/adminClient";
 
@@ -74,6 +74,10 @@ function renderAt(
   );
 }
 
+// The second step of Remove Content, Warn User, Dismiss Report and Deactivate Room: the confirm button in the dialog.
+const confirmInDialog = (name: string) =>
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name }));
+
 // ---- fixtures ----------------------------------------------------------
 
 function openReport(overrides: Partial<Report> = {}): Report {
@@ -142,11 +146,11 @@ describe("ModerationQueuePage", () => {
 
   const pageWords = () => (document.body.textContent ?? "").replace(/\s+/g, " ");
   const APPEALS_PARAGRAPH =
-    "Appeals are reviewed by a different admin or moderator than the one who made the original decision. The reported person is emailed the outcome of an appeal and gets a notice in the app. If they are under 18, their guardian is emailed too, unless guardian notices are switched off for the account. The person who reported is not told.";
+    "Appeals are reviewed by a different admin or moderator than the one who made the original decision. The reported person is emailed the outcome of an appeal and gets a notice in the app. If they are under 18 and their guardian has approved the account, the guardian is emailed too, unless guardian notices are switched off for the account. The person who reported is not told.";
   const OPEN_PARAGRAPHS = [
     "Remove Content hides the reported post, comment or message from everyone but the moderators. Suspend User suspends the account behind a user, post, comment or message report, after you confirm. Warn User and Dismiss Report record the decision and change nothing on the reported account or content.",
-    "The person who reported is emailed the outcome and gets a notice in the app. Deactivating a room sends them no email, and someone who reported without an account gets only the email.",
-    "The reported person gets a notice in the app that does not say what was decided, even when the report is dismissed. When Suspend User suspends their account, they are also emailed. If they are under 18, their guardian is emailed about every decision except a dismissal, unless guardian notices are switched off for the account.",
+    "The person who reported is emailed the outcome and gets a notice in the app. Someone who reported without an account gets only the email.",
+    "The reported person gets a notice in the app that says what was decided. They are not told about a dismissed report. When Suspend User suspends their account, they are also emailed. If they are under 18 and their guardian has approved the account, the guardian is emailed about every decision except a dismissal, unless guardian notices are switched off for the account.",
     "Reports made from Contact enquiries tell nobody.",
   ];
   const BY_ID_NOTE = "Reported content and the reporter are shown by id. Names and a content preview are not shown in the queue.";
@@ -337,12 +341,12 @@ describe("ReportDetailPage", () => {
     [
       "a post reported by an account holder",
       {},
-      "The person who reported is emailed the outcome and gets a notice in the app. The reported person gets a notice in the app that does not say what was decided, even when the report is dismissed. When Suspend User suspends their account, they are also emailed. If they are under 18, their guardian is emailed about every decision except a dismissal, unless guardian notices are switched off for the account.",
+      "The person who reported is emailed the outcome and gets a notice in the app. The reported person gets a notice in the app that says what was decided. They are not told about a dismissed report. When Suspend User suspends their account, they are also emailed. If they are under 18 and their guardian has approved the account, the guardian is emailed about every decision except a dismissal, unless guardian notices are switched off for the account.",
     ],
     [
       "a Banter Room reported by someone without an account",
       { targetType: "banter_room", reporterId: null, reporterContactEmail: "someone@example.com" },
-      "The person who reported has no account and is emailed the outcome. Deactivating the room sends them no email. The reported person gets a notice in the app that does not say what was decided, even when the report is dismissed. If they are under 18, their guardian is emailed about every decision except a dismissal, unless guardian notices are switched off for the account.",
+      "The person who reported has no account and is emailed the outcome. The reported person gets a notice in the app that says what was decided. They are not told about a dismissed report. If they are under 18 and their guardian has approved the account, the guardian is emailed about every decision except a dismissal, unless guardian notices are switched off for the account.",
     ],
   ] as const)("says who is told: %s", async (_name, overrides, words) => {
     const report = openReport(overrides);
@@ -367,6 +371,8 @@ describe("ReportDetailPage", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Dismiss Report" }));
 
+    confirmInDialog("Dismiss Report");
+
     await waitFor(() => expect(actionReport).toHaveBeenCalledWith(report.id, "dismissed"));
     await waitFor(() => expect(screen.getByTestId("loc").textContent).toBe("/moderation"));
   });
@@ -380,6 +386,7 @@ describe("ReportDetailPage", () => {
     expect(box.maxLength).toBe(500);
     fireEvent.change(box, { target: { value: "  Not against the rules.  " } });
     fireEvent.click(screen.getByRole("button", { name: "Dismiss Report" }));
+    confirmInDialog("Dismiss Report");
 
     await waitFor(() => expect(actionReport).toHaveBeenCalledWith(report.id, "dismissed", "Not against the rules."));
   });
@@ -391,6 +398,7 @@ describe("ReportDetailPage", () => {
 
     fireEvent.change(await screen.findByLabelText("Reason (optional)"), { target: { value: "Typed then changed mind" } });
     fireEvent.click(screen.getByRole("button", { name: "Warn User" }));
+    confirmInDialog("Warn User");
 
     await waitFor(() => expect(actionReport).toHaveBeenCalledTimes(1));
     expect(vi.mocked(actionReport).mock.calls[0]).toHaveLength(2);
@@ -407,6 +415,8 @@ describe("ReportDetailPage", () => {
     );
 
     fireEvent.click(await screen.findByRole("button", { name: "Warn User" }));
+
+    confirmInDialog("Warn User");
 
     expect(await screen.findByText("This report has already been reviewed")).not.toBeNull();
   });
@@ -495,6 +505,8 @@ describe("ReportDetailPage", () => {
     );
 
     fireEvent.click(await screen.findByRole("button", { name: "Dismiss Report" }));
+
+    confirmInDialog("Dismiss Report");
 
     expect(await screen.findByText("Restricted: child-safety vetting required")).not.toBeNull();
     expect(screen.queryByRole("button", { name: "Dismiss Report" })).toBeNull();
@@ -585,6 +597,7 @@ describe("AppealReviewPage", () => {
     );
 
     fireEvent.click(await screen.findByRole("button", { name: "Overturn Decision" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Overturn Decision" }));
 
     await waitFor(() => expect(decideAppeal).toHaveBeenCalledWith(report.id, "overturned"));
     await waitFor(() => expect(screen.getByTestId("loc").textContent).toBe("/moderation"));
@@ -603,6 +616,7 @@ describe("AppealReviewPage", () => {
     );
 
     fireEvent.click(await screen.findByRole("button", { name: "Uphold Original Decision" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Uphold Original Decision" }));
 
     expect(
       await screen.findByText("The admin who actioned this report may not also review its appeal"),
@@ -675,6 +689,7 @@ describe("AppealReviewPage", () => {
     );
 
     fireEvent.click(await screen.findByRole("button", { name: "Uphold Original Decision" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Uphold Original Decision" }));
 
     expect(await screen.findByText("Restricted: child-safety vetting required")).not.toBeNull();
     expect(screen.queryByRole("button", { name: "Overturn Decision" })).toBeNull();

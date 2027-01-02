@@ -5,7 +5,7 @@ import { api, db, loginViaUi, verifiedAccount, type Verified } from '../support/
 import { restartApi } from '../support/api-process';
 import { pngOfWidth } from '../support/media-fixtures';
 
-// B-042 / B-117 (Figma pass Y, docs/figma-pass-y-report.md): the Bants "Create a topic" dialog replaces the inline
+// B-042 / B-117 (Figma pass Y, docs/figma-pass-y-report.md): the Bants "Create a room" dialog replaces the inline
 // create-room form; the room page shows the optional description under the title; the emoji picker inserts into the
 // Description only; and the profile picture control shows "Uploads aren't available right now" (controls disabled, no
 // Try again) when MEDIA_UPLOADS_ENABLED is off (B-306), the same state the composers already show.
@@ -27,11 +27,11 @@ async function openDialog(page: Page) {
   await page.goto('/banter');
   await page.getByRole('button', { name: 'Create a room' }).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('heading', { name: 'Create a topic' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'Create a room' })).toBeVisible();
   return dialog;
 }
 
-test.describe.serial('B-042: Bants create-a-topic dialog', () => {
+test.describe.serial('B-042: Bants create-a-room dialog', () => {
   let author: Verified;
 
   test.beforeAll(async () => {
@@ -64,7 +64,7 @@ test.describe.serial('B-042: Bants create-a-topic dialog', () => {
     await expect(dialog.getByText('10 / 500')).toBeVisible();
     await description.pressSequentially('?');
 
-    await dialog.getByRole('button', { name: 'Post' }).click();
+    await dialog.getByRole('button', { name: 'Create', exact: true }).click();
     await page.waitForURL(/\/banter\/[0-9a-f-]{36}$/);
     await expect(page.getByRole('heading', { name: new RegExp(title) })).toBeVisible();
     const shown = page.locator('.banter-room-page__description');
@@ -82,7 +82,7 @@ test.describe.serial('B-042: Bants create-a-topic dialog', () => {
     const dialog = await openDialog(page);
     const title = `Title only ${RUN}`;
     await dialog.getByLabel('Title').fill(title);
-    await dialog.getByRole('button', { name: 'Post' }).click();
+    await dialog.getByRole('button', { name: 'Create', exact: true }).click();
     await page.waitForURL(/\/banter\/[0-9a-f-]{36}$/);
     await expect(page.getByRole('heading', { name: new RegExp(title) })).toBeVisible();
     await expect(page.locator('.banter-room-page__description')).toHaveCount(0);
@@ -90,16 +90,17 @@ test.describe.serial('B-042: Bants create-a-topic dialog', () => {
     expect(row.description).toBeNull();
   });
 
-  test('Post stays disabled until a title is entered; Escape closes and focus returns to the opener', async ({ page }) => {
+  test('Create stays disabled until a title is entered; Escape closes and focus returns to the opener', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await signIn(page, author);
     const dialog = await openDialog(page);
-    const post = dialog.getByRole('button', { name: 'Post' });
-    await expect(post).toBeDisabled();
+    const create = dialog.getByRole('button', { name: 'Create', exact: true });
+    await expect(dialog.getByRole('button', { name: 'Post' })).toHaveCount(0);
+    await expect(create).toBeDisabled();
     await dialog.getByLabel('Title').fill('   ');
-    await expect(post).toBeDisabled();
+    await expect(create).toBeDisabled();
     await dialog.getByLabel('Title').fill('Ok title');
-    await expect(post).toBeEnabled();
+    await expect(create).toBeEnabled();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Create a room' })).toBeFocused();

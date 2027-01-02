@@ -22,6 +22,7 @@
 // from the Users list, added because the screen would otherwise be reachable
 // by URL only.
 import { useState } from "react";
+import { useAdminTitle } from "../../layout/adminTitle";
 import { Link } from "react-router";
 import { AdminApiError } from "../../api/adminClient";
 import {
@@ -105,6 +106,7 @@ function ResolveDialog({
 }
 
 export default function IncorrectDetailsReportsPage() {
+  useAdminTitle("Incorrect-details reports");
   const { data, loading, error, reload } = useAsyncData(async () => {
     try {
       return await listIncorrectDetailsReports();

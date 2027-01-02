@@ -71,7 +71,7 @@ const BOARD_FOOTNOTE = "Accounts that aren’t active don’t appear on this boa
 function RankChange({ value }: { value: number | null | undefined }) {
   const view = describeRankChange(value);
   return (
-    <span className={`lb-change lb-change--${view.direction}`} aria-label={view.label} title={view.label}>
+    <span className={`lb-change lb-change--${view.direction}`} role="img" aria-label={view.label} title={view.label}>
       {view.arrow && (
         <span className="lb-change__arrow" aria-hidden="true">
           {view.arrow}

@@ -1,4 +1,4 @@
-/* "Create a topic" dialog (Figma pass Y). Reuses the shared .banter-modal look; tokens only.
+/* "Create a room" dialog (Figma pass Y). Reuses the shared .banter-modal look; tokens only.
  *
  * Premium pass (Decision Log #706): fields 48 (the description keeps a 96px minimum), icon buttons 40 with a
  * 44px hit area, the Post button 48 (52 and full width on a phone). The dialog shell, its fields and its
@@ -48,7 +48,7 @@
 
 .create-topic__close:focus-visible,
 .create-topic__emoji:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -117,7 +117,7 @@
   border-radius: var(--sn-radius-md);
   background: transparent;
   font: 400 var(--sn-text-title-sm-size) / 1 var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   cursor: pointer;
   transition: background-color var(--social-fast) ease-out;
 }

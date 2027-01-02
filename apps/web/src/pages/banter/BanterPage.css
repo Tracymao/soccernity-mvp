@@ -34,7 +34,7 @@
 }
 
 .banter-status a {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font-weight: 600;
   text-decoration-line: underline;
   text-decoration-color: var(--sn-brand-green);
@@ -57,7 +57,7 @@
 .banter-status--inline.banter-status--error {
   border-left: 3px solid var(--sn-semantic-alert);
   border-radius: 4px var(--sn-radius-md) var(--sn-radius-md) 4px;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font-weight: 500;
 }
 
@@ -179,7 +179,7 @@
   height: 60px;
   border-radius: 50%;
   background: var(--sn-green-tint-12);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   margin-bottom: 10px;
 }
 
@@ -214,7 +214,7 @@
   position: relative;
   display: inline-block;
   font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   text-decoration-line: underline;
   text-decoration-color: var(--sn-brand-green);
   text-decoration-thickness: 2px;
@@ -258,7 +258,7 @@
 /* Load failed: one line in navy (never red) and the page's own "Try again" button. */
 .banter-profile__error {
   font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   margin: 0 0 12px;
 }
 
@@ -315,8 +315,8 @@
 
 /* The input has no outline of its own, so the bar carries the ring. */
 .banter-search:focus-within {
-  border-color: var(--sn-brand-navy);
-  outline: 2px solid var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -407,7 +407,7 @@
 }
 
 .banter-category--active {
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font-weight: 600;
 }
 
@@ -472,7 +472,8 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  min-width: 0;
+  /* A floor for the avatar and room name, so the button column gives way before the name is squeezed. */
+  min-width: min(180px, 100%);
   flex: 1;
   color: inherit;
   text-decoration: none;
@@ -496,7 +497,7 @@
   align-items: center;
   justify-content: center;
   background: var(--sn-green-tint-12);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font: 600 var(--sn-text-body-size) / 1 var(--sn-font-ui);
 }
 
@@ -660,8 +661,23 @@
 
 .banter-join__error {
   font: 400 var(--sn-text-caption-size) / 1.4 var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   margin: 0;
+}
+
+/* Where a room row is side by side, a refused Join's message wraps under its button. Without a cap the button
+ * column takes the message's one-line width and squeezes the room name to a letter a line. The stacked rows
+ * below lift the cap. */
+.banter-room .banter-join__error {
+  max-width: 220px;
+  text-align: right;
+}
+
+/* With a refusal showing, a narrow row takes the space from the message, which wraps onto more lines. The column
+ * never goes under the button's own width. */
+.banter-room .banter-join {
+  flex-shrink: 1;
+  min-width: 96px;
 }
 
 .banter-load-more {
@@ -793,7 +809,7 @@
   border: none;
   background: none;
   padding: 0 4px;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   font: 600 var(--sn-text-body-sm-size) / 1 var(--sn-font-ui);
   text-decoration-line: underline;
   text-decoration-color: var(--sn-brand-green);
@@ -828,7 +844,7 @@
 .banter-chips__clear:focus-visible,
 .banter-retry:focus-visible,
 .banter-room .report-action__trigger:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -913,6 +929,11 @@
     width: 100%;
     min-width: 0;
   }
+
+  .banter-room .banter-join__error {
+    max-width: none;
+    text-align: start;
+  }
 }
 
 /* Phones and small tablets: the rooms come first (hero, search and filters, tabs, the list), then the profile card
@@ -959,6 +980,11 @@
     width: auto;
     min-width: 96px;
   }
+
+  .banter-room .banter-join__error {
+    max-width: 220px;
+    text-align: right;
+  }
 }
 
 @media (max-width: 700px) {
@@ -974,6 +1000,11 @@
   .banter-room .banter-join__button {
     width: 100%;
     min-width: 0;
+  }
+
+  .banter-room .banter-join__error {
+    max-width: none;
+    text-align: start;
   }
 
   .banter-hero {

@@ -32,7 +32,8 @@ describe("Footer", () => {
     for (const link of ["Terms of Service", "Privacy Policy", "Contact Us"]) {
       expect(within(footer).getByText(link)).toBeTruthy();
     }
-    expect(within(footer).getByText(/Copyright . 2026 Soccernity\. All rights reserved/i)).toBeTruthy();
+    const year = new Date().getFullYear();
+    expect(within(footer).getByText(new RegExp(`Copyright . ${year} Soccernity\\. All rights reserved`, "i"))).toBeTruthy();
   });
 
   it("renders the three legal links as real links to /terms, /privacy and /contact (B-047)", () => {

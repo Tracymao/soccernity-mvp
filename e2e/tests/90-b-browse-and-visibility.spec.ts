@@ -312,8 +312,8 @@ test.describe('Q3-5 what each kind of visitor sees', () => {
       await page.goto(`/grassroots/${team.id}`);
       await expect(page.getByRole('heading', { name: team.name }), role).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Upcoming fixtures' }), role).toBeVisible();
-      await expect(page.getByText('v  Riverside FC'), role).toBeVisible();
-      await expect(page.getByText(`v  ${rivalTeam.name}`), role).toBeVisible();
+      await expect(page.getByText('v Riverside FC'), role).toBeVisible();
+      await expect(page.getByText(`v ${rivalTeam.name}`), role).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Players', exact: true }), role).toBeVisible();
       await expect(page.locator('.roster-row', { hasText: player.username }), role).toBeVisible();
       await expect(page.getByRole('link', { name: 'Schedule a fixture' }), role).toHaveCount(0);
@@ -339,7 +339,7 @@ test.describe('Q3-5 what each kind of visitor sees', () => {
     await expect(page.getByRole('link', { name: 'Schedule a fixture' })).toHaveAttribute('href', `/grassroots/${team.id}/fixtures/new`);
     await expect(page.getByText(`Waiting for ${rivalTeam.name} to accept`)).toBeVisible();
     await expect(page.locator('.grassroots-fixture__manage')).toHaveAttribute('href', `/grassroots/fixtures/${waiting.id}`);
-    await expect(page.locator('.grassroots-pill', { hasText: 'SCHEDULED' })).toBeVisible();
+    await expect(page.locator('.grassroots-pill')).toHaveText('AWAITING REPLY');
     // The organiser has no "Join this team" on their own team.
     await expect(page.getByRole('button', { name: 'Join this team' })).toHaveCount(0);
 
@@ -377,14 +377,14 @@ test.describe('Q3-5 what each kind of visitor sees', () => {
     const visitor = await adult('q3res3');
     await signIn(page, visitor);
     await page.goto(`/grassroots/${teamA.id}`);
-    const rowA = page.locator('.grassroots-fixture', { hasText: `v  ${teamB.name}` });
+    const rowA = page.locator('.grassroots-fixture', { hasText: `v ${teamB.name}` });
     await expect(rowA).toContainText('Won');
     await expect(rowA).toContainText('3 - 1');
     await expect(rowA).toContainText('FULL TIME');
     await expect(page.getByText('1 played')).toBeVisible();
 
     await page.goto(`/grassroots/${teamB.id}`);
-    const rowB = page.locator('.grassroots-fixture', { hasText: `v  ${teamA.name}` });
+    const rowB = page.locator('.grassroots-fixture', { hasText: `v ${teamA.name}` });
     await expect(rowB).toContainText('Lost');
     await expect(rowB).toContainText('1 - 3');
   });

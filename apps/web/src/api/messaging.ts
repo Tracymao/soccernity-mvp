@@ -211,6 +211,19 @@ async function authedFetch(path: string, accessToken: string, init?: AuthedFetch
 // Pull the server's own message off a NestJS error body ({ message } or
 // { message: string[] }). Same helper feed.ts / grassroots.ts / banter.ts
 // use.
+// The one line for every "a conversation with this person cannot be started" case. It gives no reason on
+// purpose. The server sends the same words; this covers a reply with a missing or unexpected message.
+export const CANNOT_MESSAGE_LINE = "We couldn't start a message with this person.";
+
+// What a screen shows when startConversation fails. A 404 is always "cannot message this person", whatever
+// words came with it; so is a server error or a failure with no message. Anything else (the caller's own
+// account refusals, a rate limit, no connection) keeps its own message.
+export function startConversationError(err: unknown): string {
+  if (!(err instanceof MessagingApiError) || !err.message) return CANNOT_MESSAGE_LINE;
+  if (err.status !== undefined && (err.status === 404 || err.status >= 500)) return CANNOT_MESSAGE_LINE;
+  return err.message;
+}
+
 // POST /conversations { recipientId } -- find-or-create the thread with
 // ONE other user. `created` distinguishes a genuinely new thread (201)
 // from an existing one that was returned instead (200) -- the recipient
@@ -225,7 +238,7 @@ export async function startConversation(
     body: JSON.stringify({ recipientId }),
   });
   if (!response.ok) {
-    throw await apiFailure((m, o) => new MessagingApiError(m, o), response, `Couldn't start that conversation (${response.status}).`, true);
+    throw await apiFailure((m, o) => new MessagingApiError(m, o), response, CANNOT_MESSAGE_LINE, true);
   }
   const conversation = (await response.json()) as Conversation;
   return { conversation, created: response.status === 201 };

@@ -327,13 +327,18 @@ async function get<T>(path: string): Promise<T> {
   return (await response.json()) as T;
 }
 
-// GET /sports/live-scores?league=&cursor= -- reads status='live' MatchData
-// rows only. `league` is an additional, optional filter beyond Section
+// GET /sports/live-scores?league=&cursor=&limit= -- reads status='live' MatchData
+// rows that kicked off within the last few hours (the server's window). `league` is an additional, optional filter beyond Section
 // 4.6's literal contract (flagged in the backend's own README, same
 // category as Blog's categoryId/categorySlug).
-export async function listLiveScores(options?: { league?: string; cursor?: string }): Promise<MatchesPage> {
+export async function listLiveScores(options?: {
+  league?: string;
+  cursor?: string;
+  limit?: number;
+}): Promise<MatchesPage> {
   const params = new URLSearchParams();
   if (options?.league) params.set("league", options.league);
+  if (options?.limit) params.set("limit", String(options.limit));
   if (options?.cursor) params.set("cursor", options.cursor);
   const qs = params.toString();
   return get<MatchesPage>(`/sports/live-scores${qs ? `?${qs}` : ""}`);

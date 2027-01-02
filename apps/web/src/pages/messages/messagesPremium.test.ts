@@ -303,7 +303,7 @@ describe.each(SHEETS)("%s", (file) => {
       }
     }
     if (file === "pages/messages/MessagesPage.css") {
-      expect(decl(flat, ".messages-search:focus-within", "outline")).toBe("2px solid var(--sn-brand-navy)");
+      expect(decl(flat, ".messages-search:focus-within", "outline")).toBe("2px solid var(--sn-text-primary)");
     }
   });
 });
@@ -354,7 +354,7 @@ describe("focus rings", () => {
       expect(rules.length).toBeGreaterThan(0);
       const rule = rules[rules.length - 1];
       const get = (prop: string) => rule.decls.find((d) => d.prop === prop)?.value;
-      expect(get("outline")).toBe("2px solid var(--sn-brand-navy)");
+      expect(get("outline")).toBe("2px solid var(--sn-text-primary)");
       expect(get("outline-offset")).toBe("2px");
     });
   }
@@ -485,7 +485,7 @@ describe("control sizes, borders and radii", () => {
     expect(decl(messages, ".conversation-bubble--mine", "background")).toBe("var(--sn-green-tint-12)");
     const tray = flatten("pages/community/messages/CommunityMessages.css");
     expect(decl(tray, ".chat-message--mine .chat-message__bubble", "background")).toBe("var(--sn-brand-green)");
-    expect(decl(tray, ".chat-window__send", "background")).toBe("var(--sn-brand-navy)");
+    expect(decl(tray, ".chat-window__send", "background")).toBe("var(--sn-button-primary-bg)");
     expect(decl(tray, ".chat-window__input", "background")).toBe("var(--sn-green-tint-12)");
     expect(decl(tray, ".msg-panel__search", "background")).toBe("var(--sn-green-tint-12)");
   });

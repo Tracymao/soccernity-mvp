@@ -59,8 +59,10 @@ import {
   unfollowUser,
   type PublicProfile,
 } from "../api/users";
-import { MessagingApiError, startConversation } from "../api/messaging";
+import { startConversation, startConversationError } from "../api/messaging";
+import { useOwnAccountLimits } from "../lib/ownAccountLimits";
 import { countryName } from "../lib/countries";
+import { announceFollowState, onFollowState } from "../lib/followSignal";
 import { followButtonLabel, followStateFrom } from "../lib/useFollowToggle";
 import { decodeAccessToken, getStoredAccessToken } from "../lib/session";
 import BlockUserDialog from "../components/block/BlockUserDialog";
@@ -86,6 +88,8 @@ export default function OtherProfilePage() {
   const navigate = useNavigate();
   const token = getStoredAccessToken();
   const myId = token ? decodeAccessToken(token)?.sub : undefined;
+
+  const { under16 } = useOwnAccountLimits();
 
   const [state, setState] = useState<LoadState>("loading");
   const [profile, setProfile] = useState<PublicProfile | null>(null);
@@ -131,6 +135,17 @@ export default function OtherProfilePage() {
     void load();
   }, [load]);
 
+  // A Follow button on one of this person's posts changes the header too.
+  useEffect(
+    () =>
+      onFollowState((changedId, next) => {
+        if (changedId !== userId) return;
+        setFollowing(next === "following");
+        setRequested(next === "requested");
+      }),
+    [userId],
+  );
+
   if (!token) {
     return (
       <div className="profile-status-message" role="status">
@@ -172,9 +187,11 @@ export default function OtherProfilePage() {
         following || requested ? await unfollowUser(accessToken, targetId) : await followUser(accessToken, targetId);
       setFollowing(result.following);
       setRequested(result.requested === true);
+      announceFollowState(targetId, followStateFrom(result));
       // The view can change with the follow: following a private profile reveals it, and unfollowing a
-      // private person's profile hides it again. Read it again (silently). On a public profile a follow
-      // changes nothing, so nothing is requested.
+      // private person's profile hides it again. Asking to follow someone under 18 (or taking that back) shows or
+      // hides their guardian contact; both answer with `following: false`. Read it again (silently). On a public
+      // profile a plain follow changes nothing, so nothing is requested.
       if (person.isPrivate || !result.following) {
         const refreshed = await load(true);
         if (!refreshed && person.isPrivate) {
@@ -196,7 +213,7 @@ export default function OtherProfilePage() {
       const { conversation } = await startConversation(accessToken, targetId);
       navigate(`/messages/${conversation.id}`, { state: { otherParticipant: conversation.otherParticipant } });
     } catch (err) {
-      setActionError(err instanceof MessagingApiError ? err.message : "Couldn't start that conversation.");
+      setActionError(startConversationError(err));
     } finally {
       setBusy(false);
     }
@@ -421,15 +438,17 @@ export default function OtherProfilePage() {
 
             {!blocked && (
               <div className="other-profile__actions">
-                <button
-                  type="button"
-                  className="other-profile__icon-button"
-                  onClick={() => void message()}
-                  disabled={busy}
-                  aria-label="Message"
-                >
-                  ✉
-                </button>
+                {!under16 && (
+                  <button
+                    type="button"
+                    className="other-profile__icon-button"
+                    onClick={() => void message()}
+                    disabled={busy}
+                    aria-label="Message"
+                  >
+                    ✉
+                  </button>
+                )}
                 <div className="other-profile__menu-wrap">
                   <button
                     ref={menuButton}

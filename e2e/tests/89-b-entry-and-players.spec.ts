@@ -10,6 +10,7 @@ import {
   verifiedAccount,
   type QaAdmin,
   type Verified,
+  ownHeading,
 } from '../support/helpers';
 import { ADMIN_CREDENTIALS, URLS } from '../support/stack';
 import {
@@ -839,7 +840,7 @@ test.describe('add players (web)', () => {
     expect((await admin(await superToken(), 'POST', `/tournaments/${t.id}/entries/${rejected.entryId}/reject`, {})).status).toBe(200);
     expect((await api('DELETE', `/teams/${withdrawn.team.id}/tournament-entries/${withdrawn.entryId}`, { token: te.manager.token })).status).toBe(204);
     await page.goto(addPageUrl(te.entryId));
-    await expect(page.getByRole('heading', { name: 'Add players', level: 1 })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Add players', level: 1 })).toBeVisible();
     await expect(page.getByRole('link', { name: '← My entries' })).toHaveAttribute('href', '/grassroots#my-entries');
     await expect(page.getByRole('heading', { name: 'Sign in to add players' })).toBeVisible();
     await expect(page.getByText('Only a team’s organiser can add its players. Sign in to carry on.')).toBeVisible();
@@ -944,7 +945,7 @@ test.describe('add players (web)', () => {
     // ---- 390px first: the roster rows, the inputs and the buttons.
     const page = await signedInWeb(browser, te.manager, MOB);
     await page.goto(addPageUrl(te.entryId));
-    await expect(page.getByRole('heading', { name: 'Add players', level: 1 })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Add players', level: 1 })).toBeVisible();
     await expect(page.locator('.grassroots-form__lede')).toHaveText(`${t.name} · ${te.team.name}`);
     await expect(page.getByText('Choose players from your team’s roster.')).toBeVisible();
     for (const who of [adult, minor, adult2, minor2]) await expect(rowFor(page, who.username)).toBeVisible();
@@ -1460,7 +1461,8 @@ test.describe('players panel (web)', () => {
     const panel = myEntry(page, te.team.name).locator('section.tp-players');
     await expect(panel.getByRole('heading', { name: 'No players yet' })).toBeVisible();
     await expect(panel.getByText('A player can play once they are cleared. A player is cleared when their age proof and approval are done.')).toBeVisible();
-    await expect(panel.locator('.tn-count')).toHaveText('0 players cleared');
+    // Nobody to count, so there is no count line: the heading above already says there are no players.
+    await expect(panel.locator('.tn-count')).toHaveCount(0);
     await page.unrouteAll({ behavior: 'ignoreErrors' });
 
     const broken = await breakApi(page, 'GET', list);
@@ -1703,7 +1705,7 @@ test.describe('entries list (admin)', () => {
 
     const page = await adminAs(browser, null);
     await page.goto(entriesUrl(t.id));
-    await expect(page.getByRole('heading', { name: 'Entries', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Entries', level: 2 })).toBeVisible();
     await expect(page.locator('.tn-head__title .ct-note')).toHaveText(t.name);
     await expect(page.locator('.tn-head__title .ct-pill')).toHaveText('Open');
     const tabs = page.getByRole('navigation', { name: 'Tournament sections' });

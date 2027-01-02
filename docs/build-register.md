@@ -956,7 +956,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #596 | none | Figma only (2026-11-27); Report Detail variant frames restyled, four superseded frames archived; see Section 167 |
 | #597 | none | Figma only (2026-11-27); message-target Report Detail variants restyled; see Section 168 |
 | #598 | none | Figma only (2026-11-27); hold-state Moderation frames restyled; see Section 169 |
-| #599 | none | Figma only (2026-11-27); Suspend and Record-appeal Report Detail frames restyled; see Section 170 |
+| #599 | none | Figma only (2026-11-27); Suspend and Record-appeal Report Detail frames restyled; see Section 170 Forward-pointer 2027-01-01: a post or comment report now shows the reported content (#1063). |
 | #600 | none | Figma only (2026-11-27); Bants room reactivation frames restyled; see Section 171 |
 | #601 | none | Figma only (2026-11-28); profile-picture and cover-photo Media review frames restyled; see Section 172 |
 | #602 | none | Figma only (2026-11-28); three Media review frame corrections to match the shipped code; see Section 173 |
@@ -1288,7 +1288,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #937 | B-474 | Yes (2026-12-16); Staff can disable and enable a club from the admin Clubs screen, never delete it; CH-H57; register B-474, see Section 478; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log |
 | #942 | B-480 | Yes (2026-12-18); CH-H59: joined clubs come from a dedicated route, no client limit; roster refresh on Join and Leave, see Section 483; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log |
 | #943 | none (no B-ID) | Yes (2026-12-18); W3-H follow-up: opt out of an accepted fixture, new `cancelled` status, see Section 484; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log |
-| #944 | B-482 to B-485 | Yes (2026-12-18); The account deletion wait: cancel by signing in, admin Active refused, suspended-while-waiting goes back to waiting, production check for Redis, see Section 485; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log |
+| #944 | B-482 to B-485 | Yes (2026-12-18); The account deletion wait: cancel by signing in, admin Active refused, suspended-while-waiting goes back to waiting, production check for Redis, see Section 485; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log; superseded in part by #1064 (2027-01-01): a refused sign-in after the right password says the account is closed |
 | #945 | B-486 and B-487 | Yes (2026-12-19); Purging the edge copy of a deleted published file, and its start-up check, see Section 486; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log |
 | #946 | none (no B-ID) | Yes (2026-12-19); A33-A: wording for the follow, fixture, deletion-wait and sign-up screens; deletion-cancelled banner and email; creator can withdraw a waiting fixture; admin deletion-wait labels, see Section 487; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log |
 | #947 | none (no B-ID) | No product code change (screenshots) (2026-12-19); A32-A: screenshots of the Sports Hub list states and the admin screens, no product code, see Section 488; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log |
@@ -1298,7 +1298,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #951 | none (no B-ID) | Figma only (2026-12-19); A33-B: Figma frames for the follow, fixture, deletion-cancelled, admin deletion-wait and email screens that A33-A changed; no code, see Section 492; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log |
 | #952 | none (no B-ID) | Yes (2026-12-20); The unsigned-cursor grace period is over and its code is deleted; stale link-token comments corrected, see Section 493; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log |
 | #953 | none (no B-ID) | Figma only (2026-12-20); A32-B: Figma matched to the A32-A shots: Sports Hub list frames, admin frames, two copy differences; no code, see Section 494; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log |
-| #954 | none (no B-ID) | Yes (2026-12-20); Club and group member lists are shown to members; one daily limit on how many different under-18 members an adult account is shown across member lists, search and follower lists, shared with the guardian contact limit, see Section 495; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log Forward-pointer 2026-12-25: the people-search part of this decision is superseded by #985 (founder, 2026-12-24: adults never find under-18s in people search); the rest stands. |
+| #954 | none (no B-ID) | Yes (2026-12-20); Club and group member lists are shown to members; one daily limit on how many different under-18 members an adult account is shown across member lists, search and follower lists, shared with the guardian contact limit, see Section 495; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log Forward-pointer 2026-12-25: the people-search part of this decision is superseded by #985 (founder, 2026-12-24: adults never find under-18s in people search); the rest stands. Forward-pointer 2027-01-01: the guardian contact is now shown only to a follower or someone who has asked to follow, before this limit is checked, and grassroots team pages stay outside the limit (#1063). |
 | #955 | none (no B-ID) | Figma, plus a code follow-up on two admin pages (2026-12-20); A32-C: Figma admin comparison, rest: three admin lists drawn, five small fixes, string sweep; follow-up changed two admin pages, see Section 496; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log |
 | #956 | none (no B-ID) | Yes (2026-12-20); A32-D: admin load errors say Try again; causes of three admin screen differences, see Section 497; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log |
 | #957 | B-493 | Yes (2026-12-20); CH-H60: a manual Refresh button on the admin Clubs list, see Section 498; added retrospectively by the Decision Log docx catch-up (Decision Log #962) from the Update section and the status log |
@@ -1322,7 +1322,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #976 | none (no B-ID added) | No code change (2026-12-21); Log Book v2.14 fifth correction, in place, no version bump: attribution of the BBC Sport finding corrected (found in the Dev session, not supplied by the founder); the fourth correction note and #974 (Section 515) said "the founder reports" and "as supplied by the founder", which was wrong; the Dev session (Claude) found the BBC Sport publisher, the Alex Bysouth byline and the 23 September 2026 date on 2026-12-21 from a Yahoo Sports page that showed them; a second web copy (shango.media) carries "BBC" in its title; the original could not be read again (the Yahoo Sports address and entrepreneurnewshouse.com returned 404, shango.media returned a news index page with no article text, the BBC site could not be fetched), so the BBC Sport publisher, byline and date are still unconfirmed and the four attributed points were not checked against the original; Section 1 and Section 2.2 not changed; see Section 517; the Word Decision Log table gets this row (#974's Status gets a pointer to it) |
 | #978 | B-413 | Yes (2026-12-23); founder decision: shirt numbers are 1 to 99, keeping #798. Built in FX1 (PR #1401). |
 | #979 | B-413 | Yes (2026-12-23); founder decision: a refused emergency-contact reveal attempt is logged, never with the contact. Built in FX1 (PR #1401); which refusals are logged is in `docs/fx1-tournaments-report.md`, item 7(b). |
-| #980 | none (no B-ID added) | Yes (2026-12-23); founder decision: the moderation Dismiss action has an optional reason. Built in FX4 (PR #1406). |
+| #980 | none (no B-ID added) | Yes (2026-12-23); founder decision: the moderation Dismiss action has an optional reason. Built in FX4 (PR #1406). Extended by #1038 (2026-12-30) to Remove Content. |
 | #981 | none (no B-ID added) | Yes (2026-12-23); founder decision: the change-guardian notice reads "Sending a new email asks the new guardian to approve. Earlier declines still count." Built in FX3 (PR #1404). |
 | #982 | none (no B-ID added) | Yes (2026-12-23); founder decision: an admin page a role cannot open shows "You don't have access to this page." without "Try again", and the sidebar shows only what the role can open. Built in FX4 (PR #1406). |
 | #983 | none (no B-ID added) | Yes (2026-12-23); founder decision: a note on the sign-in page after a deletion request. Built in FX3 (PR #1404); the wording by case is in `docs/fx3-web-report.md`, item 9. |
@@ -1339,6 +1339,66 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #994 | none (no B-ID added) | Yes (2026-12-26); default accepted by the founder: the Moderation queue text shows on the tab it describes. Built in FX13 (PR #1422). |
 | #995 | none (no B-ID added) | Yes (2026-12-26); default accepted by the founder: follower and following names look like links. Built in FX13 (PR #1422). |
 | #996 | none (no B-ID added) | Yes (2026-12-27); founder instruction: the filter tabs on `/search` filter the results (For you: plain search; Trending; News; Sport). Built on PR #1425, see Section 526. |
+| #997 | none (no B-ID added) | Yes (2026-12-27); founder instruction: the reported person is never told about a dismissed report. No in-app notification is created for them, and existing ones are hidden. This departs from Build Plan 8.4 ("both parties are notified of the outcome"); the reporter is still told. See Section 527. |
+| #998 | none (no B-ID added) | Yes (2026-12-28); founder decisions, for the full Figma pass: (1) "mobile" means the phone-width web (390px); (2) every state gets a frame; (3) dark mode follows and is designed and built before launch. (3) replaces the 2026-11-22 timing ("after launch") that `docs/trn-4f2-report.md` and `docs/trn-4o2-report.md` mention; no earlier Decision Log entry records that timing, so no Status needed a forward pointer. See Section 528. Web app built: see #1048 (Section 576). Admin Console and emails built: see #1053 (Section 581). |
+| #999 | none (no B-ID added) | Yes (2026-12-28); founder instruction: fix push alerts staying on after switching accounts without logging out. How it is done is for the founder's review on the pull request: the web app keeps one `localStorage` key, `sn_push_owner`, holding only the account id of whoever turned push on in this browser, and removed with the subscription. Include this key in the cookie and storage audit (as #991 asks for `sn_signout_pending`). See Section 529. |
+| #1000 | none (no B-ID added) | Yes (2026-12-28); FA-2 of the full Figma pass, carrying out the founder decisions in #998 for the Admin Console. Admin shots are 1280 only. A state with a frame in `docs/figma-a32g-ledger.tsv` reads "exists"; every other state reads "to check", because the A32-C map is a guess. See Section 530. |
+| #1001 | none (no B-ID added) | Yes (2026-12-28); FA-3 run 1 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: faded navy borders and fills in the article image frames now use `color/icon/inactive`, as the CSS does; states that cannot be seen are marked "not needed"; older pre-refresh Clubs frames are left in place. See Section 531. |
+| #1002 | none (no B-ID added) | Yes (2026-12-27); founder decision: no full Playwright suite is run on the real domains, because the manual sign-in checks there and the clean full run cover it. This answers runbook question F19 and replaces the full-suite part of B-248 and B-267 (a); the sign-in checks on the real domains stay. See Section 532. |
+| #1003 | none (no B-ID added) | Yes (2026-12-28); founder decision: the reported person's four action notices (content removed, warning, suspension, room deactivated) say "If you disagree, contact us." and open Contact Us. Adds to #997; reporter, appeal result, under review and fallback rows are unchanged. See Section 532. |
+| #1004 | none (no B-ID added) | Yes (2026-12-28); FA-3 run 2 of the full Figma pass, carrying out #998 by founder instruction. The standing check's node count now leaves out what is inside component instances, so it repeats between runs. For the founder's review on the pull request: frames follow the code where a shot differs from it. See Section 533. |
+| #1005 | none (no B-ID added) | Yes (2026-12-28); FA-3 run 3 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: frames follow the code where a shot differs from it, and five states with no shot are marked "not needed". See Section 534. |
+| #1006 | none (no B-ID added) | Yes (2026-12-28); founder instruction: add a way to report a Bants room from inside the room. For the founder's review on the pull request: the room's creator is not offered it (their menu keeps that place); the room list is unchanged. Not drawn in Figma. See Section 535. |
+| #1007 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 4 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: frames follow the code where a shot differs from it, two states with no shot are marked "not needed", and loose navy 12% colours are now bound to `color/icon/inactive` (15%). See Section 536. |
+| #1008 | none (no B-ID added) | Yes (2026-12-29); founder instruction: the admin site asks search engines not to index it, on staging and production, and the public site gains a standard contact file. Defaults the founder may change: the contact address in the file and its 12-month expiry (2027-12-29). See Section 537. |
+| #1009 | none (no B-ID added) | Yes (2026-12-29); founder instruction: fix author names being cut off on phones in room posts. For the founder's review on the pull request: at 560px and below Follow sits under the name, and on your own post "Post options" does too, so phone cards are taller; the card is shared, so this changes every post list, not only rooms. Not drawn in Figma. See Section 538. **Later:** #1018 (2026-12-29): a long name now wraps at 560px and below instead of being cut. |
+| #1010 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 5 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: frames follow the code where a shot differs from it, the "copy pending legal review" tag is hidden on the sign-in frames, and some older frames still show photos of people. See Section 539. |
+| #1011 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 6 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: frames follow the code where a shot differs from it, existing frames that said the staff password minimum is 8 characters now say 12, and existing moderation frames carry the current notice wording. See Section 540. |
+| #1012 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 7 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: the admin ledger has no rows left "to check"; frames follow the code where a shot differs from it; five admin rows are marked "not needed" because no screen can reach their text. See Section 541. |
+| #1013 | none (no B-ID added) | Yes (2026-12-29); founder decision: the Cloudflare and DNS settings for the media host and the domain are recorded in `docs/deployment.md`, with the production promotion checks for them. Default the founder may veto: HSTS on the production media host is `max-age=31536000` with no `includeSubDomains` and no `preload`. See Section 542. |
+| #1014 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 8 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: "[COPY PENDING LEGAL REVIEW]" tags hidden on the web two-factor and recovery frames because no screen shows them (the wording stays pending legal review); verify email frames moved to the signed-out header and brought up to the code's wording. See Section 543. |
+| #1015 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 9 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: a "[COPY PENDING LEGAL REVIEW]" mark taken out of the guardian declined frames because the built page shows none (the wording is not approved by this); change guardian email, delete account confirm and consent loading frames brought up to the code. See Section 544. |
+| #1016 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 10 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: copy-pending tags taken off the guardian reinstatement and withdrawal frames because the pending copy manifest records those strings as cleared by founder review (not legal sign-off); username review, create profile, email change, club picker and Community frames brought up to the code; one ledger row marked "no screen" because its route does not exist. See Section 545. |
+| #1017 | none (no B-ID added) | Yes (2026-12-29); founder decision: Remove Content, Warn User, Dismiss Report and Deactivate Room ask for confirmation before anything is sent. Suspend User already did; room reactivation and every other action are unchanged. See Section 546. Extended by #1024 (2026-12-30) to appeal decisions, date of birth correction approval and media approval. |
+| #1018 | none (no B-ID added) | Yes (2026-12-29); founder decision: on phones a long username in a post card wraps onto another line instead of ending in an ellipsis. Updates #1009. See Section 546. |
+| #1019 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 11 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: Community post, comment, own-post menu and composer states drawn as card-level frames; disabled Reply and Post buttons in ten older frames were solid navy and are now faded; one code copy slip listed for the founder (no full stop in the "already entered" contest message), not changed. See Section 547. |
+| #1020 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 12 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: a menu button added to the logged-out phone navbar component, so every frame using it changes; Follow moved under the name on 42 phone post card frames, as the code lays it out; five post page video rows matched to the player state frames, which show the player alone. See Section 548. |
+| #1021 | none (no B-ID added) | Yes (2026-12-29); FA-3 run 13 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: sample striped pictures drawn from the two brand colours for the profile with pictures; Save shown disabled and the field and Save stacked on phone edit bar frames, as the code does; a Load more button added to the two Followers list frames; tab label colours on the new profile frames bound to existing variables. See Section 549. |
+| #1022 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 14 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: 59 new frames for own profile and Edit profile states; existing account, picture and cover frames changed to match the code; the old Edit profile phone frame hidden as ARCHIVED; no layer deleted. No code in this pull request. See Section 550. |
+| #1023 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 15 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: 66 web rows done (30 drawn, 27 exists, 9 fixed) with 60 new frames; the profile menu frames now show Report user; review tags that no screen shows were taken off the tournament notice frames, which does not approve that wording. See Section 551. |
+| #1024 | none (no B-ID added) | Yes (2026-12-30); founder decision: appeal decisions (Uphold Original Decision, Overturn Decision), date of birth correction approval and media approval (profile picture and post file) ask for confirmation before anything is sent. Declining a date of birth correction, rejecting or setting aside media and every other action are unchanged. Extends #1017. See Section 552. |
+| #1025 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 16 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: 63 web rows done (33 drawn, 21 exists, 7 fixed, 2 no screen) with 60 new frames; the match header card's gold border has no variable, so new match frames use the neutral border; an old notification card shows a "Not now" button the web code does not have. See Section 553. |
+| #1026 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 17 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: (1) 60 new frames, the run's cap; 91 web ledger rows closed, 887 left; (2) the admin wording and confirmation pop-ups from #1465 are now in Figma, from the code (no shots); (3) "Contest" added to the account menu and drawer components, so every copy shows it; (4) 8 yellow card marks keep the code's gold as a raw fill, as no variable holds it. See Section 554. |
+| #1027 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 18 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: (1) 59 new frames; 32 web ledger rows closed, 855 left; (2) on desktop Sports Hub cards "Postponed" and "Cancelled" are wider than the status chip, as the code has it; (3) on phones the standings "Form" column squeezes team names into one letter a line, as the code has it. See Section 555. |
+| #1028 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 19 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: 40 web states drawn (60 frames: blog article, search page and side panels, logged-out Leaderboard); three existing states fixed to match the code (article comments block hidden per #879, "Load more clubs" button, report success tick); one email frame moved to end an overlap; Contact Us and Report a concern frames checked and recorded as existing. Figma and docs only, no code change. See Section 556. |
+| #1029 | none (no B-ID added) | Yes (2026-12-30); A34-A wording and small screen fixes (pull request #1470, brought in with FX18): clearer wording while media is checked, one line when a message cannot be started, date of birth queue wording with Approve and Decline only for roles that pass the gate, two email sentences, team page rows and counts, add-players layout on phones, two-factor button and Register your team. See Section 557. |
+| #1030 | none (no B-ID added) | Yes (2026-12-30); founder decision: a Bants room that is not active does not offer Join or Add to My Bants (someone already in it can still leave or remove it), the create dialog is headed "Create a room" with a "Create" button, and "Report" showing again after a reload stays as it is. The founder then asked for two layout faults the browser run found to be fixed here. See Section 558. The refused Join on an open page is taken further by #1042. |
+| #1031 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 20 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 793 to 856 (Leaderboard tabs and the Contest page); 60 new frames; existing frames changed where they differed from the code, with no layer deleted. No code, variable or colour changed. See Section 559. |
+| #1032 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 21 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 857 to 935 (voting page, past contests and Competitions screens); 60 new frames; the post picker frames, the desktop voting frame and the vote button component's colour binding changed, with no layer deleted. No code, variable or colour changed. See Section 560. |
+| #1033 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 22 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 936 to 993 (prediction competition, competition voting, Teams and register-team screens); 60 new frames; ten existing frames changed and two predict start frames moved, with no layer deleted. No code, variable or colour changed. See Section 561. |
+| #1034 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 23 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 994 to 1088 (team page, player list, guardian team approval, fixtures and the tournaments list); 60 new frames; existing frames changed to match the code with no layer deleted, including removal of the legal-review tag from the guardian team approval frames (the review itself is not recorded as done). No code, variable or colour changed. See Section 562. |
+| #1035 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 24 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1089 to 1193 except 1192 (tournament pages, team entry and the manager's tournament screens); 60 new frames; existing frames changed to match the code with no layer deleted; 207 frames in two sections were moved downwards, many in columns the run had not edited. No code, variable or colour changed. See Section 563. |
+| #1036 | none (no B-ID added) | Yes (2026-12-30); founder decision: the edge limit for the media host is 1 day, and the Cloudflare settings for the media host are recorded in `docs/deployment.md`, with the production promotion checks for them. See Section 564. |
+| #1037 | none (no B-ID added) | Yes (2026-12-30); A34-B, Figma brought in line with the A34-A wording and screen changes, by founder instruction. For the founder's review on the pull request: existing frames changed in place (wording, team page and add-player layouts, two email frames) and six new frames; no layer deleted. No code, variable or colour changed. See Section 565. |
+| #1038 | none (no B-ID added) | Yes (2026-12-30); founder decision: the optional "Reason (optional)" text on the report page is saved with Remove Content as well as Dismiss Report. Warn User, Suspend User and Deactivate Room do not save it. It is for staff only, in the action log, and is not added to any notice or email. Extends #980. See Section 566. |
+| #1039 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 25 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1192 to 1270 (tournament consent and age proof pages, the Bants rooms list, filters and create dialog); 60 new frames; existing frames changed to match the code with no layer deleted, including hiding a Decline button on the adult consent frames because the code has none. No code, variable or colour changed. See Section 567. |
+| #1041 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 26 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1271 to 1329 and 1331 done (14 exists, 29 drawn, 17 fixed), 60 new frames, 265 web rows left and 0 admin rows. Room frames now follow code that changed after the screenshots (Report room; inactive rooms take no posts). Report: `docs/figma-fa3-run-26-report.md`. See Section 569. |
+| #1042 | none (no B-ID added) | Yes (2026-12-30); founder decision: six small screen fixes from the staging check. The guardian details box on the correction form has new words and shows when a correction moves the account into a different minor age group with no guardian on file, not for an account waiting for deletion. The pending date of birth corrections table has its own seven columns and shows whole names; the closing date of a waiting correction reads like the queue; the password boxes under Deactivate and Delete match the other inputs; a fixture the other registered team has not accepted is tagged AWAITING REPLY; a Join refused because the room was just deactivated updates the screen and keeps the refusal. One result is held for the founder. Left as they are: Decline and Withdraw act on one click; "Report" shows again on a room after a reload; only the person who reported gets an email after a removal. Extends #1030. See Section 570. |
+| #1043 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 27 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1330 to 1381 done (19 exists, 30 drawn, 2 fixed), 60 new frames, 214 web rows left and 0 admin rows. Report: `docs/figma-fa3-run-27-report.md`. See Section 571. |
+| #1044 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 28 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1382 to 1446 done (10 exists, 29 drawn, 25 fixed, 1 no screen), 58 new frames, 149 web rows left and 0 admin rows. Report: `docs/figma-fa3-run-28-report.md`. See Section 572. |
+| #1045 | none (no B-ID added) | Yes (2026-12-30); FA-3 run 29 of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1447 to 1539 done (62 exists, 30 drawn, 1 fixed), 60 new frames, 56 web rows left and 0 admin rows. Report: `docs/figma-fa3-run-29-report.md`. See Section 573. |
+| #1046 | none (no B-ID added) | Yes (2026-12-31); FA-3 run 30, the last run of the full Figma pass, carrying out #998 by founder instruction. For the founder's review on the pull request: web ledger rows 1540 to 1595 done (32 exists, 18 drawn, 6 fixed), no rows left on either ledger, 41 new frames, and the closing check written. Report: `docs/figma-fa3-run-30-report.md`. Closeout: `docs/figma-fa-closeout.md`. See Section 574. |
+| #1047 | none (no B-ID added) | Yes (2026-12-31); founder decision: four wording changes so that screens say what the server does, with no server or behaviour change. The guardian details box on the correction form now says the account is under 18 after the correction. The suspend dialog says when the guardian is told (the guardian has approved the account and guardian notices are on). The three date of birth approval sentences say "child-safety-vetted admin or superadmin". The Change email page says the guardian may be told. Left as they are: a same age group correction for an account that is already a minor with no guardian on file still applies at once and records no guardian; a correction asked for while an account was waiting for deletion is still refused at approval if the deletion was cancelled and no guardian is on file. One result is held for the founder. Extends #1042. See Section 575. |
+| #1048 | none (no B-ID added) | Yes (2026-12-31); founder decisions on dark mode in the web app: (1) dark mode ships before launch, follows the device setting, and Settings offers Light, Dark or System, System being the default; (2) the colours are the existing dark tokens, with no new hue or hex; (3) the main button is navy with white text in light and green with navy text in dark, as the new tokens `buttonPrimaryBg` and `buttonPrimaryText`. Carries out #998 (3) for the web app. The choice is saved on the device only, with no API change. Light mode is kept as it was, so buttons that were already green in light stay green in both. Not done here: the Admin Console and emails (since done: see #1053, Section 581). The two Figma variables `color/button/primary-bg` and `color/button/primary-text` were added by DM-1 (#1049). Report: `docs/dm-2-dark-web-report.md`. See Section 576. **Forward pointer: selected states in dark are now green with navy text, see #1054 (Section 582).** |
+| #1053 | none (no B-ID added) | Yes (2026-12-31); founder decision: dark mode in the Admin Console and in emails, the same way as on the web (#1048): existing dark tokens with no new hue or hex, the device setting with Light, Dark or System, main buttons green with navy text in dark. Emails use solid hex values of the same tokens and follow the mail app's dark setting only where it reads `prefers-color-scheme`. The admin control is on Admin Profile, which every staff role reaches. Carries out #998 (3) for the Admin Console and emails, and applies #1052 in code. Report: `docs/dm-3-dark-admin-email-report.md`. See Section 581. **Forward pointer: selected states in dark are now green with navy text, see #1054 (Section 582).** |
+| #1054 | none (no B-ID added) | Yes (2026-12-31); founder decision: in dark mode, selected toggles and tabs that are filled navy turn green with navy text and icons, like main buttons, on web and admin (toggles, segmented controls, filter chips, pill tabs, the Light / Dark / System control, the "Alert on" bell), using the existing button-primary tokens, so light does not change and no new hue or hex is added. Underline tabs and the admin side menu stay as they are. Adds to #1048 and #1053. Same PR, not a founder decision on new policy wording: the internal change notes are stripped from the public Terms and Privacy pages at build time; the source document is not edited, and the draft warning and the [PROPOSAL] and [OPEN] markers stay. Report: `docs/selected-states-and-legal-notes-report.md`. See Section 582. The internal text left on those pages was removed by #1057 (Section 585). |
+| #1055 | none (no B-ID added) | Yes (2026-12-31); founder decision: two screen changes, with no server or behaviour change. (1) Seven sentences in the admin console that say a guardian is emailed now say the guardian must have approved the account: the Remove Content, Warn User and Deactivate Room confirmations, the appeal confirmations, the appeals and reports notes on the Moderation Queue and the note on a report. (2) On pending date of birth corrections, every age group label stays on one line above 720px. Extends #1047. See Section 583. |
+| #1057 | none (no B-ID added) | Yes (2026-12-31); founder decision: the public Terms and Privacy pages show no text meant for the team: Decision Log, Build Plan, Log Book and Part C references, notes to or about the founder and counsel, drafting notes and build status. The source document keeps it all between <!--internal--> markers that the page build strips; that step changed no wording. The draft warning and the [PROPOSAL] and [OPEN] markers stay. Three broken bullets in Privacy section 7 are fixed. Extends #1054. See Section 585. Later the same day (founder): the words "not yet built" are removed from labels on passages checked against the code as built, keeping [PROPOSAL]; they stay on the age-of-majority review only. The investigation hold wording (Terms 8.4, Privacy 9) is rewritten to follow the built rules behind #376 (under-18s, reporters, bad-faith timing); counsel has not seen it. Terms 9.1 says usernames show in Discover once it launches. The age-of-majority label it kept was removed with that wording by #1059 (Section 587). |
+| #1058 | none (no B-ID added) | Yes (2026-12-31); founder decision: make a small fix on the Add players page so the phone number label cannot overlap at any width, although an overlap could not be reproduced. The form takes the full width under the player up to 700px (was 560px), and on those screens the row has no fixed height and the label stays in the flow and may wrap. Wider screens and all wording are unchanged. See Section 586 |
+| #1059 | none (no B-ID added) | Yes (2027-01-01); founder decision: the Privacy Policy no longer lists "a defined review at the age of majority" among what changes how long active account data is kept (Section 9, "Active account data"). It now reads "Account deletion request (see below) or guardian refusal of consent [PROPOSAL]". No such review is built. Counsel has not seen the change. Extends #1057. See Section 587. |
+| #1060 | none (no B-ID added) | Yes (2027-01-01); founder decision: Emailed one-time links carry their code after the #. Security finding NEW-M1, details held privately. See Section 588. |
+| #1063 | none (no B-ID added) | Yes (2027-01-01); founder decision: another person sees a minor's guardian email only once they follow the minor or have asked to. Grassroots team pages stay outside the daily limit on how many different under-18 people one adult is shown. The same PR fixes the high and medium findings of the 2027-01-01 staging QA. Supersedes #363 in part (who sees the guardian contact), extends #954, and supersedes the "no post preview" line of #599. The founder cleared the new child and guardian wording the same day. See Section 592. Extended by #1064 (the child's waiting and refusal pages). |
+| #1064 | none (no B-ID added) | Yes (2027-01-01); founder request: fix the low findings of the 2027-01-01 staging QA. Behaviour decided here: (a) signing in with the right password to an account waiting to be deleted that signing in cannot bring back answers `account_closed`, not the generic 401 (supersedes that part of #944; wrong password, unknown email and suspended stay generic); (b) deactivating an account emails its owner; (c) a wrong password on deactivate or delete carries `wrong_password`, so it is sent once; (d) the Display density page is hidden until it works (supersedes #230 resolution 9 for that leaf only); (e) buttons an under-16 cannot use are not shown, and the child's waiting and refusal pages leave out Banter Rooms for under-16s (extends #1063); (f) "Bants" is the name on the hub and on posts; the consent and guardian wording keeps "Banter Rooms". See Section 593. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9721,3 +9781,516 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Also updated: the old "How Contest works" paragraph in 30 Contest frames.
 - Differences seen in the first round were answered by the founder the same day. The `/search` filter tabs now filter (Decision Log #996: application code, `GET /search?scope=posts&sort=trending` and `GET /articles?q=`; the Build Plan Section 4 table is not edited here). Figma brought up to date: Admin Report Detail frames, between-weeks winners, rail card times, default avatars, past contest usernames.
 - Third round, same pull request: the Trending, News and Sport states of Search are drawn (seven frames, `8563:296580` to `8564:297347`), and sample full names on web-app screens are now usernames. Admin, email, guardian, consent and typed-field content is unchanged. Detail in the report.
+
+## 527. Updates 2026-12-27 (report outcome notifications and the deactivated-room email; founder instruction of 2026-12-27; no B-ID; Decision Log #997; counter: register size unchanged)
+
+- A `moderation_decision` notification used to read "You have a new notification". `GET /notifications` now returns the reader's side (reporter or reported person) and the outcome, and nothing else, and the web app words a row for each. The wording is draft until safeguarding review. No new screens.
+- Decision Log #997: the reported person is never told about a dismissed report (departs from Build Plan 8.4). The Build Plan document is not edited here.
+- The retention purge also deletes a dismissed report's notification rows for anyone but the reporter, so they cannot reappear once the report is gone.
+- The reporter's outcome email now covers `room_deactivated`; before, it threw and no email was sent.
+
+## 528. Updates 2026-12-28 (FA-1 of the full Figma pass: web state ledger and screenshots; no B-ID; Decision Log #998; counter: register size unchanged)
+
+- `docs/figma-full-ledger-web.tsv` lists 1,594 web states, one row each, with the code line, the identifying words and the shots. Figma ids are empty and every row reads "to check". This covers `apps/web`, not the Admin Console.
+- Shots: 59 states keep their `web-states-sweep-3` pictures (both widths). 2,992 new JPEGs are in `docs/screens/web-states-sweep-4/`, from `apps/web/src/pages/pagesSweepStatesFull*` (gated by `SWEEP_STATES=1`, mocked API, made-up data). An old shot was kept only where a fresh run of the old runner drew the same pixels. 13 rows have no shot (not built, not reachable, or no look of their own; the reason is in the note) and 52 have one width only.
+- The missing-wording list named in the brief was not attached, so it was rebuilt: 2,918 strings from `apps/web/src` checked against page `0:1` (read only), 648 not found in a visible, non-archived node. Screen-reader-only labels were left out. `docs/figma-full-missing-wording-web.tsv` gives each string a ledger row, or says why it is not a state.
+- PR #1429 merged during the pass. Its report-outcome notification rows are in the ledger; their wording was checked only against frames named for notifications, activity, reports, appeals and moderation.
+- No product code changed. Nothing changed in Figma.
+
+## 529. Updates 2026-12-28 (push alerts after an account switch; founder instruction of 2026-12-28; no B-ID; Decision Log #999; counter: register size unchanged)
+
+- Signing in as a second account without logging out left the first account's push subscription on in that browser, and the server refuses to move it to the second account.
+- The web app now turns it off when another account takes over: in a tab that held the first account it also removes the server row; in any other tab it turns it off in the browser and the row goes at the next send (404 or 410).
+- Not covered: a session that expires while no tab is open leaves alerts on until someone else signs in; a subscription made before this change has no recorded account and is only caught by a tab that held it.
+
+## 530. Updates 2026-12-28 (FA-2 of the full Figma pass: admin state ledger and screenshots; no B-ID; Decision Log #1000; counter: register size unchanged)
+
+- `docs/figma-full-ledger-admin.tsv` has 1,068 rows: 1,049 Admin Console states and 19 pieces of wording that no screen can show (the reason is in the note). 251 rows read "exists" with their A32-G frame id, 817 read "to check". An id on a "to check" row is an unverified A32-C match.
+- Shots: 714 rows reuse a `web-states-sweep-3` picture, kept only where a fresh run of the old runner on today's code drew the same pixels. 309 new JPEGs are in `docs/screens/web-states-sweep-4/` with an `admin-` prefix (167 retakes of changed screens, 142 states not drawn before), from `apps/web/src/pages/adminSweepStatesFull*` (gated by `SWEEP_STATES=1`, mocked API, made-up data).
+- 25 old states no longer render as they were written (mostly a role now gets the No access page); each row shows what the screen draws today.
+- 20 rows have no 1280 shot: the 19 above and the narrow-only Menu panel.
+- The attached missing-wording list was not attached, so it was rebuilt from `apps/admin/src` against page `0:1` (read only): 556 strings not found in a visible, non-archived node. `docs/figma-full-missing-wording-admin.tsv` gives each a ledger row, or says why it is not a state.
+- `apps/web/src/pages/pagesSweepStates.test.ts` gained only an export block, so the new files can reuse its mocks. No product code changed. Nothing changed in Figma.
+
+## 531. Updates 2026-12-28 (FA-3 run 1 of the full Figma pass: first frames from the state ledgers; no B-ID; Decision Log #1001; counter: register size unchanged)
+
+- 60 new frames on page `0:1` (the run's cap), all admin. 29 admin frames and 20 web age-proof frames fixed in place.
+- The web age-proof frames no longer say the upload takes a PDF.
+- Ledger rows left "to check": 697 admin, 1,585 web. Full record, method per row and founder notes: `docs/figma-fa3-run-1-report.md`.
+- The original 5,158 top-level ids are unchanged and in order. The total node count could not be compared (reason in the report).
+- No code changed. Dark mode not checked.
+
+## 532. Updates 2026-12-28 (pre-launch FX15: report notice wording, browser cover for recent changes, full run and launch gate records; founder decisions of 2026-12-27 and 2026-12-28; no B-ID; Decision Log #1002 and #1003; counter: register size unchanged)
+
+- Decision Log #1002: no full Playwright suite is run on the real domains. Where B-248 and B-267 (a) above ask for one, this replaces that part; the sign-in, refresh and sign-out checks on the real domains stay (runbook step 6.5).
+- Decision Log #1003: the reported person's four action notices end "If you disagree, contact us." and open Contact Us. The wording stays draft until safeguarding review.
+- The Admin Console text about the reported person (Open Reports and Report Detail) now says they get a notice that says what was decided, and that they are not told about a dismissed report (#997). On the founder's instruction it also no longer says that deactivating a room sends the reporter no email.
+- Browser journeys added for the changes merged since the last full run (`e2e/tests/94-a` to `94-e`).
+- Launch gate results recorded in `docs/launch-gate-runbook.md` from founder statements and founder-supervised checks: 6.5, 6.11 (closed), 6.12 and 6.15 passed; step 6.12's wording about the card step was corrected to match the code. Runs and totals: `docs/qa-prelaunch-fx15-report.md`.
+
+## 533. Updates 2026-12-28 (FA-3 run 2 of the full Figma pass: more admin frames from the state ledger; no B-ID; Decision Log #1004; counter: register size unchanged)
+
+- 60 new frames on page `0:1` (the run's cap), all admin, and 1 admin frame fixed in place.
+- Covered: competitions (create, manage, list), contact enquiries and enquiry detail, contest overview and cycle detail.
+- Ledger rows left "to check": 626 admin, 1,585 web. Full record, method per row and founder notes: `docs/figma-fa3-run-2-report.md`.
+- The original 5,278 top-level ids are unchanged and in order. The one node count change among them is the fixed frame.
+- No code changed. Dark mode not checked.
+
+## 534. Updates 2026-12-28 (FA-3 run 3 of the full Figma pass: more admin frames from the state ledger; no B-ID; Decision Log #1005; counter: register size unchanged)
+
+- 60 new admin frames and 24 fixed: contest, dashboard, delete role, date-of-birth correction and its pending list, edit role. 124 ledger rows done.
+- Left "to check": 502 admin and 1,585 web rows.
+- Report: `docs/figma-fa3-run-3-report.md`. Figma and docs only.
+
+## 535. Updates 2026-12-28 (report a Bants room from inside it; founder instruction of 2026-12-28; no B-ID; Decision Log #1006; counter: register size unchanged)
+
+- "Report room" was only on the Bants room list; the room page had no way to report the room.
+- The room page now has "Report room" beside the title, for everyone but the room's creator. It is the same dialog and the same `POST /reports` (`banter_room`) as the list. It is offered on an inactive room too. No API change.
+- Not drawn in Figma: the room page frames need this control.
+
+## 536. Updates 2026-12-29 (FA-3 run 4 of the full Figma pass: more admin frames from the state ledger; no B-ID; Decision Log #1007; counter: register size unchanged)
+
+- 60 new admin frames and 24 fixed: edit-role vetting, match emergency contact, finish tournament, generate fixtures, held investigations, incorrect-details reports, invitations and invite members. 97 ledger rows done.
+- Left "to check": 405 admin and 1,585 web rows.
+- Report: `docs/figma-fa3-run-4-report.md`. Figma and docs only.
+
+## 537. Updates 2026-12-29 (admin site not indexed; contact file for the public site; founder instruction of 2026-12-29; no B-ID; Decision Log #1008; counter: register size unchanged)
+
+- Both admin static sites send `X-Robots-Tag: noindex, nofollow, noarchive`; the admin build also has a `robots.txt` that disallows everything and a robots meta tag.
+- The web build publishes a contact file under `/.well-known/`. Its expiry is a renewal item in `docs/deployment.md`, "Promotion steps".
+- The web site's robots handling is unchanged.
+
+## 538. Updates 2026-12-29 (author names cut off on phones in post cards; founder instruction of 2026-12-29; no B-ID; Decision Log #1009; counter: register size unchanged)
+
+- Beside Follow and Report the author's name had too little room on a phone: 2px at 320px, and "bluepitch_b" was still cut at 390px. The staging retest of #1006 found it in a room; the Community feed had the same fault.
+- At 560px and below the card header is now two rows: avatar, name and Report on the first; Follow (or, on your own post, "Post options") on the second. A very long name still ends in "…". An open menu no longer changes the header height. Wider screens are unchanged. One stylesheet; no behaviour change.
+- Not drawn in Figma: the phone post card frames need the two-row header.
+
+## 539. Updates 2026-12-29 (FA-3 run 5 of the full Figma pass: more admin frames from the state ledger; no B-ID; Decision Log #1010; counter: register size unchanged)
+
+- 58 new admin frames and 102 existing ones changed: sign-in and two-factor, matches, media library, preview and upload, media review. 107 ledger rows done.
+- Left "to check": 298 admin and 1,585 web rows.
+- Report: `docs/figma-fa3-run-5-report.md`. Figma and docs only.
+
+## 540. Updates 2026-12-29 (FA-3 run 6 of the full Figma pass: more admin frames from the state ledger; no B-ID; Decision Log #1011; counter: register size unchanged)
+
+- 59 new admin frames and 37 existing ones changed: moderation queue, daily point caps, admin profile and two-factor, report detail, set a new password. 123 ledger rows done.
+- Left "to check": 175 admin and 1,585 web rows.
+- Report: `docs/figma-fa3-run-6-report.md`. Figma and docs only.
+
+## 541. Updates 2026-12-29 (FA-3 run 7 of the full Figma pass: the last admin frames from the state ledger; no B-ID; Decision Log #1012; counter: register size unchanged)
+
+- 60 new admin frames and 3 existing ones changed: match pages, admin search, staff roles, suspected illegal imagery, talent weeks, tournaments, user detail, username reviews. 175 ledger rows done.
+- Left "to check": 0 admin and 1,585 web rows.
+- Report: `docs/figma-fa3-run-7-report.md`. Figma and docs only.
+
+## 542. Updates 2026-12-29 (Cloudflare and DNS settings recorded in the deployment steps; founder decision; no B-ID; Decision Log #1013; counter: register size unchanged)
+
+- `docs/deployment.md`: TLS and Always Use HTTPS on the `soccernity.com` zone, the reason for the `Media nosniff` rule, the DMARC report address and HSTS on the production media host.
+- Production promotion steps: media host checks and a note on CAA records.
+- The web CSP description names the exact account host, as `render.yaml` does. Docs only.
+
+## 543. Updates 2026-12-29 (FA-3 run 8 of the full Figma pass; no B-ID; Decision Log #1014; counter: register size unchanged)
+
+- First web run: 77 web ledger rows done (10 exists, 37 fixed, 30 drawn), 60 new frames; admin rows left to check: 0, web rows left: 1,508 of 1,594.
+- Verify email prompt and invalid-link frames carried out-of-date wording; the frames now match the code. No code changed.
+- Report: `docs/figma-fa3-run-8-report.md`.
+
+## 544. Updates 2026-12-29 (FA-3 run 9 of the full Figma pass; no B-ID; Decision Log #1015; counter: register size unchanged)
+
+- 56 web ledger rows done (18 exists, 8 fixed, 30 drawn), 60 new frames; admin rows left to check: 0, web rows left: 1,452 of 1,594.
+- The change guardian email frames carried an out-of-date warning line; they now match the code. No code changed.
+- Report: `docs/figma-fa3-run-9-report.md`.
+
+## 545. Updates 2026-12-29 (FA-3 run 10 of the full Figma pass; no B-ID; Decision Log #1016; counter: register size unchanged)
+
+- 90 web ledger rows done (11 exists, 48 fixed, 30 drawn, 1 no screen), 60 new frames; admin rows left to check: 0, web rows left: 1,362 of 1,594.
+- The username review and create profile frames had no Sign out link and an old free-text club field; they now match the code. No code changed.
+- Report: `docs/figma-fa3-run-10-report.md`.
+## 546. Updates 2026-12-29 (FX16: moderation confirmations, small web fixes, dependency updates and the full run; founder instruction of 2026-12-29; no B-ID; Decision Log #1017 and #1018; counter: register size unchanged)
+
+- Remove Content, Warn User, Dismiss Report and Deactivate Room open a confirmation that says who is affected and who is told. Cancel and Escape send nothing.
+- Web: the room list offers no report on your own room; a room that is not active shows "This room is not active. New posts are turned off." in place of the post box; "1 member"; "No rooms yet." when nothing was searched; "Report room" lines up with the title on phones; the sign-in and sign-up side pictures have their space reserved.
+- Long usernames in post cards wrap at 560px and below (#1018). This goes further than #1009, which left about 11 characters readable at 320px.
+- axios, node-forge, semver and vite updated within their major versions; the expired audit allowlist entry removed.
+- Report: `docs/qa-prelaunch-fx16-report.md`.
+
+## 547. Updates 2026-12-29 (FA-3 run 11 of the full Figma pass; no B-ID; Decision Log #1019; counter: register size unchanged)
+
+- 50 web ledger rows done (14 exists, 4 fixed, 32 drawn), 60 new frames; admin rows left to check: 0, web rows left: 1,312 of 1,594.
+- Older comment and upload frames showed disabled buttons as solid navy; they are now faded. No code changed.
+- Report: `docs/figma-fa3-run-11-report.md`.
+
+## 548. Updates 2026-12-29 (FA-3 run 12 of the full Figma pass; no B-ID; Decision Log #1020; counter: register size unchanged)
+
+- 82 web ledger rows done (28 exists, 19 fixed, 35 drawn), 59 new frames; admin rows left to check: 0, web rows left: 1,230 of 1,594.
+- Phone post card frames now lay out Follow under the name, and the logged-out phone navbar has its menu button. No code changed.
+- Report: `docs/figma-fa3-run-12-report.md`.
+
+## 549. Updates 2026-12-29 (FA-3 run 13 of the full Figma pass; no B-ID; Decision Log #1021; counter: register size unchanged)
+
+- 52 web ledger rows done (13 exists, 4 fixed, 35 drawn), 60 new frames; admin rows left to check: 0, web rows left: 1,178 of 1,594.
+- The rows cover conversation message menus, edit and delete states, the conversation page states, its menu, toasts and dialogs, New message, and the first own profile states. No code changed.
+- Report: `docs/figma-fa3-run-13-report.md`.
+
+## 550. Updates 2026-12-30 (FA-3 run 14 of the full Figma pass; no B-ID; Decision Log #1022; counter: register size unchanged)
+
+- Web ledger: 71 rows done (27 exists, 35 drawn, 8 fixed, 1 no screen); 1,107 of 1,594 rows still to check. Admin ledger: none left.
+- Report: `docs/figma-fa3-run-14-report.md`, with the changed frames and the standing check.
+- For the founder: the Manage account password boxes have no styling; "Profile updated." is never seen. The blank confirm-button labels are fixed in a separate pull request (#1464).
+
+## 551. Updates 2026-12-30 (FA-3 run 15 of the full Figma pass; no B-ID; Decision Log #1023; counter: register size unchanged)
+
+- Web ledger rows 474 to 545 done: the last Edit profile states, another person's profile, and the first part of Notifications. 66 rows: 30 drawn, 27 exists, 9 fixed. 60 new frames.
+- Rows left "to check": admin 0 of 1,068; web 1,041 of 1,594.
+- Figma and docs only. Report: `docs/figma-fa3-run-15-report.md`.
+
+## 552. Updates 2026-12-30 (FX17: confirmations on appeals, date of birth correction and media approval; browser test parts rebalanced; founder instruction of 2026-12-30; no B-ID; Decision Log #1024; counter: register size unchanged)
+
+- Uphold Original Decision, Overturn Decision, Approve (date of birth correction) and both media Approve buttons open the shared confirmation step, which says what happens and who is told. Cancel and Escape send nothing; a second click sends nothing more; errors show as before.
+- Founder instruction, same day: the text and the approval notice on Pending date-of-birth corrections no longer say a guardian is always told. The page says it depends on the account; the notice reads "Correction approved and applied." The same on Correct date of birth, in the confirm step and in the waiting message.
+- "E2E Playwright (on demand)": the three parts of a whole run are weighted `61:22:117`, about 91, 83 and 78 minutes of tests (`e2e/README.md`, "Keeping the parts even").
+- `docs/launch-gate-runbook.md` step 6.10: product code changed after `d1fd38ae`, so a new full run is needed before launch.
+- Browser run of the affected specs: 184 passed, 0 failed, 0 flaky (run 52649127144); after the wording changes, 45 passed (run 52651745478) and 68 passed (run 52657592719), both with 0 failed and 0 flaky. The whole suite was not run.
+
+## 553. Updates 2026-12-30 (FA-3 run 16 of the full Figma pass; no B-ID; Decision Log #1025; counter: register size unchanged)
+
+- Web ledger rows 546 to 607 and 609 done: the rest of Notifications, Follow requests, Feature on Home, the guardian clip approval pages, a few article and blog states, and part of Match centre. 63 rows: 33 drawn, 21 exists, 7 fixed, 2 no screen. 60 new frames.
+- Rows left "to check": admin 0 of 1,068; web 978 of 1,594.
+- Figma and docs only. Report: `docs/figma-fa3-run-16-report.md`.
+
+## 554. Updates 2026-12-30 (FA-3 run 17 of the full Figma pass; no B-ID; Decision Log #1026; counter: register size unchanged)
+
+- **Done:** web ledger file rows 608 to 700 except 615 (Match centre, legal, kickoff alert, app-wide states, header, drawer, Home, Live filter); 60 new frames. Admin: 6 confirmation pop-ups drawn and 15 frames reworded to match #1465. Admin ledger 0 rows left of 1,074; web 887 of 1,594.
+- **Open for the founder:** the Terms and Privacy draft banner is see-through while stuck; the gold match header border and yellow card marks are a third colour with no variable. Details in `docs/figma-fa3-run-17-report.md`.
+- **Next:** web ledger file row 615, then from row 701.
+
+## 555. Updates 2026-12-30 (FA-3 run 18 of the full Figma pass; no B-ID; Decision Log #1027; counter: register size unchanged)
+
+- 59 new frames: Sports Hub list states, the rest of Match centre and the blog list states. A "Finished" card was added to the two kickoff alert card state sheets.
+- 855 web ledger rows are left to check; the admin ledger has none. The next run starts at web ledger file row 732.
+- Report: `docs/figma-fa3-run-18-report.md`. Figma and docs only; no code changed.
+
+## 556. Updates 2026-12-30 (FA-3 run 19 of the full Figma pass; no B-ID; Decision Log #1028; counter: register size unchanged)
+
+- Web ledger file rows 732 to 792 done: 40 drawn, 18 exists, 3 fixed. Web rows left "to check": 794 of 1,594. Admin: none left.
+- 60 new frames (40 desktop, 20 phone). Every row was checked by opening the frame and the shot. No layer deleted; original top-level node ids unchanged and in order.
+- Report: `docs/figma-fa3-run-19-report.md`. Next run starts at web ledger row 793.
+
+## 557. Updates 2026-12-30 (A34-A wording and small fixes; no B-ID; Decision Log #1029; counter: register size unchanged)
+
+- Decision Log #1029 (the whole round): clearer wording while a picture or video is checked; one line when a message cannot be started (status 404 unchanged); date of birth queue says "a different child-safety-vetted superadmin" and offers Approve and Decline only to roles that pass the gate (`superadmin` and `admin`); staff account and password reset email sentences; team page rows, names, counts and cancelled fixtures; add-players layout on phones; "Turning on…"; Register your team page while consent is waiting.
+- Open: the add-players label overlap was not reproduced, so it needs a look on a phone at 360px and 390px.
+- #1025 to #1028 went to FA-3 runs 16 to 19, which merged first, so this round is #1029 and Section 557. Report: `docs/a34-wording-and-small-fixes-report.md`.
+
+## 558. Updates 2026-12-30 (FX18: pull requests #1468 and #1470 brought in together, two Bants fixes and browser tests; no B-ID; Decision Log #1030; counter: register size unchanged)
+
+- Brought in with merge commits: #1468 at `cf60ad65` (refused Join no longer breaks the room card) and #1470 at `55bdc2c8` (A34-A wording and small fixes, Section 557; first at `ecda0ef4`, then its own merges of `main`).
+- Where #1470 met FX17 on the two date of birth pages, the FX17 guardian sentences stay ("depends on the account") with #1470's "child-safety-vetted superadmin" wording and its rule that Approve and Decline show only to roles that can use them.
+- Founder decision: a Bants room that is not active offers no Join in the list and no Add to My Bants on its page. Someone who has joined still sees Leave, or In My Bants. When the button goes after Leave or removing, focus moves to the room name or the Room feed heading. The server is unchanged.
+- Founder decision: the create dialog is headed "Create a room" with a "Create" button. Topics inside a room keep their name.
+- Founder decision: "Report" showing again after a reload stays as it is.
+- Browser tests updated to the new wording and screens; new specs `96-b-fx18-inactive-rooms` and `96-c-fx18-add-players-phone` (add-players form at 360px and 390px with a very long name and username).
+- Browser run 52667187512 (45 spec files): 659 passed, 3 failed, 0 flaky, 5 skipped (spec 15's sixth withdraw attempt needs a fresh API process; spec 41 tests 7 to 10 did not run after test 6 failed). Test 6 of spec 41 did not scroll to a lazily loaded feed picture and was fixed.
+- Browser run 52675192736 (specs 16, 41, 96-b, 96-c): 41 passed, 2 failed, 0 flaky, 0 skipped. The whole suite was not run.
+- That run found two layout faults: in the Bants list at 1101px a refusal squeezed the room name until a word broke, and on Add players at 360px the "has been added." line ran off the screen with a very long username. Fixed by founder instruction: the room name keeps a minimum width and the refusal wraps; tournament notices and errors break a long username.
+- Browser run 52679832128 (15 spec files of the Bants and tournament player screens, after the fixes): 146 passed, 0 failed, 0 flaky, 0 skipped.
+- The add-players form itself has no overlap at 360px or 390px, which answers the open line in Section 557.
+
+## 559. Updates 2026-12-30 (FA-3 run 20 of the full Figma pass; no B-ID; Decision Log #1031; counter: register size unchanged)
+
+- Web ledger rows 793 to 856 done: 30 drawn (60 frames, desktop and phone), 16 fixed, 18 already there. 730 web rows left "to check"; the admin ledger has none.
+- Frames changed to match the code: phone Leaderboard filter bars, the Contest tab "Past contests" link and empty lines, Competition tab empty and loading states, and club search loading and error.
+- Figma and docs only. Light mode only. Report: `docs/figma-fa3-run-20-report.md`.
+
+## 560. Updates 2026-12-30 (FA-3 run 21 of the full Figma pass; no B-ID; Decision Log #1032; counter: register size unchanged)
+
+- Web ledger rows 857 to 935 done: 30 drawn (60 frames, desktop and phone), 2 fixed, 47 already there. 651 web rows left "to check"; the admin ledger has none.
+- Existing frames changed: a "Not approved" row added to the post picker, the desktop voting frame made taller, and the vote button component's colours bound to existing variables.
+- Figma and docs only. Light mode only. Report: `docs/figma-fa3-run-21-report.md`.
+## 561. Updates 2026-12-30 (FA-3 run 22 of the full Figma pass; no B-ID; Decision Log #1033; counter: register size unchanged)
+
+- Web ledger rows 936 to 993 done: 30 drawn (60 frames, desktop and phone), 10 fixed, 18 already there. 593 web rows left "to check"; the admin ledger has none.
+- Existing frames changed: missing states, buttons and blocks added to the predict rows, Teams and register-team frames so they match the code; two predict start frames moved to make room.
+- Figma and docs only. Light mode only. Report: `docs/figma-fa3-run-22-report.md`.
+
+## 562. Updates 2026-12-30 (FA-3 run 23 of the full Figma pass; no B-ID; Decision Log #1034; counter: register size unchanged)
+
+- Web ledger rows 994 to 1088 done: 30 drawn (60 frames, desktop and phone), 18 fixed, 47 already there. 498 web rows left "to check"; the admin ledger has none.
+- Existing frames changed to match the code: team registered, team page, fixture and tournaments list frames; the guardian team approval frames no longer carry the "[COPY PENDING LEGAL REVIEW]" tag, which the page does not show. Legal review of that wording is not recorded as done.
+- Figma and docs only. Light mode only. Report: `docs/figma-fa3-run-23-report.md`.
+
+## 563. Updates 2026-12-30 (FA-3 run 24 of the full Figma pass; no B-ID; Decision Log #1035; counter: register size unchanged)
+
+- Web ledger rows 1089 to 1193 except 1192: 30 drawn (60 frames, desktop and phone), 34 fixed, 40 already there. 394 web rows left "to check"; the admin ledger has none.
+- A layout script moved 39 frames in section `7820:169720` and 168 in `7843:177126` downwards, more than the changed frames needed. Old positions were not recorded; Figma version history has them.
+- Figma and docs only. Light mode only. Report: `docs/figma-fa3-run-24-report.md`.
+
+## 564. Updates 2026-12-30 (Cloudflare settings for the media host recorded in the deployment steps; founder decision; no B-ID; Decision Log #1036; counter: register size unchanged)
+
+- `docs/deployment.md`: manual steps 12 to 15 (URL rewrite rule, URL Normalization, custom rule, edge cache lifetime and the bucket's public address), and the edge limit of 1 day in step 7.
+- Production promotion steps: further media host checks.
+- The post-media README's "Caching" and founder steps say the same. The web CSP description's note on the account host is reworded. Docs only.
+
+## 565. Updates 2026-12-30 (A34-B Figma sync with A34-A; no B-ID; Decision Log #1037; counter: register size unchanged)
+
+- Figma follows the A34-A changes: media checking lines, date of birth approver wording, team page and add-player layouts, hidden zero player badges, two email frames.
+- Six new frames: the "cannot start a message" line on two screens and one register-team variant, desktop and phone.
+- Web and admin ledger rows updated; three web ledger rows added. Figma and docs only. Light mode only. Report: `docs/figma-a34b-sync-report.md`.
+
+## 566. Updates 2026-12-30 (optional reason when removing content; no B-ID; Decision Log #1038; counter: register size unchanged)
+
+- The API accepts an optional `reason` (500 characters at most) with `content_removed` as well as `dismissed`, and stores `content_removed; reason=...` in the action-log notes. Any other action with a reason is still refused.
+- The report page sends the typed reason with Remove Content and Dismiss Report only. The line under the box says which of the two are offered and who can read the text.
+- The action log reads "Content removed. Reason: ...". Report: `docs/a35-removal-reason-report.md`. Figma is to be updated afterwards. (Figma done: Section 568, Decision Log #1040.)
+
+## 567. Updates 2026-12-30 (FA-3 run 25 of the full Figma pass; no B-ID; Decision Log #1039; counter: register size unchanged)
+
+- 69 web ledger rows checked: 28 exist, 31 drawn, 10 fixed; 60 new frames. 325 web rows are left, no admin rows.
+- The create dialog frames follow the code's current wording ("Create a room", "Create"); the sweep-4 pictures of it are older.
+- For the founder: the adult consent page has no Decline button because the API has no route for an adult to decline. The frames that drew one now hide it.
+- Report: `docs/figma-fa3-run-25-report.md`. Figma and docs only. Light mode only.
+
+## 568. Updates 2026-12-30 (A35-B Figma sync with A35-A; no B-ID; Decision Log #1040; counter: register size unchanged)
+
+- The line under the reason box follows the code on 47 report page frames: 39 name Remove Content or Dismiss Report, 8 name Dismiss Report only.
+- The audit log "Decision notes" frame has a row for a removal with a reason.
+- Figma and docs only. Light mode only. Report: `docs/figma-a35b-sync-report.md`.
+
+## 569. Updates 2026-12-30 (FA-3 run 26 of the full Figma pass; no B-ID; Decision Log #1041; counter: register size unchanged)
+
+- Figma and docs only. No code changed. Light mode only.
+- 60 web ledger rows checked, each by opening the frame and the screenshot: 14 exists, 29 drawn, 17 fixed.
+- 60 new frames. 265 web rows are still "to check"; the admin ledger has none.
+- Where the code changed after the screenshots, the frames follow the code.
+- Report: `docs/figma-fa3-run-26-report.md`.
+
+## 570. Updates 2026-12-30 (FX19: small screen fixes from the staging check; founder decision; no B-ID; Decision Log #1042; counter: register size unchanged)
+
+- Admin, pending date of birth corrections: seven columns of its own above 720px, names wrap and are not cut off, Approve and Decline are in view at 1280px and wider. The card layout at 720px and below is unchanged.
+- Admin, "Waiting for a second approver": the closing date is written as in the queue (06 Jan 2027).
+- Web, Edit Profile: the password boxes under Deactivate and Delete look like the other inputs in the dialog.
+- Web, fixtures: one that the other registered team has not accepted is tagged AWAITING REPLY. On phones that row's team name has a line of its own.
+- Web, Bants: when a Join or Add to My Bants is refused and the room is no longer active, the card or page updates in place and the refusal stays on screen. The server is unchanged.
+- Admin, guardian details box on the correction form: the founder's new words. The box shows when the new date makes the account a minor in a different age group, no guardian is on file and the account is not waiting for deletion (founder, 2026-12-30).
+- One result is held for the founder.
+- Founder decision, left as they are: Decline and Withdraw act on one click; "Report" shows again on a room after a reload; only the person who reported gets an email after a removal.
+- Figma is to be updated afterwards. Report: `docs/qa-prelaunch-fx19-report.md`.
+- Figma was updated: Register Section 584, Decision Log #1056.
+
+## 571. Updates 2026-12-30 (FA-3 run 27 of the full Figma pass; no B-ID; Decision Log #1043; counter: register size unchanged)
+
+- Figma and docs only. No code changed. Light mode only.
+- 51 web ledger rows checked, each by opening the frame and the screenshot: 19 exists, 30 drawn, 2 fixed.
+- 60 new frames. 214 web rows are still "to check"; the admin ledger has none.
+- Report: `docs/figma-fa3-run-27-report.md`.
+
+## 572. Updates 2026-12-30 (FA-3 run 28 of the full Figma pass; no B-ID; Decision Log #1044; counter: register size unchanged)
+
+- Figma and docs only. No code changed. Light mode only.
+- 65 web ledger rows done: 10 exists, 29 drawn, 25 fixed, 1 no screen.
+- 58 new frames. 149 web rows are still "to check"; the admin ledger has none.
+- Report: `docs/figma-fa3-run-28-report.md`.
+
+## 573. Updates 2026-12-30 (FA-3 run 29 of the full Figma pass; no B-ID; Decision Log #1045; counter: register size unchanged)
+
+- Figma and docs only. No code changed. Light mode only.
+- 93 web ledger rows done: 62 exists, 30 drawn, 1 fixed.
+- 60 new frames. 56 web rows are still "to check"; the admin ledger has none.
+- Report: `docs/figma-fa3-run-29-report.md`.
+
+## 574. Updates 2026-12-31 (FA-3 run 30, the last run of the full Figma pass; no B-ID; Decision Log #1046; counter: register size unchanged)
+
+- Figma and docs only. No code changed. Light mode only.
+- 56 web ledger rows done: 32 exists, 18 drawn, 6 fixed. No rows are left on either ledger.
+- The closing check found an admin confirm box and one admin message with no frame; both are now drawn. 41 new frames in all.
+- Frames with a colour not bound to a variable are listed in `docs/figma-fa-closeout.md`.
+- Report: `docs/figma-fa3-run-30-report.md`.
+
+## 575. Updates 2026-12-31 (FX20: wording fixes; founder decision; no B-ID; Decision Log #1047; counter: register size unchanged)
+
+- Admin, guardian details box on the correction form: the founder's new words. When the box shows is unchanged.
+- Admin, suspend dialog: the guardian line now says the guardian is told if the guardian has approved the account and guardian notices are on.
+- Admin, date of birth approval: three sentences now say "child-safety-vetted admin or superadmin".
+- Web, Change email: the under-18 line now says the guardian may be told. The same people see it.
+- No server or behaviour change.
+- Founder decision, left as they are: a same age group correction for an account that is already a minor with no guardian on file still applies at once and records no guardian; a correction asked for while an account was waiting for deletion is still refused at approval if the deletion was cancelled and no guardian is on file.
+- One result is held for the founder.
+- Figma is to be updated afterwards. Report: `docs/qa-prelaunch-fx20-report.md`.
+- Figma was updated: Register Section 584, Decision Log #1056.
+
+## 576. Updates 2026-12-31 (DM-2: dark mode in the web app; founder decision; no B-ID; Decision Log #1048; counter: register size unchanged)
+
+- The web app follows the device setting. Settings, Accessibility has a Light, Dark or System control (System is the default), saved on the device. It works signed out.
+- The theme is set before the page draws, by a script served from the app.
+- Two new tokens for the main button: navy with white text in light, green with navy text in dark.
+- Navy used as text, icon or line colour now follows the text colour. Navy fills that stay navy keep white text.
+- Light mode is kept as it was.
+- Not done: the Admin Console and emails. DM-1 (Section 577) added the two Figma button variables.
+- Second pass, against the DM-1 dark frames (Sections 577 and 578): the signed-in header takes the page colour; Register, Create your profile, Forgot and Reset password, Sports Hub, the match page and the invitation opt-out page sit on the card colour. Remaining differences are listed in the report.
+- Third pass, against the DM-1 run 3 menus and dialogs (Section 579): crop cover photo box and profile club picker rows changed to match; the final week carousel play triangle fixed.
+- Report: `docs/dm-2-dark-web-report.md`. Screens: `docs/screens/dark-web/`.
+
+## 577. Updates 2026-12-31 (DM-1 run 1: dark mode designs in Figma; founder decision; no B-ID; Decision Log #1049; counter: register size unchanged)
+
+- Founder decisions (2026-12-31): one dark design per screen, plus main dialogs and every email; existing Dark mode, no new hue or hex; main buttons are green with navy text in dark and stay navy with white text in light.
+- Two new Figma variables: `color/button/primary-bg` and `color/button/primary-text`. The shared primary Button is bound to them. 20 colour variables now.
+- 189 dark frames in the new section `8727:430028` (51 emails, 69 web routes at desktop and phone). One missing light email drawn.
+- Ledger: `docs/figma-dark-ledger.tsv`. 120 of 338 rows done, 213 to do.
+- Low-contrast items and open points are in `docs/figma-dm1-run-1-report.md`.
+- Section 576 and #1048 belong to the open PR #1497.
+
+## 578. Updates 2026-12-31 (DM-1 run 2: dark mode designs in Figma; founder decision; no B-ID; Decision Log #1050; counter: register size unchanged)
+
+- 160 more dark frames in section `8727:430028`: 41 web routes, 67 admin routes and 12 web menus and dialogs.
+- Ledger: `docs/figma-dark-ledger.tsv`. 240 of 338 rows done, 93 to do (menus and dialogs).
+- No code, variable, component or light frame changed.
+- Low-contrast items and open points are in `docs/figma-dm1-run-2-report.md`.
+
+## 579. Updates 2026-12-31 (DM-1 run 3, the last run: dark mode designs in Figma; founder decision; no B-ID; Decision Log #1051; counter: register size unchanged)
+
+- The last 93 ledger rows: menus, dialogs and overlays (32 web, 61 admin). 92 new dark frames; one row reuses a frame from run 2.
+- DM-1 is finished: 441 dark frames in section `8727:430028`. Samples section `8722:429616` renamed to ARCHIVED.
+- No code, variable, component or light frame changed.
+- Low-contrast items and open points are in `docs/figma-dm1-run-3-report.md`.
+
+## 580. Updates 2026-12-31 (dark admin dashboard chart colour; founder decision; no B-ID; Decision Log #1052; counter: register size unchanged)
+
+- Founder decision (2026-12-31): the admin dashboard chart bars are brand green in dark. Light stays navy.
+- Changed in Figma on the dark dashboard frame (`8748:21551`). Contrast on the card goes from 1.4 to 7.2.
+- The admin app has no dark mode in code yet. When it gets one, `.admin-dashboard__chart-bar` should follow this decision. Done in code by #1053 (Section 581).
+
+## 581. Updates 2026-12-31 (DM-3: dark mode in the admin console and emails; founder decision; no B-ID; Decision Log #1053; counter: register size unchanged)
+
+- The Admin Console follows the device setting, with Light, Dark or System on Admin Profile (every staff role reaches it), saved on the device. No inline script.
+- Emails: one dark `prefers-color-scheme` block in the shared layout, with a dark logo mark. Light is unchanged.
+- Gmail does not support the media query and may recolour mail itself. Real mail apps were not tested.
+- Report: `docs/dm-3-dark-admin-email-report.md`. Screens: `docs/screens/dark-admin/`, `docs/screens/dark-email/`.
+
+## 582. Updates 2026-12-31 (selected states in dark, and change notes off the Terms and Privacy pages; founder decision; no B-ID; Decision Log #1054; counter: register size unchanged)
+
+- Founder decision (2026-12-31): in dark, selected toggles and tabs that were filled navy are green with navy text and icons, on web and admin. Underline tabs and the admin side menu are unchanged. Light is unchanged.
+- Figma: the same change on 20 layers in the "DARK MODE" section, using the two button variables. Nothing created or deleted.
+- The Terms and Privacy pages no longer show "[v0.x CHANGED ...]" notes, stray `**` or the version history. The source document is not edited. The draft warning and the [PROPOSAL] and [OPEN] markers stay.
+- Report, with every removed passage: `docs/selected-states-and-legal-notes-report.md`. Screens: `docs/screens/selected-states-dark/`, `docs/screens/legal-notes-removed/`.
+
+## 583. Updates 2026-12-31 (FX21: guardian wording and table column; founder decision; no B-ID; Decision Log #1055; counter: register size unchanged)
+
+- Admin, seven guardian sentences: each now says the guardian is emailed only when the guardian has approved the account, as well as the account being under 18 and guardian notices being on. These are the founder's words.
+- The suspend dialog, the date of birth screens, the hourly limit on notices and the server's messages are unchanged.
+- Admin, pending date of birth corrections: the age group column is wider (144px, table minimum 916px) and its labels do not wrap above 720px. The cards at 720px and below are unchanged.
+- No server or behaviour change.
+- Figma is to be updated afterwards. Report: `docs/qa-prelaunch-fx21-report.md`.
+- Figma was updated: Register Section 584, Decision Log #1056.
+
+## 584. Updates 2026-12-31 (Figma follows FX19, FX20 and FX21; founder decision; no B-ID; Decision Log #1056; counter: register size unchanged)
+
+- Figma and docs only. Light frames and the matching dark frames now carry the FX19 to FX21 wording and the seven column pending corrections table.
+- Bants rooms lists no longer draw a Join button on an inactive room.
+- Five new frames: the under 16 to under 18 guardian details box, and four "join refused, room no longer active" screens.
+- Closes the "Figma is to be updated afterwards" notes in Sections 570, 575 and 583.
+- Report: `docs/figma-fx-sync-report.md`.
+
+## 585. Updates 2026-12-31 (internal text off the Terms and Privacy pages; founder decision; no B-ID; Decision Log #1057; counter: register size unchanged)
+
+- The public Terms and Privacy pages no longer show references to internal documents, notes to or about the founder and counsel, drafting notes or build status.
+- The source document keeps all of it for counsel, between `<!--internal-->` and `<!--/internal-->` markers. That step changed no wording. New notes meant for the team go between the same markers; a test fails if the usual kinds reach a page.
+- The draft warning and the [PROPOSAL] and [OPEN] markers stay. Three broken bullets in Privacy section 7 are fixed.
+- Later the same day (founder): "not yet built" is removed from the labels on passages checked as built, keeping [PROPOSAL]; Terms 9.1 says Discover "once it launches"; the Contact Us form "is a further route". It stays on the review at the age of majority (not built). The investigation hold wording (Terms 8.4, Privacy 9) now follows the built rules (under-18s, reporters, bad-faith timing), and its label is removed too. Counsel has not seen the new wording.
+- The eight Terms and Privacy frames in Figma now carry the same text as the pages (founder request).
+- Founder requests: the draft warning is no longer see-through while scrolling in light theme, and on phones it scrolls away with the page.
+- Report, with every removed passage and what is left to check: `docs/legal-pages-internal-text-report.md`. Screens: `docs/screens/legal-internal-text-removed/`.
+
+## 586. Updates 2026-12-31 (Add players: phone number label stacks on narrow screens; founder decision; no B-ID; Decision Log #1058; counter: register size unchanged)
+
+- Up to 700px wide (was 560px) the phone number form sits full width under the player, so every row on such a screen is laid out the same way.
+- On those screens the row is not held to a fixed height, and the label stays in the flow and may wrap. The "Added" chip keeps its own height.
+- Above 700px the page is unchanged. No wording, server or behaviour change.
+- An overlap was not reproduced before or after. Figma is unchanged. Report: `docs/a36-add-players-phone-report.md`.
+
+## 587. Updates 2027-01-01 (age-of-majority review removed from the Privacy Policy; founder decision; no B-ID; Decision Log #1059; counter: register size unchanged)
+
+- Privacy Section 9, "Active account data": "or a defined review at the age of majority [PROPOSAL, not yet built]" is removed. The row reads "Account deletion request (see below) or guardian refusal of consent [PROPOSAL]".
+- No passage on the public Terms or Privacy pages is labelled "not yet built" now.
+- The four Privacy frames in Figma carry the same text.
+- No server or behaviour change: at 18 an account becomes an adult account and the guardian is emailed, as before.
+- Counsel has not seen the change.
+- Also, to get CI green: two e2e specs seeded a "16 to 17" person born 2009-01-01, who turned 18 on 2027-01-01 (`main` failed on it too). Their birth years are now worked out from today. Test-only.
+
+## 588. Updates 2027-01-01 (founder decision; no B-ID; Decision Log #1060; counter: register size unchanged)
+
+- Emailed one-time links carry their code after the #. Security finding NEW-M1, details held privately.
+
+## 589. Updates 2027-01-01 (web: live matches, page titles, headings, sign-up age step and small fixes; founder decision; no B-ID; Decision Log #1061; counter: register size unchanged)
+
+- **Live matches.** `GET /sports/live-scores` lists only 'live' matches that kicked off within the last 4 hours (`LIVE_MATCH_WINDOW_MS`). Older rows still stored as live are re-read from the provider: at most one match date per scheduled refresh (6 hours by default), so at most 4 extra provider calls a day at the defaults. Status and score come only from the provider. A refresh that fails or has no budget left does not affect the live list.
+- **Homepage.** The "live now" count and the hero cover every live match (the list is followed page by page, up to 10 pages of 50). The closing buttons are centred on narrow screens.
+- **Page titles.** Each web route sets "Page name | Soccernity"; the homepage stays "Soccernity". Articles use the article title and match pages the two team names. No person's name, username, email address or code appears in a title.
+- **Headings and landmarks.** Each web page has one `h1` and one `main`. Where a state draws no heading, a visually hidden one names the page. The Privacy Policy table area can be reached by keyboard, with a name and a focus ring.
+- **Sign-up age step.** A date giving an age over 120 gets "Enter a valid date of birth.", as the API does. For 24 hours after a date of birth under 18 is entered, this browser keeps an expiry time (no date of birth) under `soccernity.signup.under18.v1`, and a date giving 18 or over shows "We can't change that date here", with "Back" and "Contact us". Invitation links follow the same rule. The new wording is tagged [COPY PENDING LEGAL REVIEW] (two rows in `docs/pending-copy-manifest.md`), so `check:pending-copy` fails until it is cleared. Privacy Policy section 6 gains one sentence about the note; counsel has not seen it.
+- **Footer.** The copyright line shows the current year.
+- **Tap targets.** Measured at 390px wide against WCAG 2.5.8 (24 by 24 px): the smaller targets found are links inside a sentence or have enough space around them, so nothing changed.
+- **Figma.** The new age-step screen: frames `8771:460811` (desktop) and `8771:460846` (mobile), with dark copies `8771:460869` and `8771:460904` in the DARK MODE section. Existing variables only; nothing deleted. The Privacy frames do not yet carry the section 6 sentence.
+
+## 590. Updates 2027-01-01 (sign-up age step wording cleared; founder decision; no B-ID; Decision Log #1062; counter: register size unchanged)
+
+- **Wording.** The founder cleared the wording of the "We can't change that date here" screen. The two [COPY PENDING LEGAL REVIEW] tags are gone from the screen, the wording is unchanged, and `docs/pending-copy-manifest.md` is empty again. `check:pending-copy` passes on fresh web and admin builds. This supersedes the pending-review note in Section 589.
+- **Figma, sign-up.** On frames `8771:460811`, `460846`, `460869` and `460904` the tag layer is hidden and renamed `ARCHIVED tag — wording cleared 2027-01-01`, and the buttons and log-in line moved up.
+- **Figma, Privacy Policy.** The section 6 sentence about the 24-hour note is in the four light frames (`6114:14601`, `6114:14471`, `6116:14792`, `6116:14734`) and the two dark ones (`8748:20266`, `8748:20928`). Each footer moved down and each frame grew to fit. Nothing deleted; no new variables.
+- **Figma, dark Privacy content.** The two dark Privacy frames carried older policy text throughout. Their content is now a copy of the current light content (`8773:460811` desktop, `8773:461129` phone), with the dark border and banner colours; text, type styles and colour variables checked against the light frames. The older content (`8748:20374`, `8748:21036`) is hidden and renamed `ARCHIVED dark-sync 2027-01-01 — older Privacy content`. Nothing deleted.
+
+## 591. Updates 2027-01-01 (FX22: dark mode browser cover, full run and gate record; no B-ID; no Decision Log row; counter: register size unchanged)
+
+- Browser specs added for dark mode in both apps and in emails, for the emailed-link journeys of #1512 that had none, and for the web changes of #1514 and #1515. Test parts rebalanced.
+- Placeholder text takes the secondary text colour in web and Admin (found under 4.5:1 in dark by the new specs; fixed at the founder's request, no new colour).
+- Whole suite on `9e4178cc` ([run 53165250736](https://github.com/Tracymao/soccernity-mvp/actions/runs/53165250736)): 2,415 passed, 0 failed, 0 flaky, 12 skipped by design. Spec 16 and spec 24 passed alone. Clean; launch gate step 6.10 stays closed (holds for `main` once merged).
+- Report: `docs/qa-prelaunch-fx22-report.md`.
+
+## 592. Updates 2027-01-01 (staging QA: high and medium findings fixed; founder decisions; no B-ID; Decision Log #1063; counter: register size unchanged)
+
+Founder decisions of 2027-01-01: (A) a guardian's email is shown only after a follow request; (B) grassroots team pages do not count towards the daily limit on how many different under-18 people one adult is shown (no code change, this is how it already worked).
+
+- **Guardian email.** `GET /users/:id/public-profile` returns `guardianContact` to another person only when they follow the minor or have asked to. A declined request looks the same as a waiting one for 30 days, as before, so the contact disappearing cannot reveal a decline. The two existing brakes still apply after this, and a stranger's visit no longer uses up their daily allowance. This narrows #363; its row in the Build Plan docx still needs the pointer.
+- **Consent wording.** A guardian of an under-16 is no longer told the child can join Banter Rooms; a new row says Banter Rooms and direct messages switch on at 16. The direct-message row now states the real rule: an adult can never start a chat with an under-18. The child's own approval screen follows the same split. `CONSENT_SCREEN_VERSION` is v9. The founder cleared the eight new strings on 2027-01-01, so none carries a pending-review tag and `docs/pending-copy-manifest.md` is empty.
+- **Privacy and terms draft.** Three sentences that said "any viewer" now say people who follow the child or have asked to. Counsel has not seen this. The Figma Privacy frames do not carry it yet.
+- **Reported posts and comments.** Report Detail shows the text, author and date, a post's pictures or video through 5-minute links, and for a comment the post it was written under. Files of an under-18 author are shown only to a child-safety-vetted admin; files set aside as suspected illegal are never included.
+- **Fixtures.** A kick-off more than 2 hours in the past is refused by the API and the form. The confirmation shows the full date with the year and says when the other team still has to accept.
+- **Articles.** Articles can be edited at `/articles/:id/edit`, drafts and published ones, through a new `GET /admin/articles/:id` (editor and superadmin).
+- **Admin sign-in.** When the server cannot be reached at start-up, the console says so and offers "Try again" instead of the login screen.
+- **Deactivating a staff account.** On a staff member's Edit page "Deactivate account" now asks first, with the same dialog as the Roles list (it used to act on one press). Your own Edit page shows a one-line reason instead of the button. This stays a console rule, as on the Roles list: the API still lets a super admin deactivate themselves while another one is active.
+- **Not done.** The screens a child sees while waiting or after a refusal still mention reading Banter Rooms (low finding). The reported content fields, Edit article and "couldn't reach the server" screens have no Figma frames yet.
+
+## 593. Updates 2027-01-01 (staging QA: the 17 low findings fixed; founder request; no B-ID; Decision Log #1064; counter: register size unchanged)
+
+**Messages, search and following**
+- A chat opened by its address finds the other person's name in the caller's own conversation list (up to 5 pages). No new endpoint. Chats still show the default picture, as every message list does: the messaging API sends no picture.
+- Search results open the post and its author's profile. The new-message search leaves you out.
+- A follow, request or unfollow updates every button for that person on the page at once (`lib/followSignal.ts`).
+
+**Young accounts**
+- An under-16 no longer sees "Create a room", "Create a group", "Message" or "New message". The header's copy of the person's own profile decides (`lib/ownAccountLimits.ts`); the server refuses as before, whatever the screen shows. The screens still do not name the age.
+- The child's waiting and refusal pages leave Banter Rooms out for under-16s. The 16 and 17 wording is unchanged. Nothing new is promised: the sentences are the cleared ones without Banter Rooms.
+- Someone waiting for a guardian sees why they cannot post, with the link to their consent status, where the post box would be.
+- The guardian step of sign-up says "Continue"; the request goes out later, once the child's own email is confirmed.
+
+**Sign-in and account**
+- Right password, but the account is waiting to be deleted and cannot be brought back: "This account is closed. Check your inbox for our email about it." No reason is given. Wrong password, unknown email and suspended accounts get the generic answer as before.
+- Deactivating an account emails its owner (`account-deactivated`), with a link to reset the password.
+- A wrong password on Deactivate or Delete account is sent once.
+- Forgot password asks for a valid email address.
+
+**Wording and sign-up**
+- Age step: each error sits under its own question. The password rule shows before you type. The optional profile country says it is separate from the sign-up country. The member count goes up when you join a club.
+- Contest page no longer promises the beginning of the month. "Bants" replaces "Banter Rooms" on the hub and on posts.
+- Display density is hidden and its address opens the section. The "client-side preference system" note is gone from Text size and Autoplay too.
+
+**Admin Console**
+- Each page names its browser tab ("Entries | Tournaments | Soccernity Admin") and has one main heading; the work area's heading is an h2 (`layout/SectionTitle.tsx`). No person's name is put in a title.
+- The Users list stacks into cards below 1024px. The Reopen match dialog no longer mentions the API.
+
+**Accessibility**
+- The home and invite tab lists hold only tabs; the date-of-birth corrections table holds only rows; the media upload field has a label; the leaderboard note uses the full secondary colour; the dashboard's Latest posts can be scrolled by keyboard; the leaderboard's rank-change mark is announced as an image with its label.
+
+**Not done**
+- Figma still shows the old wording, the Display density frames (`6304:15329`, `6303:15221`) and the wide Users table on a phone. The Build Plan docx still needs #1064 and the pointers on #944 and #230.
+- The new wording above, including the sentence on a closed account and the deactivation email, has not been reviewed by counsel.

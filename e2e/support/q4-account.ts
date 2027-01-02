@@ -998,14 +998,21 @@ export async function contactJoinGroup(who: { token: string }, groupId: string):
 export async function contactFollow(follower: { token: string }, targetId: string) {
   return api('POST', `/users/${targetId}/follow`, { token: follower.token });
 }
+/** Asks to follow each account and leaves it there: a guardian contact is shown only after this (Decision Log #1063). */
+export async function contactAsk(viewer: { token: string }, ...targets: Array<{ userId: string }>): Promise<void> {
+  for (const t of targets) {
+    const asked = await contactFollow(viewer, t.userId);
+    expect(asked.status, JSON.stringify(asked.body)).toBe(200);
+  }
+}
 /** An adult asks to follow an under-18 account, and that account approves: an approved follow, as the real flow makes. */
-export async function contactApprovedFollow(adultViewer: { token: string }, minorAccount: { token: string; userId: string }): Promise<void> {
+export async function contactApprovedFollow(adultViewer: { token: string; userId: string }, minorAccount: { token: string; userId: string }): Promise<void> {
   const asked = await contactFollow(adultViewer, minorAccount.userId);
   expect(asked.status, JSON.stringify(asked.body)).toBe(200);
   expect(asked.body).toEqual({ following: false, requested: true });
   const pending = await api('GET', '/users/me/follow-requests', { token: minorAccount.token });
   expect(pending.status).toBe(200);
-  const request = (pending.body.items as Array<{ id: string; requester: { id: string } }>).at(0);
+  const request = (pending.body.items as Array<{ id: string; requester: { id: string } }>).find((r) => r.requester.id === adultViewer.userId);
   expect(request, 'the request is waiting').toBeTruthy();
   const done = await api('POST', `/users/me/follow-requests/${request!.id}/approve`, { token: minorAccount.token });
   expect(done.status, JSON.stringify(done.body)).toBe(200);
@@ -1411,7 +1418,7 @@ if (target) {
   pr.sendPasswordResetEmail = function (email, token) {
     const base = process.env.WEB_APP_BASE_URL || '';
     const url = new URL('/reset-password', base);
-    url.searchParams.set('token', token);
+    url.hash = new URLSearchParams({ token }).toString();
     log({ template: 'password-reset', to: email, subject: 'Reset your Soccernity password', data: { link: url.toString() } });
     return send.call(this, email, token);
   };

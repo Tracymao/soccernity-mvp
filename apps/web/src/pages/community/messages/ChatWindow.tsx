@@ -251,7 +251,7 @@ export default function ChatWindow({
             <DefaultAvatar />
           </span>
           <span className="chat-minimised__name">{name}</span>
-          <img src={chatExpand} alt="" width={24} height={24} className="chat-minimised__chevron" />
+          <img src={chatExpand} alt="" width={24} height={24} className="chat-minimised__chevron sn-ink-icon" />
         </button>
       </section>
     );
@@ -278,10 +278,10 @@ export default function ChatWindow({
             triggerClassName="chat-window__control"
           />
           <button type="button" className="chat-window__control" onClick={onMinimise} aria-label="Minimise chat">
-            <img src={chatMinimise} alt="" width={12} height={2} />
+            <img className="sn-ink-icon" src={chatMinimise} alt="" width={12} height={2} />
           </button>
           <button type="button" className="chat-window__control" onClick={onClose} aria-label="Close chat">
-            <img src={chatClose} alt="" width={13.4142} height={13.4142} />
+            <img className="sn-ink-icon" src={chatClose} alt="" width={13.4142} height={13.4142} />
           </button>
         </div>
       </header>

@@ -5,7 +5,7 @@
   align-self: flex-start;
   min-height: 44px;
   padding: 0 20px;
-  border: 1px solid var(--sn-brand-navy);
+  border: 1px solid var(--sn-text-primary);
   border-radius: var(--sn-radius-md);
   background-color: var(--sn-background-surface);
   color: var(--sn-text-primary);

@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { adminPageAs, api, createQaAdmin, db, verifiedAccount, type QaAdmin, type Verified } from '../support/helpers';
 import { URLS } from '../support/stack';
 import { MOBILE, settled, sidewaysOverflow } from '../support/q6-admin';
+import { confirmModeration } from '../support/admin-ui';
 
 // Founder decision 2026-12-23: Dismiss Report takes an optional reason ("Reason (optional)", 500 characters like the other
 // moderation reasons). It is saved with the dismissal and shown in the action-log row. With no reason, Dismiss is as before.
@@ -43,7 +44,7 @@ test.describe.serial('the optional reason on Dismiss Report', () => {
     const box = page.getByLabel('Reason (optional)');
     await expect(box).toHaveAttribute('maxlength', '500');
     await box.fill(`  ${REASON}  `);
-    await page.getByRole('button', { name: 'Dismiss Report', exact: true }).click();
+    await confirmModeration(page, 'Dismiss Report', 'Dismiss this report?');
     await expect(page).toHaveURL(/\/moderation$/);
 
     expect((await db().report.findUnique({ where: { id: reportId } })).actionTaken).toBe('dismissed');
@@ -64,7 +65,7 @@ test.describe.serial('the optional reason on Dismiss Report', () => {
     await settled(page);
     await expect(page.getByLabel('Reason (optional)')).toBeVisible();
     expect(await sidewaysOverflow(page)).toBe(0);
-    await page.getByRole('button', { name: 'Dismiss Report', exact: true }).click();
+    await confirmModeration(page, 'Dismiss Report', 'Dismiss this report?');
     await expect(page).toHaveURL(/\/moderation$/);
 
     expect((await db().report.findUnique({ where: { id: reportId } })).status).toBe('reviewed');

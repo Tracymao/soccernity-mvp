@@ -9,6 +9,7 @@ import {
   Logger,
   NotFoundException,
   Optional,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { Prisma, Report } from '@prisma/client';
 import { APP_CLOCK, Clock, systemClock } from '../../clock/clock';
@@ -25,6 +26,10 @@ import { BanterService } from '../banter/banter.service';
 import { RegistrationEmailService } from '../auth/registration/email/registration-email.service';
 import { GuardianSecurityEventKey } from '../guardian-security-notice/guardian-security-notice.constants';
 import { PostMediaObjectsService } from '../post-media/post-media-objects.service';
+import { POST_MEDIA_DEFAULTS } from '../post-media/post-media.config';
+import { currentObjectKey } from '../post-media/post-media.service';
+import { setAsidePostMediaIds } from '../admin-media-review/set-aside-media.util';
+import { DirectUploadStorageService } from '../../storage/direct-upload-storage.service';
 import {
   AccountSuspensionService,
   ReinstatementApplied,
@@ -72,6 +77,7 @@ import {
   USER_SUSPENSION_NOT_APPLICABLE_CODE,
   isUserSuspensionTarget,
 } from './moderation.constants';
+import { appealNoticeRef } from './moderation-notification.util';
 
 // B-046 part B: a report made from a Contact Us enquiry carries `source: 'contact_enquiry'` (the key is ABSENT on
 // every other report, so existing response shapes are unchanged).
@@ -137,7 +143,42 @@ export interface ReportContextMessageView {
   removedByModerationAt: Date | null;
 }
 
+// Decision Log #1063: what a moderator needs to judge a 'post' or 'comment' report. The text comes back even when a moderator has
+// already removed the content. An author who deletes their post deletes the row, so the view is then null.
+export interface ReportedMediaView {
+  id: string;
+  kind: string;
+  status: string;
+  /** A 5-minute signed link, or null when the file cannot be opened now. */
+  viewUrl: string | null;
+}
+
+export interface ReportedPostView {
+  id: string;
+  createdAt: Date;
+  author: { id: string; publicName: string };
+  contentText: string;
+  removedByModerationAt: Date | null;
+  media: ReportedMediaView[];
+  // true when the author is under 18 and the viewing admin is not child-safety vetted: `media` is then empty (the
+  // media review queue applies the same rule). Carries no count.
+  mediaHidden: boolean;
+}
+
+export interface ReportedCommentView {
+  id: string;
+  createdAt: Date;
+  author: { id: string; publicName: string };
+  contentText: string;
+  removedByModerationAt: Date | null;
+  /** The post it was written under, for context: author name and text only. */
+  post: { id: string; author: { publicName: string }; contentText: string };
+}
+
 export type ReportDetail = ReportWithSource & {
+  // Set only on a 'post' / 'comment' report; null when the row is gone.
+  reportedPost?: ReportedPostView | null;
+  reportedComment?: ReportedCommentView | null;
   contactEnquiry?: ReportContactEnquiryView | null;
   // Set (to the message, or null if the row is gone, which nothing does today) only on a 'message' report.
   reportedMessage?: ReportedMessageView | null;
@@ -234,6 +275,8 @@ export class ModerationService {
     // B-300: the contest effects of a removal / restore are dated by this clock (the real clock unless a test
     // drives a fake one), because the contest calendar (lock instants, Week 4 opening) is compared against it.
     @Optional() @Inject(APP_CLOCK) private readonly clock: Clock = systemClock,
+    // Signed links to a reported post's files. Optional so a unit test needs no object store.
+    @Optional() private readonly directStorage?: DirectUploadStorageService,
   ) {}
 
   // -------------------------------------------------------------------
@@ -500,10 +543,9 @@ export class ModerationService {
   }
 
   // One OPEN report per reporter per message. DEFAULT, founder-veto-able: a repeat while the reporter's earlier
-  // report on the same message is still open returns that existing report (no second row, no error). The other
-  // user-reportable target types have no duplicate check at all (nothing to copy); the nearest precedent is
-  // PostMediaReportService, where a repeat is a success that changes nothing. Serialised per (reporter, message)
-  // by a transaction-level advisory lock so two simultaneous submissions cannot both create a row.
+  // report on the same message is still open returns that existing report (no second row, no error). Every other
+  // target type does the same in createReport; here a repeat may also add context messages. Serialised per
+  // (reporter, message) by a transaction-level advisory lock so two simultaneous submissions cannot both create a row.
   private async createMessageReport(reporterId: string, dto: CreateReportDto, reason: string): Promise<Report> {
     const reported = await this.assertMessageReportable(reporterId, dto.targetId);
     const contextIds = await this.resolveContextMessageIds(reporterId, reported, dto.contextMessageIds);
@@ -1021,8 +1063,7 @@ export class ModerationService {
     }
 
     // backend/b067-message-report: a 'message' report loads with ONLY the reported message attached (the shape
-    // 'enquiry' reports already use for their enquiry). Post and comment reports attach nothing: their detail is
-    // the Report row alone (targetType + targetId), so this is the one place a reported target's content is read.
+    // 'enquiry' reports already use for their enquiry).
     // The vetting gate above has already applied when the report concerns a minor.
     if (report.targetType === MESSAGE_REPORT_TARGET_TYPE) {
       // B-293: decided first, from a fresh vetting read (the same read every gate here uses). A vetted admin sees
@@ -1093,7 +1134,92 @@ export class ModerationService {
       return { ...report, reportedMessage, contextMessages, contextHidden: false };
     }
 
+    if (report.targetType === 'post') {
+      return { ...report, reportedPost: await this.reportedPostView(report.targetId, adminId) };
+    }
+    if (report.targetType === 'comment') {
+      return { ...report, reportedComment: await this.reportedCommentView(report.targetId) };
+    }
+
     return report;
+  }
+
+  private async reportedPostView(postId: string, adminId: string): Promise<ReportedPostView | null> {
+    const row = await this.prisma.post.findUnique({
+      where: { id: postId },
+      select: {
+        id: true,
+        createdAt: true,
+        contentText: true,
+        removedByModerationAt: true,
+        author: { select: { id: true, isMinor: true, ...PUBLIC_NAME_SELECT } },
+      },
+    });
+    if (!row) return null;
+    const mediaHidden = row.author.isMinor && !(await this.isChildSafetyVetted(adminId));
+    return {
+      id: row.id,
+      createdAt: row.createdAt,
+      author: { id: row.author.id, publicName: resolvePublicName(row.author) },
+      contentText: row.contentText,
+      removedByModerationAt: row.removedByModerationAt,
+      media: mediaHidden ? [] : await this.reportedPostMedia(postId),
+      mediaHidden,
+    };
+  }
+
+  // The post's files, each with a short-lived signed link. A file a user or moderator has deleted is left out, and so is
+  // one set aside as suspected illegal: that evidence is opened only on its own screen, where every view is logged.
+  private async reportedPostMedia(postId: string): Promise<ReportedMediaView[]> {
+    const setAside = await setAsidePostMediaIds(this.prisma);
+    const rows = await this.prisma.postMedia.findMany({
+      where: {
+        postId,
+        uploadState: 'ready',
+        deletedByModerationAt: null,
+        removedByUserAt: null,
+        ...(setAside.length > 0 ? { id: { notIn: setAside } } : {}),
+      },
+      orderBy: { sequence: 'asc' },
+      select: { id: true, kind: true, status: true, publishedAt: true, publicKey: true, privateKey: true },
+    });
+    return Promise.all(
+      rows.map(async (m) => ({ id: m.id, kind: m.kind, status: m.status, viewUrl: await this.signedViewUrl(currentObjectKey(m)) })),
+    );
+  }
+
+  private async signedViewUrl(key: string | null): Promise<string | null> {
+    if (!key || !this.directStorage) return null;
+    try {
+      return await this.directStorage.createDownloadUrl(key, POST_MEDIA_DEFAULTS.reviewViewUrlTtlSeconds);
+    } catch (err) {
+      // Storage being unavailable must not hide the text of the report.
+      if (err instanceof ServiceUnavailableException) return null;
+      throw err;
+    }
+  }
+
+  private async reportedCommentView(commentId: string): Promise<ReportedCommentView | null> {
+    const row = await this.prisma.comment.findUnique({
+      where: { id: commentId },
+      select: {
+        id: true,
+        createdAt: true,
+        contentText: true,
+        removedByModerationAt: true,
+        author: { select: { id: true, ...PUBLIC_NAME_SELECT } },
+        post: { select: { id: true, contentText: true, author: { select: PUBLIC_NAME_SELECT } } },
+      },
+    });
+    if (!row) return null;
+    return {
+      id: row.id,
+      createdAt: row.createdAt,
+      author: { id: row.author.id, publicName: resolvePublicName(row.author) },
+      contentText: row.contentText,
+      removedByModerationAt: row.removedByModerationAt,
+      post: { id: row.post.id, author: { publicName: resolvePublicName(row.post.author) }, contentText: row.post.contentText },
+    };
   }
 
   // -------------------------------------------------------------------
@@ -1143,10 +1269,11 @@ export class ModerationService {
       });
     }
 
-    if (dto.reason != null && dto.action !== 'dismissed') {
-      throw new BadRequestException('A reason can only be given when a report is dismissed.');
+    // Staff only: the reason goes into the action-log notes and nowhere else (no notification, email or report field).
+    if (dto.reason != null && dto.action !== 'dismissed' && dto.action !== 'content_removed') {
+      throw new BadRequestException('A reason can only be given when a report is dismissed or content is removed.');
     }
-    const dismissReason = dto.reason?.trim();
+    const actionReason = dto.reason?.trim();
 
     const newStatus = dto.action === 'dismissed' ? 'reviewed' : 'actioned';
     const reportedUserId = await this.resolveReportedUserId(report.targetType, report.targetId);
@@ -1198,7 +1325,8 @@ export class ModerationService {
           data: { userId: report.reporterId, type: 'moderation_decision', payloadRefId: reportId },
         });
       }
-      if (reportedUserId && reportedUserId !== report.reporterId) {
+      // The reported person is never told about a dismissed report.
+      if (reportedUserId && reportedUserId !== report.reporterId && dto.action !== 'dismissed') {
         await tx.notification.create({
           data: { userId: reportedUserId, type: 'moderation_decision', payloadRefId: reportId },
         });
@@ -1210,7 +1338,7 @@ export class ModerationService {
         ADMIN_ACTION_LOG_ACTIONS.REPORT_ACTIONED,
         ADMIN_ACTION_LOG_TARGET_TYPES.REPORT,
         reportId,
-        dismissReason ? `${dto.action}; reason=${dismissReason}` : dto.action,
+        actionReason ? `${dto.action}; reason=${actionReason}` : dto.action,
         tx,
       );
 
@@ -1322,7 +1450,7 @@ export class ModerationService {
 
       if (reportedUserId) {
         await tx.notification.create({
-          data: { userId: reportedUserId, type: 'moderation_decision', payloadRefId: reportId },
+          data: { userId: reportedUserId, type: 'moderation_decision', payloadRefId: appealNoticeRef(reportId, dto.decision) },
         });
       }
 

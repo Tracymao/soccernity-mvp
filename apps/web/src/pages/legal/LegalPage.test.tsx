@@ -29,6 +29,54 @@ describe("legal pages", () => {
     expect(screen.getByRole("note").textContent).toMatch(/not approved/i);
     expect(document.querySelector("table")).not.toBeNull();
   });
+
+  it.each([
+    ["/terms", <TermsPage />],
+    ["/privacy", <PrivacyPage />],
+  ] as const)("%s shows no change note, version history or stray ** (Decision Log #1054)", (_path, page) => {
+    wrap(page);
+    const text = document.body.textContent ?? "";
+    expect(text).not.toContain("[v0.");
+    expect(text).not.toContain("**");
+    expect(text).not.toContain("Earlier versions");
+    expect(screen.getByRole("note").textContent).toMatch(/\(version \d+(\.\d+)*\)/);
+    expect(text).toContain("[PROPOSAL");
+    expect(text).toContain("[OPEN");
+  });
+});
+
+describe("legal pages carry no internal text (Decision Log #1057)", () => {
+  it.each([
+    ["/terms", <TermsPage />],
+    ["/privacy", <PrivacyPage />],
+  ] as const)("%s shows nothing meant for the team", (_path, page) => {
+    wrap(page);
+    const text = document.body.textContent ?? "";
+    for (const banned of ["Decision Log", "Build Plan", "Log Book", "DPIA", "Part C", "Founder", "founder", "<!--", "-->"]) {
+      expect(text).not.toContain(banned);
+    }
+    expect(text).not.toMatch(/#\d+/);
+    expect(text).not.toMatch(/\bB-\d+/);
+    // Counsel is named only by the draft warning.
+    screen.getByRole("note").remove();
+    expect(document.body.textContent).not.toMatch(/counsel/i);
+    // Nothing is labelled unbuilt now; the markers for what is undecided stay.
+    expect(document.body.textContent).not.toContain("not yet built]");
+    expect(document.body.textContent).toContain("[PROPOSAL]");
+    expect(document.body.textContent).toContain("[OPEN");
+  });
+
+  it("/privacy keeps a list item whole when its next line is not indented", () => {
+    wrap(<PrivacyPage />);
+    const items = Array.from(document.querySelectorAll("li"), (li) => li.textContent ?? "");
+    for (const [start, end] of [
+      ["Avatars, cover photos, bio and country are", "(Section 5)."],
+      ["Saved posts are private", "followers/following)."],
+      ["Never shown publicly", "(name, relationship) is shown.)"],
+    ]) {
+      expect(items.find((t) => t.startsWith(start))?.endsWith(end)).toBe(true);
+    }
+  });
 });
 
 // The Terms/Privacy text in the 8 Figma frames was synced from the same source
@@ -47,7 +95,7 @@ describe("legal pages carry the v0.7 source copy", () => {
     const { container, unmount } = wrap(ui);
     const parts: string[] = [];
     let skippedTitle = false;
-    for (const el of Array.from(container.querySelector("main")!.children)) {
+    for (const el of Array.from(container.querySelector(".legal-page")!.children)) {
       if (el.classList.contains("legal-banner") || el.classList.contains("legal-page__other")) continue;
       if (!skippedTitle && /^H[1-5]$/.test(el.tagName)) {
         skippedTitle = true;

@@ -473,4 +473,81 @@ describe("GrassrootsTeamPage", () => {
     expect(await screen.findByText("CANCELLED")).not.toBeNull();
     expect(screen.queryByText("SCHEDULED")).toBeNull();
   });
+
+  it("gives the organiser no Manage link on a cancelled fixture, and keeps it on the others", async () => {
+    seedSession(tokenFor("org-1"));
+    vi.mocked(getTeamById).mockResolvedValueOnce(SURULERE);
+    vi.mocked(getTeamFixtures).mockReset().mockResolvedValueOnce({
+      items: [
+        fixture({ id: "c1", status: "cancelled", teamBAcceptedAt: "2026-10-01T10:00:00.000Z" }),
+        fixture({ id: "u1", teamBAcceptedAt: "2026-10-01T10:00:00.000Z" }),
+      ],
+      nextCursor: null,
+    });
+    renderPage();
+    expect(await screen.findByText("CANCELLED")).not.toBeNull();
+    const manage = await screen.findAllByRole("link", { name: "Manage" });
+    expect(manage.map((link) => link.getAttribute("href"))).toEqual(["/grassroots/fixtures/u1"]);
+  });
+
+  it("writes a fixture as 'v {team}' with a single space, waiting and upcoming alike", async () => {
+    seedSession(tokenFor("org-1"));
+    vi.mocked(getTeamById).mockResolvedValueOnce(SURULERE);
+    vi.mocked(getTeamFixtures).mockReset().mockResolvedValueOnce({ items: [fixture({ id: "u1" })], nextCursor: null });
+    vi.mocked(getWaitingFixtures).mockReset().mockResolvedValueOnce({
+      items: [
+        {
+          id: "w1",
+          scheduledAt: "2026-09-19T15:00:00.000Z",
+          venue: null,
+          teamA: { id: "team-ik", name: "Ikorodu Rangers" },
+          teamB: { id: "team-s", name: "Surulere United" },
+        },
+      ],
+      nextCursor: null,
+    });
+    renderPage();
+    await screen.findByRole("button", { name: "Accept" });
+    const names = [...document.querySelectorAll(".grassroots-fixture__name")].map((n) => n.textContent);
+    expect(names).toEqual(["v Ikorodu Rangers", "v Ikorodu Rangers"]);
+  });
+});
+
+// Founder decision 2026-12-30: a fixture the other registered team has not accepted is tagged AWAITING REPLY.
+describe("GrassrootsTeamPage: the tag on a fixture waiting for the other team", () => {
+  async function renderWith(overrides: Partial<Fixture>, createdById = "org-1") {
+    seedSession(tokenFor("org-1"));
+    vi.mocked(getTeamById).mockResolvedValueOnce(team({ createdById }));
+    vi.mocked(getTeamFixtures).mockResolvedValueOnce({ items: [fixture(overrides)], nextCursor: null });
+    renderPage();
+    await screen.findByText("Teslim Balogun Stadium");
+    return document.querySelector(".grassroots-pill")!.textContent!.trim();
+  }
+
+  it("says AWAITING REPLY to the organiser, and keeps the waiting line", async () => {
+    expect(await renderWith({ teamBAcceptedAt: null })).toBe("AWAITING REPLY");
+    expect(await screen.findByText("Waiting for Ikorodu Rangers to accept")).not.toBeNull();
+    expect(document.querySelector(".grassroots-pill")!.className).toBe("grassroots-pill");
+  });
+
+  it("says AWAITING REPLY to someone who does not organise the team", async () => {
+    expect(await renderWith({ teamBAcceptedAt: null }, "someone-else")).toBe("AWAITING REPLY");
+    expect(screen.queryByText(/to accept/)).toBeNull();
+  });
+
+  it.each([
+    ["an accepted fixture", { teamBAcceptedAt: "2026-09-01T10:00:00.000Z" }, "SCHEDULED"],
+    ["a response without teamBAcceptedAt", {}, "SCHEDULED"],
+    ["a team that is not registered", { teamBId: null, teamB: null, teamBAcceptedAt: null, opponentName: "Riverside FC" }, "SCHEDULED"],
+    ["a live match", { status: "live" as const, teamBAcceptedAt: null }, "LIVE"],
+    ["a cancelled fixture", { status: "cancelled" as const, teamBAcceptedAt: null }, "CANCELLED"],
+    ["a played fixture", { status: "full_time" as const, teamBAcceptedAt: null, result: { scoreA: 1, scoreB: 0 } as Fixture["result"] }, "FULL TIME"],
+  ])("leaves the tag on %s as it was", async (_name, overrides, expected) => {
+    seedSession(tokenFor("org-1"));
+    vi.mocked(getTeamById).mockResolvedValueOnce(team());
+    vi.mocked(getTeamFixtures).mockResolvedValueOnce({ items: [fixture(overrides)], nextCursor: null });
+    renderPage();
+    await waitFor(() => expect(document.querySelector(".grassroots-pill")).not.toBeNull());
+    expect(document.querySelector(".grassroots-pill")!.textContent!.trim()).toBe(expected);
+  });
 });

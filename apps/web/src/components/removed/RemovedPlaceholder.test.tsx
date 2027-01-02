@@ -48,13 +48,14 @@ describe("RemovedPlaceholder", () => {
     expect(el.className).not.toMatch(/deleted/);
   });
 
-  it("draws the icon strokes in the brand navy, with no other colour", () => {
+  // The primary text token: the brand navy in light, the light text in dark (Decision Log #1048).
+  it("draws the icon strokes in the text colour, with no other colour", () => {
     render(<RemovedPlaceholder text={REMOVED_POST_TEXT} variant="heading" />);
     const strokes = Array.from(screen.getByTestId("removed-placeholder").querySelectorAll("[stroke]")).map((n) =>
       n.getAttribute("stroke"),
     );
     expect(strokes.length).toBeGreaterThan(0);
-    expect(new Set(strokes)).toEqual(new Set(["var(--sn-brand-navy)"]));
+    expect(new Set(strokes)).toEqual(new Set(["var(--sn-text-primary)"]));
   });
 
   it("shows the meta line (the time) under a bubble when given one", () => {

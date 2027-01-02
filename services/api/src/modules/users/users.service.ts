@@ -178,7 +178,7 @@ export type PublicProfile = {
 export { followRequestStillCounts };
 
 // safeguarding/guardian-contact-public-visibility (legal-copy Part C row
-// 32): a minor's guardian's email is shown on their profile to ANY viewer,
+// 32): a minor's guardian's email is shown on their profile to people who follow them or have asked to (Decision Log #1063),
 // because a minor cannot send/receive ordinary DMs and this is the only
 // route for anyone to reach them. Applies to every current minor (<18),
 // not only under-16s. It stops showing at 18: `isMinor` is the stored flag
@@ -215,7 +215,7 @@ export type OwnProfile = {
   // Present ONLY for a current minor (isMinor, under 18 by DOB), `null`
   // otherwise -- see guardianContactFor. `email` is the GUARDIAN's
   // address, never the minor's own; `label` makes that unambiguous. The
-  // same shape is shown to any viewer via getPublicProfile.
+  // same shape is shown via getPublicProfile to a follower or someone who has asked to follow.
   guardianContact: GuardianContact | null;
   representedClub: { id: string; name: string } | null;
   // backend/w5-profile-block: the owner's own profile content. The preferred club is
@@ -587,7 +587,11 @@ export class UsersService {
     const avatarUrl = visibleProfilePictureUrl(user, { blockRelation: relation });
     const coverUrl =
       user.coverStatus === 'approved' && user.coverKey && isPublicProfileKey(user.coverKey) ? user.coverUrl : null;
-    const guardianContact = isPrivate
+    // Founder decision 2027-01-01 (Decision Log #1063): another person sees a minor's guardian contact only once they follow the
+    // minor or have asked to. followRequested also stays true for a while after a decline, on purpose, so the line
+    // disappearing can never tell the person that they were declined.
+    const mayAskForContact = isSelf || viewerFollows || followRequested;
+    const guardianContact = isPrivate || !mayAskForContact
       ? null
       : guardianContactFor(user.isMinor, user.guardian, this.dobEncryption.decryptNullable(user.dateOfBirth));
     return {

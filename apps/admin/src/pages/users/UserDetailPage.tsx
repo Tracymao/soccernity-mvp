@@ -25,6 +25,7 @@
 // under-16 flag IS rendered (B-172, Figma frames 6950:40855 / 6950:41024 /
 // 6950:41191): `isUnder16` from the summary, as "Yes" / "No", for every account.
 import { useEffect, useId, useRef, useState } from "react";
+import { useAdminTitle } from "../../layout/adminTitle";
 import type { FormEvent } from "react";
 import { Link, useParams } from "react-router";
 import { AdminApiError } from "../../api/adminClient";
@@ -180,6 +181,7 @@ function RestrictedDialog({ title, onClose }: { title: string; onClose: () => vo
 }
 
 export default function UserDetailPage() {
+  useAdminTitle("User");
   const { id = "" } = useParams<{ id: string }>();
   const { data: user, loading, error, reload } = useAsyncData(() => getUserSummary(id), [id]);
   const [revoking, setRevoking] = useState(false);

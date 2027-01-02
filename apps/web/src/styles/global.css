@@ -37,3 +37,29 @@ a {
 button {
   font-family: inherit;
 }
+
+/* Placeholder text takes the secondary text colour. The browser's own grey is under 4.5:1 on the dark
+   surfaces. Firefox also dims ::placeholder, so opacity is set. :where keeps it the weakest rule: a page's own wins. */
+:where(input, textarea)::placeholder {
+  color: var(--sn-text-secondary);
+  opacity: 1;
+}
+
+/* Dark mode. The colour tokens come from applyTheme; only what a token cannot say is here.
+   public/theme-init.js sets data-theme before the first paint, and splash.css sets color-scheme. */
+
+/* The navy-tinted hover borders would get darker than the resting border on a dark surface. */
+:root[data-theme="dark"] {
+  --social-border-hover: var(--sn-text-secondary);
+  --auth-border-hover: var(--sn-text-secondary);
+}
+
+/* Login's hover is "turn green", which the dark primary button already is: lighten it instead. */
+:root[data-theme="dark"] .sn-login__submit:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--sn-text-on-navy) 15%, var(--sn-brand-green));
+}
+
+/* One-colour navy icons drawn as images turn white. Two-colour ones swap files (components/ThemedImg). */
+:root[data-theme="dark"] img.sn-ink-icon {
+  filter: brightness(0) invert(1);
+}

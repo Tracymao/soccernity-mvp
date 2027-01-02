@@ -40,10 +40,10 @@
 // state that would leak why.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { startConversation, MessagingApiError } from "../../api/messaging";
+import { startConversation, startConversationError } from "../../api/messaging";
 import { WriteRefusalNotice, specificWriteRefusal, type WriteRefusal } from "../community/writeRefusal";
 import { searchUsers, SearchApiError, type SearchUserResult } from "../../api/search";
-import { getStoredAccessToken } from "../../lib/session";
+import { decodeAccessToken, getStoredAccessToken } from "../../lib/session";
 import "../../styles/socialControls.css";
 import "./MessagesPage.css";
 import LoadingState from "../../components/loading/LoadingState";
@@ -53,12 +53,15 @@ type SearchState = "idle" | "loading" | "loaded" | "error";
 
 export default function NewConversationPage() {
   const token = getStoredAccessToken();
+  const myId = token ? decodeAccessToken(token)?.sub : undefined;
   const navigate = useNavigate();
 
   const [queryInput, setQueryInput] = useState("");
   const [activeQuery, setActiveQuery] = useState("");
   const [searchState, setSearchState] = useState<SearchState>("idle");
-  const [people, setPeople] = useState<SearchUserResult[]>([]);
+  const [found, setPeople] = useState<SearchUserResult[]>([]);
+  // You cannot message yourself, so you are left out of your own results.
+  const people = found.filter((person) => person.id !== myId);
   const [cursor, setCursor] = useState<string | null>(null);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -147,7 +150,7 @@ export default function NewConversationPage() {
     } catch (err) {
       const reason = specificWriteRefusal(err);
       setStartRefusal(reason);
-      setStartError(reason ? null : err instanceof MessagingApiError ? err.message : "Couldn't start that conversation.");
+      setStartError(reason ? null : startConversationError(err));
     } finally {
       setStartingId(null);
     }

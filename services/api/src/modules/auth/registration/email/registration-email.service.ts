@@ -12,6 +12,7 @@ import { sanitizeEmailName } from './email-name.util';
 import { escapeHtml } from './escape-html';
 import { indefiniteArticle } from './indefinite-article.util';
 import { buildWebAppLink } from './web-app-link.util';
+import { expiryText } from './expiry-text';
 import { addressRef, safeErrorMessage } from '../../../../logging/log-safety';
 import { GUARDIAN_APPROVAL_STATEMENTS } from '../../../tournaments/tournament-player.constants';
 
@@ -75,6 +76,7 @@ export type RegistrationEmailTemplate =
   | 'member-invitation'
   | 'account-deletion-requested'
   | 'account-deletion-cancelled'
+  | 'account-deactivated'
   | 'account-suspended'
   | 'account-reinstated';
 
@@ -82,7 +84,7 @@ export const INVITATION_SUBJECT = "You're invited to join Soccernity";
 
 export interface InvitationEmailItem {
   to: string;
-  /** The sign-up link carrying the token (`/signup?invite=<token>`). */
+  /** The sign-up link carrying the token (`/signup#invite=<token>`). */
   link: string;
   /** The public opt-out page link. */
   optOutLink: string;
@@ -130,6 +132,8 @@ const RECOVERY_TEMPLATES: ReadonlySet<RegistrationEmailTemplate> = new Set<Regis
   // A33-A: tells a person their deletion wait was cancelled by a sign-in and carries a reset link; goes to a named
   // person's mailbox, so neither the recipient nor the link reaches a log.
   'account-deletion-cancelled',
+  // Decision Log #1064: the same kind of email, when the person's account was switched off.
+  'account-deactivated',
   // backend/b291-suspension-on-report (B-291): a safety action on a named person's account; the recipient and the
   // reason line are not written to a log, live or not.
   'account-suspended',
@@ -219,10 +223,10 @@ export class RegistrationEmailService {
     });
   }
 
-  // B-016: carries a LINK to apps/web's /verify-email page (which reads
-  // ?token=), not a bare code -- no screen accepts a typed code.
+  // B-016: carries a LINK to apps/web's /verify-email page (which reads the
+  // token after `#`), not a bare code -- no screen accepts a typed code.
   async sendVerificationEmail(to: string, token: string): Promise<void> {
-    const link = this.linkFor('verify-email', '/verify-email', token);
+    const link = this.linkFor('verify-email', '/verify-email', token, true);
     if (!link) return;
     await this.dispatch({
       to,
@@ -797,7 +801,7 @@ export class RegistrationEmailService {
   // provider did not accept the message, so the caller can withdraw the link and give its claim back.
   // Nothing identifying is logged (RECOVERY_TEMPLATES).
   async sendLoginLockoutNoticeEmail(to: string, resetToken: string): Promise<boolean> {
-    const link = buildWebAppLink(this.config.get<string>('WEB_APP_BASE_URL'), '/reset-password', { token: resetToken });
+    const link = buildWebAppLink(this.config.get<string>('WEB_APP_BASE_URL'), '/reset-password', {}, { token: resetToken });
     if (!link) {
       this.logger.error(
         `[email] WEB_APP_BASE_URL is missing, a placeholder, or not https -- NOT sending ` +
@@ -816,11 +820,11 @@ export class RegistrationEmailService {
 
   // backend/email-change (B-059; Decision Log #472 default (f)). To the NEW address: a single-use link that
   // completes the change. Returns false (sending nothing) when WEB_APP_BASE_URL is unusable, because the link is the
-  // whole point of the email; the caller then discards the request. The link path is a PROPOSAL for the web page
-  // (/email-change/confirm?token=), which is not built yet. Plain functional wording, no promise about safety, data
+  // whole point of the email; the caller then discards the request. The link opens apps/web's
+  // /email-change/confirm page with the token after `#`. Plain functional wording, no promise about safety, data
   // or who is told, so it is untagged.
   async sendEmailChangeVerifyEmail(to: string, token: string): Promise<boolean> {
-    const link = this.linkFor('email-change-verify', '/email-change/confirm', token);
+    const link = this.linkFor('email-change-verify', '/email-change/confirm', token, true);
     if (!link) return false;
     await this.dispatch({
       to,
@@ -970,7 +974,7 @@ export class RegistrationEmailService {
       to,
       subject: 'Set a new password for your Soccernity account',
       template: 'staff-password-reset',
-      data: { firstName, link, expiryText: expiryMinutes % 60 === 0 ? `${expiryMinutes / 60} hour${expiryMinutes === 60 ? '' : 's'}` : `${expiryMinutes} minutes` },
+      data: { firstName, link, expiryText: expiryText(expiryMinutes) },
     });
   }
 
@@ -1011,6 +1015,25 @@ export class RegistrationEmailService {
       to,
       subject: 'Your Soccernity account deletion was cancelled',
       template: 'account-deletion-cancelled',
+      data: { firstName, resetLink },
+    });
+  }
+
+  // Decision Log #1064. To the account's own address when it was deactivated from Settings (AuthService.deactivateAccount).
+  // Like the email above it carries only the first name and the public forgot-password link, for someone who did not do it.
+  async sendAccountDeactivatedEmail(to: string, firstName: string): Promise<void> {
+    const resetLink = buildWebAppLink(this.config.get<string>('WEB_APP_BASE_URL'), '/forgot-password', {});
+    if (!resetLink) {
+      this.logger.error(
+        `[email] WEB_APP_BASE_URL is missing, a placeholder, or not https -- NOT sending "account-deactivated" ` +
+          `because it would contain no usable link. Set WEB_APP_BASE_URL (docs/deployment.md).`,
+      );
+      return;
+    }
+    await this.dispatch({
+      to,
+      subject: 'Your Soccernity account was deactivated',
+      template: 'account-deactivated',
       data: { firstName, resetLink },
     });
   }
@@ -1164,7 +1187,8 @@ export class RegistrationEmailService {
   // sent to a server, so the token cannot reach a request log (the web host's or the API's) or a Referer header. The
   // two-factor recovery links use it, and (W1-C) so do the three account-level guardian links (consent, withdrawal,
   // reinstatement), and so do the four team, tournament and featured-clip guardian links (feature request, roster request,
-  // tournament consent and the tournament withdraw link). The web pages read the token from the fragment or ?token=, so links already sent keep working.
+  // tournament consent and the tournament withdraw link), and so do the sign-up confirmation, verification and
+  // email-change links. The web pages read the token from the fragment or ?token=, so links already sent keep working.
   private linkFor(template: RegistrationEmailTemplate, path: string, token: string, inFragment = false): string | null {
     const link = inFragment
       ? buildWebAppLink(this.config.get<string>('WEB_APP_BASE_URL'), path, {}, { token })
@@ -1272,7 +1296,7 @@ function renderTextBody(template: RegistrationEmailTemplate, data: Record<string
         (data.link ? `Sign in here: ${data.link}\n` : '') +
         `\nThis email does not contain a password. The person who created your account will give you your password separately. Sign in and change it straight away.\n\n` +
         (data.twoFactorRequired
-          ? `Admin accounts need two-factor authentication with an authenticator app. You will be asked to set it up the first time you sign in.\n\n`
+          ? `Every staff account needs two-factor authentication with an authenticator app. You will be asked to set it up the first time you sign in.\n\n`
           : '') +
         `Welcome to the team,\nThe Soccernity Team`
       );
@@ -1311,6 +1335,13 @@ function renderTextBody(template: RegistrationEmailTemplate, data: Record<string
       return (
         `Hi ${data.firstName},\n\n` +
         `You signed in to your Soccernity account while it was waiting to be deleted, so the deletion is cancelled. Your account and everything in it are as you left them.\n\n` +
+        `If this wasn't you, reset your password now: ${data.resetLink}\n\n` +
+        `Then contact us at support@soccernity.com.`
+      );
+    case 'account-deactivated':
+      return (
+        `Hi ${data.firstName},\n\n` +
+        `Your Soccernity account has been deactivated and you have been signed out everywhere. To use it again, sign in with your email and password and choose Activate account.\n\n` +
         `If this wasn't you, reset your password now: ${data.resetLink}\n\n` +
         `Then contact us at support@soccernity.com.`
       );
@@ -1787,7 +1818,7 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
         (data.link ? renderEmailButton('Sign in to the admin console', data.link) : '') +
         `<p>This email does not contain a password. The person who created your account will give you your password separately. Sign in and change it straight away.</p>` +
         (data.twoFactorRequired
-          ? `<p>Admin accounts need two-factor authentication with an authenticator app. You will be asked to set it up the first time you sign in.</p>`
+          ? `<p>Every staff account needs two-factor authentication with an authenticator app. You will be asked to set it up the first time you sign in.</p>`
           : '') +
         `<p>Welcome to the team,<br>The Soccernity Team</p>`
       );
@@ -1829,6 +1860,14 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
       return (
         `<p>Hi ${escapeHtml(data.firstName)},</p>` +
         `<p>You signed in to your Soccernity account while it was waiting to be deleted, so the deletion is cancelled. Your account and everything in it are as you left them.</p>` +
+        `<p>If this wasn't you, reset your password now and contact us at support@soccernity.com.</p>` +
+        renderEmailButton('Reset my password', data.resetLink) +
+        renderEmailFallback('If the button does not work, copy this link into your browser:', data.resetLink)
+      );
+    case 'account-deactivated':
+      return (
+        `<p>Hi ${escapeHtml(data.firstName)},</p>` +
+        `<p>Your Soccernity account has been deactivated and you have been signed out everywhere. To use it again, sign in with your email and password and choose Activate account.</p>` +
         `<p>If this wasn't you, reset your password now and contact us at support@soccernity.com.</p>` +
         renderEmailButton('Reset my password', data.resetLink) +
         renderEmailFallback('If the button does not work, copy this link into your browser:', data.resetLink)
@@ -2208,6 +2247,11 @@ function reportOutcomeCopy(action: string): { label: string; reason: string } {
       return {
         label: 'Account suspended',
         reason: "The account involved was suspended for breaking Soccernity's community guidelines.",
+      };
+    case 'room_deactivated':
+      return {
+        label: 'Room deactivated',
+        reason: "The room you reported was found to break Soccernity's community guidelines and has been deactivated.",
       };
     case 'dismissed':
       return {

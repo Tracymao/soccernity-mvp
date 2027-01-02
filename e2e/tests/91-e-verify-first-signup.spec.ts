@@ -16,6 +16,7 @@ import {
   userByEmail,
   userLogin,
   waitForEmail,
+  ownHeading,
 } from '../support/helpers';
 import { USER_PASSWORD, URLS } from '../support/stack';
 import {
@@ -74,7 +75,7 @@ async function confirmViaApi(email: string, nth = 1) {
 async function toRegisterForm(page: Page, age = 30): Promise<void> {
   await page.goto('/signup');
   await fillAgeGate(page, dobForAge(age));
-  await expect(page.getByRole('heading', { name: 'Register' })).toBeVisible();
+  await expect(ownHeading(page, { name: 'Register' })).toBeVisible();
 }
 async function fillRegister(page: Page, email: string, password = USER_PASSWORD): Promise<void> {
   await page.getByLabel('First name').fill('Casey');
@@ -281,7 +282,7 @@ test.describe('verify-first sign-up (Q4)', () => {
   test('e8: the invitation notice on Register: a link that is not valid says so and leaves the form as it was', async ({ page }) => {
     await page.goto('/signup?invite=not-a-real-invitation');
     await fillAgeGate(page, dobForAge(30));
-    await expect(page.getByRole('heading', { name: 'Register' })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Register' })).toBeVisible();
     await expect(page.getByText('This invitation link has expired. You can still sign up below.')).toBeVisible();
     await expect(page.getByLabel('Email', { exact: true })).toHaveValue('');
   });

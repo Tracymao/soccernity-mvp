@@ -13,7 +13,7 @@
 // and load errors (a healthy server never answers them), a one-row page size, and the picture host (a different origin
 // that serves a tiny PNG, or a 404 for the "broken" one).
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
-import { api, db } from '../support/helpers';
+import { api, db, ownHeading } from '../support/helpers';
 import { pngOfWidth } from '../support/media-fixtures';
 import {
   MOBILE,
@@ -142,7 +142,7 @@ async function monthItem(page: Page, id: string): Promise<Locator> {
 }
 async function openList(page: Page) {
   await page.goto('/contest/past');
-  await expect(page.getByRole('heading', { name: 'Past contests', level: 1 })).toBeVisible();
+  await expect(ownHeading(page, { name: 'Past contests', level: 1 })).toBeVisible();
 }
 
 const winnerRows = (scope: Locator) => scope.locator('li.contest-winner');
@@ -248,9 +248,9 @@ test.describe('Past contests: /contest/past', () => {
     await failOnce(page, /localhost:3100\/contest\/cycles(\?.*)?$/);
     await page.goto('/contest/past');
     await expect(page.getByRole('alert')).toHaveText('Couldn’t load past contests. Please try again shortly.');
-    await expect(page.getByRole('heading', { name: 'Past contests', level: 1 })).toHaveCount(0);
+    await expect(ownHeading(page, { name: 'Past contests', level: 1 })).toHaveCount(0);
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'Past contests', level: 1 })).toBeVisible();
+    await expect(ownHeading(page, { name: 'Past contests', level: 1 })).toBeVisible();
   });
 
   test('the ended months newest first: monthly winners with their places, "No winner this month.", names only', async ({ page }) => {

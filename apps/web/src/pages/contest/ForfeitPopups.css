@@ -45,14 +45,14 @@
   height: 44px;
   border: none;
   border-radius: var(--sn-radius-sm);
-  background-color: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background-color: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
   font: 600 var(--sn-text-body-size) var(--sn-font-ui);
   cursor: pointer;
 }
 
 /* Residual sweep, Decision Log #832 (A12-C2). */
 .forfeit-dialog__ok:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }

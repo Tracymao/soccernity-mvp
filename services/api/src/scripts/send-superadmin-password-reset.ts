@@ -244,7 +244,8 @@ export async function runCli(io: CliIo, deps: ResetDeps = {}): Promise<number> {
     let link: string;
     try {
       const issued = await services.tokens.issue(account.id, services.ttlMinutes);
-      link = buildWebAppLink(services.adminAppBaseUrl, STAFF_RESET_PATH, { token: issued.token }) as string;
+      // The link carries the code after the #, as the Admin route's link does.
+      link = buildWebAppLink(services.adminAppBaseUrl, STAFF_RESET_PATH, {}, { token: issued.token }) as string;
     } catch {
       await services.tokens.revokeFor(account.id).catch(() => undefined);
       err('The reset link could not be made (is Redis reachable?). Nothing was sent and no usable link was left behind.');

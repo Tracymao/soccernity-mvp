@@ -219,7 +219,7 @@ describe("focus ring", () => {
         rule.walkDecls("outline", (d) => {
           outline = d.value;
         });
-        return /^2px solid var\(--sn-(brand-navy|text-on-navy)\)$/.test(outline);
+        return /^2px solid var\(--sn-(text-primary|text-on-navy)\)$/.test(outline);
       });
       expect(ring).toBe(true);
     },
@@ -227,7 +227,7 @@ describe("focus ring", () => {
 
   it("the search bar carries the ring for its input", () => {
     const css = read("pages/banter/BanterPage.css");
-    expect(css).toMatch(/\.banter-search:focus-within\s*\{[^}]*outline:\s*2px solid var\(--sn-brand-navy\)/);
+    expect(css).toMatch(/\.banter-search:focus-within\s*\{[^}]*outline:\s*2px solid var\(--sn-text-primary\)/);
   });
 
   it("nothing removes an outline without a replacement", () => {
@@ -559,5 +559,39 @@ describe("Try again", () => {
     expect(room).toMatch(/banter-retry banter-retry--page[^>]*onClick=\{retryRoom\}[^>]*disabled=\{retryingRoom\}/);
     expect(room).toMatch(/banter-retry banter-retry--panel[^>]*onClick=\{retryFeed\}[^>]*disabled=\{retryingFeed\}/);
     expect(list + room).not.toMatch(/Try again please|Retry\b(?!ing)/);
+  });
+});
+
+describe("a refused join in the room list", () => {
+  it("caps the message where the row is side by side, and lifts the cap where it stacks", () => {
+    const caps: [string, string][] = [];
+    postcss.parse(read("pages/banter/BanterPage.css")).walkRules(".banter-room .banter-join__error", (rule) => {
+      const media = rule.parent?.type === "atrule" ? (rule.parent as AtRule).params : "";
+      rule.walkDecls("max-width", (decl) => {
+        caps.push([media, decl.value]);
+      });
+    });
+    expect(caps).toEqual([
+      ["", "220px"],
+      ["(max-width: 1100px)", "none"],
+      ["(max-width: 900px)", "220px"],
+      ["(max-width: 700px)", "none"],
+    ]);
+  });
+
+  it("keeps room for the name and lets the button column give way", () => {
+    const sheet = read("pages/banter/BanterPage.css");
+    const declarations = (selector: string) => {
+      const found: Record<string, string> = {};
+      postcss.parse(sheet).walkRules(selector, (rule) => {
+        if (rule.parent?.type === "atrule") return;
+        rule.walkDecls((decl) => {
+          found[decl.prop] = decl.value;
+        });
+      });
+      return found;
+    };
+    expect(declarations(".banter-room__link")["min-width"]).toBe("min(180px, 100%)");
+    expect(declarations(".banter-room .banter-join")).toEqual({ "flex-shrink": "1", "min-width": "96px" });
   });
 });

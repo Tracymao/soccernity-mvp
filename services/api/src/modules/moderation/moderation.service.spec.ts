@@ -1127,15 +1127,83 @@ describe('ModerationService', () => {
       }
     });
 
-    it('refuses a reason on any action but dismissed, and changes nothing', async () => {
-      const prisma = buildPrismaMock();
-      (prisma.report.findUnique as jest.Mock).mockResolvedValue(report({ status: 'open' }));
-      const service = buildService(prisma);
+    it('keeps the optional removal reason, trimmed, in the action-log notes; none or blank leaves the note unchanged', async () => {
+      for (const [reason, notes] of [
+        ['  Abusive language.  ', 'content_removed; reason=Abusive language.'],
+        ['   ', 'content_removed'],
+        ['', 'content_removed'],
+        [undefined, 'content_removed'],
+      ] as const) {
+        const prisma = buildPrismaMock();
+        (prisma.report.findUnique as jest.Mock).mockResolvedValue(
+          report({ status: 'open', targetType: 'post', targetId: 'post-1' }),
+        );
+        (prisma.post.findUnique as jest.Mock).mockResolvedValue({ authorId: 'post-author' });
+        (prisma.report.update as jest.Mock).mockResolvedValue(
+          report({ status: 'actioned', actionTaken: 'content_removed' }),
+        );
+        const adminActionLogService = buildAdminActionLogServiceMock();
+        const service = buildService(prisma, buildEmailServiceMock(), adminActionLogService);
 
-      await expect(service.actionReport('report-1', 'admin-1', { action: 'warning_issued', reason: 'why' })).rejects.toThrow(
-        BadRequestException,
+        await service.actionReport('report-1', 'admin-1', { action: 'content_removed', reason });
+
+        expect(adminActionLogService.record).toHaveBeenCalledWith('admin-1', 'report.actioned', 'report', 'report-1', notes, expect.anything());
+      }
+    });
+
+    it('puts the removal reason in no notification, report field or email', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.report.findUnique as jest.Mock).mockResolvedValue(
+        report({ status: 'open', targetType: 'post', targetId: 'post-1' }),
       );
+      (prisma.post.findUnique as jest.Mock).mockResolvedValue({ authorId: 'post-author' });
+      (prisma.report.update as jest.Mock).mockResolvedValue(
+        report({ status: 'actioned', actionTaken: 'content_removed' }),
+      );
+      const emailService = buildEmailServiceMock();
+      const service = buildService(prisma, emailService);
+
+      const result = await service.actionReport('report-1', 'admin-1', { action: 'content_removed', reason: 'staff-only-words' });
+
+      expect((prisma.notification.create as jest.Mock).mock.calls).toEqual([
+        [{ data: { userId: 'reporter-1', type: 'moderation_decision', payloadRefId: 'report-1' } }],
+        [{ data: { userId: 'post-author', type: 'moderation_decision', payloadRefId: 'report-1' } }],
+      ]);
+      expect(JSON.stringify((prisma.report.update as jest.Mock).mock.calls)).not.toContain('staff-only-words');
+      expect(JSON.stringify((emailService.sendReportActionedEmail as jest.Mock).mock.calls)).not.toContain('staff-only-words');
+      expect(JSON.stringify(result)).not.toContain('staff-only-words');
+    });
+
+    it.each([
+      ['warning_issued', 'post'],
+      ['user_suspended', 'user'],
+      ['room_deactivated', 'banter_room'],
+    ] as const)('refuses a reason with %s, and changes nothing', async (action, targetType) => {
+      const prisma = buildPrismaMock();
+      (prisma.report.findUnique as jest.Mock).mockResolvedValue(report({ status: 'open', targetType }));
+      const adminActionLogService = buildAdminActionLogServiceMock();
+      const service = buildService(prisma, buildEmailServiceMock(), adminActionLogService);
+
+      const err = await service.actionReport('report-1', 'admin-1', { action, reason: 'why' }).catch((e) => e);
+
+      expect(err).toBeInstanceOf(BadRequestException);
+      expect(err.message).toBe('A reason can only be given when a report is dismissed or content is removed.');
       expect(prisma.report.update).not.toHaveBeenCalled();
+      expect(adminActionLogService.record).not.toHaveBeenCalled();
+    });
+
+    it('a removal with a reason on a target that cannot be removed still gives that refusal and writes nothing', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.report.findUnique as jest.Mock).mockResolvedValue(report({ status: 'open', targetType: 'user' }));
+      const adminActionLogService = buildAdminActionLogServiceMock();
+      const service = buildService(prisma, buildEmailServiceMock(), adminActionLogService);
+
+      const err = await service.actionReport('report-1', 'admin-1', { action: 'content_removed', reason: 'why' }).catch((e) => e);
+
+      expect(err.getResponse()).toMatchObject({ code: 'content_removal_not_applicable' });
+      expect(prisma.report.update).not.toHaveBeenCalled();
+      expect(prisma.notification.create).not.toHaveBeenCalled();
+      expect(adminActionLogService.record).not.toHaveBeenCalled();
     });
 
     it("409s when the report is not 'open' (already reviewed once)", async () => {
@@ -1146,6 +1214,17 @@ describe('ModerationService', () => {
       await expect(service.actionReport('report-1', 'admin-1', { action: 'warning_issued' })).rejects.toThrow(
         ConflictException,
       );
+    });
+
+    it('never notifies the reported person of a dismissed report', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.report.findUnique as jest.Mock).mockResolvedValue(report({ status: 'open' }));
+      (prisma.post.findUnique as jest.Mock).mockResolvedValue({ authorId: 'post-author' });
+      (prisma.report.update as jest.Mock).mockResolvedValue(report({ status: 'reviewed', actionTaken: 'dismissed' }));
+
+      await buildService(prisma).actionReport('report-1', 'admin-1', { action: 'dismissed' });
+
+      expect((prisma.notification.create as jest.Mock).mock.calls.map(([a]) => a.data.userId)).toEqual(['reporter-1']);
     });
 
     it("dismissed maps to status 'reviewed' and notifies only the reporter when the target is unresolvable", async () => {
@@ -1477,7 +1556,7 @@ describe('ModerationService', () => {
       });
       expect(prisma.notification.create).toHaveBeenCalledTimes(1);
       expect(prisma.notification.create).toHaveBeenCalledWith({
-        data: { userId: 'post-author', type: 'moderation_decision', payloadRefId: 'report-1' },
+        data: { userId: 'post-author', type: 'moderation_decision', payloadRefId: 'report-1:appeal_upheld' },
       });
     });
 

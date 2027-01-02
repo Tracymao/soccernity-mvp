@@ -8,11 +8,12 @@
 // Decision Log #54) via AdminAuthContext.login — never apps/web's
 // user-facing token/session code.
 import { useEffect, useState, type FormEvent } from "react";
+import { useAdminTitle } from "../layout/adminTitle";
 import { useLocation, useNavigate } from "react-router";
 import { useAdminAuth } from "../auth/AdminAuthContext";
 import { AdminAuthError } from "../api/adminAuth";
 import type { AdminAuthResult } from "../api/adminAuth";
-import logoMark from "../assets/icons/logo-mark.svg";
+import LogoMark from "../components/theme/LogoMark";
 import TwoFactorSignIn, { type SignInStep } from "./two-factor/TwoFactorSignIn";
 import { NOTICE_BODY, NOTICE_TITLE } from "./two-factor/twoFactorCopy";
 import "./AdminLoginPage.css";
@@ -23,6 +24,7 @@ interface LocationState {
 }
 
 export default function AdminLoginPage() {
+  useAdminTitle("Sign in");
   const { status, login, adoptSession, signedOutReason } = useAdminAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -93,7 +95,7 @@ export default function AdminLoginPage() {
     <div className="admin-login">
       <form className="admin-login__card" onSubmit={handleSubmit}>
         <div className="admin-login__brand">
-          <img src={logoMark} alt="" className="admin-login__logo" />
+          <LogoMark className="admin-login__logo" />
           <span className="admin-login__wordmark">Soccernity</span>
         </div>
         <h1 className="admin-login__title">Admin Console</h1>

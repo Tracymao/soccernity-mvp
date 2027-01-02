@@ -43,6 +43,7 @@ import BantsProfileCard, { type ProfileCardState } from "./banter/BantsProfileCa
 import BanterJoinButton from "./banter/BanterJoinButton";
 import BanterStatusDot from "./banter/BanterStatusDot";
 import BanterFilterForm from "./banter/BanterFilterForm";
+import { memberLine } from "./banter/memberLine";
 import CreateTopicDialog from "./banter/CreateTopicDialog";
 import {
   NO_BANTER_FILTERS,
@@ -55,6 +56,7 @@ import ReportAction from "./community/ReportAction";
 import TrendingNewsPanel from "./search/TrendingNewsPanel";
 import FixturesPanel from "./search/FixturesPanel";
 import SuggestedPeoplePanel from "./search/SuggestedPeoplePanel";
+import { useOwnAccountLimits } from "../lib/ownAccountLimits";
 import "./search/SearchTrendingPage.css";
 import "../styles/socialControls.css";
 import "./banter/BanterPage.css";
@@ -142,6 +144,8 @@ export default function BanterPage() {
       window.removeEventListener("resize", onResize);
     };
   }, [category, isMobile, mobileView]);
+
+  const { under16 } = useOwnAccountLimits();
 
   // The profile card's own load: a failure shows the card's "Try again", it is not swallowed.
   const profileRequest = useRef(0);
@@ -326,6 +330,15 @@ export default function BanterPage() {
     setRooms((prev) => prev.map((r) => (r.id === roomId ? { ...r, joined: next.joined, memberCount: next.memberCount } : r)));
   }
 
+  // A room found to be deactivated after a refused join: update its card in place.
+  function applyClosed(fresh: BanterRoom) {
+    setRooms((prev) =>
+      prev.map((r) =>
+        r.id === fresh.id ? { ...r, status: fresh.status, joined: fresh.joined, memberCount: fresh.memberCount } : r,
+      ),
+    );
+  }
+
   if (!token || !decoded) {
     return (
       <div className="banter-status" role="status">
@@ -367,13 +380,15 @@ export default function BanterPage() {
           desktop layout is unchanged. */}
       <div className="banter__center">
         <div className="banter-hero">
-          <h1 className="banter-hero__title">Banter Rooms</h1>
+          <h1 className="banter-hero__title">Bants</h1>
           <p className="banter-hero__lede">
             Have fun, create and engage in conversations around your favourite teams, events and players.
           </p>
-          <button type="button" className="banter-hero__cta" onClick={() => setCreateOpen(true)}>
-            Create a room
-          </button>
+          {!under16 && (
+            <button type="button" className="banter-hero__cta" onClick={() => setCreateOpen(true)}>
+              Create a room
+            </button>
+          )}
         </div>
 
         <div className="banter-search">
@@ -461,7 +476,11 @@ export default function BanterPage() {
           <ul className={animateList ? "banter-room-list banter-room-list--enter" : "banter-room-list"}>
             {visibleRooms.length === 0 && (
               <li className="banter-empty">
-                {category === "mine" ? "You haven't joined any rooms yet." : "No rooms match that search."}
+                {category === "mine"
+                  ? "You haven't joined any rooms yet."
+                  : chips.length > 0
+                    ? "No rooms match that search."
+                    : "No rooms yet."}
               </li>
             )}
             {visibleRooms.map((room) => (
@@ -476,7 +495,7 @@ export default function BanterPage() {
                       {room.name}
                     </span>
                     <span className="banter-room__meta">
-                      {scopeLabel(room.scopeType)} &middot; {room.memberCount.toLocaleString("en-GB")} members
+                      {scopeLabel(room.scopeType)} &middot; {memberLine(room.memberCount)}
                     </span>
                   </span>
                 </Link>
@@ -485,13 +504,22 @@ export default function BanterPage() {
                   roomId={room.id}
                   joined={room.joined}
                   onToggled={(next) => applyToggle(room.id, next)}
+                  closed={room.status !== "active"}
+                  // Focus stays in the same row, on the room's own link.
+                  onGone={(button) =>
+                    button.closest("li")?.querySelector<HTMLElement>(".banter-room__link")?.focus({ preventScroll: true })
+                  }
+                  onClosed={applyClosed}
                 />
-                {/* Decision Log #357 — the only path that creates a
-                    banter_room report (POST /reports, JwtAuthGuard only). */}
-                <ReportAction
-                  accessToken={token}
-                  targets={[{ label: "Report room", targetType: "banter_room", targetId: room.id }]}
-                />
+                {/* Decision Log #357 — creates a banter_room report (POST /reports,
+                    JwtAuthGuard only). The room page offers the same control, and, like it, not to the room's
+                    creator (`createdBy`, an opaque user id on every room read). */}
+                {room.createdBy !== decoded.sub && (
+                  <ReportAction
+                    accessToken={token}
+                    targets={[{ label: "Report room", targetType: "banter_room", targetId: room.id }]}
+                  />
+                )}
               </li>
             ))}
           </ul>

@@ -114,6 +114,9 @@ export async function newFixture(
   teamAId: string,
   opts: { teamBId?: string; opponentName?: string; venue?: string; when?: string } = {},
 ): Promise<FixtureBody> {
+  const when = opts.when ?? inDays(5);
+  // The API only takes a match still to come (Decision Log #1063), so a past one is made first and then moved back.
+  const played = new Date(when).getTime() < Date.now();
   const res = await api('POST', '/fixtures', {
     token: owner.token,
     body: {
@@ -121,11 +124,12 @@ export async function newFixture(
       ...(opts.teamBId ? { teamBId: opts.teamBId } : {}),
       ...(opts.opponentName ? { opponentName: opts.opponentName } : {}),
       ...(opts.venue ? { venue: opts.venue } : {}),
-      scheduledAt: opts.when ?? inDays(5),
+      scheduledAt: played ? inDays(1) : when,
     },
   });
   expect(res.status, JSON.stringify(res.body)).toBe(201);
-  return res.body as FixtureBody;
+  if (played) await db().fixture.update({ where: { id: res.body.id }, data: { scheduledAt: new Date(when) } });
+  return { ...(res.body as FixtureBody), scheduledAt: when };
 }
 
 export async function acceptFixtureApi(owner: { token: string }, fixtureId: string): Promise<FixtureBody> {

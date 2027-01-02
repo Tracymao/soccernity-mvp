@@ -50,6 +50,11 @@ function buildPrismaMock() {
     matchData: {
       findMany: jest.fn().mockResolvedValue([]),
     },
+    report: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+    // dismissedReportNoticeFilter: the reader's dismissed-report rows (none unless a test says so).
+    $queryRaw: jest.fn().mockResolvedValue([]),
   } as unknown as PrismaService;
 
   return prisma;

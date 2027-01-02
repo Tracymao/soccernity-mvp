@@ -23,6 +23,7 @@ import AuthField from "../components/auth/AuthField";
 import AuthButton from "../components/auth/AuthButton";
 import { forgotPassword } from "../lib/authApi";
 import { ApiError } from "../lib/apiClient";
+import { isValidEmail } from "../lib/email";
 import "../components/auth/Auth.css";
 
 const GENERIC_SUBMITTED_MESSAGE =
@@ -31,24 +32,36 @@ const GENERIC_ERROR_MESSAGE = "Something went wrong sending that. Please try aga
 
 const RATE_LIMITED_MESSAGE = "Too many requests. Please wait a little while and try again.";
 
+const INVALID_EMAIL_MESSAGE = "Enter a valid email address.";
+
 type Status = "idle" | "submitting" | "submitted" | "error" | "rate-limited";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<Status>("idle");
+  const [emailError, setEmailError] = useState<string | undefined>();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!email) {
+    if (!isValidEmail(email)) {
+      setStatus("idle");
+      setEmailError(INVALID_EMAIL_MESSAGE);
       return;
     }
+    setEmailError(undefined);
     setStatus("submitting");
     try {
-      await forgotPassword(email);
+      await forgotPassword(email.trim());
       // Generic success state regardless of whether the email matched an
       // account -- do not branch on the response body here.
       setStatus("submitted");
     } catch (err) {
+      // 400: the server checks the address's form more strictly than we do. It says nothing about whether an account exists.
+      if (err instanceof ApiError && err.status === 400) {
+        setStatus("idle");
+        setEmailError(INVALID_EMAIL_MESSAGE);
+        return;
+      }
       setStatus(err instanceof ApiError && err.status === 429 ? "rate-limited" : "error");
     }
   }
@@ -84,7 +97,11 @@ export default function ForgotPasswordPage() {
             autoComplete="email"
             required
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            error={emailError}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              setEmailError(undefined);
+            }}
           />
 
           <AuthButton type="submit" loading={status === "submitting"} loadingLabel="Sending…">

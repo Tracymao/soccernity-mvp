@@ -14,9 +14,8 @@
 // (lowercase u) — both breakpoints' real text is "Data Usage" (capital
 // U), matching the other 3 rows' Title Case convention.
 //
-// The 4 rows now resolve to real leaf screens (sprint-2/settings-display-
-// leaves, Decision Log #246) — closing the redirect-to-placeholder gap
-// SettingsSectionPlaceholder.tsx covered before this PR.
+// The rows resolve to real leaf screens (sprint-2/settings-display-leaves, Decision Log #246). The "Display" row
+// (display density) is hidden until the setting works (Decision Log #1064); its old address redirects here.
 import { Link } from "react-router";
 import { getStoredAccessToken } from "../../lib/session";
 
@@ -31,11 +30,6 @@ const ROWS: Row[] = [
     label: "Accessibility",
     desc: "Adjust contrast, motion and text size",
     to: "/settings/display/accessibility",
-  },
-  {
-    label: "Display",
-    desc: "Choose how content is laid out on your screen",
-    to: "/settings/display/density",
   },
   {
     label: "Language",

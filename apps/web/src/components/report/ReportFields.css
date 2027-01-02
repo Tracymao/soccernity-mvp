@@ -59,7 +59,7 @@
   width: 20px;
   height: 20px;
   margin: 0;
-  border: 2px solid var(--sn-brand-navy);
+  border: 2px solid var(--sn-text-primary);
   border-radius: 50%;
   background: transparent;
   display: grid;
@@ -72,7 +72,7 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--sn-brand-navy);
+  background: var(--sn-text-primary);
   transform: scale(0);
   transition: transform var(--social-fast) var(--sn-ease-standard);
 }
@@ -82,7 +82,7 @@
 }
 
 .report-fields__radio:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -124,8 +124,8 @@
 }
 
 .report-fields__textarea:focus-visible {
-  border-color: var(--sn-brand-navy);
-  outline: 2px solid var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 1px;
 }
 

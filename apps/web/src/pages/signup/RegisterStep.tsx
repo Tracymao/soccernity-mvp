@@ -21,6 +21,7 @@ import { lightAuthThemeVars } from "./authThemeVars";
 import { toIsoDate } from "./age";
 import { registerUser, AuthApiError } from "../../api/auth";
 import type { RegisterRequest } from "../../api/auth";
+import { isValidEmail } from "../../lib/email";
 import { ONBOARDING_ROUTES } from "../../lib/onboarding";
 import illustration from "../../assets/signup/register-illustration.svg";
 import type { AgeGateValues, GuardianDetailsValues } from "./types";
@@ -38,10 +39,6 @@ interface RegisterStepProps {
   // message. SignupFlow returns to Guardian details with the values kept. Without it, the message stays here.
   // eslint-disable-next-line no-unused-vars -- named param in a function-type signature.
   onGuardianRefusal?: (message: string) => void;
-}
-
-function isValidEmail(value: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
 
 export default function RegisterStep({ dob, country, isMinor, guardianDetails, invite, onGuardianRefusal }: RegisterStepProps) {
@@ -117,7 +114,7 @@ export default function RegisterStep({ dob, country, isMinor, guardianDetails, i
     }
   }
 
-  const rightPanel = <img src={illustration} alt="" className="signup-split__illustration" />;
+  const rightPanel = <img src={illustration} alt="" width={720} height={900} className="signup-split__illustration" />;
 
   return (
     <SignupSplitScreen variant="light" themeVars={lightAuthThemeVars} rightPanel={rightPanel}>
@@ -180,7 +177,11 @@ export default function RegisterStep({ dob, country, isMinor, guardianDetails, i
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             autoComplete="new-password"
+            aria-describedby="register-password-hint"
           />
+          <p className="signup-form__hint" id="register-password-hint">
+            Use at least 8 characters.
+          </p>
         </div>
 
         <div className="signup-form__group">

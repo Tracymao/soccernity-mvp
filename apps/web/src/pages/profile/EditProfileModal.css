@@ -74,7 +74,8 @@
 
 .edit-profile-field input,
 .edit-profile-field textarea,
-.edit-profile-field select {
+.edit-profile-field select,
+.manage-account__password {
   height: 52px;
   padding: 0 16px;
   border-radius: var(--sn-radius-md);
@@ -96,7 +97,7 @@
 .edit-profile-field textarea:disabled,
 .edit-profile-field select:disabled {
   background-color: var(--sn-icon-inactive);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -108,7 +109,7 @@
 
 .edit-profile-error {
   font: 600 var(--sn-text-body-sm-size) var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   margin: 0;
 }
 
@@ -116,7 +117,7 @@
  * green is the mark, never the text. */
 .edit-profile-success {
   font: 600 var(--sn-text-body-sm-size) var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   background-color: var(--sn-green-tint-12);
   border-left: 3px solid var(--sn-brand-green);
   border-radius: var(--sn-radius-md);
@@ -130,8 +131,8 @@
   padding: 0 28px;
   border-radius: var(--sn-radius-md);
   border: none;
-  background-color: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background-color: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
   font: 600 var(--sn-text-body-size) var(--sn-font-ui);
   cursor: pointer;
 }
@@ -139,7 +140,7 @@
 .edit-profile-save:disabled {
   background-color: var(--sn-icon-inactive);
   border-color: var(--sn-icon-inactive);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -190,14 +191,16 @@
   white-space: nowrap;
 }
 
-.manage-account__button--danger {
-  border-color: var(--sn-brand-navy);
-  color: var(--sn-brand-navy);
+/* Only the outlined row button. The solid confirm buttons also carry the --danger class, and navy text there is
+ * navy on their navy fill: the label disappears. */
+.manage-account__button.manage-account__button--danger {
+  border-color: var(--sn-text-primary);
+  color: var(--sn-text-primary);
 }
 
 .manage-account__link {
   font: 600 var(--sn-text-body-sm-size) var(--sn-font-ui);
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   text-decoration: underline;
   text-decoration-color: var(--sn-brand-green);
   text-decoration-thickness: 2px;
@@ -228,8 +231,9 @@
 .manage-account__link:focus-visible,
 .edit-profile-field input:focus-visible,
 .edit-profile-field textarea:focus-visible,
-.edit-profile-field select:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+.edit-profile-field select:focus-visible,
+.manage-account__password:focus-visible {
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 

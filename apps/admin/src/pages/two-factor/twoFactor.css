@@ -76,7 +76,7 @@
 
 .tf-btn:focus-visible,
 .tf-link:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -87,8 +87,8 @@
 }
 
 .tf-btn--primary {
-  background-color: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy);
+  background-color: var(--sn-button-primary-bg);
+  color: var(--sn-button-primary-text);
 }
 
 .tf-btn--primary:disabled {
@@ -97,7 +97,7 @@
 
 .tf-btn--outline {
   background-color: var(--sn-background-surface);
-  border-color: var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
   color: var(--sn-text-primary);
 }
 
@@ -126,7 +126,7 @@
   font: inherit;
   font-size: 14px;
   font-weight: 600;
-  color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
   text-align: left;
   text-decoration-line: underline;
   text-decoration-color: var(--sn-brand-green);
@@ -199,8 +199,8 @@
 }
 
 .tf-field input:focus {
-  border-color: var(--sn-brand-navy);
-  outline: 2px solid var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
   box-shadow: 0 0 0 4px var(--sn-green-tint-28);
 }
@@ -250,15 +250,15 @@
 
 /* The active cell takes the field focus ring. */
 .tf-code__cell--active {
-  border-color: var(--sn-brand-navy);
-  outline: 2px solid var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
   box-shadow: 0 0 0 4px var(--sn-green-tint-28);
 }
 
 /* Wrong code: a 2px navy border on every cell, with the message above (not a colour change alone). */
 .tf-code--invalid .tf-code__cell:not(.tf-code__cell--active) {
-  border: 2px solid var(--sn-brand-navy);
+  border: 2px solid var(--sn-text-primary);
 }
 
 .tf-code__cell--disabled {
@@ -365,12 +365,12 @@
   width: 20px;
   height: 20px;
   margin: 0;
-  accent-color: var(--sn-brand-navy);
+  accent-color: var(--sn-text-primary);
   cursor: pointer;
 }
 
 .tf-check input:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 
@@ -394,7 +394,7 @@
   flex: 0 0 3px;
   align-self: stretch;
   border-radius: 2px;
-  background-color: var(--sn-brand-navy);
+  background-color: var(--sn-text-primary);
 }
 
 .tf-banner--alert .tf-banner__bar {
@@ -611,13 +611,13 @@
   position: relative;
   flex: 0 0 16px;
   margin: 0;
-  border: 1.5px solid var(--sn-brand-navy);
+  border: 1.5px solid var(--sn-text-primary);
   border-radius: var(--sn-radius-sm);
   background-color: var(--sn-background-surface);
 }
 
 .tf-dialog .tf-check input:checked {
-  background-color: var(--sn-brand-navy);
+  background-color: var(--sn-button-primary-bg);
 }
 
 .tf-dialog .tf-check input:checked::after {
@@ -627,7 +627,7 @@
   left: 4px;
   width: 4px;
   height: 8px;
-  border: solid var(--sn-text-on-navy);
+  border: solid var(--sn-button-primary-text);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }

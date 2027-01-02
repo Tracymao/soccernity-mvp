@@ -37,15 +37,15 @@ function minorRow(over: Record<string, unknown> = {}) {
   };
 }
 
-function setup(opts: { target?: unknown; viewer?: unknown; mayShow?: boolean; withGate?: boolean } = {}) {
+function setup(opts: { target?: unknown; viewer?: unknown; mayShow?: boolean; withGate?: boolean; follow?: unknown; request?: unknown } = {}) {
   const findUnique = jest.fn(async (args: { where: { id: string } }) => {
     if (args.where.id === 'viewer-1') return 'viewer' in opts ? opts.viewer : VIEWER_ROW;
     return 'target' in opts ? opts.target : minorRow();
   });
   const prisma = {
     user: { findUnique },
-    follow: { findUnique: jest.fn().mockResolvedValue(null) },
-    followRequest: { findUnique: jest.fn().mockResolvedValue(null) },
+    follow: { findUnique: jest.fn().mockResolvedValue('follow' in opts ? opts.follow : { id: 'f1' }) },
+    followRequest: { findUnique: jest.fn().mockResolvedValue(opts.request ?? null) },
     block: { findMany: jest.fn().mockResolvedValue([]) },
     mute: { findUnique: jest.fn().mockResolvedValue(null) },
   } as unknown as PrismaService;
@@ -69,6 +69,27 @@ describe('UsersService.getPublicProfile: guardian contact brakes', () => {
     expect(refused.guardianContact).toBeNull();
     expect(Object.keys(refused).sort()).toEqual(Object.keys(allowed).sort());
     expect({ ...refused, guardianContact: CONTACT }).toEqual(allowed);
+  });
+
+  // Decision Log #1063 (founder, 2027-01-01): following, or having asked to, comes before the two brakes.
+  it('shows a stranger nothing and never reaches the gate, so the visit does not use up their daily limit', async () => {
+    const { service, gate } = setup({ follow: null, mayShow: true });
+    expect((await service.getPublicProfile('minor-1', 'viewer-1')).guardianContact).toBeNull();
+    expect(gate.mayShow).not.toHaveBeenCalled();
+  });
+
+  it('shows it to someone whose follow request is waiting', async () => {
+    const { service } = setup({ follow: null, request: { status: 'pending', createdAt: new Date(), decidedAt: null } });
+    const res = await service.getPublicProfile('minor-1', 'viewer-1');
+    expect(res.followRequested).toBe(true);
+    expect(res.guardianContact).toEqual(CONTACT);
+  });
+
+  it('keeps showing it just after a decline, so the change can never reveal the decline', async () => {
+    const { service } = setup({ follow: null, request: { status: 'declined', createdAt: new Date(), decidedAt: new Date() } });
+    const res = await service.getPublicProfile('minor-1', 'viewer-1');
+    expect(res.followRequested).toBe(true);
+    expect(res.guardianContact).toEqual(CONTACT);
   });
 
   it('never asks the gate for the owner: a minor sees their own guardian contact whatever the gate would say', async () => {

@@ -47,7 +47,7 @@ on submission" and "The child-safety-vetting gate" sections below.
 | `POST /reports/public` | none (`@AuthRateLimit()` only) | A non-authenticated party reports content that depicts them or their child (not a person's account: `targetType: user` is refused with a 400 here). Requires a `reasonCategory`; accepts an optional `severity`. **Genuine spec-gap addition, feat/public-report-submission** — see below. |
 | `POST /reports/:id/appeal` | `JwtAuthGuard` | The reported user appeals an actioned report. **Genuine spec-gap addition** — see below. |
 | `GET /admin/moderation/reports` | `AdminJwtAuthGuard` + `AdminRolesGuard('moderator', 'superadmin')` + the child-safety-vetting gate | The moderation queue, keyset-paginated, optional `?status=` filter. Section 4.8's literal line. |
-| `PATCH /admin/moderation/reports/:id` | `AdminJwtAuthGuard` + `AdminRolesGuard('moderator', 'superadmin')` + the child-safety-vetting gate | Action a report: content removal, warning, suspension, or dismissed. Section 4.8's literal line. With `dismissed` an optional `reason` (500 characters at most) is accepted and kept in the action-log row's notes (`dismissed; reason=...`); a reason with any other action is a 400. |
+| `PATCH /admin/moderation/reports/:id` | `AdminJwtAuthGuard` + `AdminRolesGuard('moderator', 'superadmin')` + the child-safety-vetting gate | Action a report: content removal, warning, suspension, or dismissed. Section 4.8's literal line. With `dismissed` or `content_removed` an optional `reason` (500 characters at most) is accepted and kept in the action-log row's notes (`dismissed; reason=...`, `content_removed; reason=...`); a reason with any other action is a 400. The reason is for staff: it is not put in any notification or email. |
 | `PATCH /admin/moderation/reports/:id/appeal` | `AdminJwtAuthGuard` + `AdminRolesGuard('moderator', 'superadmin')` + the child-safety-vetting gate | The second-reviewer decision — upheld or overturned. **Genuine spec-gap addition** — see below. |
 | `PATCH /admin/moderation/reports/:id/escalate` | `AdminJwtAuthGuard` + `AdminRolesGuard('moderator', 'superadmin')` + the child-safety-vetting gate | Records that a vetted admin has escalated the report (internally and/or to an external authority). **Genuine spec-gap addition, schema/report-severity-escalation-admin-vetting-application** — see below. |
 
@@ -509,7 +509,8 @@ comment-only addition to the schema's `Notification.type` comment (the
 column is a plain `String`, same as every other type value; no
 migration needed), covering both events:
 - `actionReport` → notifies **both** the reporter and the reported user
-  (Section 8.4: "both parties are notified of the outcome"). Guarded
+  (Section 8.4: "both parties are notified of the outcome"), except that a
+  **dismissed** report notifies the reporter only (Decision Log #997). Guarded
   against double-notifying the same person on a self-report (reporter ===
   reported user).
 - `decideAppeal` → notifies **only** the reported user (the appellant) of
@@ -523,17 +524,27 @@ Log #189-193), mirroring `contest.service.ts`'s own `contest_win`
 reasoning exactly (there is no identity overlap between the admin actor
 and the `User` recipients).
 
-**Disclosed limitation, not built here**: `notifications.service.ts`'s
-read-side resolution (`GET /notifications`, Decision Log #290/#291) does
-not yet know how to resolve `'moderation_decision'`'s `payloadRefId`
-(the `Report` id) into structured display data — the same
-category of gap that file's own header comment already discloses for
-`like`/`comment` (resolves WHAT, not WHO). A future notifications-service
-pass would need to fetch the `Report` and determine, from the caller's
-own id vs. `reporterId`/the resolved reported-user id, whether this is
-"your report was actioned" or "you were actioned" or "your appeal was
-decided" — genuinely out of this PR's scope (this PR never touches
-`modules/notifications/`).
+**Read side (`GET /notifications`, Decision Log #997).** A `moderation_decision` row's `data`
+is `{ moderation: { side, outcome } }` and nothing else: whether the reader is the reporter or
+the reported person, and the outcome. Never the report reason, a note, or anything about the
+other party. All of the logic is in `moderation-notification.util.ts`:
+
+- An **action** row stores the bare report id and is worded from the report's state **now**, so
+  an old row never shows a decision that no longer stands. A report reopened by an overturned
+  appeal reads `under_review` until it is decided again.
+- An **appeal** row stores `<reportId>:appeal_upheld` / `appeal_overturned` (only the reported
+  person gets one). That result stays true whatever happens to the report later. The API
+  returns `payloadRefId` as the bare report id.
+- A removed report gives `data: null` (the web app words it generically).
+- **The reported person is never told about a dismissed report** (departs from Build Plan 8.4):
+  `actionReport` creates no row for them, rows made before this are hidden from their list,
+  unread count and both mark-read routes, and the retention purge deletes them with the report,
+  because once it is gone nothing would mark them as dismissed.
+
+Limits: an appeal row written before the appeal result was stored reads as the report's current
+state (and is hidden if the report is later dismissed). A dismissed report's row for the
+reported person that was purged **before** this change still shows as the generic line.
+The wording is draft until safeguarding review.
 
 ---
 
@@ -841,9 +852,17 @@ The text comes back even if the sender later edited it (`originalContentText` is
 edited) or deleted it for everyone (the row and text are kept). It carries no other message, no conversation id, no
 participant list, no media, no recipient, and the sender is the public name only (the real name is never selected).
 The shape follows the one existing precedent for attaching the target to a report detail: an `enquiry` report gets
-`contactEnquiry`. **Post and comment reports attach nothing today** (their detail is the Report row alone), so
-`reportedMessage` is the only place a reported target's content is read. The child-safety-vetting gate applies first
+`contactEnquiry`. Post and comment reports attach
+their own content, see the next paragraph. The child-safety-vetting gate applies first
 when the report concerns a minor, as for every report.
+
+**Reported post or comment (Decision Log #1063).** The same read adds `reportedPost` on a `post` report and
+`reportedComment` on a `comment` report; each is null when the row is gone, and neither is on the queue rows. A post
+carries `{ id, createdAt, author: { id, publicName }, contentText, removedByModerationAt, media, mediaHidden }`; a comment
+carries the same text fields plus the post it was written under (author name and text). `media` holds
+`{ id, kind, status, viewUrl }`, where `viewUrl` is a signed link that lasts 5 minutes (null when the file store is down).
+Files a user or moderator deleted are left out, and so are files set aside as suspected illegal. When the author is under 18
+and the admin is not child-safety vetted, `media` is empty and `mediaHidden` is true, with no count.
 
 **The reported person.** `resolveReportedUserId('message', id)` returns the message's `senderId` (like a comment's
 author), so appeal eligibility, the outcome notification to the sender, the guardian notice for a minor sender, the
@@ -997,7 +1016,8 @@ the old months setting no longer exists).
   it is removed when the object delete succeeds and otherwise left for `RejectedMediaSweepService.processDeferred`, so a failed
   delete is retried and never lost.
 - **Never touched:** `AdminActionLog`; `PointsLedgerEntry` (earned points stay, Decision Log #483); the `moderation_decision`
-  notifications that point at the report (they already degrade to a generic row). `User.suspendedByReportId` is
+  notifications that point at the report (they already degrade to a generic row; the one exception, Decision Log #997: a
+  dismissed report's rows for anyone but the reporter are deleted with it). `User.suspendedByReportId` is
   `ON DELETE SET NULL`: a still-suspended account stays suspended and only loses the link (a manual reinstatement is then the
   only way back; the appeal window has closed by definition).
 - **Known consequences / findings:** a report whose action was recorded with an unclosed sibling, an

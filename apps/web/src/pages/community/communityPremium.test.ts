@@ -156,7 +156,7 @@ describe("focus ring", () => {
     for (const cls of classes) {
       const decls = rings.get(cls);
       expect(decls, `${file}: no :focus-visible rule for ${cls}`).toBeDefined();
-      expect(decls?.find((d) => d.prop === "outline")?.value).toBe("2px solid var(--sn-brand-navy)");
+      expect(decls?.find((d) => d.prop === "outline")?.value).toBe("2px solid var(--sn-text-primary)");
       expect(decls?.find((d) => d.prop === "outline-offset")?.value).toMatch(/^-?\d+px$/);
     }
   });
@@ -172,6 +172,33 @@ describe("focus ring", () => {
         expect(decl.value, `${file}: ${selector} { outline: ${decl.value} }`).not.toBe("none");
       }
     }
+  });
+});
+
+describe("post header on a phone", () => {
+  // In one row with Follow and Report the author's name got 2px at 320 and was cut at 390.
+  const phone = new Map<string, string>();
+  postcss.parse(read("community/CommunityPage.css")).walkAtRules("media", (media: AtRule) => {
+    if (media.params !== "(max-width: 560px)") return;
+    media.walkRules((rule: Rule) => {
+      phone.set(rule.selector, (phone.get(rule.selector) ?? "") + rule.toString());
+    });
+  });
+
+  it("puts Follow, or your own post's options, on a second row under the name", () => {
+    expect(phone.get(".post__head")).toContain("display: grid");
+    expect(phone.get(".post__follow")).toContain("grid-row: 2");
+    expect(phone.get(".post__identity + .post__report")).toContain("grid-row: 2");
+  });
+
+  it("breaks a long username onto another line instead of cutting it", () => {
+    expect(phone.get(".post__author")).toContain("white-space: normal");
+    expect(phone.get(".post__author")).toContain("overflow-wrap: anywhere");
+  });
+
+  it("holds the trigger's room while its menu is open, so the header does not jump", () => {
+    expect(phone.get(".post__report")).toContain("min-height: 32px");
+    expect(phone.get(".post__follow + .post__report")).toContain("min-width: 57px");
   });
 });
 
@@ -405,7 +432,7 @@ describe("green and red are never text (Decision Log #721)", () => {
     expect(active).toContain("font-weight: 600");
     const heart = /\.post__action\[aria-pressed="true"\] \.post__action-icon--like \{([^}]*)\}/.exec(css)?.[1] ?? "";
     expect(heart).toContain("-webkit-text-fill-color: var(--sn-brand-green)");
-    expect(heart).toContain("-webkit-text-stroke: 1.5px var(--sn-brand-navy)");
+    expect(heart).toContain("-webkit-text-stroke: 1.5px var(--sn-text-primary)");
   });
 
   it("computed contrast: navy text passes 4.5:1 everywhere the green text used to be, and the navy stroke passes 3:1", () => {
@@ -607,13 +634,13 @@ describe("media report panel Cancel border (Decision Log #847)", () => {
 
   it(".media-report__cancel draws the full navy border, like .report-dialog__cancel", () => {
     const [rule] = rules(".media-report__buttons .media-report__cancel");
-    expect(border(rule, "border-color")).toBe("var(--sn-brand-navy)");
+    expect(border(rule, "border-color")).toBe("var(--sn-text-primary)");
     const dialog = postcss
       .parse(read("community/ReportAction.css"))
       .nodes.filter((n): n is Rule => n.type === "rule" && n.selector === ".report-dialog__cancel")
       .map((r) => border(r, "border"))
       .find(Boolean);
-    expect(dialog).toBe("1px solid var(--sn-brand-navy)");
+    expect(dialog).toBe("1px solid var(--sn-text-primary)");
   });
 
   it("the shared .media-item__action keeps its 60% border", () => {

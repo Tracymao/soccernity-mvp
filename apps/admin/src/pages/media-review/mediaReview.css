@@ -61,7 +61,7 @@
 }
 
 .media-filters select:focus-visible {
-  border-color: var(--sn-brand-navy);
+  border-color: var(--sn-text-primary);
   outline: none;
 }
 
@@ -181,11 +181,11 @@
 }
 
 .media-dialog__close:hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--sn-brand-navy) 8%, transparent);
+  background-color: color-mix(in srgb, var(--sn-text-primary) 8%, transparent);
 }
 
 .media-dialog__close:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
+  outline: 2px solid var(--sn-text-primary);
   outline-offset: 2px;
 }
 

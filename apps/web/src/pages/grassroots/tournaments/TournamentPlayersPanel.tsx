@@ -52,7 +52,8 @@ export default function TournamentPlayersPanel({ token, entry }: { token: string
   // A "removed" row is a person who has since left the team: it is listed, with its chip, and has no controls.
   const counted = players.filter((p) => p.clearance !== "removed");
   const cleared = counted.filter((p) => p.clearance === "cleared").length;
-  const countLine = counted.length === 0 ? "0 players cleared" : `${cleared} of ${counted.length} players cleared`;
+  // No count line when there is nobody to count: the panel below already says there are no players.
+  const countLine = counted.length === 0 ? null : `${cleared} of ${counted.length} players cleared`;
 
   async function remove(player: TournamentPlayerRow) {
     setBusy(player.id);
@@ -92,7 +93,7 @@ export default function TournamentPlayersPanel({ token, entry }: { token: string
         <h3 className="grassroots-section__title" id={`tp-players-${entry.id}`}>
           Players
         </h3>
-        {state === "loaded" ? <span className="tn-count">{countLine}</span> : null}
+        {state === "loaded" && countLine ? <span className="tn-count">{countLine}</span> : null}
       </div>
       <p className="tn-meta">A player can play once they are cleared. A player is cleared when their age proof and approval are done.</p>
 

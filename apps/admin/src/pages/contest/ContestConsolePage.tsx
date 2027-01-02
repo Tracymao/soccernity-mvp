@@ -8,6 +8,7 @@
 // the finalist impressions view.
 import { Link } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
+import SectionTitle from "../../layout/SectionTitle";
 import { getCurrentContest } from "../../api/contest";
 import CycleOverview from "./CycleOverview";
 import { formatDateTime, monthLabel, useAsyncData } from "./contestShared";
@@ -20,7 +21,7 @@ export default function ContestConsolePage() {
       <AdminPageHeader title="Contest" />
       <div className="ct-page">
         <div className="ct-top-row">
-          <h1 className="ct-title">{data?.cycle ? data.cycle.title : "Contest"}</h1>
+          <SectionTitle>{data?.cycle ? data.cycle.title : "Contest"}</SectionTitle>
           <div className="ct-top-actions">
             {data?.cycle ? (
               <>

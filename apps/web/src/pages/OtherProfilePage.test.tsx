@@ -26,6 +26,7 @@ vi.mock("../api/messaging", async () => {
   const actual = await vi.importActual<typeof import("../api/messaging")>("../api/messaging");
   return { ...actual, startConversation: vi.fn() };
 });
+import { MessagingApiError, startConversation } from "../api/messaging";
 // The tabs' own states are covered by profile/ProfilePostsTab.test.tsx; here only the wiring.
 vi.mock("./profile/ProfilePostsTab", () => ({
   default: (props: { kind: string; userId: string }) => (
@@ -164,6 +165,20 @@ describe("OtherProfilePage follow requests", () => {
 });
 
 describe("OtherProfilePage", () => {
+  it.each([
+    ["the server's line", new MessagingApiError("We couldn't start a message with this person.", { status: 404 })],
+    ["an odd 404 message", new MessagingApiError("User not found", { status: 404 })],
+    ["no message", new MessagingApiError("", { status: 400 })],
+  ])("keeps the Message button and shows the one neutral line when they cannot be messaged (%s)", async (_name, failure) => {
+    vi.mocked(getPublicProfile).mockResolvedValue(profile());
+    vi.mocked(startConversation).mockRejectedValue(failure);
+    renderAt();
+    fireEvent.click(await screen.findByRole("button", { name: "Message" }));
+    await screen.findByText("We couldn't start a message with this person.");
+    expect(screen.queryByText("User not found")).toBeNull();
+    expect(screen.getByRole("button", { name: "Message" })).not.toBeNull();
+  });
+
   it("shows the public name, bio, and the country only when filled in", async () => {
     vi.mocked(getPublicProfile).mockResolvedValue(profile({ country: "NG" }));
     renderAt();

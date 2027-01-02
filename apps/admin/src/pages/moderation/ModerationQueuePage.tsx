@@ -147,8 +147,9 @@ export default function ModerationQueuePage() {
           <p className="mod-note">
             Appeals are reviewed by a <strong>different</strong> admin or moderator than the one who
             made the original decision. The reported person is emailed the outcome of an appeal and
-            gets a notice in the app. If they are under 18, their guardian is emailed too, unless
-            guardian notices are switched off for the account. The person who reported is not told.
+            gets a notice in the app. If they are under 18 and their guardian has approved the
+            account, the guardian is emailed too, unless guardian notices are switched off for the
+            account. The person who reported is not told.
           </p>
         ) : null}
 
@@ -217,15 +218,15 @@ export default function ModerationQueuePage() {
                 nothing on the reported account or content.
               </p>
               <p>
-                The person who reported is emailed the outcome and gets a notice in the app.
-                Deactivating a room sends them no email, and someone who reported without an account
-                gets only the email.
+                The person who reported is emailed the outcome and gets a notice in the app. Someone
+                who reported without an account gets only the email.
               </p>
               <p>
-                The reported person gets a notice in the app that does not say what was decided, even
-                when the report is dismissed. When Suspend User suspends their account, they are also
-                emailed. If they are under 18, their guardian is emailed about every decision except a
-                dismissal, unless guardian notices are switched off for the account.
+                The reported person gets a notice in the app that says what was decided. They are not
+                told about a dismissed report. When Suspend User suspends their account, they are also
+                emailed. If they are under 18 and their guardian has approved the account, the
+                guardian is emailed about every decision except a dismissal, unless guardian notices
+                are switched off for the account.
               </p>
               <p>Reports made from Contact enquiries tell nobody.</p>
             </div>

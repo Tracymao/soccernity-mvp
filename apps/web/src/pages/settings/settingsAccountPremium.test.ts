@@ -202,7 +202,7 @@ describe.each(SHEETS)("$name", (sheet) => {
     const focusRules = rules(root).filter((r) => r.selectors.some((s) => s.includes(":focus-visible") && s.includes(selector)));
     expect(focusRules.length, selector).toBeGreaterThan(0);
     expect(
-      focusRules.some((r) => r.nodes.some((n) => n.type === "decl" && n.prop === "outline" && n.value === "2px solid var(--sn-brand-navy)")),
+      focusRules.some((r) => r.nodes.some((n) => n.type === "decl" && n.prop === "outline" && n.value === "2px solid var(--sn-text-primary)")),
     ).toBe(true);
   });
 
@@ -299,7 +299,7 @@ describe("shell, rows and the switch", () => {
   });
 
   it("marks the active rail row with navy 600 text, the green tint and a 3px green bar (not colour alone)", () => {
-    expect(prop(layout, ".settings-rail__row--active", "color")).toContain("var(--sn-brand-navy)");
+    expect(prop(layout, ".settings-rail__row--active", "color")).toContain("var(--sn-text-primary)");
     expect(prop(layout, ".settings-rail__row--active", "font-weight")).toContain("600");
     expect(prop(layout, ".settings-rail__row--active", "background")).toContain("var(--sn-green-tint-12)");
     expect(prop(layout, ".settings-rail__row--active::before", "width")).toContain("3px");
@@ -373,7 +373,7 @@ describe("account controls", () => {
   it("draws a selected club row with a 2px navy border, navy 600 text and a check mark on the radio", () => {
     const root = postcss.parse(read(path.join(HERE, "ClubRepresentationPage.css")));
     const selected = rules(root).find((r) => r.selector === ".club-rep__card--selected");
-    expect(selected?.nodes.some((n) => n.type === "decl" && n.prop === "border" && n.value === "2px solid var(--sn-brand-navy)")).toBe(true);
+    expect(selected?.nodes.some((n) => n.type === "decl" && n.prop === "border" && n.value === "2px solid var(--sn-text-primary)")).toBe(true);
     const name = rules(root).find((r) => r.selector === ".club-rep__card--selected .club-rep__name");
     expect(name?.nodes.some((n) => n.type === "decl" && n.prop === "font-weight" && n.value === "600")).toBe(true);
     expect(rules(root).some((r) => r.selector === ".club-rep__radio:checked::after")).toBe(true);
@@ -402,7 +402,7 @@ describe("Deactivate and Delete account", () => {
   });
 
   it("keeps the confirm button navy (no red anywhere on Delete or Deactivate)", () => {
-    expect(decl(".acct-btn--primary", "background")).toEqual(["var(--sn-brand-navy)"]);
+    expect(decl(".acct-btn--primary", "background")).toEqual(["var(--sn-button-primary-bg)"]);
     const flow = css.slice(css.search(MARKER));
     expect(flow).not.toMatch(/\.acct-btn[^{]*\{[^}]*semantic-alert/);
   });
@@ -470,8 +470,9 @@ describe("Deactivate and Delete account", () => {
     const hash = createHash("sha256")
       .update(kept.map((n) => n.toString().replace(/\s+/g, " ").trim()).join("\n"))
       .digest("hex");
-    // sha256 of the same filter over `origin/main:apps/web/src/pages/account/accountActions.css` (2026-12-05).
-    expect(hash).toBe("8c7738f3482c71ce636d53251e25626b15675c90eed2542612f04161c54d0384");
+    // Re-taken for dark mode (Decision Log #1048): only navy -> theme token names changed.
+    // sha256 of the same filter over `apps/web/src/pages/account/accountActions.css` (2026-12-05).
+    expect(hash).toBe("35e48727c7934d55a2f12614098a0e3715075959a85eb1e2931ee07eacd95219");
     expect(kept.some((n) => n.type === "rule" && n.selector.includes(".acct-interstitial"))).toBe(true);
   });
 });

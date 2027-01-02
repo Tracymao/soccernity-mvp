@@ -223,7 +223,7 @@ export default function CreateProfilePage() {
     <SignupSplitScreen
       variant="light"
       themeVars={lightAuthThemeVars}
-      rightPanel={<img src={illustration} alt="" className="signup-split__illustration" />}
+      rightPanel={<img src={illustration} alt="" width={720} height={900} className="signup-split__illustration" />}
     >
       <SignOutButton />
       <h1 className="signup-split__heading">Create your profile</h1>
@@ -328,6 +328,7 @@ export default function CreateProfilePage() {
               id="create-profile-country"
               className="signup-form__select"
               value={country}
+              aria-describedby="create-profile-country-hint"
               onChange={(event) => {
                 touch("country");
                 setCountry(event.target.value);
@@ -342,6 +343,9 @@ export default function CreateProfilePage() {
               ))}
             </select>
           </div>
+          <p className="signup-form__hint" id="create-profile-country-hint">
+            Shown on your profile. This is separate from the country you gave when you signed up.
+          </p>
         </div>
 
         <div className="signup-form__group">

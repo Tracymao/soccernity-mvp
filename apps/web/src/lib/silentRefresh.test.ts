@@ -368,6 +368,8 @@ describe("two-factor wrong-credential 401s are not replayed", () => {
     ["/auth/two-factor/enrol/confirm", "two_factor_invalid_code"],
     ["/auth/two-factor/disable", "two_factor_incorrect_password"],
     ["/auth/two-factor/backup-codes/regenerate", "two_factor_incorrect_password"],
+    ["/auth/deactivate-account", "wrong_password"],
+    ["/auth/delete-account", "wrong_password"],
   ];
 
   it.each(CASES)("%s: the wrong-credential 401 is returned as it is, with no refresh and no replay", async (path, code) => {
@@ -454,5 +456,43 @@ describe("two-factor wrong-credential 401s are not replayed", () => {
     expect(response.status).toBe(401);
     expect(refreshCalls()).toHaveLength(0);
     expect(backend).toHaveBeenCalledTimes(1);
+  });
+});
+
+// Another person signs in on this browser (a second tab, no log-out first): the cookie is now theirs. A request the
+// earlier person made must never be sent again in their name.
+describe("a 401'd request is not replayed as another account", () => {
+  const tokenFor = (sub: string) => `header.${btoa(JSON.stringify({ sub, role: "fan" }))}.signature`;
+  const send = () =>
+    window.fetch(`${API}/conversations/c-1/messages`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${tokenFor("user-1")}` },
+      body: "{}",
+    });
+  const sends = () => backend.mock.calls.filter(([u]) => u === `${API}/conversations/c-1/messages`);
+
+  it("when the renewal returns the other account's token", async () => {
+    seedSession(tokenFor("user-1"));
+    backend.mockImplementation(async (url: string) =>
+      url === `${API}/auth/refresh` ? json(200, { accessToken: tokenFor("user-2") }) : json(401),
+    );
+
+    expect((await send()).status).toBe(401);
+
+    expect(sends()).toHaveLength(1);
+    expect(getStoredAccessToken()).toBe(tokenFor("user-2"));
+  });
+
+  it("when the other account's token arrived while the request was in flight", async () => {
+    seedSession(tokenFor("user-1"));
+    backend.mockImplementation(async () => {
+      seedSession(tokenFor("user-2"));
+      return json(401);
+    });
+
+    expect((await send()).status).toBe(401);
+
+    expect(sends()).toHaveLength(1);
+    expect(refreshCalls()).toHaveLength(0);
   });
 });

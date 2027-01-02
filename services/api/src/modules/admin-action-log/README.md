@@ -54,7 +54,7 @@ changes, ...), not just Report review.
 
 | Module | Method | `action` | `targetType` / `targetId` | `notes` |
 |---|---|---|---|---|
-| `ModerationService` | `actionReport` | `report.actioned` | `report` / the report id | the recorded `dto.action` (e.g. `content_removed`) |
+| `ModerationService` | `actionReport` | `report.actioned` | `report` / the report id | the recorded `dto.action` (e.g. `content_removed`), followed by `; reason=...` when an optional reason was given with `dismissed` or `content_removed` |
 | `ModerationService` | `decideAppeal` | `report.appeal_decided` | `report` / the report id | the recorded `dto.decision` (`upheld`/`overturned`) |
 | `ModerationService` | `escalateReport` | `report.escalated` | `report` / the report id | `escalatedToAuthority=<bool>: <escalationNotes>` |
 | `AdminStaffRolesService` | `sendPasswordResetLink` (TRN-4O1) | `admin.staff_password_reset_requested` | `admin_user` / the staff member's id | none (never an address, link or token). Written in the transaction that checked the caller and the target, before the email is sent |

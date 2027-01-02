@@ -21,7 +21,7 @@ import { AdminChromeContext } from "./adminChrome";
 import { useNarrowShell } from "./useNarrowShell";
 import { ESTABLISHED_ROLES, roleMeetsGate } from "../auth/adminRoles";
 import { roleLabel } from "../api/adminStaff";
-import logoMark from "../assets/icons/logo-mark.svg";
+import LogoMark from "../components/theme/LogoMark";
 import "./AdminShell.css";
 
 function initialsFor(name: string): string {
@@ -144,7 +144,7 @@ export default function AdminShell() {
               Menu
             </button>
             <span className="admin-narrow__brand">
-              <img src={logoMark} alt="" className="admin-narrow__logo" />
+              <LogoMark className="admin-narrow__logo" />
               <span className="admin-narrow__wordmark">Soccernity</span>
             </span>
             <button type="button" className="admin-shell__logout" onClick={handleLogout}>
@@ -161,7 +161,7 @@ export default function AdminShell() {
       ) : (
         <aside className="admin-shell__sidebar">
           <div className="admin-shell__brand">
-            <img src={logoMark} alt="" className="admin-shell__logo" />
+            <LogoMark className="admin-shell__logo" />
             <span className="admin-shell__wordmark">Soccernity</span>
           </div>
 

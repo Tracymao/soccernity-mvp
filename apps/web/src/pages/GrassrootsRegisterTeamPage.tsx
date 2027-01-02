@@ -18,9 +18,9 @@
 //
 // Age: POST /teams refuses anyone under 18, so their own profile is read first
 // and they get that one line in place of the form. A child still waiting for a
-// guardian keeps the form: the API refuses them for consent (before age), and
-// the page says so with the consent link. If the profile read fails the form
-// is shown and the server still decides.
+// guardian gets the same page, with the consent message and link under the line.
+// If the profile read fails the form is shown and the server still decides (its
+// consent refusal shows the same message).
 //
 // Pre-publication sensitive-content screen: a 422
 // "sensitive_content_review_required" (nothing saved) swaps the submit
@@ -84,7 +84,9 @@ export default function GrassrootsRegisterTeamPage() {
     let cancelled = false;
     getUser(token, userId)
       .then((me) => {
-        if (!cancelled) setAgeCheck(me.isMinor && me.nextStep !== "restricted_pending" ? "underAge" : "form");
+        if (cancelled) return;
+        setAwaitingConsent(me.isMinor && me.nextStep === "restricted_pending");
+        setAgeCheck(me.isMinor ? "underAge" : "form");
       })
       .catch(() => {
         if (!cancelled) setAgeCheck("form");
@@ -173,6 +175,13 @@ export default function GrassrootsRegisterTeamPage() {
     );
   }
 
+  const consentNotice = awaitingConsent && (
+    <p className="grassroots-form__error" role="alert">
+      Your account is awaiting guardian consent, so you can&rsquo;t register a team yet.{" "}
+      <Link to="/guardian-consent" className="consent-status-link">Check your consent status</Link>.
+    </p>
+  );
+
   if (ageCheck === "checking") {
     return <LoadingState variant="page" className="grassroots-status" label="Loading…" />;
   }
@@ -189,6 +198,7 @@ export default function GrassrootsRegisterTeamPage() {
             {UNDER_AGE_LINE}
           </p>
         </div>
+        {consentNotice}
         <Link to="/grassroots" className="grassroots-linkback">
           Back
         </Link>
@@ -272,12 +282,7 @@ export default function GrassrootsRegisterTeamPage() {
         </p>
       </div>
 
-      {awaitingConsent && (
-        <p className="grassroots-form__error" role="alert">
-          Your account is awaiting guardian consent, so you can&rsquo;t register a team yet.{" "}
-          <Link to="/guardian-consent" className="consent-status-link">Check your consent status</Link>.
-        </p>
-      )}
+      {consentNotice}
       {error && (
         <p className="grassroots-form__error" role="alert">
           {error}

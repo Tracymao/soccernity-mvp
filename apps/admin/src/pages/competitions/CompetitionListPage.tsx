@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
+import SectionTitle from "../../layout/SectionTitle";
 import {
   COMPETITION_STATUSES,
   listCompetitions,
@@ -66,7 +67,7 @@ export default function CompetitionListPage() {
       <AdminPageHeader title="Competitions" />
       <div className="ct-page">
         <div className="ct-top-row">
-          <h1 className="ct-title">All competitions</h1>
+          <SectionTitle>All competitions</SectionTitle>
           {canManage ? (
             <div className="ct-top-actions">
               <Link className="ct-btn ct-btn--primary" to="/competitions/new">

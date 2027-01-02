@@ -33,6 +33,12 @@ vi.mock("../api/postMedia", async () => {
   return { ...actual, createUpload: vi.fn(), putFile: vi.fn(), confirmUpload: vi.fn(), getUpload: vi.fn(), deleteUpload: vi.fn() };
 });
 
+vi.mock("../api/moderation", async () => {
+  const actual = await vi.importActual<typeof import("../api/moderation")>("../api/moderation");
+  return { ...actual, createReport: vi.fn() };
+});
+
+import { createReport } from "../api/moderation";
 import { getRoomById, getRoomFeed, postToRoom, joinRoom, leaveRoom } from "../api/banter";
 import { confirmUpload, createUpload, deleteUpload, getUpload, putFile } from "../api/postMedia";
 import { seedSession, clearSession } from "../test/session";
@@ -150,6 +156,51 @@ describe("BanterRoomPage", () => {
     expect(await screen.findByText("Chelsea vs Arsenal — Matchday Chat")).not.toBeNull();
     expect(screen.getByText(/5,230 members/)).not.toBeNull();
     expect(await screen.findByText("Big win tonight!")).not.toBeNull();
+  });
+
+  it("reports the room from inside it, as a banter_room report on this room", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(getRoomById).mockResolvedValueOnce(room());
+    vi.mocked(getRoomFeed).mockResolvedValueOnce({ items: [], nextCursor: null });
+    vi.mocked(createReport).mockResolvedValueOnce(undefined as never);
+
+    renderPage();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Report room" }));
+    expect(screen.getByRole("heading", { name: "Report this room" })).not.toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Spam or scam" }));
+    fireEvent.click(screen.getByRole("button", { name: "Submit report" }));
+
+    expect(await screen.findByRole("heading", { name: "Reported, thanks" })).not.toBeNull();
+    expect(createReport).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ targetType: "banter_room", targetId: "room-1", reasonCategory: "spam_or_scam" }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.getByText("Reported")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Report room" })).toBeNull();
+  });
+
+  it("offers Report room on an inactive room too", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(getRoomById).mockResolvedValueOnce(room({ status: "inactive" }));
+    vi.mocked(getRoomFeed).mockResolvedValueOnce({ items: [], nextCursor: null });
+
+    renderPage();
+
+    expect(await screen.findByRole("button", { name: "Report room" })).not.toBeNull();
+  });
+
+  it("does not offer the room's creator a report on their own room", async () => {
+    seedSession(fakeAccessToken("user-1"));
+    vi.mocked(getRoomById).mockResolvedValueOnce(room({ createdBy: "user-1" }));
+    vi.mocked(getRoomFeed).mockResolvedValueOnce({ items: [], nextCursor: null });
+
+    renderPage();
+
+    expect(await screen.findByText("Chelsea vs Arsenal — Matchday Chat")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Report room" })).toBeNull();
   });
 
   it("renders an honest 'Room not found' state on a 404", async () => {
@@ -462,7 +513,7 @@ describe("BanterRoomPage", () => {
     expect(screen.queryByText("Inactive")).toBeNull();
   });
 
-  it("an inactive room shows the grey dot and the 'Inactive' pill, and can still be posted in", async () => {
+  it("an inactive room shows the grey dot and the 'Inactive' pill, and offers no box to post in", async () => {
     seedSession(fakeAccessToken());
     vi.mocked(getRoomById).mockResolvedValueOnce(room({ status: "inactive" }));
     emptyFeed();
@@ -471,8 +522,10 @@ describe("BanterRoomPage", () => {
 
     expect(await screen.findByRole("img", { name: "Inactive room" })).not.toBeNull();
     expect(screen.getByText("Inactive")).not.toBeNull();
-    // Nothing else reads the status server-side (Figma notes, SCOPE OPEN 3).
-    expect(screen.getByPlaceholderText(/say something/i)).not.toBeNull();
+    // The server refuses a post to a room that is not active, so the line takes the box's place.
+    expect(screen.queryByPlaceholderText(/say something/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Post" })).toBeNull();
+    expect(screen.getByText("This room is not active. New posts are turned off.")).not.toBeNull();
   });
 
   // B-071: this test used to seed the room's CREATOR and assert no control existed. The creator now gets
@@ -639,5 +692,85 @@ describe("BanterRoomPage: Try again", () => {
     await waitFor(() => expect(getRoomFeed).toHaveBeenCalledTimes(2));
     await waitFor(() => expect((screen.getByRole("button", { name: "Try again" }) as HTMLButtonElement).disabled).toBe(false));
     expect(screen.getByRole("alert").textContent).toMatch(/couldn.t load this room.s posts/i);
+  });
+});
+
+// Founder decision 2026-12-30: a room that is not active offers nobody "Add to My Bants". Someone who added it can
+// still remove it.
+describe("BanterRoomPage: My Bants on a room that is not active", () => {
+  async function renderShut(overrides: Partial<BanterRoom> = {}) {
+    seedSession(fakeAccessToken());
+    vi.mocked(getRoomById).mockResolvedValueOnce(room({ status: "inactive", ...overrides }));
+    emptyFeed();
+    renderPage();
+    await screen.findByText("This room is not active. New posts are turned off.");
+  }
+
+  it("offers no Add to My Bants to someone who has not added it, and keeps Report room and the pill", async () => {
+    await renderShut();
+
+    expect(screen.queryByRole("button", { name: /My Bants/ })).toBeNull();
+    expect(document.querySelector(".banter-join")).toBeNull();
+    expect(screen.getByRole("button", { name: "Report room" })).not.toBeNull();
+    expect(screen.getByText("Inactive")).not.toBeNull();
+  });
+
+  it("shows In My Bants to someone who added it, and after removing it no button comes back and focus is on the feed heading", async () => {
+    vi.mocked(leaveRoom).mockResolvedValueOnce({ roomId: "room-1", joined: false, memberCount: 9 });
+    await renderShut({ joined: true, memberCount: 10 });
+
+    const saved = screen.getByRole("button", { name: "In My Bants" });
+    saved.focus();
+    fireEvent.click(saved);
+
+    await waitFor(() => expect(screen.queryByRole("button", { name: /My Bants|Removing/ })).toBeNull());
+    expect(leaveRoom).toHaveBeenCalledWith(expect.any(String), "room-1");
+    expect(screen.getByText(/9 members/)).not.toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Room feed" }));
+  });
+
+  const REFUSAL = "This Banter Room is not active right now. You can still read it, but posting, joining and changing topics are closed.";
+
+  // A page loaded while the room was open: the add is refused, then the room is read again.
+  async function addRefused(refusal: unknown, again: BanterRoom | Error) {
+    vi.mocked(joinRoom).mockRejectedValueOnce(refusal);
+    seedSession(fakeAccessToken());
+    vi.mocked(getRoomById).mockResolvedValueOnce(room());
+    if (again instanceof Error) vi.mocked(getRoomById).mockRejectedValueOnce(again);
+    else vi.mocked(getRoomById).mockResolvedValueOnce(again);
+    emptyFeed();
+    renderPage();
+    const add = await screen.findByRole("button", { name: "Add to My Bants" });
+    add.focus();
+    await act(async () => {
+      fireEvent.click(add);
+    });
+  }
+
+  it("updates the page when the room was deactivated after it loaded, and keeps the refusal", async () => {
+    await addRefused(new BanterApiError(REFUSAL, { status: 403 }), room({ status: "inactive" }));
+
+    expect(screen.queryByRole("button", { name: /My Bants/ })).toBeNull();
+    expect(screen.getByRole("img", { name: "Inactive room" })).not.toBeNull();
+    expect(screen.getByText("Inactive")).not.toBeNull();
+    expect(screen.getByText("This room is not active. New posts are turned off.")).not.toBeNull();
+    expect(screen.getByRole("alert").textContent).toBe(REFUSAL);
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Room feed" }));
+  });
+
+  it("keeps the button for a refusal that is not about an inactive room", async () => {
+    await addRefused(new BanterApiError("Refused.", { status: 403, code: "guardian_consent_pending" }), room());
+
+    expect(screen.getByRole("button", { name: "Add to My Bants" })).not.toBeNull();
+    expect(screen.queryByText("Inactive")).toBeNull();
+    expect(screen.getByRole("alert").textContent).toMatch(/restricted pending guardian consent/);
+  });
+
+  it("leaves the page as it is when the second read fails", async () => {
+    await addRefused(new BanterApiError(REFUSAL, { status: 403 }), new BanterApiError("Couldn't reach the Soccernity server."));
+
+    expect(screen.getByRole("button", { name: "Add to My Bants" })).not.toBeNull();
+    expect(screen.queryByText("Inactive")).toBeNull();
+    expect(screen.getByRole("alert").textContent).toBe(REFUSAL);
   });
 });

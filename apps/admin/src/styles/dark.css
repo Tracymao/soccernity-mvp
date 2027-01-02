@@ -1,0 +1,36 @@
+/* Dark mode. The colour tokens come from theme/adminTheme.ts; only what a token cannot say is here.
+   public/theme-init.js sets data-theme before the first paint, and public/theme.css sets color-scheme.
+   Nothing in this file applies in light. */
+
+/* Controls with no fill of their own would otherwise take the browser's grey. Zero specificity: any page rule wins. */
+:where(:root[data-theme="dark"]) :where(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) {
+  background-color: var(--sn-background-surface);
+  color: var(--sn-text-primary);
+}
+
+/* The sign-in field border and the disabled main button are mixed from navy and white in light (styles/authForm.css). */
+:root[data-theme="dark"] {
+  --admin-auth-border: color-mix(in srgb, var(--sn-text-on-navy) 40%, var(--sn-background-surface));
+  --admin-auth-border-hover: var(--sn-text-secondary);
+  --admin-auth-disabled-fill: color-mix(in srgb, var(--sn-brand-green) 75%, var(--sn-background-surface));
+}
+
+/* Navy bars on the card are 1.4:1 (founder decision #1052: green in dark, navy in light). */
+:root[data-theme="dark"] .admin-dashboard__chart-bar {
+  background-color: var(--sn-brand-green);
+}
+
+/* The one scrim written as a navy literal. */
+:root[data-theme="dark"] .tl-scrim {
+  background: var(--sn-overlay-scrim);
+}
+
+/* The QR code is black on white and needs a white margin around it to be read by a phone camera. */
+:root[data-theme="dark"] .tf-qr:not([aria-busy="true"]) {
+  background-color: var(--sn-text-on-navy);
+}
+
+/* One-colour navy icons drawn as images turn white. */
+:root[data-theme="dark"] :is(.admin-search__icon, .admin-search__clear img) {
+  filter: brightness(0) invert(1);
+}

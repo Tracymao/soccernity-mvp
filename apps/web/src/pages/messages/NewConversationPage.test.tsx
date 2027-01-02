@@ -88,6 +88,20 @@ describe("NewConversationPage", () => {
     expect(await screen.findByText("Ada Obi")).not.toBeNull();
   });
 
+  it("leaves the signed-in person out of their own results", async () => {
+    seedSession(fakeAccessToken("user-1"));
+    vi.mocked(searchUsers).mockResolvedValueOnce({
+      items: [person({ id: "user-1", publicName: "Me Myself" }), person()],
+      nextCursor: null,
+    });
+
+    renderPage();
+    fireEvent.change(screen.getByLabelText(/search people/i), { target: { value: "ad" } });
+
+    expect(await screen.findByText("Ada Obi")).not.toBeNull();
+    expect(screen.queryByText("Me Myself")).toBeNull();
+  });
+
   it("shows a 'no one matches' message when the search returns nothing", async () => {
     seedSession(fakeAccessToken());
     vi.mocked(searchUsers).mockResolvedValueOnce({ items: [], nextCursor: null });
@@ -138,10 +152,15 @@ describe("NewConversationPage", () => {
     expect(await screen.findByTestId("thread")).not.toBeNull();
   });
 
-  it("shows the server's own error message (e.g. a restricted-pending 404) rather than a generic failure", async () => {
+  it.each([
+    ["the server's line", new MessagingApiError("We couldn't start a message with this person.", { status: 404 })],
+    ["an odd 404 message", new MessagingApiError("User not found", { status: 404 })],
+    ["no message", new MessagingApiError("", { status: 400 })],
+    ["an unexpected error", new Error("boom")],
+  ])("shows the one neutral line when the person cannot be messaged (%s)", async (_name, failure) => {
     seedSession(fakeAccessToken());
     vi.mocked(searchUsers).mockResolvedValueOnce({ items: [person()], nextCursor: null });
-    vi.mocked(startConversation).mockRejectedValueOnce(new MessagingApiError("User not found", { status: 404 }));
+    vi.mocked(startConversation).mockRejectedValueOnce(failure);
 
     renderPage();
     fireEvent.change(screen.getByLabelText(/search people/i), { target: { value: "ada" } });
@@ -149,7 +168,22 @@ describe("NewConversationPage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Message" }));
 
-    expect(await screen.findByText("User not found")).not.toBeNull();
+    expect(await screen.findByText("We couldn't start a message with this person.")).not.toBeNull();
+    expect(screen.queryByText("User not found")).toBeNull();
+  });
+
+  it("keeps the server's own message for a refusal about your own account or a rate limit", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(searchUsers).mockResolvedValueOnce({ items: [person()], nextCursor: null });
+    vi.mocked(startConversation).mockRejectedValueOnce(new MessagingApiError("Please try again later.", { status: 429 }));
+
+    renderPage();
+    fireEvent.change(screen.getByLabelText(/search people/i), { target: { value: "ada" } });
+    await screen.findByText("Ada Obi");
+
+    fireEvent.click(screen.getByRole("button", { name: "Message" }));
+
+    expect(await screen.findByText("Please try again later.")).not.toBeNull();
   });
 
   it("shows the server's own search error message rather than a generic failure", async () => {

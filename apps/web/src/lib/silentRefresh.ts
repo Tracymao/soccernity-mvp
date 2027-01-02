@@ -15,8 +15,9 @@
 //   2. installSilentRefresh() -- wraps window.fetch once (main.tsx). When a
 //      request to the API carrying the CURRENT access token comes back 401, it
 //      refreshes and replays the request ONCE with the new token. If the
-//      refresh itself is rejected the in-memory session is dropped and the
-//      original 401 is returned, so each page's "signed out" handling applies.
+//      refresh itself is rejected the session is ended, the screen is rebuilt
+//      signed out (layout/RootLayout.tsx) and the original 401 is returned. A
+//      request is never replayed with another account's token.
 //
 // Limits (B-244/B-262): 10 refreshes per token and 240 per IP per 60 s. One
 // refresh is in flight per tab at a time, and a request is replayed at most
@@ -34,9 +35,10 @@ import { logoutSession } from "../api/auth";
 import { TWO_FACTOR_INCORRECT_PASSWORD, TWO_FACTOR_INVALID_CODE, errorBodyCode } from "../api/twoFactorCodes";
 import { COOKIE_MODE_HEADERS } from "./cookieMode";
 import {
-  clearStoredSession,
+  endRejectedSession,
   getSessionEndCount,
   getStoredAccessToken,
+  isDifferentAccount,
   replaceAccessToken,
   setSessionRestoring,
 } from "./session";
@@ -63,9 +65,13 @@ const NO_REFRESH_PATHS = [
 // PR #582) is returned as it is. The decision reads the stable `code`, never the message
 // text. Any other 401 (a genuinely expired access token has no such code) still refreshes
 // and replays as usual.
+// A wrong password on deactivate or delete account, change email, and download my data.
+const WRONG_PASSWORD = "wrong_password";
+
 const WRONG_CREDENTIAL_CODES: ReadonlySet<string> = new Set([
   TWO_FACTOR_INVALID_CODE,
   TWO_FACTOR_INCORRECT_PASSWORD,
+  WRONG_PASSWORD,
 ]);
 
 async function isWrongCredentialRejection(response: Response): Promise<boolean> {
@@ -265,11 +271,14 @@ export function installSilentRefresh(): void {
       // 401 = expired / revoked / reuse detected: the session is over. A 403 or
       // a 5xx leaves it alone so a transient or configuration error does not
       // log the user out.
-      if (outcome === "signed-out") clearStoredSession();
+      if (outcome === "signed-out") endRejectedSession();
       if (outcome !== "ok") return response;
       currentToken = getStoredAccessToken();
     }
     if (!currentToken || currentToken === usedToken) return response;
+    // Someone else has signed in on this browser since the request was made: it was the earlier person's (it may
+    // be a write), so it is not sent again in the new person's name.
+    if (isDifferentAccount(usedToken, currentToken)) return response;
 
     const headers = new Headers(init?.headers);
     headers.set("Authorization", `Bearer ${currentToken}`);

@@ -7,7 +7,7 @@
 // are the real search panels (Decision Log #879) -- no local dummy data remains for any
 // of that.
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import BanterPage from "./BanterPage";
 import type { UserProfile } from "../api/users";
@@ -20,6 +20,7 @@ vi.mock("../api/banter", async () => {
     listRooms: vi.fn(),
     getMyRooms: vi.fn(),
     createRoom: vi.fn(),
+    getRoomById: vi.fn(),
     joinRoom: vi.fn(),
     leaveRoom: vi.fn(),
   };
@@ -42,7 +43,7 @@ vi.mock("../api/users", async () => {
 });
 
 import { BanterApiError } from "../api/banter";
-import { listRooms, getMyRooms, createRoom, joinRoom, leaveRoom } from "../api/banter";
+import { listRooms, getMyRooms, createRoom, getRoomById, joinRoom, leaveRoom } from "../api/banter";
 import { getUser } from "../api/users";
 import { listJoinedClubs } from "../api/clubs";
 import type { ClubSummary } from "../api/clubs";
@@ -157,6 +158,48 @@ describe("BanterPage", () => {
     expect(screen.getAllByRole("button", { name: "Report" })).toHaveLength(2);
   });
 
+  it("offers no Report on a room the caller created, and offers it on the others", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(getUser).mockResolvedValueOnce(profile());
+    vi.mocked(listRooms).mockResolvedValueOnce(
+      page([room({ id: "room-a", name: "Mine", createdBy: "user-1" }), room({ id: "room-b", name: "Theirs" })]),
+    );
+
+    renderPage();
+
+    const mine = (await screen.findByText("Mine")).closest("li")!;
+    const theirs = screen.getByText("Theirs").closest("li")!;
+    expect(mine.textContent).not.toContain("Report");
+    expect(theirs.textContent).toContain("Report");
+  });
+
+  it("says '1 member' for one and 'members' for any other number", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(getUser).mockResolvedValueOnce(profile());
+    vi.mocked(listRooms).mockResolvedValueOnce(
+      page([room({ id: "a", name: "One", memberCount: 1 }), room({ id: "b", name: "None", memberCount: 0 })]),
+    );
+
+    renderPage();
+
+    expect((await screen.findByText("One")).closest("li")!.textContent).toMatch(/· 1 member(?!s)/);
+    expect(screen.getByText("None").closest("li")!.textContent).toMatch(/· 0 members/);
+  });
+
+  it("says 'No rooms yet.' when nothing was searched or filtered, and keeps the search message otherwise", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(getUser).mockResolvedValueOnce(profile());
+    vi.mocked(listRooms).mockResolvedValue(page([]));
+
+    renderPage();
+
+    expect(await screen.findByText("No rooms yet.")).not.toBeNull();
+    expect(screen.queryByText("No rooms match that search.")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Search rooms by name"), { target: { value: "zzz" } });
+    expect(await screen.findByText("No rooms match that search.")).not.toBeNull();
+    expect(screen.queryByText("No rooms yet.")).toBeNull();
+  });
+
   it("renders the caller's real display name in the profile card, and real rooms from GET /banter-rooms", async () => {
     seedSession(fakeAccessToken());
     vi.mocked(getUser).mockResolvedValueOnce(profile());
@@ -268,11 +311,11 @@ describe("BanterPage", () => {
     vi.mocked(createRoom).mockResolvedValueOnce(room({ id: "new-room", name: "Sunday League Talk", joined: true }));
 
     renderPage();
-    await screen.findByText(/no rooms match that search/i);
+    await screen.findByText(/no rooms yet/i);
 
     fireEvent.click(screen.getByRole("button", { name: "Create a room" }));
     fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Sunday League Talk" } });
-    fireEvent.click(screen.getByRole("button", { name: "Post" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
 
     await waitFor(() =>
       expect(createRoom).toHaveBeenCalledWith(expect.any(String), { name: "Sunday League Talk", scopeType: "topic" }),
@@ -323,14 +366,14 @@ describe("BanterPage", () => {
       vi.mocked(createRoom).mockResolvedValueOnce(room({ id: "new-room", scopeType: "club" }));
 
       renderPage();
-      await screen.findByText(/no rooms match that search/i);
+      await screen.findByText(/no rooms yet/i);
       openCreateForm();
 
       await waitFor(() => expect(clubOption().disabled).toBe(false));
       fireEvent.change(scopeSelect(), { target: { value: "club" } });
       fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Stamford Bridge Talk" } });
       expect((screen.getByLabelText("Club") as HTMLSelectElement).value).toBe("club-1");
-      fireEvent.click(screen.getByRole("button", { name: "Post" }));
+      fireEvent.click(screen.getByRole("button", { name: "Create" }));
 
       await waitFor(() =>
         expect(createRoom).toHaveBeenCalledWith(expect.any(String), {
@@ -345,7 +388,7 @@ describe("BanterPage", () => {
       vi.mocked(listJoinedClubs).mockResolvedValueOnce([]);
 
       renderPage();
-      await screen.findByText(/no rooms match that search/i);
+      await screen.findByText(/no rooms yet/i);
       openCreateForm();
 
       expect(await screen.findByText(/join a club to create one/i)).not.toBeNull();
@@ -357,7 +400,7 @@ describe("BanterPage", () => {
       vi.mocked(listJoinedClubs).mockReturnValueOnce(new Promise<ClubSummary[]>(() => {}));
 
       renderPage();
-      await screen.findByText(/no rooms match that search/i);
+      await screen.findByText(/no rooms yet/i);
       openCreateForm();
 
       expect(await screen.findByText(/checking your club memberships/i)).not.toBeNull();
@@ -368,7 +411,7 @@ describe("BanterPage", () => {
       vi.mocked(listJoinedClubs).mockRejectedValueOnce(new Error("network down"));
 
       renderPage();
-      await screen.findByText(/no rooms match that search/i);
+      await screen.findByText(/no rooms yet/i);
       openCreateForm();
 
       expect(await screen.findByText(/couldn.t check your club memberships/i)).not.toBeNull();
@@ -384,13 +427,13 @@ describe("BanterPage", () => {
       vi.mocked(createRoom).mockResolvedValueOnce(room({ id: "new-room", scopeType: "league" }));
 
       renderPage();
-      await screen.findByText(/no rooms match that search/i);
+      await screen.findByText(/no rooms yet/i);
       openCreateForm();
       await waitFor(() => expect(clubOption().disabled).toBe(false));
 
       fireEvent.change(scopeSelect(), { target: { value: "league" } });
       fireEvent.change(screen.getByLabelText("Title"), { target: { value: "NPFL Talk" } });
-      fireEvent.click(screen.getByRole("button", { name: "Post" }));
+      fireEvent.click(screen.getByRole("button", { name: "Create" }));
 
       await waitFor(() =>
         expect(createRoom).toHaveBeenCalledWith(expect.any(String), { name: "NPFL Talk", scopeType: "league" }),
@@ -406,13 +449,13 @@ describe("BanterPage", () => {
       );
 
       renderPage();
-      await screen.findByText(/no rooms match that search/i);
+      await screen.findByText(/no rooms yet/i);
       openCreateForm();
       await waitFor(() => expect(clubOption().disabled).toBe(false));
 
       fireEvent.change(scopeSelect(), { target: { value: "club" } });
       fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Ghost Club Room" } });
-      fireEvent.click(screen.getByRole("button", { name: "Post" }));
+      fireEvent.click(screen.getByRole("button", { name: "Create" }));
 
       const alert = await screen.findByRole("alert");
       expect(alert.textContent).toContain("You can only create a club-scoped Banter Room");
@@ -423,14 +466,14 @@ describe("BanterPage", () => {
       vi.mocked(listJoinedClubs).mockResolvedValueOnce([club()]);
 
       renderPage();
-      await screen.findByText(/no rooms match that search/i);
+      await screen.findByText(/no rooms yet/i);
       openCreateForm();
       await waitFor(() => expect(clubOption().disabled).toBe(false));
 
       fireEvent.change(scopeSelect(), { target: { value: "club" } });
       fireEvent.change(screen.getByLabelText("Club"), { target: { value: "" } });
       fireEvent.change(screen.getByLabelText("Title"), { target: { value: "No Club Room" } });
-      expect((screen.getByRole("button", { name: "Post" }) as HTMLButtonElement).disabled).toBe(true);
+      expect((screen.getByRole("button", { name: "Create" }) as HTMLButtonElement).disabled).toBe(true);
       expect(createRoom).not.toHaveBeenCalled();
     });
   });
@@ -519,7 +562,7 @@ describe("BanterPage: tabs and page order", () => {
     vi.mocked(getUser).mockResolvedValue(profile());
     vi.mocked(listRooms).mockResolvedValue(page([room()]));
     renderPage();
-    const heading = await screen.findByRole("heading", { name: "Banter Rooms" });
+    const heading = await screen.findByRole("heading", { name: "Bants" });
     const profileLink = screen.getByRole("link", { name: "View profile" });
     expect(heading.compareDocumentPosition(profileLink) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const trending = screen.getByText("Trending News");
@@ -533,7 +576,7 @@ describe("BanterPage: the Filters dialog's keyboard handling", () => {
     vi.mocked(getUser).mockResolvedValue(profile());
     vi.mocked(listRooms).mockResolvedValue(page([room()]));
     renderPage();
-    await screen.findByRole("heading", { name: "Banter Rooms" });
+    await screen.findByRole("heading", { name: "Bants" });
     const opener = screen.getByRole("button", { name: /^Filters/ });
     opener.focus();
     fireEvent.click(opener);
@@ -579,5 +622,141 @@ describe("BanterPage: the side rails (Decision Log #879)", () => {
     expect(screen.getByTestId("rail-suggested")).not.toBeNull();
     expect(screen.queryByText("Sample content")).toBeNull();
     expect(screen.queryByText("Emeka John")).toBeNull();
+  });
+});
+
+// Founder decision 2026-12-30: a room that is not active offers nobody a Join button. Someone who joined can leave.
+describe("BanterPage: a room that is not active", () => {
+  const CLOSED = { id: "room-shut", name: "Shut Room", status: "inactive" as const };
+  const row = () => screen.getByText("Shut Room").closest("li")!;
+  const inRow = () => within(row());
+
+  async function renderList(items: BanterRoom[]) {
+    seedSession(fakeAccessToken());
+    vi.mocked(getUser).mockResolvedValue(profile());
+    vi.mocked(listRooms).mockResolvedValueOnce(page(items));
+    renderPage();
+    await screen.findByText("Shut Room");
+  }
+
+  it("offers no Join to someone who has not joined, and keeps the dot, the link and Report", async () => {
+    await renderList([room(CLOSED), room({ id: "room-open", name: "Open Room" })]);
+
+    expect(inRow().queryByRole("button", { name: "Join" })).toBeNull();
+    expect(row().querySelector(".banter-join")).toBeNull();
+    expect(inRow().getByRole("img", { name: "Inactive room" })).not.toBeNull();
+    expect(inRow().getByRole("link").getAttribute("href")).toBe("/banter/room-shut");
+    expect(inRow().getByRole("button", { name: "Report" })).not.toBeNull();
+    // The active room beside it is as it was.
+    expect(within(screen.getByText("Open Room").closest("li")!).getByRole("button", { name: "Join" })).not.toBeNull();
+  });
+
+  it("still offers Leave to someone who joined, and after leaving no button comes back and focus stays in the row", async () => {
+    vi.mocked(leaveRoom).mockResolvedValueOnce({ roomId: "room-shut", joined: false, memberCount: 9 });
+    await renderList([room({ ...CLOSED, joined: true, memberCount: 10 })]);
+
+    const leave = inRow().getByRole("button", { name: "Leave" });
+    leave.focus();
+    fireEvent.click(leave);
+
+    await waitFor(() => expect(inRow().queryByRole("button", { name: /Leave|Join/ })).toBeNull());
+    expect(leaveRoom).toHaveBeenCalledWith(expect.any(String), "room-shut");
+    expect(row().textContent).toContain("9 members");
+    expect(document.activeElement).toBe(inRow().getByRole("link"));
+  });
+
+  it("leaves focus alone when the person has moved on before the answer arrives", async () => {
+    let answer: (value: { roomId: string; joined: boolean; memberCount: number }) => void = () => {};
+    vi.mocked(leaveRoom).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    await renderList([room({ ...CLOSED, joined: true })]);
+
+    const leave = inRow().getByRole("button", { name: "Leave" });
+    leave.focus();
+    fireEvent.click(leave);
+    const search = screen.getByLabelText("Search rooms by name");
+    search.focus();
+    await act(async () => answer({ roomId: "room-shut", joined: false, memberCount: 9 }));
+
+    expect(inRow().queryByRole("button", { name: /Leave|Join/ })).toBeNull();
+    expect(document.activeElement).toBe(search);
+  });
+
+  // A list loaded while the room was open: the join is refused, then the room is read again.
+  async function joinRefused(refusal: unknown, again: BanterRoom | Error) {
+    vi.mocked(joinRoom).mockReset().mockRejectedValueOnce(refusal);
+    vi.mocked(getRoomById).mockReset();
+    if (again instanceof Error) vi.mocked(getRoomById).mockRejectedValueOnce(again);
+    else vi.mocked(getRoomById).mockResolvedValueOnce(again);
+    await renderList([room({ ...CLOSED, status: "active" })]);
+    const join = inRow().getByRole("button", { name: "Join" });
+    join.focus();
+    await act(async () => {
+      fireEvent.click(join);
+    });
+  }
+
+  const REFUSAL = "This Banter Room is not active right now. You can still read it, but posting, joining and changing topics are closed.";
+  const inactiveRefusal = () => new BanterApiError(REFUSAL, { status: 403 });
+
+  it("updates the card when the room was deactivated after the list loaded, and keeps the refusal in it", async () => {
+    await joinRefused(inactiveRefusal(), room(CLOSED));
+
+    expect(getRoomById).toHaveBeenCalledWith(expect.any(String), "room-shut");
+    expect(inRow().queryByRole("button", { name: /Join|Leave/ })).toBeNull();
+    expect(inRow().getByRole("img", { name: "Inactive room" })).not.toBeNull();
+    expect(inRow().getByRole("alert").textContent).toBe(REFUSAL);
+    expect(document.activeElement).toBe(inRow().getByRole("link"));
+  });
+
+  it("goes by the room's status, not by the wording of the refusal", async () => {
+    await joinRefused(new BanterApiError("Some other wording.", { status: 403 }), room(CLOSED));
+
+    expect(inRow().queryByRole("button", { name: "Join" })).toBeNull();
+    expect(inRow().getByRole("alert").textContent).toBe("Some other wording.");
+  });
+
+  it.each([
+    ["waiting for guardian consent", "guardian_consent_pending", /restricted pending guardian consent/],
+    ["under 16", "under_16_restricted", /./],
+  ])("keeps the button for a refusal about the account (%s) while the room is open", async (_name, code, text) => {
+    await joinRefused(new BanterApiError("Refused.", { status: 403, code }), room({ ...CLOSED, status: "active" }));
+
+    expect(inRow().getByRole("button", { name: "Join" })).not.toBeNull();
+    expect(inRow().getByRole("img", { name: "Active room" })).not.toBeNull();
+    expect(inRow().getByRole("alert").textContent).toMatch(text);
+  });
+
+  it("does not read the room again after a failed connection", async () => {
+    await joinRefused(new BanterApiError("Couldn't reach the Soccernity server."), room(CLOSED));
+
+    expect(getRoomById).not.toHaveBeenCalled();
+    expect(inRow().getByRole("button", { name: "Join" })).not.toBeNull();
+    expect(inRow().getByRole("alert").textContent).toBe("Couldn't reach the Soccernity server.");
+  });
+
+  it("leaves the card as it is when the second read fails", async () => {
+    await joinRefused(inactiveRefusal(), new BanterApiError("Couldn't reach the Soccernity server."));
+
+    expect(inRow().getByRole("button", { name: "Join" })).not.toBeNull();
+    expect(inRow().getByRole("img", { name: "Active room" })).not.toBeNull();
+    expect(inRow().getByRole("alert").textContent).toBe(REFUSAL);
+  });
+
+  it("leaves focus alone when the person has moved on before the room is read again", async () => {
+    let answer: (value: BanterRoom) => void = () => {};
+    vi.mocked(joinRoom).mockRejectedValueOnce(inactiveRefusal());
+    vi.mocked(getRoomById).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    await renderList([room({ ...CLOSED, status: "active" })]);
+    const join = inRow().getByRole("button", { name: "Join" });
+    join.focus();
+    await act(async () => {
+      fireEvent.click(join);
+    });
+    const search = screen.getByLabelText("Search rooms by name");
+    search.focus();
+    await act(async () => answer(room(CLOSED)));
+
+    expect(inRow().queryByRole("button", { name: "Join" })).toBeNull();
+    expect(document.activeElement).toBe(search);
   });
 });

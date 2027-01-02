@@ -3,7 +3,7 @@ import * as path from 'path';
 import { randomUUID } from 'crypto';
 import { test, expect, type Page } from '@playwright/test';
 import { api, db, getAdminToken, registerViaApi } from '../support/helpers';
-import { adminPage } from '../support/admin-ui';
+import { adminPage, confirmStep } from '../support/admin-ui';
 import { pngOfWidth } from '../support/media-fixtures';
 import { ADMIN_CREDENTIALS, FAKE_MEDIA, URLS } from '../support/stack';
 
@@ -150,6 +150,7 @@ test.describe.serial('admin media review: profile pictures and cover photos', ()
     await shot(page, '03-item-profile-picture');
 
     await page.getByRole('button', { name: 'Approve' }).click();
+    await confirmStep(page, 'Approve this picture?', 'Approve');
     await expect(page.getByText('You approved this profile picture just now. There is nothing more to do here.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Approve' })).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Reject' })).toBeDisabled();
@@ -212,6 +213,7 @@ test.describe.serial('admin media review: profile pictures and cover photos', ()
     const other = await api('POST', `/admin/media-review/${encodeURIComponent(dayo.id)}/reject`, { token, body: { reason: 'Decided by someone else.' } });
     expect(other.status).toBe(200);
     await page.getByRole('button', { name: 'Approve' }).click();
+    await confirmStep(page, 'Approve this picture?', 'Approve');
     await expect(
       page.getByText('Another moderator already decided this profile picture, or it is no longer waiting for review. There is nothing more to do here.'),
     ).toBeVisible();
@@ -229,6 +231,7 @@ test.describe.serial('admin media review: profile pictures and cover photos', ()
     await putObject(newKey, pngOfWidth(64));
     await db().user.update({ where: { id: efe.userId }, data: { avatarKey: newKey } });
     await page.getByRole('button', { name: 'Approve' }).click();
+    await confirmStep(page, 'Approve this picture?', 'Approve');
     await expect(page.getByRole('heading', { name: 'Item not found' })).toBeVisible();
     await expect(page.getByText('It is not waiting for review. It may already have been decided, or replaced by a newer upload.')).toBeVisible();
     await page.context().close();
@@ -241,6 +244,7 @@ test.describe.serial('admin media review: profile pictures and cover photos', ()
     // Take the stored file away so the publish (copy to the public prefix) fails, as a storage outage would.
     await deleteObject(gina.key);
     await page.getByRole('button', { name: 'Approve' }).click();
+    await confirmStep(page, 'Approve this picture?', 'Approve');
     const alert = page.getByRole('alert');
     await expect(alert).toContainText("couldn't be published right now");
     await expect(alert).toContainText('please try again');
@@ -251,6 +255,7 @@ test.describe.serial('admin media review: profile pictures and cover photos', ()
 
     await putObject(gina.key, pngOfWidth(64));
     await page.getByRole('button', { name: 'Approve' }).click();
+    await confirmStep(page, 'Approve this picture?', 'Approve');
     await expect(page.getByText('You approved this profile picture just now. There is nothing more to do here.')).toBeVisible();
     expect((await db().user.findUnique({ where: { id: gina.userId } })).avatarStatus).toBe('approved');
     await page.context().close();

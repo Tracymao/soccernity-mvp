@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { api, db } from '../support/helpers';
+import { api, db, ownHeading } from '../support/helpers';
 import { URLS } from '../support/stack';
 import {
   DESKTOP,
@@ -94,7 +94,7 @@ test.describe('a conversation: reading, sending, receiving', () => {
     await page.setViewportSize(DESKTOP);
     await signIn(page, a);
     await page.goto('/messages');
-    await expect(page.getByRole('heading', { level: 1, name: 'Messages' })).toBeVisible();
+    await expect(ownHeading(page, { level: 1, name: 'Messages' })).toBeVisible();
     const row = page.locator('a.messages-row', { hasText: b.username });
     await expect(row.locator('.messages-row__preview')).toHaveText('No messages yet. Say hello.');
     await row.click();
@@ -112,7 +112,7 @@ test.describe('a conversation: reading, sending, receiving', () => {
     await shot(page, 'o-conversation-empty');
   });
 
-  test('opened by address, the header says "Conversation" and the thread still works', async ({ page }) => {
+  test('opened by address, the header finds the other person and the thread still works', async ({ page }) => {
     const a = await adult('mo-ad-a');
     const b = await adult('mo-ad-b');
     const id = await startConv(a, b);
@@ -120,7 +120,7 @@ test.describe('a conversation: reading, sending, receiving', () => {
     await page.setViewportSize(DESKTOP);
     await signIn(page, a);
     await page.goto(`/messages/${id}`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Conversation');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(b.username);
     await expect(bubbleWith(page, `By address ${RUN}`)).toBeVisible();
   });
 
@@ -371,13 +371,16 @@ test.describe('a conversation: errors and refusals', () => {
   });
 });
 
+// The one line for every new conversation that cannot be started. It gives no reason.
+const CANNOT_START = "We couldn't start a message with this person.";
+
 test.describe('who can start a conversation with whom', () => {
   test('an adult cannot start a chat with a confirmed 17-year-old: the answer is the one for a person who does not exist', async () => {
     const grownUp = await adult('mo-am-a');
     const teen = await confirmedMinor('mo-am-t', 17);
     const res = await api('POST', '/conversations', { token: grownUp.token, body: { recipientId: teen.userId } });
     expect(res.status).toBe(404);
-    expect(res.body.message).toBe('User not found');
+    expect(res.body.message).toBe(CANNOT_START);
     const ghost = await api('POST', '/conversations', { token: grownUp.token, body: { recipientId: noSuchId } });
     expect(ghost.status).toBe(res.status);
     expect(ghost.body.message).toBe(res.body.message);
@@ -392,12 +395,12 @@ test.describe('who can start a conversation with whom', () => {
     await page.goto('/messages/new');
     await page.getByRole('searchbox', { name: 'Search people' }).fill(teen.username);
     const row = page.locator('li.messages-recipient', { hasText: teen.username });
-    // The page either does not offer the person at all, or it offers them and the server refuses with "User not found";
+    // The page either does not offer the person at all, or it offers them and the server refuses with CANNOT_START;
     // in both cases no conversation exists afterwards and the page stays on /messages/new.
     await expect(row.or(page.getByText(`No one matches “${teen.username}”.`))).toBeVisible();
     if (await row.count()) {
       await row.getByRole('button', { name: 'Message' }).click();
-      await expect(page.getByRole('alert').filter({ hasText: 'User not found' })).toBeVisible();
+      await expect(page.getByRole('alert').filter({ hasText: CANNOT_START })).toBeVisible();
     }
     await expect(page).toHaveURL(/\/messages\/new$/);
     expect(await conversationsBetween(grownUp, teen)).toBe(0);
@@ -460,7 +463,7 @@ test.describe('who can start a conversation with whom', () => {
     for (const sender of [grownUp, sixteen]) {
       const res = await api('POST', '/conversations', { token: sender.token, body: { recipientId: young.userId } });
       expect(res.status).toBe(404);
-      expect(res.body.message).toBe('User not found');
+      expect(res.body.message).toBe(CANNOT_START);
     }
     expect(await conversationsBetween(grownUp, young)).toBe(0);
     expect(await conversationsBetween(sixteen, young)).toBe(0);
@@ -485,7 +488,7 @@ test.describe('who can start a conversation with whom', () => {
     expect(res.body.code).toBe('guardian_consent_pending');
   });
 
-  test('a person who has blocked someone cannot start a chat with them (told to unblock); the blocked person gets "User not found"', async () => {
+  test('a person who has blocked someone cannot start a chat with them (told to unblock); the blocked person gets the no-reason line', async () => {
     const blocker = await adult('mo-bs-a');
     const blocked = await adult('mo-bs-b');
     expect((await api('POST', `/users/${blocked.userId}/block`, { token: blocker.token, body: {} })).status).toBe(200);
@@ -494,6 +497,7 @@ test.describe('who can start a conversation with whom', () => {
     expect(fromBlocker.body.message).toBe(YOU_BLOCKED);
     const fromBlocked = await api('POST', '/conversations', { token: blocked.token, body: { recipientId: blocker.userId } });
     expect(fromBlocked.status).toBe(404);
+    expect(fromBlocked.body.message).toBe(CANNOT_START);
     expect(await conversationsBetween(blocker, blocked)).toBe(0);
   });
 
@@ -503,7 +507,7 @@ test.describe('who can start a conversation with whom', () => {
     await page.setViewportSize(DESKTOP);
     await signIn(page, a);
     await page.goto('/messages/new');
-    await expect(page.getByRole('heading', { level: 1, name: 'New message' })).toBeVisible();
+    await expect(ownHeading(page, { level: 1, name: 'New message' })).toBeVisible();
     await expect(page.getByText('Search for someone to message.')).toBeVisible();
     const box = page.getByRole('searchbox', { name: 'Search people' });
     await box.fill(`zz${RUN}nobody`);
@@ -638,7 +642,7 @@ test.describe('the floating Messages window on Community', () => {
     // While the window is open the bar is hidden (visibility: hidden), but it still reports that it is expanded.
     await expect(bar).toHaveAttribute('aria-expanded', 'true');
     await expect(bar).toBeHidden();
-    await expect(panel.getByRole('heading', { name: 'Messages' })).toBeVisible();
+    await expect(ownHeading(panel, { name: 'Messages' })).toBeVisible();
     await expect(panel.getByRole('searchbox', { name: 'Search messages' })).toBeFocused();
     await expect(panel.getByRole('link', { name: 'New message' })).toHaveAttribute('href', '/messages/new');
     // Nothing yet: the empty state and a way to start.

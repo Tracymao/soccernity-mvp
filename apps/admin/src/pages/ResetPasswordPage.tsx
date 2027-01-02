@@ -1,18 +1,21 @@
-// TRN-4O3 (Decision Log #875): the page a staff member lands on from the "set a new password" email, /reset-password?token=...
+// TRN-4O3 (Decision Log #875): the page a staff member lands on from the "set a new password" email, /reset-password#token=...
 // Figma "Admin sign-in — Set a new password" 1 Default 8061:248744, 2 error 8061:248772, 3 Submitting 8061:248803, 4 Success
 // 8061:248831, Link not valid 8061:248859 (narrow 390: 8061:248888 to 8061:249003).
 //
 // Signed-out on purpose: the route sits outside RequireAdminAuth, and the one-time token in the address is the credential
-// (POST /admin/auth/reset-password, TRN-4O1). The token is read once into memory and the address is replaced at once, so it does not
+// (POST /admin/auth/reset-password, TRN-4O1). The token is read once into memory (lib/linkToken.ts: after "#", or ?token= on links
+// already sent) and the address is replaced at once, so it does not
 // stay in history and cannot go out in a Referer (the site also sends Referrer-Policy: no-referrer on every path, render.yaml). It is
 // never logged, never put in the page, and nothing about the reset is written to browser storage. Any refusal of the token (bad,
 // used, expired, missing) is the same Link not valid state, so nothing is learned about which it was.
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useAdminTitle } from "../layout/adminTitle";
 import { Link, useLocation, useNavigate } from "react-router";
 import { AdminApiError } from "../api/adminClient";
 import { resetAdminPassword } from "../api/adminAuth";
 import { ADMIN_PASSWORD_MIN } from "../api/adminPassword";
-import logoMark from "../assets/icons/logo-mark.svg";
+import LogoMark from "../components/theme/LogoMark";
+import { readLinkToken } from "../lib/linkToken";
 import "./AdminLoginPage.css";
 import "./ResetPasswordPage.css";
 
@@ -26,17 +29,19 @@ type Phase = "form" | "success" | "invalid";
 function Brand() {
   return (
     <div className="admin-login__brand">
-      <img src={logoMark} alt="" className="admin-login__logo" />
+      <LogoMark className="admin-login__logo" />
       <span className="admin-login__wordmark">Soccernity</span>
     </div>
   );
 }
 
 export default function ResetPasswordPage() {
+  useAdminTitle("Set a new password");
   const location = useLocation();
   const navigate = useNavigate();
   // Read once, held in memory only. A missing token is the same state as a refused one.
-  const [token] = useState(() => new URLSearchParams(location.search).get("token") ?? "");
+  // TODO(2027-02-15): ?token= is read only for links already sent.
+  const [token] = useState(() => readLinkToken(location));
   const [phase, setPhase] = useState<Phase>(token === "" ? "invalid" : "form");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");

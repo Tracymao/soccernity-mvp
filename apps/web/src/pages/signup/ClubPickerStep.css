@@ -117,8 +117,8 @@
 }
 
 .club-picker__search-bar:focus-within {
-  border-color: var(--picker-brand-navy);
-  outline: 2px solid var(--picker-brand-navy);
+  border-color: var(--picker-text-primary);
+  outline: 2px solid var(--picker-text-primary);
   outline-offset: 2px;
   box-shadow: 0 0 0 4px var(--sn-green-tint-28);
 }
@@ -206,7 +206,7 @@
   align-items: center;
   justify-content: center;
   font: 600 20px var(--sn-font-ui);
-  color: var(--picker-brand-navy);
+  color: var(--picker-text-primary);
   background-color: var(--picker-green-tint);
 }
 
@@ -291,13 +291,13 @@
 .club-picker__join-button:focus-visible,
 .club-picker__load-more:focus-visible,
 .club-picker__continue:focus-visible {
-  outline: 2px solid var(--picker-brand-navy);
+  outline: 2px solid var(--picker-text-primary);
   outline-offset: 2px;
 }
 
 .club-picker__join-button--joined {
   background-color: var(--picker-green-tint);
-  color: var(--picker-brand-navy);
+  color: var(--picker-text-primary);
   cursor: default;
 }
 
@@ -400,8 +400,8 @@
 }
 
 .club-picker__continue:disabled {
-  background-color: color-mix(in srgb, var(--picker-brand-green) 25%, white);
-  color: color-mix(in srgb, var(--picker-brand-navy) 75%, white);
+  background-color: color-mix(in srgb, var(--picker-brand-green) 25%, var(--picker-surface));
+  color: color-mix(in srgb, var(--picker-text-primary) 75%, var(--picker-surface));
   box-shadow: none;
   cursor: not-allowed;
 }

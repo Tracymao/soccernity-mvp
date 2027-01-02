@@ -30,6 +30,8 @@ import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type 
 import { MATCH_ALREADY_STARTED_CODE, SportsApiError, setKickoffAlert } from "../../api/sports";
 import bellIcon from "../../assets/kickoff-alert/bell.svg";
 import bellOnIcon from "../../assets/kickoff-alert/bell-on.svg";
+import bellOnDarkIcon from "../../assets/icons/dark/bell-on.svg";
+import ThemedImg from "../../components/ThemedImg/ThemedImg";
 import bellOffIcon from "../../assets/kickoff-alert/bell-off.svg";
 import spinIcon from "../../assets/kickoff-alert/spin.svg";
 import "./KickoffAlertButton.css";
@@ -203,10 +205,11 @@ export function KickoffAlertButton({
           if (e.key === "Escape") setDismissed(true);
         }}
       >
-        <img
-          className={state === "loading" ? "ka__glyph ka__glyph--spin" : "ka__glyph"}
+        {/* On is filled like the main button, so in dark its bell is navy (its own file, not the ink filter). */}
+        <ThemedImg
+          className={`ka__glyph${state === "loading" ? " ka__glyph--spin" : ""}${state === "on" ? "" : " sn-ink-icon"}`}
           src={GLYPH[state]}
-          alt=""
+          darkSrc={state === "on" ? bellOnDarkIcon : undefined}
           aria-hidden="true"
         />
         {variant === "labelled" && <span className="ka__label">{label}</span>}

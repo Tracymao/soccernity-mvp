@@ -1,31 +1,22 @@
 // CSS custom properties for the signup entry flow (Age Gate, Guardian Details,
-// Register, and Create Profile, which reuses the same shell), sourced from
-// packages/shared's design tokens -- never hardcoded hex, per CLAUDE.md.
+// Register, and Create Profile, which reuses the same shell). Each one points
+// at the app's live --sn-* token, so the flow follows the light or dark theme.
 //
-// LIGHT theme throughout (build register B-127, Decision Log #406 item 2): the
-// Age Gate / Guardian Details frames (5108:6626, 5108:6627) are a light left
-// panel with a navy safeguarding panel on the right, and the app runs
-// light-only. Those two steps used to be built from `colors.dark` (an earlier
-// state of the frames), via a separate `darkAuthThemeVars`.
-//
-// Why component-local variables instead of the global `--sn-*` ones from
-// src/theme/applyTheme.ts: this flow predates that mechanism and scopes its own
-// set, which also keeps the Register step's older Figma frame (407:1051, raw
-// indigo fills outside the two-colour palette, CLAUDE.md non-negotiable #3)
-// mapped onto brand navy rather than invented hex. The grey input fill that
-// frame used is gone: fields are white with the token border, as drawn on the
-// Age Gate frame (QA D-14).
+// Why component-local names at all: this flow predates src/theme/applyTheme.ts
+// and scopes its own set, which also keeps the Register step's older Figma
+// frame (407:1051, raw indigo fills outside the two-colour palette, CLAUDE.md
+// non-negotiable #3) mapped onto brand navy rather than invented hex. The name
+// lightAuthThemeVars is historical.
 import type { CSSProperties } from "react";
-import { colors } from "@soccernity/shared";
 
 export const lightAuthThemeVars = {
-  "--signup-bg": colors.light.backgroundPage,
-  "--signup-surface": colors.light.backgroundSurface,
-  "--signup-text-primary": colors.light.textPrimary,
-  "--signup-text-secondary": colors.light.textSecondary,
-  "--signup-brand-green": colors.light.brandGreen,
-  "--signup-brand-navy": colors.light.brandNavy,
-  "--signup-text-on-green": colors.light.textOnGreen,
-  "--signup-green-tint": colors.light.greenTint12,
-  "--signup-icon-inactive": colors.light.iconInactive,
+  "--signup-bg": "var(--sn-background-page)",
+  "--signup-surface": "var(--sn-background-surface)",
+  "--signup-text-primary": "var(--sn-text-primary)",
+  "--signup-text-secondary": "var(--sn-text-secondary)",
+  "--signup-brand-green": "var(--sn-brand-green)",
+  "--signup-brand-navy": "var(--sn-brand-navy)",
+  "--signup-text-on-green": "var(--sn-text-on-green)",
+  "--signup-green-tint": "var(--sn-green-tint-12)",
+  "--signup-icon-inactive": "var(--sn-icon-inactive)",
 } as unknown as CSSProperties;

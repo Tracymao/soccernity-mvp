@@ -63,6 +63,9 @@ import { useEffect, useRef, useState, type FocusEvent, type FormEvent } from "re
 import { Link, NavLink, useLocation, useNavigate } from "react-router";
 import { topLevelLinkProps } from "../components/loading/usePageArrival";
 import logoMark from "../assets/icons/soccernity-logo-mark.svg";
+import logoMarkDark from "../assets/icons/dark/soccernity-logo-mark.svg";
+import messagesIconDark from "../assets/icons/dark/messages.svg";
+import ThemedImg from "../components/ThemedImg/ThemedImg";
 import searchIcon from "../assets/icons/search.svg";
 import messagesIcon from "../assets/icons/messages.svg";
 import searchMobileIcon from "../assets/icons/search-mobile.svg";
@@ -72,6 +75,7 @@ import { getUnreadCount } from "../api/notifications";
 import { decodeAccessToken } from "../lib/session";
 import { subscribeOwnAvatar } from "../lib/ownAvatarSignal";
 import { publishOwnPicture } from "../lib/ownPictureCopy";
+import { publishOwnAccountLimits } from "../lib/ownAccountLimits";
 import { useAuth } from "../lib/AuthContext";
 import { primaryNavItems } from "./navigation";
 import { useIsMobile } from "./useIsMobile";
@@ -231,6 +235,12 @@ export default function Header() {
   }, [profile]);
   useEffect(() => () => publishOwnPicture(null), []);
 
+  // The same copy tells screens what this account can't do yet (lib/ownAccountLimits.ts).
+  useEffect(() => {
+    publishOwnAccountLimits(profile);
+  }, [profile]);
+  useEffect(() => () => publishOwnAccountLimits(null), []);
+
   // Re-fetched on every navigation (not just once per session, unlike the
   // profile fetch above) -- see the header comment for why.
   useEffect(() => {
@@ -264,7 +274,7 @@ export default function Header() {
     <header className={["sn-header", isMobile ? "sn-header--mobile" : "", hasSession ? "" : "sn-header--guest"].filter(Boolean).join(" ")}>
       <div className="sn-header__brand">
         <NavLink to="/" className="sn-header__logo-link" aria-label="Soccernity home" {...topLevelLinkProps()}>
-          <img src={logoMark} alt="" className="sn-header__logo-mark" width={32} height={32} />
+          <ThemedImg src={logoMark} darkSrc={logoMarkDark} alt="" className="sn-header__logo-mark" width={32} height={32} />
           <span className="sn-header__wordmark sn-wordmark">Soccernity</span>
         </NavLink>
       </div>
@@ -276,7 +286,7 @@ export default function Header() {
       {!isMobile && (
         <>
           <form className="sn-header__search" role="search" onSubmit={handleSearchSubmit}>
-            <img src={searchIcon} alt="" className="sn-header__search-icon" width={16} height={16} />
+            <img src={searchIcon} alt="" className="sn-header__search-icon sn-ink-icon" width={16} height={16} />
             {/* Enter goes to /search?q=... for signed-in and logged-out visitors alike; /search itself
                 decides what a logged-out visitor sees (its log-in prompt). */}
             <input
@@ -309,7 +319,12 @@ export default function Header() {
                           : "sn-header__nav-icon"
                       }
                     >
-                      <img src={item.icon} alt="" />
+                      <ThemedImg
+                        src={item.icon}
+                        darkSrc={item.darkIcon}
+                        className={item.darkIcon ? undefined : "sn-ink-icon"}
+                        alt=""
+                      />
                     </span>
                   </NavLink>
                 </li>
@@ -323,7 +338,7 @@ export default function Header() {
         {/* The phone search control, and from 821 to 1100px the desktop one (Header.css shows the search box
             above that). Rendered at every width; the one that does not fit is display: none, so it is not read. */}
         <Link to="/search" className="sn-header__search-link" aria-label="Search">
-          <img src={searchMobileIcon} alt="" width={24} height={24} />
+          <img className="sn-ink-icon" src={searchMobileIcon} alt="" width={24} height={24} />
         </Link>
         {hasSession ? (
           <div className="sn-header__account" ref={accountRef} onBlur={handleAccountBlur}>
@@ -335,7 +350,7 @@ export default function Header() {
             {/* Always the link to /messages, Community included (Decision Log #892); the floating Messages window on
                 Community is controlled only by its own bar. */}
             <Link to="/messages" className="sn-header__messages" aria-label="Messages" {...headerTip.bind("Messages")}>
-              <img src={messagesIcon} alt="" width={26} height={25} />
+              <ThemedImg src={messagesIcon} darkSrc={messagesIconDark} alt="" width={26} height={25} />
             </Link>
             <button
               ref={avatarRef}
@@ -377,7 +392,7 @@ export default function Header() {
                 aria-expanded={menuOpen}
                 onClick={() => setMenuOpen((open) => !open)}
               >
-                <img src={menuIcon} alt="" width={24} height={24} />
+                <img className="sn-ink-icon" src={menuIcon} alt="" width={24} height={24} />
               </button>
             )}
           </>
