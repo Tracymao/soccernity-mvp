@@ -78,7 +78,7 @@ Replaced layers are hidden and renamed `ARCHIVED`; nothing was deleted.
 
 1. **The video surface is the play/pause button** (`VideoPlayer.tsx`). "Tap the rest of the video to open the viewer" leaves no way to pause in the feed unless a pause button is added. Needs a decision before build.
 2. The competition vote page shows the owner their own file while it is still being checked (through a signed link). The viewer rule says a file being checked does not open, so that tile must stay closed.
-3. The weekly contest voting page has no sensitive cover; the competition vote page has one.
+3. The weekly contest voting page and the competition vote page treat sensitive entries differently.
 4. Contest voting, competition vote, home talent clips, articles and search videos offer no report of the file itself, so the viewer offers none there.
 5. The search video carousel is desktop only, so there is no phone viewer for search.
 6. The existing failed-cover wording is "Tap to try again"; the brief asks for "Try again".
