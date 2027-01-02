@@ -10310,7 +10310,7 @@ Founder decisions of 2027-01-01: (A) a guardian's email is shown only after a fo
 
 **Not done**
 - The guardian-consent pages also say "wait a minute" when rate limited. That limit is a different one and was left alone.
-- The deactivation email still has to be seen on staging once email works. The Build Plan docx still needs #1065.
+- The deactivation email still has to be seen on staging once email works. The Build Plan docx has #1065 (added with #1066, Section 595).
 
 ## 595. Updates 2027-01-02 (TRUST_PROXY_HOPS is 2; founder; docs and comments only; no B-ID, refs B-267 (b); Decision Log #1066; counter: register size unchanged)
 
@@ -10325,4 +10325,5 @@ Founder decisions of 2027-01-01: (A) a guardian's email is shown only after a fo
 
 **Not done**
 - The country recorded for a new account has not been checked with 2: sign-up needs email, and staging's Postmark allowance is used up. Accounts created while the value was 1 may have the wrong country, or none.
-- Production has the value but was not tested. The Build Plan docx still needs #1066.
+- Production has the value but was not tested.
+- The Build Plan docx has #1065 and #1066. Its Decision Log still lacks the decisions recorded here from #977 to #1064.
