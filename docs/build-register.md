@@ -10327,4 +10327,4 @@ Founder decisions of 2027-01-01: (A) a guardian's email is shown only after a fo
 - The country recorded for a new account has not been checked with 2: sign-up needs email, and staging's Postmark allowance is used up. Accounts created while the value was 1 may have the wrong country, or none.
 - Production has the value but was not tested.
 - The Build Plan docx has #1065 and #1066, and #977 to #1064 were added the same day (88 rows, from this register). The nine with no row in the decision table here (#977, #1040, #1049 to #1052, #1056, #1061, #1062) were written from their own sections. Pointers were added to the docx rows #230, #363, #599, #944 and #954.
-- The docx Decision Log still has no rows for #965 to #968, #970, #972 and #975. Their records are Sections 506 to 509, 511, 513 and 516.
+- #965 to #968, #970, #972 and #975 were added to the docx too, from Sections 506 to 509, 511, 513 and 516, with notes on its rows #964 and #969. The docx Decision Log now runs without a gap from #873 to #1066.
