@@ -7,8 +7,10 @@
 //
 // Matching is on NORMALISED name plus country (lower case, no diacritics, only letters and digits).
 // `ids` pins exact Highlightly league ids and wins over name matching, so the founder can fix any
-// entry that does not match on staging by adding the real id here. NONE of the names or ids below
-// has been checked against live Highlightly data (no access from the build environment).
+// entry that does not match on staging by adding the real id here. Names and countries were checked
+// against staging's GET /sports/leagues on 2027-01-02: every entry matched except the four
+// international finals tournaments (World Cup, European Championship, Africa Cup of Nations, Copa
+// America), which were not among the stored leagues. No id is pinned.
 //
 // An entry with a `country` only matches a league whose country matches, so "Premier League"
 // (England) never matches another country's league of the same name. `anyCountry` is for
@@ -63,6 +65,9 @@ export const LEAGUE_PRIORITY: readonly LeaguePriorityEntry[] = [
   { name: 'Liga Profesional', aliases: ['Liga Profesional Argentina', 'Primera Division'], country: 'Argentina' },
 ];
 
+// Nigeria's league always gets a place among the top leagues refreshed fastest (full coverage).
+export const NIGERIA_LEAGUE_RANK = LEAGUE_PRIORITY.findIndex((entry) => entry.country === 'Nigeria') + 1;
+
 export interface LeagueRef {
   id: string | null;
   name: string | null;
@@ -102,8 +107,22 @@ const PREPARED = LEAGUE_PRIORITY.map((entry, index) => ({
   ids: new Set(entry.ids ?? []),
 }));
 
+// Answers already worked out. A ranked sort asks twice per comparison, and a full day holds a thousand matches and more.
+// One entry per distinct league, so it stays small.
+const rankCache = new Map<string, number | null>();
+
 // 1-based position in LEAGUE_PRIORITY, or null when the league is not on the list.
 export function leagueRank(league: LeagueRef): number | null {
+  const key = JSON.stringify([league.id, league.name, league.country]);
+  let rank = rankCache.get(key);
+  if (rank === undefined) {
+    rank = findLeagueRank(league);
+    rankCache.set(key, rank);
+  }
+  return rank;
+}
+
+function findLeagueRank(league: LeagueRef): number | null {
   if (league.id) {
     const byId = PREPARED.find((p) => p.ids.has(league.id as string));
     if (byId) return byId.rank;
@@ -119,8 +138,10 @@ export function leagueRank(league: LeagueRef): number | null {
   return null;
 }
 
+const collator = new Intl.Collator('en', { sensitivity: 'base' });
+
 function compareText(a: string, b: string): number {
-  return a.localeCompare(b, 'en', { sensitivity: 'base' });
+  return collator.compare(a, b);
 }
 
 // Ranked by position; then unranked by country A to Z (null country last), then league name A to Z
