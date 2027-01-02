@@ -17,6 +17,7 @@ Link pattern for a frame id `A:B`: `https://www.figma.com/design/weZWWqggy9j13eX
 
 - Tapping a picture or video opens it on its own, with a Back button that returns to the same place on the page.
 - Added later on 2027-01-02: a tap on a video keeps playing and pausing it, as now. This replaces "tap to open" for videos that have a player.
+- Added later on 2027-01-02: those videos open the viewer from an "Open video" button beside the mute button.
 - The viewer shows the media only: no name, caption, likes or comments. Back, plus Report where that screen already offers Report for that file.
 - Swiping stays inside the same post or article.
 - It applies to post media everywhere, talent and contest clips, pictures inside a blog article and search videos.
@@ -79,7 +80,7 @@ Replaced layers are hidden and renamed `ARCHIVED`; nothing was deleted.
 
 ## Code observations (nothing changed)
 
-1. The video surface is the play/pause button (`VideoPlayer.tsx`). Decided: a tap keeps doing that, so a video needs its own control to open the viewer.
+1. The video surface is the play/pause button (`VideoPlayer.tsx`). Decided: a tap keeps doing that, and an "Open video" button (new icon `icon/expand`) opens the viewer. A covered sensitive file and a file still being checked get none. Search video tiles are not players, so a tap on a tile still opens the video.
 2. The competition vote page shows the owner their own file while it is still being checked (through a signed link). The viewer rule says a file being checked does not open, so that tile must stay closed.
 3. The weekly contest voting page and the competition vote page treat sensitive entries differently.
 4. Contest voting, competition vote, home talent clips, articles and search videos offer no report of the file itself, so the viewer offers none there.
@@ -98,7 +99,6 @@ Replaced layers are hidden and renamed `ARCHIVED`; nothing was deleted.
 8. The search dialog's name, view count and caption are not in the viewer; opening a search video should still count the view as it does now.
 9. Report panel buttons and the "Hide" chip are 44px high in the viewer; on the existing screens they are smaller.
 10. A post with several files stays stacked in the feed; opening one shows the viewer at that file.
-11. Videos with a player get an "Open video" button beside the mute button (new icon `icon/expand`). A covered sensitive file and a file still being checked get none. Search video tiles are not players, so a tap on a tile still opens the video.
 
 ## Checks
 
