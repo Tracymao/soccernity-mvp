@@ -10320,6 +10320,6 @@ Figma and docs only; no application code. Figma file `weZWWqggy9j13eX8bhFgs6`, p
 - Other web: under-16 screens, "Bants", "Continue", sign-up, profile, log in, password and fixture wording, contest wording, settings.
 - The account-deactivated email, the three guardian-contact sentences in the legal frames, and the Display density frames hidden as `ARCHIVED`.
 - Every new or changed light frame has its dark copy. Nothing that existed before was deleted.
-- Open: the under-16 "resend over the limit" page is not drawn; the primitives reference sheet keeps one old sentence.
+- The under-16 "resend over the limit" page is drawn, and the old sentence on the primitives reference sheet is replaced.
 
 **Decision Log #1066:** Figma follows the shipped code for the staging QA fixes. Replaced layers and hidden screens are kept as `ARCHIVED`, not deleted.

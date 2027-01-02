@@ -28,6 +28,8 @@ How checked: **opened** = looked at in a screenshot; **measured** = layer values
 | G3 | Waiting page, under 16 | `8780:466326`, `8780:466511` | `8780:467440`, `8780:467625` | drawn | opened (phone light) |
 | G3 | Refusal page, under 16 | `8780:466607`, `8780:466791` | `8780:467721`, `8780:467905` | drawn | measured |
 | G3 | Waiting, refusal and "resend over the limit" pages, 16 to 17 | `5108:6630`, `5531:7461`, `5491:8241`, `5501:8453`, `8265:262102`, `8265:262288` | `8748:2942`, `8748:3236` where a dark copy exists | already right | measured |
+| G3 | "Resend over the limit" page, under 16 (desktop and phone) | `8792:474368`, `8792:474554` | `8792:474651`, `8792:474837` | drawn | opened |
+| G3 | Status row on the primitives reference sheet (`7578:115694`), now "You can start a chat with other members." | `7632:146497` | none (the sheet has no dark copy) | changed | opened |
 | G3 | Community while waiting: notice where the post box would be, and the empty feed line | `8781:464310`, `8781:464627` | `8782:1362`, `8782:1684` | drawn | opened |
 | G3 | Child's profile with the guardian email (a follower) | `8781:464737`, `8781:465150` | `8782:1789`, `8782:1996` | drawn | opened |
 | G3 | Child's profile without the guardian email (not a follower) | `8781:464944`, `8781:465268` | `8782:2114`, `8782:2320` | drawn | measured |
@@ -62,8 +64,8 @@ Page `0:1`, checked with a top-level id hash and a layer count per range. `findA
 
 | | Before | After | Difference |
 |---|---|---|---|
-| Top-level nodes | 8,733 | 8,766 | +33 new light frames, all appended. The original 8,733 keep the same ids in the same order. |
-| Frames in the DARK MODE section (`8727:430028`) | 447 | 703 | +256 dark copies |
+| Top-level nodes | 8,733 | 8,768 | +35 new light frames, all appended. The original 8,733 keep the same ids in the same order. |
+| Frames in the DARK MODE section (`8727:430028`) | 447 | 705 | +258 dark copies |
 | `ARCHIVED — Dark mode samples` section (`8722:429616`), layers | 1,112 | 1,112 | none |
 | Other sections | | | no change |
 
@@ -85,9 +87,9 @@ Layer counts of the 8,733 original top-level nodes (top-level index ranges):
 
 No layer or frame that existed before this pass was deleted. Removed again during the pass, all made by this pass: two lines first added to a hidden layer of the fixture confirmation frames, and ten dark copies of contest frames whose wording sits only on archived layers (their text was put back).
 
-Existing light frames changed: **267**. New light frames: **33**. Dark copies new: **256** (plus edits to earlier dark copies).
+Existing light frames changed: **268**. New light frames: **35**. Dark copies new: **258** (plus edits to earlier dark copies).
 
-Checked on the 33 new light and 256 new dark frames: no text under 12px, no text outside its frame, no frame overlapping another. Text layers overlap only where a dialog or filter panel sits over the page, as in the frames they were copied from.
+Checked on the 35 new light and 258 new dark frames (the last two of each by eye): no text under 12px, no text outside its frame, no frame overlapping another. Text layers overlap only where a dialog or filter panel sits over the page, as in the frames they were copied from.
 
 ## Code points to look at
 
@@ -95,8 +97,6 @@ None found. No application code was changed.
 
 ## Not done
 
-- The under-16 version of the "resend over the limit" consent page is not drawn.
-- The primitives reference sheet (`7578:115694`) still shows "People you follow can message you." (`7632:146497`). It is a component reference, not a screen.
 - Several frames were checked by reading layer values only; the table says which.
 
 ## Frame pairs for the bulk changes (light → dark)
