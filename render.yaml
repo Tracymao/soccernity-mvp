@@ -405,8 +405,9 @@ services:
       # req.ip is the real client address (X-Forwarded-For). Needed for the
       # GeoLite2 country lookup AND for per-client rate limiting. Left UNSET it
       # trusts no proxy (fail-safe: lookups come out "unresolved"). Set it to the
-      # verified hop count (start by testing 1) -- too high lets a client forge
-      # its IP. See docs/deployment.md before setting. REQUIRED (W1-B): the API
+      # verified hop count, 2 (Cloudflare, then Render; measured on staging
+      # 2027-01-02, Decision Log #1066) -- too high lets a client forge its IP,
+      # too low counts a proxy's address. Measure again if the hosting changes. See docs/deployment.md before setting. REQUIRED (W1-B): the API
       # refuses to start unless it is an integer from 1 to 3, on staging too.
       - key: TRUST_PROXY_HOPS
         sync: false
@@ -820,8 +821,9 @@ services:
       # req.ip is the real client address (X-Forwarded-For). Needed for the
       # GeoLite2 country lookup AND for per-client rate limiting. Left UNSET it
       # trusts no proxy (fail-safe: lookups come out "unresolved"). Set it to the
-      # verified hop count (start by testing 1) -- too high lets a client forge
-      # its IP. See docs/deployment.md before setting. REQUIRED (W1-B): the API
+      # verified hop count, 2 (Cloudflare, then Render; measured on staging
+      # 2027-01-02, Decision Log #1066) -- too high lets a client forge its IP,
+      # too low counts a proxy's address. Measure again if the hosting changes. See docs/deployment.md before setting. REQUIRED (W1-B): the API
       # refuses to start unless it is an integer from 1 to 3, on staging too.
       - key: TRUST_PROXY_HOPS
         sync: false

@@ -1400,6 +1400,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #1063 | none (no B-ID added) | Yes (2027-01-01); founder decision: another person sees a minor's guardian email only once they follow the minor or have asked to. Grassroots team pages stay outside the daily limit on how many different under-18 people one adult is shown. The same PR fixes the high and medium findings of the 2027-01-01 staging QA. Supersedes #363 in part (who sees the guardian contact), extends #954, and supersedes the "no post preview" line of #599. The founder cleared the new child and guardian wording the same day. See Section 592. Extended by #1064 (the child's waiting and refusal pages). |
 | #1064 | none (no B-ID added) | Yes (2027-01-01); founder request: fix the low findings of the 2027-01-01 staging QA. Behaviour decided here: (a) signing in with the right password to an account waiting to be deleted that signing in cannot bring back answers `account_closed`, not the generic 401 (supersedes that part of #944; wrong password, unknown email and suspended stay generic); (b) deactivating an account emails its owner; (c) a wrong password on deactivate or delete carries `wrong_password`, so it is sent once; (d) the Display density page is hidden until it works (supersedes #230 resolution 9 for that leaf only); (e) buttons an under-16 cannot use are not shown, and the child's waiting and refusal pages leave out Banter Rooms for under-16s (extends #1063); (f) "Bants" is the name on the hub and on posts; the consent and guardian wording keeps "Banter Rooms". See Section 593. |
 | #1065 | none (no B-ID added) | Yes (2027-01-02); founder request: fix the three new low findings of the 2027-01-02 staging retest. (a) The Admin Console sign-in limit message names the real wait, 15 minutes, as set by #190; the limit itself is unchanged. (b) The Sports Hub league list holds only list items. (c) A person waiting for a guardian is no longer told to "post something above" in an empty feed; the sentence used is the one already on their waiting page. See Section 594. |
+| #1066 | none (no B-ID added; refs B-267 (b)) | Yes (2027-01-02); founder: `TRUST_PROXY_HOPS` is 2 on staging and production, replacing the starting guess of 1. Measured on staging; set by the founder on both. Measure again if the hosting changes or Cloudflare's own proxy is turned on for the API. See Section 595. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -10310,3 +10311,18 @@ Founder decisions of 2027-01-01: (A) a guardian's email is shown only after a fo
 **Not done**
 - The guardian-consent pages also say "wait a minute" when rate limited. That limit is a different one and was left alone.
 - The deactivation email still has to be seen on staging once email works. The Build Plan docx still needs #1065.
+
+## 595. Updates 2027-01-02 (TRUST_PROXY_HOPS is 2; founder; docs and comments only; no B-ID, refs B-267 (b); Decision Log #1066; counter: register size unchanged)
+
+**Found.** With the value at 1 and one API instance, the admin sign-in limit (5 per 15 minutes per address) let more than 5 attempts through on staging, and "attempts remaining" went 0, 1, 0. Render puts Cloudflare in front of the service, so the API was counting a proxy's changing address.
+
+**Measured on staging with 2**
+- Attempts remaining went 4, 3, 2, 1, 0 and the sixth was refused.
+- Eight fresh connections through both Cloudflare addresses were refused. Four tries with a made-up `X-Forwarded-For` were refused too.
+- From a phone on mobile data the founder was not blocked.
+
+**Changed.** The deployment guide, launch runbook, `render.yaml` comments, `.env.example` and the Cloudflare draft give 2 and say how to measure it again. No code and no setting changes: the value is typed in Render.
+
+**Not done**
+- The country recorded for a new account has not been checked with 2: sign-up needs email, and staging's Postmark allowance is used up. Accounts created while the value was 1 may have the wrong country, or none.
+- Production has the value but was not tested. The Build Plan docx still needs #1066.
